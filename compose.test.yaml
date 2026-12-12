@@ -1,0 +1,7 @@
+services:
+  db:
+    ports:
+      - "127.0.0.1:${DB_PORT:-55483}:5432"
+    restart: "no"
+  app:
+    restart: "no"

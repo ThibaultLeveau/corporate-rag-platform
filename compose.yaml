@@ -1,0 +1,36 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: corporate
+      POSTGRES_USER: corporate
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run make init first}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "corporate"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?Run make init first}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8417}:8000"
+    volumes:
+      - files:/private-files
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health',timeout=4)"]
+      interval: 4s
+      timeout: 5s
+      retries: 20
+volumes:
+  database:
+  files:
