@@ -1,8 +1,8 @@
 # Corporate RAG
 
-Retrouver une information vérifiable dans les documents autorisés.
+Cette étape couvre les organisations, comptes, invitations, équipes, droits et paramètres de génération. L’application s’arrête à la configuration et au test synthétique de la clé. La bibliothèque et l’assistant restent à livrer.
 
-Find verifiable information in authorized documents.
+This release covers organizations, accounts, invitations, teams, permissions and generation settings. It ends with key configuration and a synthetic connection test. The library and assistant remain future work.
 
 ## Démarrage local / Local setup
 
@@ -13,21 +13,54 @@ make init
 make up
 export BASE_URL=http://127.0.0.1:8417
 curl -fsS "$BASE_URL/api/v1/health"
+docker compose exec app python -m service.bootstrap operator@example.com --name "Operator"
 ```
 
-[État / Status](http://127.0.0.1:8417/status) · [Aide / Help](http://127.0.0.1:8417/aide) · [Guide API / API guide](http://127.0.0.1:8417/docs/api). Manuel hors ligne / Offline manual [FR](manual/fr.md) · [EN](manual/en.md).
+1. Remplacer l’adresse fictive et saisir un mot de passe unique de 12 caractères minimum dans le terminal. Cette commande locale refuse un second opérateur.
+2. Ouvrir [l’application](http://127.0.0.1:8417), se connecter puis choisir **Créer une organisation**. Copier le lien privé du responsable. Il est valable 48 h et ne sert qu’une fois. Aucun envoi automatique.
+3. Le responsable accepte le lien, définit son mot de passe ou utilise son compte existant. Il peut créer des branches et équipes, inviter des membres et gérer leurs accès.
+4. Dans **Organisation → Paramètres → Modèle de langage**, sélectionner un fournisseur et un modèle autorisés, saisir la clé puis **Enregistrer**. **Tester la connexion** envoie un message synthétique potentiellement facturé. Un administrateur délégué ne peut pas accéder à ces réglages.
+
+1. Replace the sample email and enter a unique password of at least 12 characters in the terminal. The local command refuses a second operator.
+2. Open the [application](http://127.0.0.1:8417), sign in and choose **Create organization**. Copy the owner’s private link. It is valid once for 48 hours. No email is sent.
+3. The owner accepts the link with a new password or an existing account. They can create branches and teams, invite members and manage access.
+4. Under **Organization → Settings → Language model**, choose an approved provider and model, enter the key and **Save**. **Test connection** sends a potentially billable synthetic message. Delegated administrators cannot access these settings.
+
+[État / Status](http://127.0.0.1:8417/status) · [Aide](http://127.0.0.1:8417/aide?lang=fr) · [Help](http://127.0.0.1:8417/aide?lang=en) · [Guide API](http://127.0.0.1:8417/docs/api?lang=fr) · [API guide](http://127.0.0.1:8417/docs/api?lang=en) · [OpenAPI](http://127.0.0.1:8417/api/v1/openapi.json).
+
+## Configuration
+
+Aucun fournisseur externe par défaut. Dans le fichier privé `.env`, ajouter un objet JSON `GENERATION_PROVIDERS` selon [.env.example](.env.example). Chaque destination HTTPS compatible Chat Completions possède une liste de modèles. Ne placer aucune clé de fournisseur dans ce fichier. Préserver ENCRYPTION_KEY hors base et séparément des sauvegardes. Relancer `make up` après modification. Le manuel opérateur est accessible par saisie directe de `/docs/technique?lang=fr` après connexion.
+
+No external provider is enabled by default. In the private `.env`, add a `GENERATION_PROVIDERS` JSON object as shown in [.env.example](.env.example). Each HTTPS Chat Completions endpoint has a list of models. Keep provider keys out of this file. Store ENCRYPTION_KEY outside the database and separately from backups. Run `make up` after changes. Operators can type `/docs/technique?lang=en` directly after sign-in.
+
+### HTTPS privé / Private HTTPS
+
+Sur une machine Tailscale connectée, vérifier que le port est libre. Renseigner `PUBLIC_ORIGIN=https://machine.example.ts.net:8417` avec le véritable nom du nœud dans `.env` puis exécuter les commandes suivantes. Le serveur interne reste sur la boucle locale. Ouvrir l’URL HTTPS pour les cookies sécurisés.
+
+On a connected Tailscale machine, verify the port is available. Set `PUBLIC_ORIGIN=https://machine.example.ts.net:8417` with the actual node name in `.env` and run the commands below. The internal listener stays on loopback. Use the HTTPS URL for secure cookies.
+
+```sh
+tailscale serve status
+make up
+tailscale serve --bg --https=8417 http://127.0.0.1:8417
+```
 
 ## Vérification / Verification
 
-Python 3.12 (uv), Node 24+, Docker, Chromium. Sur Linux installer aussi les bibliothèques Chromium avec `cd web && npx playwright install-deps chromium` après installation. On Linux also install Chromium libraries with the same command after setup.
+Python 3.12 (uv), Node 24+, Docker, Chromium, cURL 7.82+, jq. Sur Linux installer aussi les bibliothèques Chromium avec `cd web && npx playwright install-deps chromium` après installation. On Linux also install Chromium libraries with the same command after setup.
 
 ```sh
 make install
 make check
 ```
 
-`make lint` vérifie le contrat OpenAPI et les types générés par `make contract`. `make audit` contrôle les dépendances et l’historique Git. `make test` utilise ses propres volumes temporaires et les ports locaux 55483 et 18417. Régénérer les captures avec `CAPTURE=1 make test`.
+`make lint` vérifie le contrat OpenAPI, les types et la référence générés par `make contract`. `make audit` contrôle les dépendances et l’historique Git. `make test` utilise ses propres volumes temporaires et les ports locaux 55483 et 18417. Il teste les migrations, les droits, les commandes cURL, [le parcours Python](examples/administration.py), les guides et les écrans. Régénérer les captures avec `CAPTURE=1 make test`. Le test de succès d’inférence intercepte le transport HTTP dans pytest. La CI n’a besoin d’aucune clé réelle.
 
-`make lint` checks OpenAPI and generated types from `make contract`. `make audit` checks dependencies and Git history. `make test` uses temporary isolated volumes and loopback ports 55483 and 18417. Rebuild screenshots with `CAPTURE=1 make test`.
+`make lint` checks OpenAPI, types and the reference generated by `make contract`. `make audit` checks dependencies and Git history. `make test` uses temporary isolated volumes and loopback ports 55483 and 18417. It tests migrations, access rules, cURL commands, [the Python walkthrough](examples/administration.py), guides and screens. Rebuild screenshots with `CAPTURE=1 make test`. Successful inference probes use a mocked HTTP transport in pytest. CI needs no real key.
 
-FastAPI + Pydantic, SQLAlchemy + psycopg, Alembic, PostgreSQL + pgvector, React + Vite. Inter et Lucide sont servis localement. Inter and Lucide are served locally.
+## Choix techniques / Technical choices
+
+FastAPI et Pydantic valident le contrat. SQLAlchemy, psycopg et Alembic assurent transactions et migrations PostgreSQL avec pgvector. Argon2id protège les mots de passe, cryptography chiffre les clés, email-validator valide les adresses et HTTPX borne les appels. MarkdownIt rend le manuel côté serveur. React et Vite utilisent openapi-fetch avec les types générés. Inter et Lucide sont servis localement.
+
+FastAPI and Pydantic validate the contract. SQLAlchemy, psycopg and Alembic handle PostgreSQL transactions and migrations with pgvector. Argon2id protects passwords, cryptography encrypts keys, email-validator checks addresses and HTTPX bounds calls. MarkdownIt renders the manual server-side. React and Vite use openapi-fetch with generated types. Inter and Lucide are served locally.
