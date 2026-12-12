@@ -492,6 +492,9 @@ dialog::backdrop {
   gap: 22px;
   grid-template-columns: minmax(0, 1fr);
 }
+.pageTitle:has(+ .settings) {
+  max-width: 830px;
+}
 .settings {
   display: grid;
   gap: 22px;
@@ -899,4 +902,24 @@ dialog p {
 .discovery button {
   color: #165e56;
   font-size: 13px;
+}
+.connections > .row {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.connections > .row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.connections button {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.connections .linked {
+  background: #e8f6ee;
+  color: #176443;
+  border-color: #b7dfcc;
+}
+.connections .linked:hover {
+  background: #d3efde;
 }

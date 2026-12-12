@@ -63,13 +63,12 @@ export const fr = {
     "Le modèle de langage n’est pas configuré. Contactez le responsable de votre organisation.",
   embeddings: "Modèle d’embedding",
   embeddingHelp:
-    "Ce choix s’applique à l’index de toutes les organisations. La clé de génération reste séparée.",
+    "Ce modèle s’applique aux organisations qui utilisent le réglage de la plateforme.",
   embedding_missing:
     "Aucun modèle d’embedding configuré. Contactez l’opérateur de la plateforme.",
   embedding_failed:
     "Échec de la vectorisation. Vérifiez le service d’embeddings puis réessayez.",
-  reindex_required:
-    "Un changement de modèle nécessite une réindexation par l’opérateur.",
+  reindex_required: "Ce changement de modèle nécessite une réindexation.",
   contributor: "Contributeur",
   too_large_file: "Chaque fichier doit peser entre 1 octet et 8 Mo.",
   publishedHint: "La version publiée reste disponible pendant l’indexation.",
@@ -200,7 +199,38 @@ export const fr = {
   removeAsk: "Retirer la clé API ?",
   removeInfo:
     "La génération sera désactivée pour cette organisation jusqu’à l’ajout d’une nouvelle clé.",
-  switchKey: "Un changement de fournisseur exige une nouvelle clé.",
+  switchKey:
+    "Ajoutez une clé pour ce fournisseur. Les autres clés restent enregistrées.",
+  providers: "Fournisseurs",
+  providersHelp:
+    "Ajoutez une clé par usage. Une coche indique une clé enregistrée. Sélectionnez ensuite vos modèles dans Paramètres.",
+  generation: "Génération",
+  embedding: "Embedding",
+  addKey: "Ajouter la clé",
+  testModel: "Modèle à tester",
+  separateKeys: "L’embedding utilise une clé distincte de celle de génération.",
+  removeConnection: "Cette connexion sera retirée pour toute l’organisation.",
+  removeIndexKey:
+    "La recherche et l’indexation seront bloquées jusqu’à la reconnexion ou au changement de modèle.",
+  embeddingProvider: "Fournisseur d’embedding",
+  embeddingModel: "Modèle d’indexation",
+  currentIndex: "Modèle actuel",
+  platformDefault: "Par défaut sur la plateforme",
+  indexHelp:
+    "Ce modèle transforme les documents et les questions en vecteurs pour la recherche.",
+  applyIndex: "Changer de modèle",
+  confirmIndex: "Appliquer",
+  rebuildIndex: "Réindexer les documents",
+  indexConsent:
+    "Le service sélectionné recevra les passages des documents et les questions de toute l’organisation. Des frais peuvent s’appliquer.",
+  indexProgress:
+    "La recherche conserve le modèle actuel pendant la réindexation. Les imports et remplacements sont suspendus jusqu’à la fin du traitement.",
+  indexRunning: "Réindexation en cours",
+  indexFailed: "Échec de la réindexation",
+  cancelIndex: "Annuler la réindexation",
+  dismissJob: "Fermer le rapport",
+  index_busy:
+    "Une indexation est en cours. Attendez la fin du traitement puis réessayez.",
   noProvider:
     "Aucun fournisseur autorisé. Contactez l’opérateur de la plateforme.",
   test: "Tester la connexion",
@@ -256,7 +286,7 @@ export const fr = {
   listing_denied:
     "Accès à la liste refusé. Vérifiez le droit de lecture des modèles.",
   generation_denied:
-    "Génération refusée. Vérifiez les droits du projet et de la clé pour ce modèle.",
+    "Accès au modèle refusé. Vérifiez les droits du projet et de la clé pour ce modèle.",
   model_unavailable:
     "Modèle introuvable ou inaccessible. Actualisez la liste et vérifiez les droits du projet.",
   provider_quota:
@@ -330,12 +360,12 @@ export const en: typeof fr = {
     "The language model is not configured. Contact your organization owner.",
   embeddings: "Embedding model",
   embeddingHelp:
-    "This choice applies to the index for all organizations. The generation key stays separate.",
+    "This model applies to organizations using the platform default.",
   embedding_missing:
     "No embedding model configured. Contact the platform operator.",
   embedding_failed:
     "Vectorization failed. Check the embedding service and retry.",
-  reindex_required: "Changing models requires reindexing by the operator.",
+  reindex_required: "Changing models requires reindexing.",
   contributor: "Contributor",
   too_large_file: "Each file must be between 1 byte and 8 MB.",
   publishedHint: "The published version stays available while indexing.",
@@ -465,7 +495,37 @@ export const en: typeof fr = {
   removeAsk: "Remove API key?",
   removeInfo:
     "Generation will be disabled for this organization until a new key is saved.",
-  switchKey: "Changing providers requires a new key.",
+  switchKey: "Add a key for this provider. Other saved keys are kept.",
+  providers: "Providers",
+  providersHelp:
+    "Add a key for each use. A check mark indicates a saved key. Then select your models in Settings.",
+  generation: "Generation",
+  embedding: "Embedding",
+  addKey: "Add key",
+  testModel: "Model to test",
+  separateKeys: "Embedding uses a separate key from generation.",
+  removeConnection:
+    "This connection will be removed for the entire organization.",
+  removeIndexKey:
+    "Search and indexing will stop until you reconnect or switch models.",
+  embeddingProvider: "Embedding provider",
+  embeddingModel: "Indexing model",
+  currentIndex: "Current model",
+  platformDefault: "Platform default",
+  indexHelp:
+    "This model turns documents and questions into vectors for search.",
+  applyIndex: "Change model",
+  confirmIndex: "Apply",
+  rebuildIndex: "Reindex documents",
+  indexConsent:
+    "The selected service will receive document passages and questions for the entire organization. Charges may apply.",
+  indexProgress:
+    "Search keeps using the current model while the index is rebuilt. Uploads and replacements are paused until the job finishes.",
+  indexRunning: "Reindexing",
+  indexFailed: "Reindexing failed",
+  cancelIndex: "Cancel reindexing",
+  dismissJob: "Dismiss report",
+  index_busy: "Indexing is in progress. Wait for it to finish and try again.",
   noProvider: "No providers approved. Contact the platform operator.",
   test: "Test connection",
   testHelp:
@@ -517,7 +577,7 @@ export const en: typeof fr = {
   key_refused: "Authentication failed. Check the API key and its project.",
   listing_denied: "Model list access denied. Check model read permissions.",
   generation_denied:
-    "Generation denied. Check project and key permissions for this model.",
+    "Model access denied. Check project and key permissions for this model.",
   model_unavailable:
     "Model missing or inaccessible. Refresh the list and check project permissions.",
   provider_quota:

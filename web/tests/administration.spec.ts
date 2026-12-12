@@ -216,6 +216,131 @@ test("organization administration and access boundaries", async ({
   await button(t.remove).click();
   await dialog.getByRole("button", { name: t.remove }).click();
   await expect(page.getByText(t.missing)).toBeVisible();
+  await page.unroute("**/generation/models");
+  await button(t.providers).focus();
+  await page.keyboard.press("Enter");
+  const connection = (provider: string, purpose: string, saved: boolean) =>
+    button([provider, purpose, saved ? t.configured : t.addKey].join(" · "));
+  async function connect(provider: string, purpose: string) {
+    await connection(provider, purpose, false).click();
+    const entry = dialog.getByLabel(t.key, { exact: true });
+    await expect(entry).toBeFocused();
+    const value = randomUUID();
+    await entry.fill(value);
+    await dialog.getByRole("button", { name: t.addKey, exact: true }).click();
+    await expect(connection(provider, purpose, true)).toBeVisible();
+    expect(await page.content()).not.toContain(value);
+    expect(
+      await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+    ).not.toContain(value);
+  }
+  await connect("OpenAI", t.generation);
+  await connect("Claude", t.generation);
+  await connect("Mistral", t.embedding);
+  await expect(connection("Claude", t.embedding, false)).toHaveCount(0);
+  if (process.env.CAPTURE)
+    await dialog.screenshot({
+      path: "public/guide/providers-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await connection("Mistral", t.embedding, true).click();
+  await select(t.testModel).selectOption("mistral-embed");
+  await dialog.getByRole("button", { name: t.test, exact: true }).click();
+  await expect(dialog.getByText(t.success)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  const generator = page
+    .locator("section")
+    .filter({ has: heading(t.modelTitle) });
+  for (const [provider, model] of [
+    ["OpenAI", "gpt-4.1-mini"],
+    ["Claude", "claude-sonnet-5-5"],
+    ["OpenAI", "gpt-4.1-mini"],
+  ] satisfies [string, string][]) {
+    await select(t.provider).selectOption(provider);
+    await expect(generator.getByLabel(t.key, { exact: true })).toHaveCount(0);
+    await select(t.model).selectOption(model);
+    await generator.getByRole("button", { name: t.save, exact: true }).click();
+    await expect(
+      generator.getByRole("button", { name: t.test, exact: true }),
+    ).toBeEnabled();
+    await expect(select(t.model)).toHaveValue(model);
+  }
+  await expect(
+    select(t.embeddingProvider).getByRole("option", { name: "Claude" }),
+  ).toHaveCount(0);
+  await select(t.embeddingProvider).selectOption("Mistral");
+  await select(t.embeddingModel).selectOption("mistral-embed");
+  const embedPanel = page
+    .locator("section")
+    .filter({ has: heading(t.embeddings) });
+  await embedPanel.scrollIntoViewIfNeeded();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  if (process.env.CAPTURE)
+    await embedPanel.screenshot({
+      path: "public/guide/org-index-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await button(t.applyIndex).click();
+  await button(t.confirmIndex).click();
+  await expect(dialog).toHaveCount(0);
+  const syntheticHeaders = await auth(page.request);
+  const draft = await data(
+    await page.request.post(path + "/documents", {
+      headers: syntheticHeaders,
+      data: {
+        title: "Atlas",
+        format: "txt",
+        content: Buffer.from("P1 15 minutes").toString("base64"),
+      },
+    }),
+  );
+  const resource = path + "/documents/" + draft.id;
+  await expect
+    .poll(
+      async () => (await data(await page.request.get(resource))).latest.state,
+      { timeout: 15000 },
+    )
+    .toBe("ready");
+  await nav(t.structure);
+  await nav(t.settings);
+  await expect(select(t.model)).toHaveValue("gpt-4.1-mini");
+  await expect(select(t.embeddingProvider)).toHaveValue("Mistral");
+  await expect(select(t.embeddingModel)).toHaveValue("mistral-embed");
+  await select(t.embeddingProvider).selectOption("");
+  await button(t.applyIndex).click();
+  await button(t.rebuildIndex).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(select(t.embeddingModel)).toHaveValue("fixture", {
+    timeout: 15000,
+  });
+  expect(
+    (await data(await page.request.get(path + "/embeddings"))).job,
+  ).toBeNull();
+  const hits = await data(
+    await page.request.post(path + "/search", {
+      headers: syntheticHeaders,
+      data: { question: "P1" },
+    }),
+  );
+  expect(hits[0].document_id).toBe(draft.id);
+  await data(
+    await page.request.delete(resource, { headers: syntheticHeaders }),
+  );
+  await button(t.providers).click();
+  await connection("Mistral", t.embedding, true).click();
+  await dialog.getByRole("button", { name: t.remove, exact: true }).click();
+  await page
+    .getByRole("dialog", { name: t.removeAsk })
+    .getByRole("button", { name: t.remove, exact: true })
+    .click();
+  await expect(connection("Mistral", t.embedding, false)).toBeVisible();
+  await expect(connection("OpenAI", t.generation, true)).toBeVisible();
+  await page.keyboard.press("Escape");
   await nav(t.structure);
   await button(t.addBranch).click();
   await expect(label(t.branchName)).toBeFocused();
