@@ -1,0 +1,224 @@
+import base64
+import os
+from pathlib import Path
+from uuid import UUID, uuid4
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from service import embeddings
+from service import schemas as s
+from service.errors import Problem
+from service.visibility import VISIBLE, Visibility
+
+FILES = Path(os.getenv("FILES_DIR", "/private-files"))
+FIELDS = """d.id,d.title,d.branch_id,d.team_id,d.published,
+ json_build_object('number',v.number,'created',v.created,'format',v.format,'size',v.size,
+ 'state',v.state,'error',v.error) AS latest"""
+SOURCE = (
+    """ FROM documents d JOIN versions v ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
+ WHERE """
+    + VISIBLE
+)
+PASSAGE = """p.id,p.document_id,d.title,p.version,p.page,p.section,p.body"""
+ACTIVE = (
+    """ FROM documents d JOIN passages p ON
+    (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published) WHERE """
+    + VISIBLE
+)
+
+
+def as_document(row: dict[str, object], rights: Visibility) -> s.Document:
+    audience = s.Scope.model_validate({k: row[k] for k in ("branch_id", "team_id")})
+    return s.Document.model_validate({**row, "editable": rights.can_edit(audience)})
+
+
+def documents(
+    db: Session,
+    rights: Visibility,
+    scope: s.Scope,
+    title: str,
+    state: s.Stage | None,
+    offset: int,
+    limit: int,
+) -> s.Library:
+    params = {
+        **rights.filter(scope),
+        "query": title,
+        "state": state,
+        "offset": offset,
+        "limit": limit,
+    }
+    source = (
+        SOURCE
+        + """ AND strpos(lower(d.title),lower(:query))>0
+                AND (CAST(:state AS text) IS NULL OR v.state=:state)"""
+    )
+    total = db.scalar(text("SELECT count(*)" + source), params)
+    rows = db.execute(
+        text(
+            "SELECT "
+            + FIELDS
+            + source
+            + " ORDER BY d.updated DESC,d.id LIMIT :limit OFFSET :offset"
+        ),
+        params,
+    ).mappings()
+    return s.Library(
+        items=[as_document(dict(row), rights) for row in rows], total=total
+    )
+
+
+def document(
+    db: Session, rights: Visibility, doc: UUID, *, edit: bool = False
+) -> s.Document:
+    row = (
+        db.execute(
+            text("SELECT " + FIELDS + SOURCE + " AND d.id=:doc"),
+            {**rights.filter(s.Scope()), "doc": doc},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if not row:
+        raise Problem()
+    result = as_document(dict(row), rights)
+    if edit and not result.editable:
+        raise Problem("forbidden", 403)
+    return result
+
+
+def decode(upload: s.Upload) -> bytes:
+    try:
+        data = base64.b64decode(upload.content, validate=True)
+    except ValueError:
+        raise Problem("invalid_file", 422) from None
+    if len(data) > 8388608:
+        raise Problem("too_large", 413)
+    if (
+        not data
+        or (upload.format == "pdf") != data.startswith(b"%PDF-")
+        or (upload.format == "docx") != data.startswith(b"PK\x03\x04")
+        or (upload.format in ("md", "txt") and b"\0" in data)
+    ):
+        raise Problem("invalid_file", 422)
+    return data
+
+
+def enqueue(
+    db: Session, rights: Visibility, data: s.Upload, doc: UUID | None = None
+) -> s.Document:
+    raw = decode(data)
+    if doc is None:
+        if not isinstance(data, s.Publication):
+            raise Problem("invalid", 422)
+        rights.filter(data)
+        if not rights.can_edit(data):
+            raise Problem("forbidden", 403)
+        doc = uuid4()
+        db.execute(
+            text("""INSERT INTO documents(org_id,id,title,branch_id,team_id)
+                     VALUES (:org,:doc,:title,:branch_id,:team_id)"""),
+            {
+                "org": rights.org,
+                "doc": doc,
+                "title": data.title,
+                "branch_id": data.branch_id,
+                "team_id": data.team_id,
+            },
+        )
+        number = 1
+    else:
+        previous = document(db, rights, doc, edit=True)
+        number = previous.latest.number + 1
+        db.execute(
+            text("""UPDATE documents SET latest=:number,updated=now()
+                         WHERE org_id=:org AND id=:doc"""),
+            {"org": rights.org, "doc": doc, "number": number},
+        )
+        # Superseded, unfinished versions must not be retried by an expired lease.
+        db.execute(
+            text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL
+                    WHERE org_id=:org AND document_id=:doc AND state<>'ready'"""),
+            {"org": rights.org, "doc": doc},
+        )
+    embeddings.configured(db)
+    db.execute(
+        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending)
+            VALUES (:org,:doc,:number,:author,:format,:size,:raw)"""),
+        {
+            "org": rights.org,
+            "doc": doc,
+            "number": number,
+            "author": rights.user,
+            "format": data.format,
+            "size": len(raw),
+            "raw": raw,
+        },
+    )
+    return document(db, rights, doc)
+
+
+def retry(db: Session, rights: Visibility, doc: UUID) -> s.Document:
+    previous = document(db, rights, doc, edit=True)
+    if previous.latest.state != "failed":
+        raise Problem("not_failed", 409)
+    embeddings.configured(db)
+    db.execute(
+        text("""UPDATE versions SET state='pending',attempts=0,error=NULL,
+                     available=now(),author=:actor WHERE org_id=:org AND document_id=:doc AND number=:number"""),
+        {
+            "org": rights.org,
+            "doc": doc,
+            "number": previous.latest.number,
+            "actor": rights.user,
+        },
+    )
+    return document(db, rights, doc)
+
+
+def download(
+    db: Session, rights: Visibility, doc: UUID, number: int
+) -> tuple[str, bytes]:
+    item = document(db, rights, doc)
+    if item.published != number:
+        raise Problem()
+    row = db.execute(
+        text("""SELECT storage,format FROM versions WHERE
+        org_id=:org AND document_id=:doc AND number=:number AND state='ready'"""),
+        {"org": rights.org, "doc": doc, "number": number},
+    ).one()
+    try:
+        return f"{item.title}.{row.format}", (FILES / str(row.storage)).read_bytes()
+    except OSError:
+        raise Problem("unavailable", 503) from None
+
+
+def passages(
+    db: Session, rights: Visibility, doc: UUID, offset: int
+) -> list[s.Passage]:
+    document(db, rights, doc)
+    rows = db.execute(
+        text(
+            "SELECT "
+            + PASSAGE
+            + ACTIVE
+            + " AND d.id=:doc ORDER BY p.position LIMIT 20 OFFSET :offset"
+        ),
+        {**rights.filter(s.Scope()), "doc": doc, "offset": offset},
+    )
+    return [s.Passage.model_validate(row) for row in rows.mappings()]
+
+
+def citation(db: Session, rights: Visibility, passage: UUID) -> s.Passage:
+    row = (
+        db.execute(
+            text("SELECT " + PASSAGE + ACTIVE + " AND p.id=:id"),
+            {**rights.filter(s.Scope()), "id": passage},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if not row:
+        raise Problem()
+    return s.Passage.model_validate(row)

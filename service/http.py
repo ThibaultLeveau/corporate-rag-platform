@@ -34,7 +34,11 @@ def reject(request: Request) -> Response | None:
         ):
             return failure("too_large", 413)
         length = int(request.headers.get("content-length", "0"))
-        if length > 32768:
+        upload = request.method == "POST" and re.fullmatch(
+            r"/api/v1/organizations/[0-9a-fA-F-]{36}/documents(?:/[0-9a-fA-F-]{36}/versions)?",
+            request.url.path,
+        )
+        if length > (11188000 if upload else 32768):
             return failure("too_large", 413)
         if (
             length

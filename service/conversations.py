@@ -1,0 +1,144 @@
+from uuid import UUID, uuid4
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from service import schemas as s
+from service.errors import Problem
+from service.retrieval import Dependency
+from service.visibility import VISIBLE, Visibility
+
+READABLE_TURNS = (
+    """ FROM turns t WHERE t.org_id=:org AND t.conversation_id=:conversation
+    AND NOT EXISTS (SELECT FROM dependencies dep WHERE
+      dep.org_id=t.org_id AND dep.turn_id=t.id AND NOT EXISTS (
+      SELECT FROM documents d WHERE """
+    + VISIBLE
+    + """
+      AND d.id=dep.document_id AND d.published=dep.version))"""
+)
+
+
+def transcript(
+    db: Session, rights: Visibility, conversation: UUID, *, preview: bool = False
+) -> s.Transcript:
+    key = {"org": rights.org, "user": rights.user, "conversation": conversation}
+    row = db.execute(
+        text("""SELECT branch_id,team_id,updated FROM conversations
+      WHERE org_id=:org AND user_id=:user AND id=:conversation"""),
+        key,
+    ).one_or_none()
+    if not row:
+        raise Problem()
+    scope = s.Scope(branch_id=row.branch_id, team_id=row.team_id)
+    params = {**rights.filter(scope), **key}
+    turns = [
+        s.Turn.model_validate(item)
+        for item in db.execute(
+            text(
+                "SELECT id,question,answer,abstained,citations"
+                + READABLE_TURNS
+                + " ORDER BY created DESC,id DESC LIMIT :amount"
+            ),
+            {**params, "amount": 1 if preview else 100},
+        ).mappings()
+    ]
+    if not turns:
+        raise Problem()
+    return s.Transcript(
+        id=conversation,
+        updated=row.updated,
+        preview=turns[0].question[:100],
+        **scope.model_dump(),
+        turns=list(reversed(turns)),
+    )
+
+
+def history(
+    db: Session, rights: Visibility, offset: int, limit: int
+) -> list[s.Conversation]:
+    # Skip inaccessible and fully redacted conversations before pagination.
+    keys = db.execute(
+        text("""SELECT id FROM conversations WHERE org_id=:org AND user_id=:user
+                       ORDER BY updated DESC,id"""),
+        {"org": rights.org, "user": rights.user},
+    )
+    results = []
+    for key in keys:
+        try:
+            visible = transcript(db, rights, key.id, preview=True)
+        except Problem:
+            continue
+        if offset:
+            offset -= 1
+            continue
+        results.append(
+            s.Conversation.model_validate(visible.model_dump(exclude={"turns"}))
+        )
+        if len(results) == limit:
+            break
+    return results
+
+
+def context(
+    db: Session, rights: Visibility, query: s.Ask
+) -> tuple[list[s.Turn], set[Dependency]]:
+    if query.conversation_id is None:
+        return [], set()
+    previous = transcript(db, rights, query.conversation_id)
+    if (previous.branch_id, previous.team_id) != (query.branch_id, query.team_id):
+        raise Problem()
+    turns = previous.turns[-3:]
+    dependencies = db.execute(
+        text("""SELECT DISTINCT document_id,version FROM dependencies
+        WHERE org_id=:org AND turn_id=ANY(CAST(:ids AS uuid[]))"""),
+        {"org": rights.org, "ids": [t.id for t in turns]},
+    )
+    return turns, {(r.document_id, r.version) for r in dependencies}
+
+
+def record(
+    db: Session,
+    rights: Visibility,
+    query: s.Ask,
+    answer: str,
+    citations: list[UUID],
+    used: set[Dependency],
+) -> s.Transcript:
+    conversation = query.conversation_id or uuid4()
+    key = {"org": rights.org, "user": rights.user, "conversation": conversation}
+    if not query.conversation_id:
+        db.execute(
+            text("""INSERT INTO conversations(org_id,id,user_id,branch_id,team_id)
+            VALUES (:org,:conversation,:user,:branch,:team)"""),
+            {**key, "branch": query.branch_id, "team": query.team_id},
+        )
+    elif not db.scalar(
+        text("""UPDATE conversations SET updated=clock_timestamp()
+        WHERE org_id=:org AND user_id=:user AND id=:conversation RETURNING id"""),
+        key,
+    ):
+        raise Problem()
+    turn = uuid4()
+    db.execute(
+        text("""INSERT INTO turns(org_id,id,conversation_id,question,answer,citations,abstained)
+              VALUES (:org,:turn,:conversation,:question,:answer,:citations,:abstained)"""),
+        {
+            **key,
+            "turn": turn,
+            "question": query.question,
+            "answer": answer,
+            "citations": citations,
+            "abstained": not citations,
+        },
+    )
+    if used:
+        db.execute(
+            text("""INSERT INTO dependencies(org_id,turn_id,document_id,version)
+             VALUES (:org,:turn,:doc,:version)"""),
+            [
+                {"org": rights.org, "turn": turn, "doc": doc, "version": version}
+                for doc, version in used
+            ],
+        )
+    return transcript(db, rights, conversation)

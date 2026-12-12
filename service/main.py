@@ -9,19 +9,19 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from service import api, http
+from service import http, knowledge_api
 from service.db import database
 
 app = FastAPI(
     title="Corporate RAG",
-    version="1.0",
+    version="1.1",
     openapi_url="/api/v1/openapi.json",
     docs_url=None,
     redoc_url=None,
 )
 web = Path("web/dist")
 http.install(app)
-app.include_router(api.router)
+app.include_router(knowledge_api.router)
 
 
 class Health(BaseModel):
@@ -34,7 +34,7 @@ def health(response: Response, db: Annotated[Session, Depends(database)]) -> Hea
     try:
         if db.scalar(
             text(
-                "SELECT EXISTS (SELECT FROM pg_extension WHERE extname='vector') AND EXISTS (SELECT FROM alembic_version WHERE version_num='0002')"
+                "SELECT EXISTS (SELECT FROM pg_extension WHERE extname='vector') AND EXISTS (SELECT FROM alembic_version WHERE version_num='0003')"
             )
         ):
             return Health(status="ok")

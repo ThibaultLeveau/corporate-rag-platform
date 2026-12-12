@@ -21,6 +21,10 @@ services:
         condition: service_healthy
     environment:
       DB_HOST: db
+      EMBEDDING_KEY: ${EMBEDDING_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_MODELS: ${EMBEDDING_MODELS:-}
+      EMBEDDING_ENDPOINT: ${EMBEDDING_ENDPOINT:-}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Generate a 32-byte encryption key}
       GENERATION_PROVIDERS: ${GENERATION_PROVIDERS:-}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:8417}
@@ -35,6 +39,27 @@ services:
       interval: 4s
       timeout: 5s
       retries: 20
+  worker:
+    build: .
+    command: ["python", "-m", "service.ingestion"]
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?Run make init first}
+      EMBEDDING_KEY: ${EMBEDDING_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_MODELS: ${EMBEDDING_MODELS:-}
+      EMBEDDING_ENDPOINT: ${EMBEDDING_ENDPOINT:-}
+    volumes:
+      - files:/private-files
+    healthcheck:
+      test: ["CMD", "python", "-c", "import time,os; assert time.time()-os.stat('/tmp/heartbeat').st_mtime<180"]
+      interval: 5s
+      timeout: 4s
+      retries: 5
 volumes:
   database:
   files:

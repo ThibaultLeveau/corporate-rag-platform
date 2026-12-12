@@ -1,0 +1,226 @@
+from typing import Annotated
+from urllib.parse import quote
+from uuid import UUID
+
+from fastapi import Query, Response
+from sqlalchemy import text
+
+from service import assistant, conversations, embeddings, identity, library, retrieval
+from service import schemas as s
+from service.api import Db, User, org, router
+from service.errors import Problem
+from service.visibility import visibility
+
+__all__ = ["router"]
+
+docs = org + "/documents"
+doc = docs + "/{document_id}"
+chats = org + "/conversations"
+Offset = Annotated[int, Query(ge=0, le=1000000)]
+Limit = Annotated[int, Query(ge=1, le=100)]
+
+
+@router.get("/embeddings")
+def embedding_options(db: Db, user: User) -> s.EmbeddingOptions:
+    identity.operator(user)
+    return embeddings.options(db)
+
+
+@router.put("/embeddings")
+def choose_embedding(data: s.EmbeddingChoice, db: Db, user: User) -> s.EmbeddingOptions:
+    identity.operator(user)
+    return embeddings.options(db, data.model)
+
+
+@router.get(docs)
+def list_documents(
+    org_id: UUID,
+    db: Db,
+    user: User,
+    title: Annotated[str, Query(max_length=96)] = "",
+    branch_id: UUID | None = None,
+    team_id: UUID | None = None,
+    state: s.Stage | None = None,
+    offset: Offset = 0,
+    limit: Limit = 25,
+) -> s.Library:
+    if team_id and branch_id:
+        raise Problem("invalid", 422)
+    return library.documents(
+        db,
+        visibility(db, org_id, user, lock=True),
+        s.Scope(branch_id=branch_id, team_id=team_id),
+        title,
+        state,
+        offset,
+        limit,
+    )
+
+
+@router.post(docs, status_code=202)
+def upload_document(
+    org_id: UUID, data: s.Publication, db: Db, user: User
+) -> s.Document:
+    identity.limit("upload:" + str(user.id), 30)
+    return library.enqueue(db, visibility(db, org_id, user, lock=True), data)
+
+
+@router.get(doc)
+def get_document(org_id: UUID, document_id: UUID, db: Db, user: User) -> s.Document:
+    return library.document(db, visibility(db, org_id, user, lock=True), document_id)
+
+
+@router.put(doc)
+def rename_document(
+    org_id: UUID, document_id: UUID, data: s.Title, db: Db, user: User
+) -> s.Document:
+    rights = visibility(db, org_id, user, lock=True)
+    library.document(db, rights, document_id, edit=True)
+    db.execute(
+        text(
+            "UPDATE documents SET title=:title,updated=now() WHERE org_id=:org AND id=:doc"
+        ),
+        {"org": org_id, "doc": document_id, "title": data.title},
+    )
+    return library.document(db, rights, document_id)
+
+
+@router.delete(doc)
+def delete_document(org_id: UUID, document_id: UUID, db: Db, user: User) -> s.Done:
+    library.document(
+        db, visibility(db, org_id, user, lock=True), document_id, edit=True
+    )
+    db.execute(
+        text("DELETE FROM documents WHERE org_id=:org AND id=:doc"),
+        {"org": org_id, "doc": document_id},
+    )
+    return s.Done()
+
+
+@router.get(doc + "/versions")
+def list_versions(
+    org_id: UUID,
+    document_id: UUID,
+    db: Db,
+    user: User,
+    offset: Offset = 0,
+    limit: Limit = 25,
+) -> list[s.Version]:
+    library.document(db, visibility(db, org_id, user, lock=True), document_id)
+    rows = db.execute(
+        text("""SELECT number,created,format,size,state,error FROM versions
+       WHERE org_id=:org AND document_id=:doc ORDER BY number DESC LIMIT :limit OFFSET :offset"""),
+        {"org": org_id, "doc": document_id, "limit": limit, "offset": offset},
+    )
+    return [s.Version.model_validate(row) for row in rows.mappings()]
+
+
+@router.post(doc + "/versions", status_code=202)
+def replace_document(
+    org_id: UUID, document_id: UUID, data: s.Upload, db: Db, user: User
+) -> s.Document:
+    identity.limit("upload:" + str(user.id), 30)
+    return library.enqueue(
+        db, visibility(db, org_id, user, lock=True), data, document_id
+    )
+
+
+@router.post(doc + "/retry", status_code=202)
+def retry_index(org_id: UUID, document_id: UUID, db: Db, user: User) -> s.Document:
+    identity.limit("upload:" + str(user.id), 30)
+    return library.retry(db, visibility(db, org_id, user, lock=True), document_id)
+
+
+@router.get(
+    doc + "/versions/{version}/file",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {
+                "application/octet-stream": {
+                    "schema": {"type": "string", "format": "binary"}
+                }
+            }
+        }
+    },
+)
+def download(
+    org_id: UUID, document_id: UUID, version: int, db: Db, user: User
+) -> Response:
+    identity.limit("download:" + str(user.id), 60)
+    filename, data = library.download(
+        db, visibility(db, org_id, user, lock=True), document_id, version
+    )
+    return Response(
+        content=data,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": "attachment; filename*=UTF-8''"
+            + quote(filename, safe="")
+        },
+    )
+
+
+@router.get(doc + "/passages")
+def preview_document(
+    org_id: UUID, document_id: UUID, db: Db, user: User, offset: Offset = 0
+) -> list[s.Passage]:
+    return library.passages(
+        db, visibility(db, org_id, user, lock=True), document_id, offset
+    )
+
+
+@router.get(org + "/citations/{passage_id}")
+def get_citation(org_id: UUID, passage_id: UUID, db: Db, user: User) -> s.Passage:
+    return library.citation(db, visibility(db, org_id, user, lock=True), passage_id)
+
+
+@router.post(org + "/search")
+def search(org_id: UUID, data: s.Search, db: Db, user: User) -> list[s.Passage]:
+    identity.limit("search:" + str(user.id), 30)
+    result = retrieval.search(db, visibility(db, org_id, user), data)
+    retrieval.verify(
+        db,
+        visibility(db, org_id, user, lock=True),
+        data,
+        {(p.document_id, p.version) for p in result},
+    )
+    return result
+
+
+@router.post(org + "/answers")
+def ask(org_id: UUID, data: s.Ask, db: Db, user: User) -> s.Transcript:
+    identity.limit("ask:" + str(user.id), 15)
+    return assistant.answer_question(db, org_id, user, data)
+
+
+@router.get(chats)
+def list_conversations(
+    org_id: UUID, db: Db, user: User, offset: Offset = 0, limit: Limit = 25
+) -> list[s.Conversation]:
+    return conversations.history(
+        db, visibility(db, org_id, user, lock=True), offset, limit
+    )
+
+
+@router.get(chats + "/{conversation_id}")
+def get_conversation(
+    org_id: UUID, conversation_id: UUID, db: Db, user: User
+) -> s.Transcript:
+    return conversations.transcript(
+        db, visibility(db, org_id, user, lock=True), conversation_id
+    )
+
+
+@router.delete(chats + "/{conversation_id}")
+def delete_conversation(
+    org_id: UUID, conversation_id: UUID, db: Db, user: User
+) -> s.Done:
+    visibility(db, org_id, user, lock=True)
+    if not db.scalar(
+        text("""DELETE FROM conversations WHERE org_id=:org AND id=:conversation
+                   AND user_id=:user RETURNING id"""),
+        {"org": org_id, "conversation": conversation_id, "user": user.id},
+    ):
+        raise Problem()
+    return s.Done()

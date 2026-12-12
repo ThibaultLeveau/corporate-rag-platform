@@ -1,0 +1,71 @@
+"""One definition of selectable scopes, readable audiences and publication rights."""
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from service import directory, identity
+from service.errors import Problem
+from service.schemas import Access, Scope
+
+# Both NULL means an organization publication, selectable only in Global.
+VISIBLE = """d.org_id=:org AND (
+    (d.team_id IS NULL AND d.branch_id IS NULL AND :common)
+    OR d.team_id=ANY(CAST(:teams AS uuid[]))
+    OR d.branch_id=ANY(CAST(:branches AS uuid[])))"""
+
+
+@dataclass(frozen=True)
+class Visibility:
+    org: UUID
+    user: UUID
+    access: Access
+
+    def can_edit(self, audience: Scope) -> bool:
+        grants = self.access.grants
+        if audience.team_id:
+            return audience.team_id in grants.teams
+        if audience.branch_id:
+            return audience.branch_id in grants.branches
+        return grants.common
+
+    def filter(self, scope: Scope) -> dict[str, object]:
+        branches = {b.id for b in self.access.branches}
+        teams = {t.id for t in self.access.teams}
+        if scope.team_id:
+            if scope.team_id not in teams:
+                raise Problem()
+            teams = {scope.team_id}
+            branches = set()
+        elif scope.branch_id:
+            if scope.branch_id not in branches:
+                raise Problem()
+            tree = directory.scopes(self.access.branches, self.access.teams)
+            branches = {
+                b
+                for b in branches
+                if b == scope.branch_id or scope.branch_id in tree[b]
+            }
+            teams = {t for t in teams if scope.branch_id in tree[t]}
+        return {
+            "org": self.org,
+            "user": self.user,
+            "common": not (scope.branch_id or scope.team_id),
+            "teams": list(teams),
+            "branches": list(branches),
+        }
+
+
+def visibility(
+    db: Session, org: UUID, actor: identity.Actor, *, lock: bool = False
+) -> Visibility:
+    identity.authorize(db, actor, org, "read", lock=lock)
+    if not db.scalar(
+        text("""SELECT 1 FROM sessions WHERE digest=:digest AND user_id=:user
+                          AND selected=:org AND expires>clock_timestamp()"""),
+        {"digest": actor.digest, "user": actor.id, "org": org},
+    ):
+        raise Problem()
+    return Visibility(org, actor.id, directory.access(db, org, actor.id))

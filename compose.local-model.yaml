@@ -1,0 +1,11 @@
+services:
+  app:
+    environment:
+      EMBEDDING_MODEL: paraphrase-multilingual-MiniLM-L12-v2
+    volumes:
+      - ./.local/minilm:/models:ro
+  worker:
+    environment:
+      EMBEDDING_MODEL: paraphrase-multilingual-MiniLM-L12-v2
+    volumes:
+      - ./.local/minilm:/models:ro
