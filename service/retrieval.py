@@ -2,37 +2,51 @@
 
 import json
 import re
+from collections.abc import Callable
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import embeddings
+from service import embeddings, identity, windows
 from service.errors import Problem
 from service.library import ACTIVE, PASSAGE
 from service.schemas import Passage, Scope, Search
-from service.visibility import VISIBLE, Visibility
+from service.visibility import VISIBLE, Visibility, visibility
 
 CANDIDATES = (
     """
 WITH eligible AS MATERIALIZED (
- SELECT p.id,p.words,p.embedding FROM documents d JOIN versions v ON
+ SELECT p.org_id,p.id,p.words,p.identifiers,p.embedding FROM documents d JOIN versions v ON
  (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)
  JOIN passages p ON (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
  WHERE """
     + VISIBLE
     + """ AND v.profile=:profile
-), q AS (SELECT to_tsquery('simple',:terms) AS query),
-lexical AS (
+), q AS (SELECT to_tsquery('simple',:terms) AS query,technical_ids(:question) AS ids),
+exact_matches AS (
+ SELECT id, count(*) AS hits FROM eligible,q,
+   LATERAL unnest(q.ids) AS term WHERE term=ANY(identifiers) GROUP BY id
+), lexical AS (
  SELECT id,row_number() OVER (ORDER BY ts_rank_cd(words,query) DESC,id) AS position
  FROM eligible,q WHERE words @@ query ORDER BY position LIMIT 30
+), vectors AS (
+ SELECT id,embedding FROM eligible
+ UNION ALL
+ SELECT e.id,x.embedding FROM eligible e JOIN passage_parts x
+    ON (e.org_id,e.id)=(x.org_id,x.passage_id)
+), distances AS (
+ SELECT v.id,min(v.embedding <=> CAST(qv.value AS vector)) AS distance
+ FROM vectors v, jsonb_array_elements_text(CAST(:vectors AS jsonb)) qv
+ WHERE :hybrid GROUP BY v.id
 ), semantic AS (
- SELECT id,row_number() OVER (ORDER BY embedding <=> CAST(:vector AS vector),id) AS position
- FROM eligible WHERE embedding <=> CAST(:vector AS vector) < 0.79
- ORDER BY position LIMIT 30
+ SELECT id,row_number() OVER (ORDER BY distance,id) AS position
+ FROM distances WHERE distance < 0.79 ORDER BY position LIMIT 30
 ), ranked AS (
- SELECT id,sum(1.0/(60+position)) AS score FROM (
- SELECT * FROM lexical UNION ALL SELECT * FROM semantic WHERE :hybrid
+ SELECT id,sum(score) AS score FROM (
+   SELECT id,1.0/(60+position) AS score FROM lexical
+   UNION ALL SELECT id,1.0/(60+position) FROM semantic
+   UNION ALL SELECT id,hits FROM exact_matches
  ) results GROUP BY id
 )
 """
@@ -91,8 +105,25 @@ STOP = {
 }
 
 
+def interactive(
+    db: Session, rights: Visibility, actor: identity.Actor, query: Search
+) -> list[Passage]:
+    def authorize() -> None:
+        current = visibility(db, rights.org, actor)
+        if current != rights:
+            raise Problem()
+        current.filter(db, query)
+
+    return search(db, rights, query, guard=authorize)
+
+
 def search(
-    db: Session, rights: Visibility, query: Search, *, hybrid: bool = True
+    db: Session,
+    rights: Visibility,
+    query: Search,
+    *,
+    hybrid: bool = True,
+    guard: Callable[[], None] | None = None,
 ) -> list[Passage]:
     params = rights.filter(db, query)
     status = (
@@ -112,12 +143,31 @@ def search(
     model = embeddings.configured(db, rights.org)
     if set(status) != {model.fingerprint()}:
         raise Problem("reindex_required", 409)
-    vector = embeddings.encode(db, rights.org, model, [query.question])[0]
-    tokens = [
-        w for w in re.findall(r"[^\W_]+", query.question.lower()) if w not in STOP
-    ][:32]
+
+    def encode(inputs: list[str]) -> embeddings.Vectors:
+        if guard is not None:
+            guard()
+        if embeddings.configured(db, rights.org) != model:
+            raise Problem("reindex_required", 409)
+        return embeddings.encode(db, rights.org, model, inputs)
+
+    vectors = (
+        windows.encode([windows.split(model, query.question)], encode)[0]
+        if hybrid
+        else []
+    )
+    if guard is not None:
+        guard()
+    tokens = list(
+        dict.fromkeys(
+            w
+            for w in re.findall(r"[^\W_]+", query.question.lower())
+            if w not in STOP and len(w.encode()) <= 256
+        )
+    )
     params.update(
-        vector=json.dumps(vector),
+        vectors=json.dumps(vectors),
+        question=query.question,
         profile=model.fingerprint(),
         terms=" | ".join(tokens),
         hybrid=hybrid,

@@ -505,7 +505,8 @@ def test_unknown_scope_empty_scope_and_stale_task(operator: TestClient) -> None:
             embeddings.Space(None, "fixture"),
             b"old",
             [Chunk(body="old")],
-            [[1.0]],
+            [[[1.0]]],
+            [["old"]],
         )
     assert owner.get(url).json()["published"] == 2
     assert not (library.FILES / str(job.storage)).exists()

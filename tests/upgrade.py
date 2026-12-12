@@ -178,8 +178,28 @@ def upgrade_originals(org: UUID) -> None:
         )
     with pytest.raises(DBAPIError, match="OCR reviews"):
         command.downgrade(config, "0009")
+    command.upgrade(config, "0011")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text(
+                "SELECT identifiers=ARRAY[]::text[] AND body='legacy' FROM passages WHERE document_id=:doc"
+            ),
+            keys,
+        )
+        assert not conn.scalar(text("SELECT 1 FROM search_checks"))
+    command.downgrade(config, "0010")
+    command.upgrade(config, "0011")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO search_checks(org_id,user_id,passage_id,question)
+         SELECT org_id,:user,id,'Legacy?' FROM passages WHERE document_id=:doc"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="retrieval checks"):
+        command.downgrade(config, "0010")
     command.upgrade(config, "head")
     with engine.begin() as conn:
+        assert conn.scalar(text("SELECT 1 FROM search_checks WHERE org_id=:org"), keys)
         digests = conn.scalars(
             text("SELECT sha256 FROM versions WHERE document_id=:doc ORDER BY number"),
             keys,
@@ -197,6 +217,9 @@ def upgrade_originals(org: UUID) -> None:
         conn.execute(text("DELETE FROM documents WHERE id=:doc"), keys)
         assert not conn.scalar(
             text("SELECT 1 FROM conversations WHERE id=:scoped"), keys
+        )
+        assert not conn.scalar(
+            text("SELECT 1 FROM search_checks WHERE org_id=:org"), keys
         )
         conn.execute(text("DELETE FROM conversations WHERE id=:chat"), keys)
         conn.execute(text("DELETE FROM memberships WHERE user_id=:user"), keys)

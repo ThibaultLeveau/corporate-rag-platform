@@ -173,6 +173,28 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         )
         assert "5 minutes" in turn.answer and "[1]" in turn.answer
         (reference,) = turn.citations
+        checks = org + "/search-checks"
+        if stage == "prepare":
+            owner.post(
+                checks, json={**scope, "passage_id": str(reference)}
+            ).raise_for_status()
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            (check,) = s.CheckPage.model_validate(
+                owner.get(checks).raise_for_status().json()
+            ).items
+            if check.state not in ("pending", "running"):
+                assert (
+                    check.rank == 1
+                    and check.passage_id == reference
+                    and check.document_ids == [selected.id]
+                )
+                break
+            time.sleep(0.25)
+        else:
+            raise TimeoutError("restored search check")
+        assert lea.get(checks).raise_for_status().json()["total"] == 0
+        assert lea.delete(f"{checks}/{check.id}").status_code == 404
         citation = f"{org}/citations/{reference}"
         passage = s.Passage.model_validate(
             owner.get(citation).raise_for_status().json()

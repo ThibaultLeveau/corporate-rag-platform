@@ -17,6 +17,7 @@ from service import (
     identity,
     index_changes,
     library,
+    probes,
     providers,
     retrieval,
     review,
@@ -358,7 +359,7 @@ def get_citation(org_id: UUID, passage_id: UUID, db: Db, user: User) -> s.Passag
 @router.post(org + "/search")
 def search(org_id: UUID, data: s.Search, db: Db, user: User) -> list[s.Passage]:
     identity.limit("search:" + str(user.id), 30)
-    result = retrieval.search(db, visibility(db, org_id, user), data)
+    result = retrieval.interactive(db, visibility(db, org_id, user), user, data)
     retrieval.verify(
         db,
         visibility(db, org_id, user, lock=True),
@@ -366,6 +367,45 @@ def search(org_id: UUID, data: s.Search, db: Db, user: User) -> list[s.Passage]:
         {(p.document_id, p.version) for p in result},
     )
     return result
+
+
+checks = org + "/search-checks"
+
+
+@router.get(checks)
+def list_search_checks(
+    org_id: UUID,
+    db: Db,
+    user: User,
+    document_id: UUID | None = None,
+    offset: Offset = 0,
+    limit: Limit = 20,
+) -> s.CheckPage:
+    rights = visibility(db, org_id, user, lock=True)
+    if document_id is not None:
+        library.document(db, rights, document_id, edit=True)
+    items = probes.available(db, rights, doc=document_id)
+    return s.CheckPage(total=len(items), items=items[offset : offset + limit])
+
+
+@router.post(checks, status_code=202)
+def create_search_check(
+    org_id: UUID, data: s.CheckInput, db: Db, user: User
+) -> s.SearchCheck:
+    identity.limit("probe:" + str(user.id), 15)
+    return probes.create(db, visibility(db, org_id, user, lock=True), data)
+
+
+@router.post(checks + "/{check_id}/runs", status_code=202)
+def run_search_check(org_id: UUID, check_id: UUID, db: Db, user: User) -> s.SearchCheck:
+    identity.limit("probe:" + str(user.id), 15)
+    return probes.rerun(db, visibility(db, org_id, user, lock=True), check_id)
+
+
+@router.delete(checks + "/{check_id}")
+def delete_search_check(org_id: UUID, check_id: UUID, db: Db, user: User) -> s.Done:
+    probes.remove(db, visibility(db, org_id, user, lock=True), check_id)
+    return s.Done()
 
 
 @router.post(org + "/answers")

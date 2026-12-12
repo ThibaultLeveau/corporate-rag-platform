@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import embeddings, providers
+from service import embeddings, providers, windows
 from service import schemas as s
 from service.db import engine
 from service.errors import Problem
@@ -92,7 +92,9 @@ def choose(
         {"org": org},
     ):
         raise Problem("index_busy", 409)
-    if (space.provider, space.model) == (before.provider, before.model):
+    if (space.provider, space.model) == (before.provider, before.model) and not (
+        change.reindex and before.indexed
+    ):
         return before
     if not before.indexed:
         activate(db, org, space)
@@ -179,25 +181,39 @@ def batch(job: Job) -> None:
     with Session(engine) as db:
         space = authorize(db, job)
         rows = db.execute(text(REMAINING), job.model_dump()).all()
-        vectors = (
-            embeddings.encode(db, job.org, space, [r.body for r in rows])
-            if rows
-            else []
-        )
+        inputs = [windows.split(space, r.body) for r in rows]
+
+        def encode(values: list[str]) -> embeddings.Vectors:
+            authorize(db, job)
+            # A deletion must also stop the remaining batches.
+            if [r.id for r in rows] != [
+                r.id for r in db.execute(text(REMAINING), job.model_dump())
+            ]:
+                raise Problem("interrupted", 409)
+            return embeddings.encode(db, job.org, space, values)
+
+        vectors = windows.encode(inputs, encode)
     # Do not keep an organization lock during network I/O. Recheck the lease,
     # membership and target before staging or publishing any result.
     with Session(engine) as db, db.begin():
         space = authorize(db, job, lock=True)
         if rows:
-            dimension = job.dimensions or len(vectors[0])
-            if any(len(v) != dimension for v in vectors):
+            dimension = job.dimensions or len(vectors[0][0])
+            if any(len(v) != dimension for group in vectors for v in group):
                 raise Problem("embedding_failed", 502)
             db.execute(
-                text("""INSERT INTO staged_vectors(org_id,passage_id,embedding)
-              SELECT org_id,id,CAST(:vector AS vector) FROM passages WHERE org_id=:org AND id=:id"""),
+                text("""INSERT INTO staged_vectors(org_id,passage_id,part,embedding,input_hash)
+              SELECT org_id,id,:part,CAST(:vector AS vector),:hash FROM passages WHERE org_id=:org AND id=:id"""),
                 [
-                    {"org": job.org, "id": r.id, "vector": json.dumps(v)}
-                    for r, v in zip(rows, vectors, strict=True)
+                    {
+                        "org": job.org,
+                        "id": r.id,
+                        "vector": json.dumps(v),
+                        "part": i,
+                        "hash": windows.digest(parts) if i else None,
+                    }
+                    for r, group, parts in zip(rows, vectors, inputs, strict=True)
+                    for i, v in enumerate(group)
                 ],
             )
             db.execute(
@@ -210,12 +226,28 @@ def batch(job: Job) -> None:
             raise Problem("index_busy", 409)
         db.execute(
             text("""UPDATE passages p SET embedding=s.embedding FROM staged_vectors s
-            WHERE p.org_id=:org AND (p.org_id,p.id)=(s.org_id,s.passage_id)"""),
+            WHERE p.org_id=:org AND s.part=0 AND (p.org_id,p.id)=(s.org_id,s.passage_id)"""),
             job.model_dump(),
         )
         db.execute(
             text("""UPDATE versions v SET profile=:profile FROM documents d WHERE d.org_id=:org
             AND (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)"""),
+            job.model_dump(),
+        )
+        db.execute(
+            text("""DELETE FROM passage_parts x USING staged_vectors s
+          WHERE s.org_id=:org AND s.part=0 AND (x.org_id,x.passage_id)=(s.org_id,s.passage_id)"""),
+            job.model_dump(),
+        )
+        db.execute(
+            text("""INSERT INTO passage_parts(org_id,passage_id,part,embedding,input_hash)
+          SELECT org_id,passage_id,part,embedding,input_hash FROM staged_vectors
+          WHERE org_id=:org AND part>0"""),
+            job.model_dump(),
+        )
+        db.execute(
+            text("""UPDATE search_checks SET state='pending',rank=NULL,checked=NULL,
+           lease=NULL,attempts=0,available=now() WHERE org_id=:org"""),
             job.model_dump(),
         )
         activate(db, job.org, space)

@@ -482,6 +482,30 @@ class Search(Selection):
     question: Question
 
 
+class CheckInput(Search):
+    passage_id: UUID
+
+
+CheckState = Literal["pending", "running", "hit", "miss", "changed", "failed"]
+
+
+class SearchCheck(Search):
+    id: UUID
+    document_id: UUID
+    title: str
+    version: int
+    passage_id: UUID | None
+    position: int | None
+    state: CheckState
+    rank: int | None = Field(ge=1, le=5)
+    checked: datetime | None
+
+
+class CheckPage(BaseModel):
+    items: list[SearchCheck]
+    total: int
+
+
 class Ask(Search):
     conversation_id: UUID | None = None
 

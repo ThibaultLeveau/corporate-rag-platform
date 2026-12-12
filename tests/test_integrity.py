@@ -136,7 +136,8 @@ def test_changed_queue_during_inference_cannot_publish(operator: TestClient) -> 
             embeddings.Space(None, "fixture"),
             b"second",
             [Chunk(body="second")],
-            [[1.0]],
+            [[[1.0]]],
+            [["second"]],
         )
     assert not (library.FILES / str(job.storage)).exists()
     assert owner.get(url).json()["published"] == 1
