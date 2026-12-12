@@ -116,4 +116,13 @@ Fournis dès le socle des commandes reproductibles dans le README. GitHub Action
 | Documentation | Parité FR/EN des chapitres, compilation, liens, ancres et images, scénarios de captures concernés, contrat OpenAPI, exemples exécutables et confidentialité du manuel technique dans les deux langues. |
 | Livraison | Construction des images, démarrage isolé et contrôle de santé. Détection des secrets et analyse des dépendances. |
 
+### Essais E2E avec le modèle réel sur le Mac
+
+- Pour toute évolution qui touche le fournisseur, la génération ou un parcours RAG, complète les tests déterministes par un essai réel ciblé sur le Mac. Utilise le compte dédié déjà autorisé pour ces essais. Garde `make check`, GitHub Actions et les captures des guides sur les données et modèles de test isolés.
+- Lis en mémoire le fichier privé `~/Library/Application Support/Corporate RAG/acces-e2e.txt` (accès limité au propriétaire). Vérifie que son URL HTTPS correspond à l’origine privée de l’application avant de te connecter. N’affiche jamais le fichier. Garde les identifiants, cookies et jetons hors du dépôt, des arguments de commande, des journaux, des traces Playwright et des captures.
+- Ouvre une session dédiée via l’interface ou `/api/v1/session`. Vérifie l’adresse du compte, l’absence de privilèges opérateur et une seule appartenance active, comme responsable de **Corporate RAG — E2E**. Vérifie que cette organisation est sélectionnée avant toute action. N’utilise jamais l’organisation principale pour les tests.
+- Dans **Paramètres**, vérifie que la clé est configurée. Laisse le serveur l’utiliser avec le fournisseur et le modèle enregistrés. Ne lis, ne remplace et ne retire jamais cette clé. Réserve les essais de rotation, de suppression et de changement de fournisseur aux instances jetables. Les embeddings exigent leur propre configuration.
+- Vérifie la version réellement testée. Exerce le parcours modifié avec des données fictives et un nombre limité d’appels facturables. Pour la connexion, utilise **Tester la connexion**. Pour le RAG, dès que disponible, vérifie aussi la réponse, la citation et l’ouverture de la source autorisée. Nettoie uniquement les données créées par cet essai et ferme sa session.
+- Si un prérequis manque ou si l’identité, l’organisation ou l’origine diffère, arrête l’essai réel sans repli. Poursuis les contrôles isolés. Rapporte séparément la version, le résultat de la CI et celui de l’essai réel, avec le motif de tout échec ou essai non exécuté. Un test sur la version installée ne valide pas les changements d’une autre version.
+
 Pour chaque livraison, indique ce qui a changé, les preuves vérifiées, les liens GitHub et les limites restantes. Distingue systématiquement ce qui a été codé, testé, fusionné et déployé.
