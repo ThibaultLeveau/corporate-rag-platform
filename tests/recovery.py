@@ -61,7 +61,49 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
             .raise_for_status()
             .json()
         ).items
+        if stage == "prepare":
+            folder_id = (
+                owner.post(
+                    org + "/folders",
+                    json={"team_id": str(network.id), "name": "Network"},
+                )
+                .raise_for_status()
+                .json()["id"]
+            )
+            move = {
+                "source": {"document_ids": [str(selected.id)]},
+                "destination": {"team_id": str(network.id), "folder_id": folder_id},
+            }
+            preview = (
+                owner.post(org + "/library/moves/preview", json=move)
+                .raise_for_status()
+                .json()
+            )
+            owner.post(
+                org + "/library/moves",
+                json={**move, "confirmation": preview["confirmation"]},
+            ).raise_for_status()
+            owner.put(
+                org + "/library/tags",
+                json={"document_ids": [str(selected.id)], "add": ["network"]},
+            ).raise_for_status()
+        (folder,) = owner.get(org + "/folders").raise_for_status().json()["items"]
+        assert folder["name"] == "Network"
+        assert (
+            owner.get(
+                org + "/documents", params={"tag": "network", "folder_id": folder["id"]}
+            )
+            .raise_for_status()
+            .json()["total"]
+            == 1
+        )
+        assert (
+            lea.get(org + "/documents", params={"folder_id": folder["id"]}).status_code
+            == 404
+        )
         scope = {
+            "folder_id": folder["id"],
+            "include_subfolders": True,
             "team_id": str(network.id),
             "document_ids": [str(selected.id)],
             "question": "Quel est le délai P1 ?",
@@ -126,6 +168,9 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         )
         (turn,) = transcript.turns
         assert transcript.document_ids == [selected.id]
+        assert (
+            str(transcript.folder_id) == folder["id"] and transcript.include_subfolders
+        )
         assert "5 minutes" in turn.answer and "[1]" in turn.answer
         (reference,) = turn.citations
         citation = f"{org}/citations/{reference}"

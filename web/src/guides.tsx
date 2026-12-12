@@ -9,6 +9,10 @@ import "./guide.css";
 
 const copy = {
   fr: {
+    library:
+      "GET folders et GET library/tags paginent par offset et limit comme les documents. Filtrez par team_id ou branch_id. Pour un sous-dossier, donnez à POST folders le même périmètre que son parent et utilisez PARENT_FOLDER_ID. Les noms sont uniques entre voisins d’une même audience. Avec PUT, seul name change. DELETE exige un dossier vide et supprime ses conversations restreintes. Exportez FOLDER_ID depuis .id. À l’import, fournissez cet identifiant et l’audience exacte. Pour les listes, les étiquettes, search et answers, ajoutez folder_id et, si nécessaire, include_subfolders=true. Toutes les restrictions se cumulent. Renvoyez ces valeurs à chaque question du fil. Une cible hors périmètre donne 404. La liste accepte aussi tag pour une étiquette exacte. PUT library/tags prend 1 à 50 document_ids distincts et les tableaux add ou remove de chaînes de 1 à 32 caractères. Maximum 20 par document, sans virgules, insensibles à la casse.",
+    filing:
+      "Pour déplacer ou archiver, ciblez folder_id pour tout un arbre ou document_ids pour 1 à 50 fichiers. Une simulation POST library/moves/preview utilise source et destination. Dans destination, folder_id vaut null pour la racine. Précisez l’audience cible, omettre les deux identifiants désigne l’organisation entière. Vérifiez les nombres de dossiers, documents et membres gagnant ou perdant au moins un accès. Un changement d’audience nécessite la dernière version publiée et retire l’accès aux éditions plus anciennes. Exportez MOVE_CONFIRMATION depuis .confirmation. Envoyez le même corps à POST library/moves avec confirmation. Un conflit 409 preview_required impose une nouvelle simulation. PUT library/archive accepte la cible et archived. Exportez ARCHIVED=true pour masquer ou false pour rétablir. Les contributeurs retrouvent les racines archivées avec archived=true sur GET folders et les fichiers archivés séparément sur GET documents. Sur 409 archive_reindex, confirmer avec reindex=true, puis suivre latest.state de chaque fichier. Délégation absente 403, cible indisponible 404, cycle, nom pris, dossier non vide ou travail concurrent 409, données invalides 422.",
     versioning:
       "Dans GET versions, passage_count et reused_count indiquent le nombre de passages et de vecteurs réutilisés à l’import. Ils valent null avant traitement ou pour les versions antérieures à la mesure. restored_from identifie la source d’une restauration. Comparer ou restaurer requiert le droit de contribuer à l’audience. Utilisez deux numéros prêts du même DOCUMENT_ID, par exemple VERSION=1 et AGAINST=2. GET compare renvoie le bilan complet et une page de passages numérotés à partir de 1. changes_only=true masque les passages identiques avant total, offset et limit. POST restore exige expected_latest, le numéro latest.number du document, y compris en cas d’échec. Exportez LATEST_VERSION=2 dans cet exemple. Une réponse 202 crée la version suivante. Sur 409 version_conflict ou index_busy, relisez le document. Une source absente ou non prête renvoie 404, une lecture sans délégation 403, une comparaison avec soi-même 422 et un original altéré 503.",
     selection:
@@ -57,6 +61,10 @@ const copy = {
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
   en: {
+    library:
+      "GET folders and GET library/tags use the same offset and limit as documents. Filter by team_id or branch_id. For a subfolder, give POST folders the same audience as its parent and set PARENT_FOLDER_ID. Sibling names are unique in each audience. PUT changes name only. DELETE requires an empty folder and deletes its restricted conversations. Export FOLDER_ID from .id. Uploads require this ID and the exact audience when targeting a folder. For lists, tags, search and answers, add folder_id and optionally include_subfolders=true. Restrictions intersect. Resend these values with every turn. An out-of-scope target returns 404. Lists also accept tag for exact matches. PUT library/tags takes 1–50 distinct document_ids and add or remove arrays of strings of 1–32 characters. Use up to 20 case-insensitive tags per document without commas.",
+    filing:
+      "Move or archive a tree with folder_id or 1–50 files with document_ids. POST library/moves/preview accepts source and destination. Use folder_id=null in destination for the root. Supply the target audience. Omitting both audience IDs means the entire organization. Review the counts of folders, documents and members gaining or losing at least one access. An audience change requires the latest version to be published and closes access to earlier editions. Export MOVE_CONFIRMATION from .confirmation. Send the same body to POST library/moves with confirmation. A 409 preview_required requires a new preview. PUT library/archive accepts the selection and archived. Export ARCHIVED=true to hide or false to reinstate. Contributors can retrieve archived roots using archived=true on GET folders and separately archived files on GET documents. For 409 archive_reindex, confirm with reindex=true, then monitor each file’s latest.state. Missing grant 403, unavailable target 404, cycle, duplicate name, nonempty folder or concurrent job 409, invalid input 422.",
     versioning:
       "In GET versions, passage_count and reused_count give the passage and reused vector counts at import. Both are null before processing or for older unmeasured versions. restored_from identifies the source of a restoration. Compare and restore require contribution rights for the audience. Use two ready numbers for the same DOCUMENT_ID, for example VERSION=1 and AGAINST=2. GET compare returns the complete summary and a page of passages numbered from 1. changes_only=true hides identical passages before total, offset and limit. POST restore requires expected_latest, the document’s latest.number even if it failed. Export LATEST_VERSION=2 in this example. A 202 response creates the next version. On 409 version_conflict or index_busy, fetch the document again. A missing or unready source returns 404, a reader without a grant gets 403, comparing a version with itself returns 422 and a damaged original returns 503.",
     selection:
@@ -173,6 +181,8 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.lists}</p>
       <p>{c.resources}</p>
       <p>{c.selection}</p>
+      <p>{c.library}</p>
+      <p>{c.filing}</p>
       <p>{c.async}</p>
       <p>{c.integrity}</p>
       <p>{c.versioning}</p>
@@ -329,6 +339,16 @@ function Book({ api }: { api: boolean }) {
                   "get_conversation",
                   "delete_document",
                 ].includes(op.id) && <p>{c.selection}</p>}
+                {(/\/(folders|library)\b/.test(op.route) ||
+                  [
+                    "list_documents",
+                    "upload_document",
+                    "search",
+                    "ask",
+                  ].includes(op.id)) && <p>{c.library}</p>}
+                {/\/library\/(moves|archive)/.test(op.route) && (
+                  <p>{c.filing}</p>
+                )}
                 <a href="#setup">{c.setup}</a>
               </>
             ) : (

@@ -54,6 +54,15 @@ Restoration locks the organization and checks access, the `expected_latest` prec
 
 For a matching embedding profile, only identical texts in the active publication or the explicit restoration source of the same document and organization can supply vectors. The worker also deduplicates texts within the batch and then reconstructs the complete order. Check dimensions and profile on failure. `passage_count - reused_count` gives the number of newly encoded texts during a successful import. Unmeasured older versions keep SQL nulls. A model change rebuilds the active index separately.
 
+<!-- folders -->
+## Folders, filing and archives
+
+Revision 0008 gives `folders` a composite organization, ID and audience key. The generated non-null audience distinguishes organization, branch and team. Deferred foreign keys enforce one audience throughout a subtree and its documents, including at the end of a transfer. At the root, `folder_id` is null. Existing documents stay visible with empty tags. Existing threads have no folder restriction. The recursive filter starts at a readable root in scope before both ranking arms. Tag suggestions use authorized rows only. Threads recheck the folder, descendants, selection and every dependency before reuse.
+
+The organization lock serializes the final preview against directory changes. Only active accounts count. Gains and losses count distinct people affected by at least one item. The digest covers actor, source, destination, versions and readers even when counts stay constant. Never log these lists or tags. An audience transfer raises `first_visible` to the published version, which must also be the latest. Check this threshold when investigating a missing comparison. Earlier versions stay private until deletion. Monitor 409 responses for preview, duplicate and ongoing processing conflicts. Limits are 12 levels, 50 directly selected files or a tree of 1,000 folders and 1,000 files.
+
+Archiving moves the `published` pointer to `archived_version` and sets it to null in one transaction. Running indexing jobs block the change. Archived content stays out of generation and online or offline index rebuilds. Only archived root metadata is listed for contributors. Reinstate a group from its root. Unarchive previously archived items before grouping their parent. With an incompatible model, `archive_reindex` requires confirmation. The worker then copies each verified original upon obtaining the lease, checks the grant and publishes a new version. On failure check `latest.error` and volume integrity before retrying.
+
 <!-- retrieval -->
 ## Retrieval, generation and privacy
 
@@ -93,6 +102,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0007 to 0008, back up both volumes, freeze writes and follow the sequence below. Check revision 0008, root documents, conversation restrictions and cross-team denials. Before using folders, run `docker compose run --rm --no-deps app alembic downgrade 0007` with the 0008 image to return to the 0007 images. Folders, tags, version restrictions, archives and deferred jobs block rollback. Restore both earlier volumes and images in an isolated project and reconcile changes.
 
 For 0006 to 0007, follow the same backup and write freeze sequence, then check revision 0007, publications and selection links. Before restoring any document, use `docker compose run --rm --no-deps app alembic downgrade 0006` with the 0007 image to return to the 0006 images. This discards the counters. Any restoration link blocks rollback. In that case, restore the verified backup and previous images on an isolated instance and check for differences.
 

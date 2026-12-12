@@ -68,7 +68,7 @@ def current(db: Session, job: Job, *, publish: bool = False) -> None:
             text(
                 """SELECT d.branch_id,d.team_id FROM documents d JOIN versions v
        ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
-       WHERE d.org_id=:org AND d.id=:doc AND v.number=:number AND v.lease=:lease"""
+       WHERE d.org_id=:org AND NOT d.archived AND d.id=:doc AND v.number=:number AND v.lease=:lease"""
                 + (" FOR UPDATE" if publish else "")
             ),
             job.model_dump(),
@@ -201,20 +201,37 @@ def incremental_vectors(
     return ordered, len(chunks) - len(missing)
 
 
+def original_bytes(db: Session, job: Job) -> bytes:
+    row = db.execute(
+        text("""SELECT v.pending,src.storage FROM versions v
+        JOIN documents d ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
+        LEFT JOIN versions src ON (src.org_id,src.document_id,src.number)=(v.org_id,v.document_id,v.restored_from)
+                AND src.state='ready' AND src.number>=d.first_visible AND src.sha256=v.sha256
+        WHERE v.org_id=:org AND v.document_id=:doc AND v.number=:number AND v.lease=:lease AND NOT d.archived"""),
+        job.model_dump(),
+    ).one()
+    if row.pending is not None:
+        return bytes(row.pending)
+    if row.storage is None:
+        raise Problem("integrity_failed", 503)
+    raw = originals.read(FILES / str(row.storage), job.size, job.sha256)
+    if not db.scalar(
+        text("""UPDATE versions SET pending=:raw WHERE org_id=:org AND document_id=:doc
+             AND number=:number AND lease=:lease AND pending IS NULL RETURNING number"""),
+        {**job.model_dump(), "raw": raw},
+    ):
+        raise Problem()
+    return raw
+
+
 def ingest_version(job: Job) -> None:
     if job.attempts > 3:
         raise Problem("interrupted", 409)
     start = time.monotonic()
-    with Session(engine) as db:
+    with Session(engine) as db, db.begin():
         current(db, job)
         model = embeddings.configured(db, job.org)
-        raw = bytes(
-            db.execute(
-                text("""SELECT pending FROM versions WHERE
-         org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
-                job.model_dump(),
-            ).scalar_one()
-        )
+        raw = original_bytes(db, job)
     originals.verify(raw, job.size, job.sha256)
     chunks = extract(job.format, raw)
     vectors, reused = incremental_vectors(job, model, chunks, start)

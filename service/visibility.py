@@ -11,11 +11,38 @@ from service.errors import Problem
 from service.schemas import Access, Scope, Selection
 
 # Both NULL means an organization publication, selectable only in Global.
-VISIBLE = """d.org_id=:org AND (
+AUDIENCE = """d.org_id=:org AND (
     (d.team_id IS NULL AND d.branch_id IS NULL AND :common)
     OR d.team_id=ANY(CAST(:teams AS uuid[]))
-    OR d.branch_id=ANY(CAST(:branches AS uuid[])))
+    OR d.branch_id=ANY(CAST(:branches AS uuid[])))"""
+
+EDITABLE = """COALESCE(((d.team_id IS NULL AND d.branch_id IS NULL AND :edit_common)
+    OR d.team_id=ANY(CAST(:edit_teams AS uuid[]))
+    OR d.branch_id=ANY(CAST(:edit_branches AS uuid[]))),false)"""
+
+VISIBLE = (
+    AUDIENCE
+    + """
+    AND d.archived=:archived AND (NOT :archived OR (d.archive_root IS NULL AND """
+    + EDITABLE
+    + """))
+    AND (CAST(:selected_folders AS uuid[]) IS NULL OR d.folder_id=ANY(CAST(:selected_folders AS uuid[])))
     AND (CAST(:selected_docs AS uuid[]) IS NULL OR d.id=ANY(CAST(:selected_docs AS uuid[])))"""
+)
+
+# Every edge has the same audience by composite foreign key. Never start a
+# traversal from an inaccessible or archived folder, even when it is empty.
+FOLDER_SCOPE = (
+    """WITH RECURSIVE tree(id) AS (
+    SELECT d.id FROM folders d WHERE """
+    + AUDIENCE
+    + """
+        AND d.id=:folder AND d.archive_root IS NULL
+    UNION
+    SELECT f.id FROM tree t JOIN folders f ON f.parent_id=t.id
+        WHERE :include_subfolders AND f.org_id=:org AND f.archive_root IS NULL
+) SELECT id FROM tree"""
+)
 
 
 @dataclass(frozen=True)
@@ -32,7 +59,9 @@ class Visibility:
             return audience.branch_id in grants.branches
         return grants.common
 
-    def filter(self, db: Session, scope: Scope) -> dict[str, object]:
+    def filter(
+        self, db: Session, scope: Scope, *, archived: bool = False
+    ) -> dict[str, object]:
         branches = {b.id for b in self.access.branches}
         teams = {t.id for t in self.access.teams}
         if scope.team_id:
@@ -58,7 +87,28 @@ class Visibility:
             "teams": list(teams),
             "branches": list(branches),
             "selected_docs": selected,
+            "selected_folders": None,
+            "archived": archived,
+            "edit_common": self.access.grants.common,
+            "edit_teams": self.access.grants.teams,
+            "edit_branches": self.access.grants.branches,
         }
+        if archived and isinstance(scope, Selection) and (scope.folder_id or selected):
+            raise Problem("invalid", 422)
+        if isinstance(scope, Selection) and scope.folder_id:
+            folders = list(
+                db.scalars(
+                    text(FOLDER_SCOPE),
+                    {
+                        **params,
+                        "folder": scope.folder_id,
+                        "include_subfolders": scope.include_subfolders,
+                    },
+                )
+            )
+            if not folders:
+                raise Problem()
+            params["selected_folders"] = folders
         # Validate even the unranked members of the requested set. This gate
         # also covers abstentions, history previews and changes during inference.
         if selected is not None:

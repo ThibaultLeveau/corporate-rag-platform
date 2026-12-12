@@ -110,6 +110,26 @@ def upgrade_originals(org: UUID) -> None:
         )
     with pytest.raises(DBAPIError, match="version provenance"):
         command.downgrade(config, "0006")
+    command.upgrade(config, "0008")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text("""SELECT folder_id IS NULL AND cardinality(tags)=0 AND NOT archived
+                 AND first_visible=1 FROM documents WHERE id=:doc"""),
+            keys,
+        )
+        assert conn.scalar(
+            text("""SELECT folder_id IS NULL AND NOT include_subfolders
+                 FROM conversations WHERE id=:scoped"""),
+            keys,
+        )
+    command.downgrade(config, "0007")
+    command.upgrade(config, "0008")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE documents SET tags=ARRAY['demo'] WHERE id=:doc"), keys
+        )
+    with pytest.raises(DBAPIError, match="library restrictions"):
+        command.downgrade(config, "0007")
     command.upgrade(config, "head")
     with engine.begin() as conn:
         digests = conn.scalars(

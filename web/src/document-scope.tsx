@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Files, Network } from "lucide-react";
 import { api, read, useLoad, useWork, type Model, type Org } from "./client";
+import { FolderChoice, Recursive, type useFolders } from "./folders";
 import { useText } from "./i18n";
 import { Pager, scopeKey, scopeOf, useRefresh } from "./knowledge";
 import { Feedback, Loading, Modal, SearchBox, type Close } from "./shared";
@@ -15,6 +16,9 @@ export function DocumentScope({
   scope,
   options,
   selected,
+  folders,
+  initialFolder,
+  initialRecursive,
   close,
   apply,
 }: {
@@ -22,11 +26,28 @@ export function DocumentScope({
   scope: string;
   options: Option[];
   selected: string[];
+  folders: ReturnType<typeof useFolders>;
+  initialFolder: string;
+  initialRecursive: boolean;
   close: Close;
-  apply: (ids: string[]) => void;
+  apply: (ids: string[], folder: string, recursive: boolean) => void;
 }) {
   const { t, number } = useText();
   const [picked, pick] = useState(selected);
+  const [folder, choose] = useState(initialFolder),
+    [recursive, include] = useState(initialRecursive);
+  function changeFolder(id: string, descendants: boolean) {
+    choose(id);
+    include(!!id && descendants);
+    move(0);
+    pick([]);
+    showSubset(false);
+    work.clear();
+  }
+  const restriction = {
+    folder_id: folder || undefined,
+    include_subfolders: !!folder && recursive,
+  };
   const [query, search] = useState("");
   const [title, filter] = useState("");
   const [page, move] = useState(0);
@@ -44,6 +65,7 @@ export function DocumentScope({
     path: { org_id: org.id },
     query: {
       ...scopeOf(scope),
+      ...restriction,
       published_only: true,
       title,
       limit: pageSize,
@@ -61,6 +83,7 @@ export function DocumentScope({
           path: params.path,
           query: {
             ...scopeOf(scope),
+            ...restriction,
             published_only: true,
             document_ids: ids,
             limit: maximum,
@@ -73,7 +96,7 @@ export function DocumentScope({
       picked.length
         ? resolve(picked)
         : Promise.resolve({ items: [], total: 0 }),
-    JSON.stringify([scope, picked]),
+    JSON.stringify([scope, restriction, picked]),
   );
   useRefresh(() => {
     listing.reload();
@@ -93,9 +116,12 @@ export function DocumentScope({
     selection.error === "not_found" ||
     listing.error === "not_found" ||
     !audience ||
+    (!!folder &&
+      !!folders.value &&
+      !folders.value.some((f) => f.id === folder)) ||
     work.error === "not_found";
   const active =
-    picked.length > 0 &&
+    (picked.length > 0 || (!!folder && !!listing.value && !!folders.value)) &&
     selection.value?.total === picked.length &&
     selection.value.items.every((doc) => picked.includes(doc.id)) &&
     !selection.error &&
@@ -108,6 +134,30 @@ export function DocumentScope({
             <Network size={16} />
             {audience.label}
           </p>
+        )}
+        {!folders.value ? (
+          <Loading state={folders} />
+        ) : (
+          !!(folders.value.length || folder) && (
+            <div className="scopeFolder">
+              <FolderChoice
+                folder={folder}
+                items={folders.value}
+                options={options}
+                root={t.allFolders}
+                disabled={work.busy}
+                change={(id) => changeFolder(id, false)}
+              />
+              {!!folder && (
+                <Recursive
+                  checked={recursive}
+                  change={(v) => changeFolder(folder, v)}
+                  disabled={work.busy}
+                />
+              )}
+              {!!picked.length && <small>{t.reselectFolder}</small>}
+            </div>
+          )
         )}
         <p>{t.selectionHint}</p>
         <div
@@ -208,8 +258,12 @@ export function DocumentScope({
         {!invalid && <Feedback work={work} />}
       </div>
       <div className="row split selectionActions">
-        {selected.length > 0 && (
-          <button type="button" disabled={work.busy} onClick={() => apply([])}>
+        {(!!initialFolder || selected.length > 0) && (
+          <button
+            type="button"
+            disabled={work.busy}
+            onClick={() => apply([], "", false)}
+          >
             {t.wholeScope}
           </button>
         )}
@@ -223,8 +277,9 @@ export function DocumentScope({
             disabled={work.busy || !active}
             onClick={() =>
               void work.run(async () => {
-                await resolve(picked);
-                apply([...picked].sort());
+                if (picked.length) await resolve(picked);
+                else await read(api.GET(endpoint, { params }));
+                apply([...picked].sort(), folder, recursive);
               })
             }
           >

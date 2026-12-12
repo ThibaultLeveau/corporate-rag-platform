@@ -224,6 +224,60 @@ operations = {
         "Choose an approved model before first indexing",
         "{model:env.EMBEDDING_MODEL}",
     ),
+    "list_folders": (
+        "member",
+        "Lister les dossiers accessibles, par audience ou dans les archives",
+        "List readable folders by audience or in the archive",
+        "",
+    ),
+    "create_folder": (
+        "contributor",
+        "Créer un dossier de la même audience que son parent",
+        "Create a folder with the same audience as its parent",
+        '{name:"Support",team_id:env.TEAM_ID,parent_id:(env.PARENT_FOLDER_ID // null)}',
+    ),
+    "rename_folder": (
+        "contributor",
+        "Renommer le dossier sans changer son emplacement",
+        "Rename a folder in place",
+        '{name:"Operations"}',
+    ),
+    "delete_folder": (
+        "contributor",
+        "Supprimer un dossier vide et ses conversations restreintes",
+        "Delete an empty folder and its restricted conversations",
+        "",
+    ),
+    "list_tags": (
+        "member",
+        "Lister les étiquettes des documents lisibles",
+        "List tags on readable documents",
+        "",
+    ),
+    "update_tags": (
+        "contributor",
+        "Ajouter et retirer des étiquettes sur plusieurs documents",
+        "Add and remove tags on multiple documents",
+        '{document_ids:[env.DOCUMENT_ID],add:["support"],remove:["draft"]}',
+    ),
+    "preview_transfer": (
+        "contributor",
+        "Simuler les changements d’accès avant un déplacement",
+        "Preview access changes before moving items",
+        "{source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID}}",
+    ),
+    "move_resources": (
+        "contributor",
+        "Déplacer le dossier ou la sélection après simulation",
+        "Move a folder or document selection after preview",
+        "{source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID},confirmation:env.MOVE_CONFIRMATION}",
+    ),
+    "update_archive": (
+        "contributor",
+        "Archiver ou rétablir un dossier ou des documents",
+        "Archive or reinstate a folder or documents",
+        "{folder_id:env.FOLDER_ID,archived:(env.ARCHIVED|fromjson)}",
+    ),
     "list_documents": (
         "member",
         "Filtrer les documents accessibles par titre, périmètre et état",
@@ -296,13 +350,13 @@ operations = {
         "member",
         "Chercher des passages par recherche hybride",
         "Find passages with hybrid search",
-        '{question:"Incident P1",team_id:env.TEAM_ID,document_ids:[env.DOCUMENT_ID]}',
+        '{question:"Incident P1",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}',
     ),
     "ask": (
         "member",
         "Poser une question ou continuer une conversation dans son périmètre",
         "Ask a question or continue a conversation in its scope",
-        '{question:"Quel délai pour un incident P1 ?",team_id:env.TEAM_ID,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
+        '{question:"Quel délai pour un incident P1 ?",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
     ),
     "get_citation": (
         "member",
@@ -373,7 +427,7 @@ def generate() -> None:
         if action == "disconnect_provider":
             url += "?provider=$PROVIDER"
         if action == "list_documents":
-            url += "?published_only=true&document_ids=$DOCUMENT_ID"
+            url += "?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&include_subfolders=true&tag=support"
         if action == "compare_versions":
             url += "?against=$AGAINST&changes_only=true&offset=0&limit=10"
         command = f'curl -sS --fail-with-body --max-time 35 -X {verb} "$BASE_URL{url}" -o "$OUT"'

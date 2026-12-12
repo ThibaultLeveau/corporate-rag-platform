@@ -247,6 +247,104 @@ class Scope(Payload):
             raise ValueError("Only one audience")
 
 
+Tag = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=32,
+        pattern=r"^[^,\x00-\x1f\x7f]+$",
+    ),
+]
+
+
+class FolderName(Payload):
+    name: Name
+
+    @field_validator("name")
+    @classmethod
+    def safe_name(cls, value: str) -> str:
+        if value in {".", ".."} or "/" in value or "\\" in value:
+            raise ValueError("Invalid folder name")
+        return value
+
+
+class FolderInput(FolderName, Scope):
+    parent_id: UUID | None = None
+
+
+class Folder(FolderInput):
+    id: UUID
+    editable: bool
+    archived: bool
+
+
+class FolderPage(BaseModel):
+    items: list[Folder]
+    total: int
+
+
+class TagPage(BaseModel):
+    items: list[str]
+    total: int
+
+
+class ResourceBatch(Payload):
+    folder_id: UUID | None = None
+    document_ids: list[UUID] = Field(default_factory=list, max_length=50)
+
+    def model_post_init(self, context: object) -> None:
+        if bool(self.folder_id) == bool(self.document_ids) or len(
+            set(self.document_ids)
+        ) != len(self.document_ids):
+            raise ValueError("Select one folder or distinct documents")
+
+
+class Destination(Scope):
+    folder_id: UUID | None = None
+
+
+class MoveTarget(Destination):
+    folder_id: UUID | None
+
+
+class Move(Payload):
+    source: ResourceBatch
+    destination: MoveTarget
+
+
+class ConfirmMove(Move):
+    confirmation: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class MoveImpact(BaseModel):
+    documents: int
+    folders: int
+    gained: int
+    lost: int
+    changes_audience: bool
+    confirmation: str
+
+
+class TagEdit(Payload):
+    document_ids: list[UUID] = Field(min_length=1, max_length=50)
+    add: list[Tag] = Field(default_factory=list, max_length=20)
+    remove: list[Tag] = Field(default_factory=list, max_length=20)
+
+    def model_post_init(self, context: object) -> None:
+        if len(set(self.document_ids)) != len(self.document_ids):
+            raise ValueError("Duplicate document")
+        self.add = sorted({tag.lower() for tag in self.add})
+        self.remove = sorted({tag.lower() for tag in self.remove})
+        if not (self.add or self.remove) or set(self.add).intersection(self.remove):
+            raise ValueError("Choose distinct tags to add or remove")
+
+
+class ArchiveChange(ResourceBatch):
+    archived: bool
+    reindex: bool = False
+
+
 class Title(Payload):
     title: Name
 
@@ -267,7 +365,7 @@ class Upload(Payload):
     )
 
 
-class Publication(Upload, Scope, Title):
+class Publication(Upload, Destination, Title):
     pass
 
 
@@ -314,7 +412,9 @@ class VersionComparison(BaseModel):
     items: list[VersionDifference]
 
 
-class Document(Scope, Title):
+class Document(Destination, Title):
+    tags: list[str]
+    archived: bool
     id: UUID
     latest: Version
     published: int | None
@@ -347,7 +447,14 @@ Question = Annotated[
 MAX_SELECTION = 50
 
 
-class Selection(Scope):
+class Selection(Destination):
+    include_subfolders: bool = False
+
+    def model_post_init(self, context: object) -> None:
+        super().model_post_init(context)
+        if self.include_subfolders and self.folder_id is None:
+            raise ValueError("Select a folder first")
+
     document_ids: list[UUID] | None = Field(
         default=None,
         min_length=1,

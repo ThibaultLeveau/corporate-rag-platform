@@ -19,7 +19,8 @@ def snapshots(db: Session, org: UUID, doc: UUID, number: int) -> list[s.VersionP
         text("""SELECT p.position+1 AS position, p.page,p.section,p.body
         FROM passages p JOIN versions v ON
             (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)
-        WHERE p.org_id=:org AND p.document_id=:doc AND p.version=:number AND v.state='ready'
+        JOIN documents d ON (d.org_id,d.id)=(v.org_id,v.document_id)
+        WHERE p.org_id=:org AND p.document_id=:doc AND v.number>=d.first_visible AND p.version=:number AND v.state='ready'
         ORDER BY p.position"""),
         {"org": org, "doc": doc, "number": number},
     ).mappings()
@@ -90,8 +91,9 @@ def restore(
     if previous.latest.state in ("pending", "indexing"):
         raise Problem("index_busy", 409)
     row = db.execute(
-        text("""SELECT storage,format,size,sha256 FROM versions
-       WHERE org_id=:org AND document_id=:doc AND number=:number AND state='ready'"""),
+        text("""SELECT storage,format,size,sha256 FROM versions v JOIN documents d ON
+       (d.org_id,d.id)=(v.org_id,v.document_id)
+       WHERE v.org_id=:org AND number>=first_visible AND document_id=:doc AND number=:number AND state='ready'"""),
         {"org": rights.org, "doc": doc, "number": version},
     ).one_or_none()
     if not row:

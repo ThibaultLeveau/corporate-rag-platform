@@ -71,13 +71,17 @@ export function useWork() {
 export function useLoad<T>(loader: () => Promise<T>, key: string) {
   const [value, setValue] = useState<T>(),
     [error, setError] = useState(""),
-    [version, refresh] = useState(0);
+    [version, refresh] = useState(0),
+    [loaded, remember] = useState<string>();
   useEffect(() => {
     let active = true;
     setError("");
     loader()
       .then((data) => {
-        if (active) setValue(data);
+        if (active) {
+          remember(key);
+          setValue(data);
+        }
       })
       .catch((e) => {
         if (active) {
@@ -89,5 +93,11 @@ export function useLoad<T>(loader: () => Promise<T>, key: string) {
       active = false;
     };
   }, [version, key]);
-  return { value, setValue, error, reload: () => refresh((n) => n + 1) };
+  // Don't show results from a previous scope while its replacement is loading.
+  return {
+    value: loaded === key ? value : undefined,
+    setValue,
+    error,
+    reload: () => refresh((n) => n + 1),
+  };
 }
