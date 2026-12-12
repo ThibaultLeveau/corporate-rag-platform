@@ -21,6 +21,8 @@ services:
         condition: service_healthy
     environment:
       DB_HOST: db
+      AI_PROVIDERS: ${AI_PROVIDERS:-}
+      EMBEDDING_ENCRYPTION_KEY: ${EMBEDDING_ENCRYPTION_KEY:-}
       EMBEDDING_KEY: ${EMBEDDING_KEY:-}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
       EMBEDDING_MODELS: ${EMBEDDING_MODELS:-}
@@ -49,6 +51,8 @@ services:
     environment:
       DB_HOST: db
       DB_PASSWORD: ${DB_PASSWORD:?Run make init first}
+      AI_PROVIDERS: ${AI_PROVIDERS:-}
+      EMBEDDING_ENCRYPTION_KEY: ${EMBEDDING_ENCRYPTION_KEY:-}
       EMBEDDING_KEY: ${EMBEDDING_KEY:-}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
       EMBEDDING_MODELS: ${EMBEDDING_MODELS:-}

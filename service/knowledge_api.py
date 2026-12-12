@@ -1,3 +1,4 @@
+import asyncio
 from typing import Annotated
 from urllib.parse import quote
 from uuid import UUID
@@ -5,7 +6,17 @@ from uuid import UUID
 from fastapi import Query, Response
 from sqlalchemy import text
 
-from service import assistant, conversations, embeddings, identity, library, retrieval
+from service import (
+    assistant,
+    conversations,
+    embeddings,
+    generation,
+    identity,
+    index_changes,
+    library,
+    providers,
+    retrieval,
+)
 from service import schemas as s
 from service.api import Db, User, org, router
 from service.errors import Problem
@@ -224,3 +235,72 @@ def delete_conversation(
     ):
         raise Problem()
     return s.Done()
+
+
+@router.put(org + "/providers/{purpose}")
+def connect_provider(
+    org_id: UUID, purpose: s.Purpose, data: s.Connection, db: Db, user: User
+) -> s.Done:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    providers.save(db, org_id, purpose, data.provider, data.key)
+    return s.Done()
+
+
+@router.delete(org + "/providers/{purpose}")
+def disconnect_provider(
+    org_id: UUID, purpose: s.Purpose, provider: s.Name, db: Db, user: User
+) -> s.Done:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    providers.remove(db, org_id, purpose, provider)
+    return s.Done()
+
+
+@router.post(org + "/providers/{purpose}/models")
+def provider_models(
+    org_id: UUID, purpose: s.Purpose, data: s.ProviderName, db: Db, user: User
+) -> s.AvailableModels:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    identity.limit(f"catalog:{org_id}:{purpose}", 24)
+    return generation.discover_models(db, org_id, purpose, data.provider)
+
+
+@router.post(org + "/providers/{purpose}/test")
+def test_provider(
+    org_id: UUID, purpose: s.Purpose, data: s.ModelSelection, db: Db, user: User
+) -> s.Done:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    identity.limit("provider:" + str(org_id), 6)
+    dest = providers.destination(purpose, data.provider, data.model)
+    key = providers.open_key(db, org_id, purpose, data.provider, dest)
+    if purpose == "generation":
+        asyncio.run(generation.probe(dest, data.model, key))
+    else:
+        embeddings.validated(
+            lambda: embeddings.request_vectors(dest, key, data.model, ["Atlas"]),
+            1,
+            probe=True,
+        )
+    return s.Done()
+
+
+@router.get(org + "/embeddings")
+def organization_index(org_id: UUID, db: Db, user: User) -> s.OrganizationIndex:
+    identity.authorize(db, user, org_id, "settings")
+    return index_changes.settings(db, org_id)
+
+
+@router.put(org + "/embeddings")
+def change_index(
+    org_id: UUID, data: s.IndexChange, db: Db, user: User
+) -> s.OrganizationIndex:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    if data.reindex:
+        identity.limit("reindex:" + str(org_id), 6)
+    return index_changes.choose(db, org_id, user.id, data)
+
+
+@router.delete(org + "/embeddings/job")
+def cancel_index(org_id: UUID, db: Db, user: User) -> s.OrganizationIndex:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    index_changes.cancel(db, org_id)
+    return index_changes.settings(db, org_id)

@@ -170,9 +170,23 @@ class Preview(BaseModel):
     confirmation: str
 
 
-class Generation(Payload):
+Purpose = Literal["generation", "embedding"]
+
+
+class ProviderName(Payload):
+    provider: Name
+
+
+class Connection(ProviderName):
+    key: SecretStr = Field(min_length=1, max_length=1024)
+
+
+class ModelSelection(Payload):
     provider: Name
     model: Name
+
+
+class Generation(ModelSelection):
     key: SecretStr | None = Field(None, min_length=1, max_length=1024)
 
 
@@ -186,6 +200,31 @@ class Settings(BaseModel):
     provider: str | None
     model: str | None
     configured: bool
+    connected: list[str]
+
+
+class IndexChange(Payload):
+    # Both null explicitly select the operator's platform model.
+    provider: Name | None
+    model: Name | None
+    reindex: bool = False
+
+
+class IndexJob(BaseModel):
+    provider: str | None
+    model: str
+    state: Literal["pending", "indexing", "failed"]
+    error: str | None
+
+
+class OrganizationIndex(BaseModel):
+    providers: dict[str, list[str]]
+    connected: list[str]
+    provider: str | None
+    model: str | None
+    default_model: str | None
+    indexed: bool
+    job: IndexJob | None
 
 
 class EmbeddingChoice(Payload):

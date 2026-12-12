@@ -13,7 +13,7 @@ from pydantic import BaseModel, TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import directory, embeddings
+from service import directory, embeddings, index_changes
 from service.db import engine
 from service.errors import Problem
 from service.library import FILES
@@ -103,11 +103,18 @@ def extract(fmt: str, raw: bytes) -> list[Chunk]:
 
 
 def publish_version(
-    job: Job, model: str, raw: bytes, chunks: list[Chunk], vectors: embeddings.Vectors
+    job: Job,
+    model: embeddings.Space,
+    raw: bytes,
+    chunks: list[Chunk],
+    vectors: embeddings.Vectors,
 ) -> None:
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
-        if model != embeddings.configured(db) or len({len(v) for v in vectors}) != 1:
+        if (
+            model != embeddings.configured(db, job.org)
+            or len({len(v) for v in vectors}) != 1
+        ):
             raise Problem("reindex_required", 409)
         db.execute(
             text("""INSERT INTO passages(org_id,document_id,version,position,page,section,body,embedding)
@@ -132,7 +139,7 @@ def publish_version(
         db.execute(
             text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL
             WHERE org_id=:org AND document_id=:doc AND number=:number"""),
-            {**job.model_dump(), "profile": embeddings.profile(model)},
+            {**job.model_dump(), "profile": model.fingerprint()},
         )
         db.execute(
             text("""UPDATE documents SET published=:number,updated=now()
@@ -147,7 +154,7 @@ def ingest_version(job: Job) -> None:
     start = time.monotonic()
     with Session(engine) as db:
         current(db, job)
-        model = embeddings.configured(db)
+        model = embeddings.configured(db, job.org)
         raw = bytes(
             db.execute(
                 text("""SELECT pending FROM versions WHERE
@@ -162,7 +169,11 @@ def ingest_version(job: Job) -> None:
             raise Problem("parser_limit", 422)
         with Session(engine) as db:
             current(db, job)
-        vectors.extend(embeddings.embed(model, [c[2] for c in chunks[i : i + 16]]))
+            vectors.extend(
+                embeddings.encode(
+                    db, job.org, model, [c[2] for c in chunks[i : i + 16]]
+                )
+            )
     publish_version(job, model, raw, chunks, vectors)
 
 
@@ -219,7 +230,8 @@ def run() -> None:
     while True:
         try:
             purge()
-            if not process():
+            migrating = index_changes.process()
+            if not process() and not migrating:
                 time.sleep(0.5)
             Path("/tmp/heartbeat").touch()
         except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary

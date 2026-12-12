@@ -1,60 +1,18 @@
 import asyncio
 import json
-import os
-import secrets
 from typing import Any
 from uuid import UUID
 
 import httpx2
-from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from pydantic import BaseModel, Field, HttpUrl, TypeAdapter, field_validator
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from service import providers
 from service.errors import Problem
-from service.schemas import AvailableModels, Generation, Name, Settings
+from service.providers import Destination, catalog
+from service.schemas import AvailableModels, Generation, Purpose, Settings
 
-
-class Destination(BaseModel, extra="forbid"):
-    endpoint: HttpUrl
-    models: list[Name] = Field(min_length=1, max_length=100)
-    token_field: str = Field(
-        "max_tokens", pattern="^(max_tokens|max_completion_tokens)$"
-    )
-
-    @field_validator("endpoint")
-    @classmethod
-    def validate_endpoint(cls, url: HttpUrl) -> HttpUrl:
-        if (
-            url.scheme != "https"
-            or url.username
-            or url.password
-            or url.query
-            or url.fragment
-        ):
-            raise ValueError("An approved HTTPS endpoint is required")
-        return url
-
-
-def catalog() -> dict[str, Destination]:
-    return TypeAdapter(dict[Name, Destination]).validate_json(
-        os.getenv("GENERATION_PROVIDERS") or "{}"
-    )
-
-
-def cipher() -> AESGCM:
-    try:
-        key = bytes.fromhex(os.getenv("ENCRYPTION_KEY", ""))
-        if len(key) != 32:
-            raise ValueError
-        return AESGCM(key)
-    except ValueError:
-        raise Problem("encryption", 503) from None
-
-
-def binding(org: UUID, provider: str, destination: Destination) -> bytes:
-    return json.dumps([str(org), provider, str(destination.endpoint)]).encode()
+__all__ = ["Destination"]
 
 
 def settings(db: Session, org: UUID) -> Settings:
@@ -69,32 +27,15 @@ def settings(db: Session, org: UUID) -> Settings:
         provider=row.provider,
         model=row.model,
         configured=row.configured,
+        connected=providers.connected(db, org, "generation"),
     )
 
 
 def configure(db: Session, org: UUID, data: Generation) -> Settings:
-    dest = catalog().get(data.provider)
-    if not dest or data.model not in dest.models:
-        raise Problem("unapproved", 422)
-    previous = settings(db, org)
-    sealed = None
-    if data.key is not None:
-        raw = data.key.get_secret_value()
-        if not raw.isascii() or not raw.isprintable() or " " in raw:
-            raise Problem("invalid_key", 422)
-        nonce = secrets.token_bytes(12)
-        sealed = nonce + cipher().encrypt(
-            nonce, raw.encode(), binding(org, data.provider, dest)
-        )
-    elif not previous.configured or data.provider != previous.provider:
-        raise Problem("key_required", 422)
-    db.execute(
-        text("""
-        UPDATE organizations SET provider=:provider,model=:model,sealed_key=coalesce(:sealed,sealed_key)
-        WHERE id=:org
-    """),
-        {"org": org, "provider": data.provider, "model": data.model, "sealed": sealed},
-    )
+    providers.destination("generation", data.provider, data.model)
+    if data.key:
+        providers.save(db, org, "generation", data.provider, data.key)
+    providers.activate(db, org, data.provider, data.model)
     return settings(db, org)
 
 
@@ -144,11 +85,21 @@ async def request_provider(
     listing = payload is None
     url = str(dest.endpoint)
     if listing:
-        suffix = "/chat/completions"
+        suffix = {
+            "messages": "/messages",
+            "embeddings": "/embeddings",
+            "chat": "/chat/completions",
+        }[dest.protocol]
         if not url.endswith(suffix):
             raise Problem("provider_failed", 502)
         url = url.removesuffix(suffix) + "/models"
-    headers = {"Authorization": "Bearer " + key, "Accept-Encoding": "identity"}
+        if dest.protocol == "messages":
+            url += "?limit=100"
+    headers = {"Accept-Encoding": "identity"}
+    if dest.protocol == "messages":
+        headers.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
+    else:
+        headers["Authorization"] = "Bearer " + key
     try:
         async with (
             asyncio.timeout(12),
@@ -180,6 +131,28 @@ async def request_provider(
         raise Problem("provider_failed", 502) from None
 
 
+def answer_text(dest: Destination, document: dict[str, Any]) -> str:
+    try:
+        if dest.protocol == "messages":
+            blocks = document["content"]
+            if not isinstance(blocks, list) or document.get("stop_reason") in (
+                "max_tokens",
+                "refusal",
+                "tool_use",
+            ):
+                raise Problem("provider_failed", 502)
+            message = "".join(
+                block["text"] for block in blocks if block["type"] == "text"
+            )
+        else:
+            message = document["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        raise Problem("provider_failed", 502) from None
+    if not isinstance(message, str) or not message.strip():
+        raise Problem("provider_failed", 502)
+    return message
+
+
 async def probe(dest: Destination, model: str, key: str) -> None:
     document = await request_provider(
         dest,
@@ -187,15 +160,12 @@ async def probe(dest: Destination, model: str, key: str) -> None:
         {
             "model": model,
             "messages": [{"role": "user", "content": "Reply with OK."}],
-            dest.token_field: 32,
+            dest.token_field: 256
+            if dest.protocol == "messages" or model.startswith("gpt-5")
+            else 32,
         },
     )
-    try:
-        message = document["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError):
-        raise Problem("provider_failed", 502) from None
-    if not isinstance(message, str) or not message.strip():
-        raise Problem("provider_failed", 502)
+    answer_text(dest, document)
 
 
 async def list_models(dest: Destination, key: str) -> list[str]:
@@ -207,37 +177,45 @@ async def list_models(dest: Destination, key: str) -> list[str]:
         if not isinstance(entry, dict) or not isinstance(entry.get("id"), str):
             raise Problem("provider_failed", 502)
         capabilities = entry.get("capabilities")
-        if (
-            isinstance(capabilities, dict)
-            and capabilities.get("completion_chat") is False
-        ):
+        flag = "embedding" if dest.protocol == "embeddings" else "completion_chat"
+        if isinstance(capabilities, dict) and capabilities.get(flag) is False:
+            continue
+        if entry.get("status") == "retired":
             continue
         visible.add(entry["id"])
+        # Mistral publishes rolling names in aliases on some catalog entries.
+        aliases = entry.get("aliases")
+        if dest.endpoint.host == "api.mistral.ai" and isinstance(aliases, list):
+            visible.update(alias for alias in aliases if isinstance(alias, str))
     return [model for model in dict.fromkeys(dest.models) if model in visible]
 
 
 def credentials(db: Session, org: UUID) -> tuple[str, str, Destination, str]:
     row = db.execute(
-        text("SELECT provider,model,sealed_key FROM organizations WHERE id=:org"),
+        text(
+            "SELECT provider,model FROM organizations WHERE id=:org AND sealed_key IS NOT NULL"
+        ),
         {"org": org},
-    ).one()
-    dest = catalog().get(row.provider)
-    if not row.sealed_key:
+    ).one_or_none()
+    if not row:
         raise Problem("key_required", 422)
-    if not dest:
-        raise Problem("unapproved", 422)
-    sealed = bytes(row.sealed_key)
-    try:
-        raw = cipher().decrypt(
-            sealed[:12], sealed[12:], binding(org, row.provider, dest)
-        )
-    except (InvalidTag, ValueError):
-        raise Problem("encryption", 503) from None
-    return row.provider, row.model, dest, raw.decode()
+    dest = providers.destination("generation", row.provider, row.model)
+    return (
+        row.provider,
+        row.model,
+        dest,
+        providers.open_key(db, org, "generation", row.provider, dest),
+    )
 
 
-def discover_models(db: Session, org: UUID) -> AvailableModels:
-    provider, _, dest, key = credentials(db, org)
+def discover_models(
+    db: Session, org: UUID, purpose: Purpose = "generation", provider: str | None = None
+) -> AvailableModels:
+    if provider is None:
+        provider, _, dest, key = credentials(db, org)
+    else:
+        dest = providers.destination(purpose, provider)
+        key = providers.open_key(db, org, purpose, provider, dest)
     return AvailableModels(
         provider=provider, models=asyncio.run(list_models(dest, key))
     )
@@ -245,33 +223,19 @@ def discover_models(db: Session, org: UUID) -> AvailableModels:
 
 def test_connection(db: Session, org: UUID) -> None:
     _, model, dest, key = credentials(db, org)
-    if model not in dest.models:
-        raise Problem("unapproved", 422)
     asyncio.run(probe(dest, model, key))
 
 
 def complete(db: Session, org: UUID, system: str, prompt: str) -> str:
     _, model, dest, key = credentials(db, org)
-    if model not in dest.models:
-        raise Problem("unapproved", 422)
-    document = asyncio.run(
-        request_provider(
-            dest,
-            key,
-            {
-                "model": model,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": prompt},
-                ],
-                dest.token_field: 1200,
-            },
-        )
-    )
-    try:
-        answer = document["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError):
-        raise Problem("provider_failed", 502) from None
-    if not isinstance(answer, str) or not answer.strip():
-        raise Problem("provider_failed", 502)
-    return answer
+    messages = [{"role": "user", "content": prompt}]
+    payload: dict[str, object] = {
+        "model": model,
+        "messages": messages,
+        dest.token_field: 1200,
+    }
+    if dest.protocol == "messages":
+        payload["system"] = system
+    else:
+        messages.insert(0, {"role": "system", "content": system})
+    return answer_text(dest, asyncio.run(request_provider(dest, key, payload)))

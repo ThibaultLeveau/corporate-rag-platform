@@ -109,16 +109,16 @@ def search(
     )
     if not status:
         return []
-    model = embeddings.configured(db)
-    if set(status) != {embeddings.profile(model)}:
+    model = embeddings.configured(db, rights.org)
+    if set(status) != {model.fingerprint()}:
         raise Problem("reindex_required", 409)
-    vector = embeddings.embed(model, [query.question])[0]
+    vector = embeddings.encode(db, rights.org, model, [query.question])[0]
     tokens = [
         w for w in re.findall(r"[^\W_]+", query.question.lower()) if w not in STOP
     ][:32]
     params.update(
         vector=json.dumps(vector),
-        profile=embeddings.profile(model),
+        profile=model.fingerprint(),
         terms=" | ".join(tokens),
         hybrid=hybrid,
     )
