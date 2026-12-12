@@ -36,11 +36,11 @@ No external provider is enabled by default. In the private `.env`, add a `GENERA
 
 ### Indexation et première réponse / Indexing and first answer
 
-- Pour exécuter les embeddings sur la machine, installer cURL et shasum, puis lancer `make local-model` (téléchargement vérifié du modèle multilingue et démarrage). Pour conserver ce montage aux prochains démarrages, utiliser la même commande ou exporter `COMPOSE_FILE=compose.yaml:compose.local-model.yaml`. Les fichiers du modèle restent dans .local/minilm.
+- Pour exécuter les embeddings sur la machine, installer cURL et shasum, puis lancer `make local-model` (téléchargement vérifié du modèle multilingue et démarrage). Pour conserver ce montage aux prochains démarrages, utiliser la même commande ou exporter `COMPOSE_FILE=compose.yaml:compose.local-model.yaml`. Les fichiers du modèle restent dans `.local/minilm`. La commande vérifie dans l’API et le worker que MiniLM produit un vecteur de 384 dimensions. Si le montage est vide, utiliser un dossier partagé avec le moteur Docker.
 - Autre option, fournir dans l’environnement privé EMBEDDING_ENDPOINT (HTTPS), EMBEDDING_MODELS (tableau JSON), EMBEDDING_KEY (secret dédié) et EMBEDDING_MODEL. L’opérateur peut choisir le modèle dans **Modèle d’embedding** avant la première publication. Un changement ultérieur exige la procédure de réindexation du manuel. La clé de génération ne sert jamais aux embeddings.
 - Dans **Membres**, attribuer l’équipe et sa délégation de contribution. Dans **Documents → Importer**, confirmer l’audience et sélectionner un fichier de 8 Mio maximum. Attendre **Prêt**, choisir le même périmètre dans **Assistant**, poser une question et ouvrir [1]. L’accès est recalculé pour chaque lecture. Les scans nécessitent une couche texte.
 
-- For local embeddings, install cURL and shasum, then run `make local-model` (verified multilingual model download and startup). Preserve the mount on later starts using the same command or export `COMPOSE_FILE=compose.yaml:compose.local-model.yaml`. Model files stay under .local/minilm.
+- For local embeddings, install cURL and shasum, then run `make local-model` (verified multilingual model download and startup). Preserve the mount on later starts using the same command or export `COMPOSE_FILE=compose.yaml:compose.local-model.yaml`. Model files stay under `.local/minilm`. The command checks that MiniLM produces a 384-dimensional vector in both the API and worker. If the mount is empty, use a folder shared with the Docker engine.
 - Alternatively set EMBEDDING_ENDPOINT (HTTPS), EMBEDDING_MODELS (JSON array), EMBEDDING_KEY (dedicated secret) and EMBEDDING_MODEL in the private environment. Operators can select a model under **Embedding model** before the first publication. Later changes require the manual’s reindexing procedure. The generation key is never used for embeddings.
 - Under **Members**, assign the team and its contribution grant. In **Documents → Upload**, confirm the audience and choose a file up to 8 MiB. Wait for **Ready**, choose the matching scope in **Assistant**, ask a question and open [1]. Access is recalculated on every read. Scans require a text layer.
 
@@ -58,23 +58,28 @@ tailscale serve --bg --https=8417 http://127.0.0.1:8417
 
 ## Vérification / Verification
 
-Python 3.12 (uv), Node 24+, Docker, Chromium, cURL 7.82+, jq. Sur Linux installer aussi les bibliothèques Chromium avec `cd web && npx playwright install-deps chromium` après installation. On Linux also install Chromium libraries with the same command after setup.
+Python 3.12 (uv), Node 24+, Docker, Chromium, cURL 7.82+, jq, tar, shasum. Sur Linux installer aussi les bibliothèques Chromium avec `cd web && npx playwright install-deps chromium` après installation. On Linux also install Chromium libraries with the same command after setup.
 
 ```sh
 make install
 make check
 ```
 
-`make lint` vérifie le contrat OpenAPI, les types et la référence générés par `make contract`. `make audit` contrôle les dépendances et l’historique Git. `make test` utilise ses propres volumes temporaires et les ports locaux 55483 et 18417. Il teste les migrations, les droits, les commandes cURL, [le parcours Python](examples/administration.py), les guides et les écrans. Régénérer les captures avec `CAPTURE=1 make test`. Le test de succès d’inférence intercepte le transport HTTP dans pytest. La CI n’a besoin d’aucune clé réelle.
+`make lint` vérifie le contrat OpenAPI, les types et la référence générés par `make contract`. `make audit` contrôle les dépendances et l’historique Git. `make test` utilise ses propres volumes temporaires et les ports locaux 55483 et 18417. Il teste les migrations, les droits, les commandes cURL, [le parcours Python](examples/administration.py), les guides et les écrans. Régénérer les captures des procédures avec `CAPTURE=1 make test` et celles de la page d’aide avec `CAPTURE_GUIDES=1 make test`. Le test de succès d’inférence intercepte le transport HTTP dans pytest. La CI n’a besoin d’aucune clé réelle.
 
-`make lint` checks OpenAPI, types and the reference generated by `make contract`. `make audit` checks dependencies and Git history. `make test` uses temporary isolated volumes and loopback ports 55483 and 18417. It tests migrations, access rules, cURL commands, [the Python walkthrough](examples/administration.py), guides and screens. Rebuild screenshots with `CAPTURE=1 make test`. Successful inference probes use a mocked HTTP transport in pytest. CI needs no real key.
+`make lint` checks OpenAPI, types and the reference generated by `make contract`. `make audit` checks dependencies and Git history. `make test` uses temporary isolated volumes and loopback ports 55483 and 18417. It tests migrations, access rules, cURL commands, [the Python walkthrough](examples/administration.py), guides and screens. Rebuild procedure screenshots with `CAPTURE=1 make test` and help page screenshots with `CAPTURE_GUIDES=1 make test`. Successful inference probes use a mocked HTTP transport in pytest. CI needs no real key.
+
+### Recette de restauration / Recovery drill
+
+Après les parcours navigateur, `make test` arrête les écritures, sauvegarde PostgreSQL et les fichiers privés, puis démarre un second projet Docker avec deux volumes neufs. La copie invalide les sessions et invitations avant son ouverture. Les contrôles comparent les empreintes des fichiers, les versions et les totaux en base. Camille doit retrouver sa réponse privée et télécharger le fichier cité. Léa reste exclue de Réseau et conserve les publications communes et celles de Ventes. Un échec arrête la recette. Les volumes des deux projets de test sont temporaires.
+
+After the browser flows, `make test` stops writes, backs up PostgreSQL and the private files, then starts a second Docker project with two new volumes. Restored sessions and invitations are invalidated before startup. Checks compare file digests, versions and database counts. Camille must recover her private answer and download the cited file. Léa remains excluded from Réseau and keeps access to common and Ventes publications. A failure stops the drill. Both test projects use disposable volumes.
 
 ## Choix techniques / Technical choices
 
 FastAPI et Pydantic valident le contrat. SQLAlchemy, psycopg et Alembic assurent transactions et migrations PostgreSQL avec pgvector. Argon2id protège les mots de passe, cryptography chiffre les clés, email-validator valide les adresses et HTTPX borne les appels. MarkdownIt rend le manuel côté serveur. React et Vite utilisent openapi-fetch avec les types générés. Inter et Lucide sont servis localement.
 
 FastAPI and Pydantic validate the contract. SQLAlchemy, psycopg and Alembic handle PostgreSQL transactions and migrations with pgvector. Argon2id protects passwords, cryptography encrypts keys, email-validator checks addresses and HTTPX bounds calls. MarkdownIt renders the manual server-side. React and Vite use openapi-fetch with generated types. Inter and Lucide are served locally.
-
 
 pypdf lit les pages, defusedxml traite le XML DOCX sans DTD, ONNX Runtime et tokenizers exécutent MiniLM localement. Les modèles déterministes de tests/fixtures.py sont montés uniquement dans Compose de test. La recherche combine le plein texte et la distance cosinus par fusion de rangs. Le corpus de tests compare Recall@5 au plein texte seul.
 

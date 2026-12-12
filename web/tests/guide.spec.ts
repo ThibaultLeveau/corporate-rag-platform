@@ -29,16 +29,42 @@ test("bilingual guides, links, screenshots and operator isolation", async ({
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBeTruthy();
+    const screenshot = "/guide/" + item.id + "-" + info.project.name + ".png";
     await expect(article.locator("figcaption a")).toHaveAttribute(
       "href",
-      "/guide/" + item.id + "-" + lang + "-desktop.png",
+      screenshot,
     );
+    await expect(article.locator("figure > a")).toHaveAttribute(
+      "href",
+      screenshot,
+    );
+    expect(
+      await image.evaluate(
+        (img) => img instanceof HTMLImageElement && img.currentSrc,
+      ),
+    ).toContain(screenshot);
+    if (item.id === "source" && process.env.CAPTURE_GUIDES) {
+      await page.evaluate(() => document.fonts.ready);
+      await article.evaluate((element) =>
+        element.scrollIntoView({ block: "start" }),
+      );
+      await page.screenshot({
+        path: "../docs/validation/guide-" + info.project.name + ".png",
+        animations: "disabled",
+      });
+    }
   }
   await page.getByRole("searchbox").fill(tasks[0]?.title ?? "");
   await expect(page.locator("aside nav a")).toHaveCount(1);
   await page.locator("aside nav a").click();
   await page.locator("footer a").first().click();
   await expect(page.locator("article")).toHaveAttribute("id", "login");
+  await page.locator("footer a").first().click();
+  await expect(page.locator("article")).toHaveAttribute("id", "accept");
+  await page.locator("header a[lang]").click();
+  await expect(page.locator("article h1")).toContainText(
+    (french ? en : fr)[0]?.title ?? "",
+  );
   await page.goto("/docs/api");
   await expect(page.locator('a[href="/api/v1/openapi.json"]')).toBeVisible();
   for (const op of operations) {

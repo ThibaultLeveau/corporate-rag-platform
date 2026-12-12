@@ -47,7 +47,7 @@ conversations binds account and scope. dependencies retains all versions used fo
 <!-- embeddings -->
 ## Embedding model and reindexing
 
-No external service by default. With `make local-model`, the script checks SHA-256 digests of the tokenizer and quantized ONNX weights for paraphrase-multilingual-MiniLM-L12-v2, mounted read-only. Local encoding uses 384 dimensions. For subsequent Compose commands add `-f compose.yaml -f compose.local-model.yaml` immediately after `docker compose` or set COMPOSE_FILE to both paths separated by a colon.
+No external service by default. With `make local-model`, the script checks SHA-256 digests of the tokenizer and quantized ONNX weights for paraphrase-multilingual-MiniLM-L12-v2, mounted read-only. Startup encodes a sample string into a 384-dimensional vector in each container. If /models is empty, move the project to a directory shared with the Docker engine and retry. HTTP health checks the database and migration only. It cannot confirm these files are visible. For subsequent Compose commands add `-f compose.yaml -f compose.local-model.yaml` immediately after `docker compose` or set COMPOSE_FILE to both paths separated by a colon.
 
 For an approved remote service, set EMBEDDING_ENDPOINT (full HTTPS /v1/embeddings URL), EMBEDDING_MODELS (JSON array), EMBEDDING_KEY (dedicated secret) and optionally EMBEDDING_MODEL (initial selection). Protect these variables outside source control. The service receives questions and passages in batches of at most 16 and must return data with index and embedding of a stable size between 1 and 4,096. There is no generation key fallback. Before the first document, operators choose the model under Embedding model. This saved choice takes priority over the initial value. Endpoint or model changes require reindexing.
 
@@ -73,29 +73,47 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 On an isolated Linux host with Docker Compose, Make and OpenSSL, follow the README. Reserve a free loopback port and set APP_PORT and PUBLIC_ORIGIN with no trailing slash. For private HTTPS, use Tailscale Serve and the exact origin, such as https://machine.example.ts.net:8417. Never enable Funnel. ENVIRONMENT=production requires an HTTPS origin. Terminate TLS upstream. Use only the loopback port and keep PostgreSQL private.
 
-`make up` builds the image, waits for PostgreSQL, runs Alembic and checks /api/v1/health. 0001 enables vector and 0002 creates identities and access controls. Verify with `docker compose exec app alembic current`. To roll back a populated database, restore the backup and previous image into a separate project. On a disposable database only, `alembic downgrade 0001` destroys all administration data. `alembic downgrade base` also removes vector without cascading.
+`make up` builds the image, waits for PostgreSQL, runs Alembic and checks /api/v1/health. 0001 enables vector, 0002 creates identities and access controls, and 0003 installs the library, index and conversations. On existing installations, back up before this additive migration and check both services are on the same revision. Verify with `docker compose exec app alembic current`. To roll back a populated database, restore the backup and previous image into a separate project. On a disposable database only, `alembic downgrade 0001` destroys all administration data. `alembic downgrade base` also removes vector without cascading.
 
 <!-- backup -->
 ## Backup and restore
 
-Freeze writes while copying both logical volumes. Run from a private directory outside the repository with COMPOSE_FILE pointing to the absolute Compose file. Encrypt archives and keep the application encryption key separately. Only restore trusted backups. Use the recovery project name below for a fresh installation with the same encryption secret and a different loopback port. Verify checksums before restoring.
+Notify users, block new uploads and check that processing and file purging have completed. In a private directory outside the repository, set COMPOSE_FILE to absolute paths, load the installation’s private settings and confirm the project with `docker compose ps`. Stop both writers before copying. If a command fails, discard the incomplete backup and restart the original services.
+
+Encrypt the archives and store the trusted manifest, application revision, model and application encryption key separately. For recovery, start a separate session on an isolated installation at the same revision. Prepare new volumes, a different loopback port and the same encryption secret. Disable live destinations during drills. Verify checksums before restoring. The session and invitation deletion commands apply exclusively to the recovered copy.
 
 ```sh
+set -eu
 umask 077
+docker compose stop worker app
 docker compose exec -T db pg_dump -U corporate -Fc corporate > data.dump
-docker compose exec -T app tar -czf - -C /private-files . > files.tgz
-sha256sum data.dump files.tgz > SHA256SUMS
+docker compose run --rm --no-deps -T app tar -czf - -C /private-files . > files.tgz
+docker compose run --rm --no-deps -T app sh -c 'cd /private-files && find . -type f -exec sha256sum {} +' > documents.sha256
+sha256sum data.dump files.tgz documents.sha256 > SHA256SUMS
+docker compose start app worker
+```
 
+On the recovery host, verify the project name before proceeding.
+
+```sh
+set -eu
 sha256sum -c SHA256SUMS
 export COMPOSE_PROJECT_NAME=corporate-recovery APP_PORT=18427
 export PUBLIC_ORIGIN=http://127.0.0.1:18427 ENVIRONMENT=local
+docker compose ps -a
 docker compose up --wait db
 docker compose exec -T db pg_restore -U corporate -d corporate --exit-on-error --no-owner < data.dump
-docker compose build app
+docker compose exec -T db psql -U corporate -d corporate -v ON_ERROR_STOP=1 -c 'DELETE FROM sessions; DELETE FROM invitations;'
+docker compose build app worker
 docker compose run --rm --no-deps -T app tar -xzf - -C /private-files < files.tgz
+if test -s documents.sha256; then
+  docker compose run --rm --no-deps -T app sh -c 'cd /private-files && sha256sum -c -' < documents.sha256
+fi
 docker compose up --wait
-curl -fsS http://127.0.0.1:18427/api/v1/health
+curl -fsS --max-time 10 http://127.0.0.1:18427/api/v1/health
 ```
+
+After recovery, check the revision and counts for accounts, memberships, documents and passages. Compare file sizes and digests. Sign in again as an authorized user and open the conversation, citation and file. With a second account outside the team, verify that the title is hidden and the same URLs return 404. `make test` runs this drill using two disposable projects and deterministic models. If a check fails, keep the copy isolated and start again from a verified backup.
 
 <!-- incident -->
 ## Checks and incidents

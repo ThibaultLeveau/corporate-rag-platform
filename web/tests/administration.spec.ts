@@ -67,6 +67,23 @@ test("organization administration and access boundaries", async ({
   await expect(select(t.embeddings)).toHaveValue("fixture");
   await expect(select(t.embeddings)).toBeDisabled();
   await screen("embeddings");
+  const manual = await page.context().newPage();
+  const response = await manual.goto(
+    "/docs/technique?lang=" + (english ? "en" : "fr"),
+  );
+  expect(response?.status()).toBe(200);
+  expect(response?.headers()["cache-control"]).toContain("no-store");
+  await manual.locator('a[href="#backup"]').click();
+  await expect(manual.locator("h2#backup")).toBeInViewport();
+  await expect(manual.locator("h2#backup")).toHaveText(
+    english ? "Backup and restore" : "Sauvegarde et restauration",
+  );
+  expect(
+    await manual.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await manual.close();
   await nav(t.organizations);
   await button(t.createOrg).click();
   await label(t.orgName).fill("Atlas");
