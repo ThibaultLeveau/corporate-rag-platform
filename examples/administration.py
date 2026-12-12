@@ -116,16 +116,19 @@ def main() -> None:
             .json()
         )
         path = org + "/documents/" + document["id"]
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline:
-            state = member.get(path).raise_for_status().json()["latest"]["state"]
-            if state == "ready":
-                break
-            if state == "failed":
-                raise RuntimeError("Indexing failed")
-            time.sleep(0.5)
-        else:
+
+        def wait_until_ready(expected: int) -> None:
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                status = member.get(path).raise_for_status().json()
+                if status["published"] == expected:
+                    return
+                if status["latest"]["state"] == "failed":
+                    raise RuntimeError("Indexing failed")
+                time.sleep(0.5)
             raise TimeoutError("Indexing deadline exceeded")
+
+        wait_until_ready(1)
         query = {
             "question": "What is the response time for a P1 incident?",
             "team_id": team["id"],
@@ -142,9 +145,29 @@ def main() -> None:
         file = path + "/versions/" + str(source["version"]) + "/file"
         assert member.get(file).raise_for_status().content == original
         assert owner.get(file).status_code == owner.get(citation).status_code == 404
+        versions = path + "/versions"
+        replacement = b"Incident P1 : 25 minutes."
+        member.post(
+            versions,
+            json={
+                "format": "txt",
+                "content": base64.b64encode(replacement).decode(),
+                "sha256": hashlib.sha256(replacement).hexdigest(),
+            },
+        ).raise_for_status()
+        wait_until_ready(2)
+        comparison = versions + "/1/compare?against=2"
+        assert owner.get(comparison).status_code == 404
+        assert member.get(comparison).raise_for_status().json()["changed"] == 1
+        member.post(
+            versions + "/1/restore", json={"expected_latest": 2}
+        ).raise_for_status()
+        wait_until_ready(3)
+        assert member.get(versions + "/3/file").raise_for_status().content == original
+        assert member.get(citation).status_code == 404
         for client in (member, owner, operator):
             client.delete("session").raise_for_status()
-        print("Team, answer, citation, file and access denials verified.")
+        print("Team, answer, citation, comparison, restoration and denials verified.")
 
 
 if __name__ == "__main__":

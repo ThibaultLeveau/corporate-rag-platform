@@ -45,6 +45,15 @@ The API accepts a single base64-encoded file of up to 8 MiB per request. After i
 
 The lease expires after three minutes. Processing verifies access before every batch, limits automatic attempts to three and rejects stale leases. Under lock, it writes the file using an opaque UUID, inserts passages and publishes the version number in a transaction. Failures leave the previous version available. Deletion removes derived rows and dependent turns within the transaction and populates file_purges. The worker deletes files before acknowledging purges. Check the queue and volume after an incident.
 
+<!-- versions -->
+## Comparison and restoration
+
+Only a contributor with read access may compare two ready versions of the same document. The API aligns indexed passages in order with `SequenceMatcher` without ignoring repetitions. It also checks page and section. Pagination follows filtering. Counts by type cover the entire comparison. Old citations and downloads stay blocked. Allow up to 60 comparisons per account per minute.
+
+Restoration locks the organization and checks access, the `expected_latest` precondition, the absence of running indexing jobs and the original’s integrity. The queue receives the verified bytes with a new opaque storage key and `restored_from`. The worker extracts passages again and creates fresh IDs. Publication switches atomically. Fetch the document again on conflict. Use a verified copy on integrity failure.
+
+For a matching embedding profile, only identical texts in the active publication or the explicit restoration source of the same document and organization can supply vectors. The worker also deduplicates texts within the batch and then reconstructs the complete order. Check dimensions and profile on failure. `passage_count - reused_count` gives the number of newly encoded texts during a successful import. Unmeasured older versions keep SQL nulls. A model change rebuilds the active index separately.
+
 <!-- retrieval -->
 ## Retrieval, generation and privacy
 
@@ -84,6 +93,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0006 to 0007, follow the same backup and write freeze sequence, then check revision 0007, publications and selection links. Before restoring any document, use `docker compose run --rm --no-deps app alembic downgrade 0006` with the 0007 image to return to the 0006 images. This discards the counters. Any restoration link blocks rollback. In that case, restore the verified backup and previous images on an isolated instance and check for differences.
 
 To upgrade from 0005 to 0006, back up both volumes, stop writes and use the upgrade sequence below. Verify revision 0006 and reopen an existing conversation. Before resuming writes, use `docker compose run --rm --no-deps app alembic downgrade 0005` with the 0006 image to return to the 0005 images. A saved selection blocks this rollback to prevent scope expansion. In that case, restore the previous backup to an isolated project and assess writes that need reconciliation.
 

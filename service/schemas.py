@@ -278,6 +278,40 @@ class Version(BaseModel):
     size: int
     state: Stage
     error: str | None
+    restored_from: int | None = None
+    passage_count: int | None = None
+    reused_count: int | None = None
+
+
+class RestoreVersion(Payload):
+    expected_latest: int = Field(strict=True, ge=1, le=2147483647)
+
+
+class VersionPassage(BaseModel):
+    position: int
+    page: int | None
+    section: str | None
+    body: str
+
+
+DifferenceKind = Literal["added", "removed", "changed", "unchanged"]
+
+
+class VersionDifference(BaseModel):
+    kind: DifferenceKind
+    before: VersionPassage | None
+    after: VersionPassage | None
+
+
+class VersionComparison(BaseModel):
+    version: int
+    against: int
+    added: int
+    removed: int
+    changed: int
+    unchanged: int
+    total: int
+    items: list[VersionDifference]
 
 
 class Document(Scope, Title):

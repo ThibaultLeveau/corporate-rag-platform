@@ -1,7 +1,10 @@
 """Reopen the Atlas data left by Playwright across a two-volume recovery drill."""
 
+import base64
+import hashlib
 import os
 import sys
+import time
 from typing import Literal
 
 import httpx2
@@ -24,6 +27,17 @@ def sign_in(client: httpx2.Client, account: str) -> str:
     path = f"organizations/{org.id}"
     client.post(path + "/select").raise_for_status()
     return path
+
+
+def wait_for_publication(client: httpx2.Client, document: str, expected: int) -> None:
+    deadline = time.monotonic() + 25
+    while time.monotonic() < deadline:
+        row = s.Document.model_validate(client.get(document).raise_for_status().json())
+        if row.published == expected:
+            return
+        assert row.latest.state != "failed"
+        time.sleep(0.25)
+    raise TimeoutError("publication")
 
 
 def exercise(stage: Literal["prepare", "verify"]) -> None:
@@ -52,7 +66,23 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
             "document_ids": [str(selected.id)],
             "question": "Quel est le délai P1 ?",
         }
+        selected_document = f"{org}/documents/{selected.id}"
+        versions = selected_document + "/versions"
         if stage == "prepare":
+            updated = b"Incident P1 : 35 minutes"
+            owner.post(
+                versions,
+                json={
+                    "format": "txt",
+                    "content": base64.b64encode(updated).decode(),
+                    "sha256": hashlib.sha256(updated).hexdigest(),
+                },
+            ).raise_for_status()
+            wait_for_publication(owner, selected_document, 2)
+            owner.post(
+                versions + "/1/restore", json={"expected_latest": 2}
+            ).raise_for_status()
+            wait_for_publication(owner, selected_document, 3)
             for purpose in ("generation", "embedding"):
                 owner.put(
                     org + "/providers/" + purpose,
@@ -76,6 +106,18 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
                     json={"provider": "Mistral", "model": model},
                 ).raise_for_status()
 
+        latest = s.Document.model_validate(
+            owner.get(selected_document).raise_for_status().json()
+        ).latest
+        assert (
+            latest.number == 3
+            and latest.restored_from == 1
+            and latest.reused_count == 1
+        )
+        comparison = versions + "/1/compare?against=3"
+        assert owner.get(comparison).raise_for_status().json()["total"] == 0
+        assert owner.get(versions + "/1/file").status_code == 404
+        assert lea.get(comparison).status_code == 404
         chats = org + "/conversations"
         (summary,) = owner.get(chats).raise_for_status().json()
         thread = chats + "/" + summary["id"]
