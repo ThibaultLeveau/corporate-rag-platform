@@ -13,6 +13,7 @@ import {
   FolderOpen,
   Hourglass,
   ScanText,
+  SearchCheck,
   LoaderCircle,
   PenLine,
   Replace,
@@ -65,6 +66,7 @@ import {
   type Focus,
 } from "./folders";
 import { FilingDialog, type Batch, type Filing } from "./filing";
+import { SearchChecks } from "./probes";
 import { Review } from "./review";
 import { Comparison } from "./versions";
 
@@ -678,7 +680,17 @@ export function Documents({
           />
         )}
       {doc && dialog?.mode === "preview" && (
-        <Preview org={org} doc={doc} close={close} />
+        <Preview
+          org={org}
+          doc={doc}
+          close={close}
+          focus={{
+            scope,
+            folder,
+            recursive: !!folder && recursive,
+            selected: picked,
+          }}
+        />
       )}
       {doc && dialog?.mode === "rename" && (
         <Rename doc={doc} org={org} close={close} finish={finish} />
@@ -918,7 +930,13 @@ function Details({
   );
 }
 
-function Preview({ doc, org, close }: Props & { close: Close }) {
+function Preview({
+  doc,
+  org,
+  close,
+  focus,
+}: Props & { close: Close; focus: Focus }) {
+  const [checking, show] = useState(false);
   const { t, number } = useText();
   const [page, move] = useState(0);
   const state = useLoad(
@@ -934,6 +952,15 @@ function Preview({ doc, org, close }: Props & { close: Close }) {
   useRefresh(state.reload);
   return (
     <Modal title={doc.title} close={close} panel>
+      {checking && doc.editable && doc.published != null && (
+        <SearchChecks
+          org={org}
+          doc={doc}
+          initial={focus}
+          initialPage={page}
+          close={() => show(false)}
+        />
+      )}
       {state.value && doc.published ? (
         <>
           <div className="row split">
@@ -942,6 +969,12 @@ function Preview({ doc, org, close }: Props & { close: Close }) {
             </span>
             <FileLink org={org} id={doc.id} version={doc.published} />
           </div>
+          {doc.editable && (
+            <button onClick={() => show(true)}>
+              <SearchCheck />
+              {t.testSearch}
+            </button>
+          )}
           {state.value.map((value) => (
             <Passage value={value} key={value.id} orgId={org.id} />
           ))}

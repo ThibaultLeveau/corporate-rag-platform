@@ -1,4 +1,4 @@
-import { Guide } from "./guides";
+import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import "@fontsource-variable/inter/index.css";
@@ -43,6 +43,9 @@ import {
   UserRoundCheck,
   LoaderCircle,
 } from "lucide-react";
+
+// Load the illustrated guide and API reference only on their own routes.
+const Guide = lazy(async () => ({ default: (await import("./guides")).Guide }));
 
 const token =
   location.pathname === "/invitation" ? location.hash.slice(1) : null;
@@ -368,7 +371,11 @@ if (root)
     location.pathname === "/status" ? (
       <Status lang={lang} />
     ) : ["/aide", "/docs/api"].includes(location.pathname) ? (
-      <Guide api={location.pathname === "/docs/api"} lang={lang} />
+      <Language.Provider value={lang}>
+        <Suspense fallback={<Startup error={false} />}>
+          <Guide api={location.pathname === "/docs/api"} lang={lang} />
+        </Suspense>
+      </Language.Provider>
     ) : (
       <App />
     ),

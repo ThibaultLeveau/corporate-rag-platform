@@ -1,0 +1,166 @@
+dialog:has(> .dialogBody > .searchChecks) {
+  max-width: min(880px, calc(100vw - 28px));
+}
+.dialogBody:has(> .searchChecks) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.searchChecks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.checkBuilder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.checkForm,
+.checkEvidence,
+.checkForm form {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.checkEvidence select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.checkEvidence .passage {
+  font-size: 14px;
+  max-height: 300px;
+  overflow: auto;
+}
+.checkEvidence .passage blockquote {
+  margin-top: 5px;
+  font-size: 14px;
+  padding: 12px 14px;
+}
+.checkScope {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.checkScope p,
+.checkHistory p {
+  font-size: 13px;
+}
+.checkForm small,
+.checkHistory small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.checkForm textarea {
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.55;
+  border: 1px solid #b9c9d2;
+  resize: vertical;
+  min-height: 72px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 7px;
+  color: inherit;
+}
+.checkForm .primary {
+  justify-self: end;
+}
+.checkHistory {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.checkHistory .empty {
+  min-height: 0;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 7px;
+}
+.checkHistory ul {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.checkHistory li {
+  padding: 10px 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+}
+.checkDetails {
+  display: grid;
+  gap: 3px;
+}
+.checkTools.row {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+.checkResult {
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #f2f5f7;
+}
+.checkResult.hit {
+  background: #e8f6f1;
+  color: #075c43;
+}
+.checkResult.changed,
+.checkResult.miss {
+  background: #fff5da;
+  color: #745112;
+}
+.checkResult.failed {
+  background: #fff1f0;
+  color: var(--danger);
+}
+@media (max-width: 720px) {
+  .checkBuilder {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .dialogBody:has(> .searchChecks) {
+    gap: 16px;
+    padding: 16px;
+  }
+  .checkEvidence .passage {
+    max-height: 160px;
+  }
+  .checkEvidence,
+  .checkForm,
+  .checkForm form {
+    gap: 8px;
+  }
+  .checkForm .primary {
+    justify-self: stretch;
+  }
+  .checkHistory li {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .checkDetails {
+    grid-column: 1/-1;
+  }
+  .checkResult {
+    justify-self: start;
+  }
+  .checkForm textarea {
+    min-height: 60px;
+    height: 65px;
+  }
+  .checkHistory {
+    padding-top: 12px;
+  }
+  .searchChecks {
+    gap: 15px;
+  }
+}

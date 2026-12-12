@@ -92,6 +92,17 @@ Global is confined to the organization. Branches include accessible descendants,
 
 conversations binds account and scope. dependencies retains all versions used for context, including inherited turns. Rights are recalculated before generation, before returning results and on every read. Replaced, removed or newly inaccessible versions hide affected turns and previews. No shared answer cache. Per account per minute, allow up to 30 uploads or retries, 30 searches, 15 questions and 60 downloads. Never log document or query content.
 
+<!-- retrieval-checks -->
+## Test questions and segmentation
+
+Migration 0011 keeps each passage UUID. The first representation stays in `passages`, additional ones go into `passage_parts`. A question or dense passage produces up to 32 windows. MiniLM counts them with its tokenizer with truncation disabled, allowing up to 128 tokens including special tokens. For remote models, set `EMBEDDING_WINDOW_BYTES='{"private-embed":512}'` on both the API and worker. The default is 1,024 UTF-8 bytes, configurable from 256 to 4,096 per model name. This is a byte budget. Verify the service capacity and lower the limit on rejection. Invalid responses must never lead to truncation or a provider switch.
+
+Each window stays within its page, section, cell, slide or region. Splitting favors sentence and line breaks. Forced cuts repeat a few words. Reuse requires the same document, text and embedding space. For groups, the vector count and input digest must match. Passage distance is the minimum across its windows and the question’s windows. A passage receives one rank per method. A complete technical reference such as REF-7421 adds one point per distinct identifier before the final limit. It must contain at least four characters, one letter and one digit. Internal dots, hyphens, slashes and underscores are part of the reference. Only case is ignored. Check Recall@5 with `tests/test_probes.py` and the reference corpus.
+
+`search_checks` stores the contributor’s question and original reference. Selected documents are in `check_documents`. The server verifies their count, published versions, permissions and scope before display, before calling the service and before returning results. Publishing a new version of the checked document or switching indexes invalidates the lease and queues another check. Deleting a selected document deletes the check. The replacement passage must preserve text, section, type and cell address. The worker prefers the same location and then the nearest position. Only ranks 1–5 are recorded. Never log the question, text or competing documents.
+
+Monitor `SELECT state,count(*) FROM search_checks GROUP BY state`. The lease lasts 90 seconds. Interruptions and embedding errors allow three attempts in total, five seconds apart. For failed, verify connectivity, permissions and limits, then rerun the check in Documents. For changed, choose a new passage. For miss, verify extraction and scope. Each check may incur embedding charges, with no generation call.
+
 <!-- embeddings -->
 ## Embedding model and reindexing
 
@@ -122,6 +133,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0010 to 0011, finish or cancel reindexing, stop writes and back up the database and files. Allow time and disk space to compute the generated identifiers column. Apply Alembic and verify 0011 and access to an existing citation. Previous vectors stay active. In Settings, choose Reindex documents to cover the ends of earlier dense passages. Verify the same citation and a test question. Without saved checks, additional vectors or active reindexing, use `docker compose run --rm --no-deps app alembic downgrade 0010` and the 0010 images. Otherwise restore both prior volumes and images in an isolated project.
 
 For 0009 to 0010, stop writes and back up both volumes. Rebuild both images, then check revision 0010, existing citations and the absence of working copies before new uploads. Before the first rule change, review or region, roll back with `docker compose run --rm --no-deps app alembic downgrade 0009` and the 0009 images. Persisted rules, images, copies, approvals and regions prevent rollback. Restore both earlier volumes and images together on an isolated instance and reconcile changes.
 

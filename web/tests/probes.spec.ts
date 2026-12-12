@@ -1,0 +1,185 @@
+import { test, expect } from "@playwright/test";
+import { fr, en } from "../src/i18n";
+
+test("Track a private question through index cutover, inspect its passage and delete the check", async ({
+  page,
+  request,
+}, info) => {
+  test.setTimeout(75000);
+  page.setDefaultTimeout(7500);
+  const mobile = info.project.name.endsWith("mobile");
+  const french = info.project.name.startsWith("fr");
+  const t = french ? fr : en;
+  const domain = info.project.name + ".checks.atlas.example.com";
+  const label = (name: string) => page.getByLabel(name, { exact: true });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const modal = page.getByRole("dialog", { name: t.testSearch, exact: true });
+  const question = french
+    ? "Quel délai pour l’incident REF-7421 ?"
+    : "What is the response time for incident REF-7421?";
+  async function nav(name: string) {
+    if (mobile) await button(t.menu).click();
+    await button(name).click();
+  }
+  async function capture(name: string) {
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const active = page.getByRole("dialog").last();
+    expect(
+      await active.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    if (process.env.CAPTURE)
+      await page.screenshot({
+        path: "public/guide/" + name + "-" + info.project.name + ".png",
+        animations: "disabled",
+      });
+  }
+  await page.goto("/");
+  await label(t.email).fill("camille@" + domain);
+  await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
+  await button(t.connect).click();
+  await expect(
+    page.getByRole("heading", { name: t.assistant, exact: true }),
+  ).toBeVisible();
+  const member = await page.request
+    .get("/api/v1/session")
+    .then((r) => r.json());
+  const org = "/api/v1/organizations/" + member.selected;
+  const headers = { "X-CSRF-Token": member.csrf };
+  const title = "Service Atlas";
+  const doc = await page.request.post(org + "/documents", {
+    headers,
+    data: {
+      title,
+      format: "md",
+      content: Buffer.from(
+        "# Support\nAnnuaire du service\n# Incidents\nREF-7421 · Incident P1 · 15 minutes.",
+      ).toString("base64"),
+    },
+  });
+  expect(doc.status()).toBe(202);
+  const id = (await doc.json()).id;
+  const record = org + "/documents/" + id;
+  await expect
+    .poll(
+      async () => (await (await page.request.get(record)).json()).published,
+      { timeout: 15000 },
+    )
+    .toBe(1);
+  await nav(t.documents);
+  await button(title).click();
+  await button(t.testSearch).press("Enter");
+  await expect(modal).toBeVisible();
+  await modal
+    .getByRole("combobox", { name: t.expectedSource, exact: true })
+    .selectOption("1");
+  await expect(modal.locator("blockquote")).toContainText("15 minutes");
+  await modal
+    .getByRole("textbox", { name: t.probeQuestion, exact: true })
+    .fill(question);
+  await page.keyboard.press("Tab");
+  await expect(button(t.probeSave)).toBeFocused();
+  await capture("probe-create");
+  await page.route(
+    "**/search-checks",
+    (route) => route.fulfill({ status: 503, json: { code: "unavailable" } }),
+    { times: 1 },
+  );
+  await page.keyboard.press("Enter");
+  await expect(modal.getByRole("alert")).toHaveText(t.unavailable);
+  await expect(
+    modal.getByRole("textbox", { name: t.probeQuestion, exact: true }),
+  ).toHaveValue(question);
+  await button(t.probeSave).click();
+  await expect(modal.locator(".checkResult")).toHaveText(
+    t.probeHit + " 1 / 5",
+    { timeout: 12000 },
+  );
+  await expect(modal.locator(".checkHistory")).toContainText(question);
+  await expect(button(t.probeDelete)).toBeInViewport({ ratio: 1 });
+  await expect(button(t.probeInspect)).toBeInViewport({ ratio: 1 });
+  await capture("probe-result");
+  const url = org + "/search-checks";
+  const first = (await (await page.request.get(url)).json()).items[0];
+  expect(first.question).toBe(question);
+  const other = await (
+    await request.post("/api/v1/session", {
+      data: { email: "lea@" + domain, password: process.env.TEST_PASSWORD },
+    })
+  ).json();
+  expect((await (await request.get(url)).json()).total).toBe(0);
+  expect(
+    (
+      await request.delete(url + "/" + first.id, {
+        headers: { "X-CSRF-Token": other.csrf },
+      })
+    ).status(),
+  ).toBe(404);
+  await button(t.probeInspect).click();
+  await expect(
+    page.getByRole("dialog", { name: t.source, exact: true }),
+  ).toContainText("15 minutes");
+  await page.keyboard.press("Escape");
+  await expect(button(t.probeInspect)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(button(t.testSearch)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await nav(t.settings);
+  await button(t.rebuildIndex).click();
+  const confirmation = page.getByRole("dialog", { name: t.rebuildIndex });
+  await expect(confirmation).toContainText(t.indexConsent);
+  await capture("probe-reindex");
+  await confirmation.getByRole("button", { name: t.rebuildIndex }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect
+    .poll(
+      async () =>
+        (await (await page.request.get(org + "/embeddings")).json()).job,
+      { timeout: 15000 },
+    )
+    .toBeNull();
+  await expect
+    .poll(
+      async () => (await (await page.request.get(url)).json()).items[0].state,
+      { timeout: 10000 },
+    )
+    .toBe("hit");
+  expect(
+    (await page.request.get(org + "/citations/" + first.passage_id)).status(),
+  ).toBe(200);
+  await nav(t.documents);
+  await button(title).click();
+  await button(t.testSearch).click();
+  await button(t.probeRetry).click();
+  await expect(modal.getByRole("status")).toContainText(t.probeRestarted);
+  await expect(button(t.probeRetry)).toBeEnabled({ timeout: 10000 });
+  expect(
+    (
+      await page.request.post(record + "/versions", {
+        headers,
+        data: {
+          format: "txt",
+          content: Buffer.from("REF-7421 · Incident P1 · 30 minutes.").toString(
+            "base64",
+          ),
+        },
+      })
+    ).status(),
+  ).toBe(202);
+  await expect(modal.locator(".checkResult")).toHaveText(t.probeChanged, {
+    timeout: 16000,
+  });
+  await expect(button(t.probeInspect)).toHaveCount(0);
+  await button(t.probeDelete).click();
+  await page.keyboard.press("Escape");
+  await expect(modal.locator(".checkHistory")).toContainText(question);
+  await button(t.probeDelete).click();
+  await button(t.delete).click();
+  await expect(modal).toContainText(t.probeEmpty);
+  expect((await (await page.request.get(url)).json()).total).toBe(0);
+});

@@ -19,6 +19,7 @@ export function DocumentScope({
   folders,
   initialFolder,
   initialRecursive,
+  checking = false,
   close,
   apply,
 }: {
@@ -29,6 +30,7 @@ export function DocumentScope({
   folders: ReturnType<typeof useFolders>;
   initialFolder: string;
   initialRecursive: boolean;
+  checking?: boolean;
   close: Close;
   apply: (ids: string[], folder: string, recursive: boolean) => void;
 }) {
@@ -162,7 +164,13 @@ export function DocumentScope({
             </div>
           )
         )}
-        <p>{folder ? t.folderSelectionHint : t.selectionHint}</p>
+        <p>
+          {checking
+            ? t.probeSelectionHint
+            : folder
+              ? t.folderSelectionHint
+              : t.selectionHint}
+        </p>
         <div
           className="selectionViews"
           role="group"
