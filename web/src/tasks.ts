@@ -1,6 +1,6 @@
 export type Task = {
   id: string;
-  role: "member" | "owner" | "admin" | "public" | "operator";
+  role: "member" | "owner" | "admin" | "public" | "operator" | "contributor";
   title: string;
   first: string;
   second: string;
@@ -35,6 +35,111 @@ export const fr: Task[] = [
     fix: "Une organisation manque ? Faites vérifier votre appartenance active et l’adresse invitée.",
   },
   {
+    id: "scope",
+    role: "member",
+    title: "Choisir un périmètre",
+    first:
+      "Ouvrez Assistant. Dans Périmètre, Global couvre les documents autorisés chez Atlas. Pour Léa, cela inclut l’annuaire commun, la procédure d’Ingénierie, les incidents API et la grille Ventes.",
+    second:
+      "Choisissez Branche · Ingénierie pour limiter la recherche à la procédure et aux incidents. Choisissez Équipe · API pour interroger seulement les publications de cette équipe.",
+    caption: "Question limitée à l’équipe API de Léa",
+    result:
+      "Un changement de périmètre ouvre une nouvelle conversation. Le périmètre reste visible sous votre question.",
+    fix: "Si une équipe manque, vérifiez Mes accès. Une délégation seule ne permet pas de lire ses documents.",
+  },
+  {
+    id: "answer",
+    role: "member",
+    title: "Obtenir une première réponse",
+    first:
+      "Dans Assistant, choisissez Équipe · API. Saisissez « Quel est le délai de prise en charge d’un incident P1 ? » dans Votre question.",
+    second:
+      "Appuyez sur Entrée ou choisissez Envoyer la question. Pour un saut de ligne, utilisez Maj + Entrée.",
+    caption: "Réponse sur le délai P1 avec référence numérotée",
+    result:
+      "Le délai de 15 minutes est suivi de [1]. Si deux sources se contredisent, comparez les deux valeurs et leurs références.",
+    fix: "Si le modèle est indisponible, conservez la question et réessayez. Pour un modèle non configuré, contactez le responsable de l’organisation.",
+  },
+  {
+    id: "source",
+    role: "member",
+    title: "Vérifier une citation",
+    first:
+      "Dans la réponse, repérez la référence à côté du chiffre à vérifier.",
+    second:
+      "Sélectionnez [1]. Comparez le titre, la version, la page ou section et le texte du passage. Utilisez Télécharger le fichier pour obtenir l’original.",
+    caption: "Passage exact de la page 2 du PDF Gestion des incidents",
+    result:
+      "La page 2 confirme le délai. Utilisez Retour sur mobile ou Échap pour revenir à la réponse.",
+    fix: "Si la source est indisponible, vérifiez vos accès et la version publiée dans Documents. Reposez la question sur la version actuelle.",
+  },
+  {
+    id: "history",
+    role: "member",
+    title: "Retrouver une conversation privée",
+    first:
+      "Ouvrez Assistant puis Historique. Les conversations de l’organisation active sont classées de la plus récente à la plus ancienne.",
+    second:
+      "Sélectionnez la question pour reprendre la conversation dans son périmètre. Pour l’effacer, utilisez Supprimer sur sa ligne, puis confirmez.",
+    caption: "Historique privé des questions de Léa",
+    result:
+      "Les réponses dont une source devient inaccessible et les réponses qui les utilisent disparaissent.",
+    fix: "Vérifiez l’organisation sélectionnée et vos équipes. Une suppression est définitive.",
+  },
+  {
+    id: "upload",
+    role: "contributor",
+    title: "Importer des documents",
+    first:
+      "Dans Documents, choisissez Importer. Sélectionnez l’audience exacte. Vous devez en faire partie et disposer du droit de contribution. Les administrateurs peuvent publier les documents communs.",
+    second:
+      "Sélectionnez les fichiers PDF texte, DOCX, Markdown ou TXT de 8 Mo maximum chacun. Relisez l’audience, puis choisissez Importer.",
+    caption: "Deux fichiers destinés à l’équipe API",
+    result:
+      "Chaque fichier apparaît en attente puis en indexation. La version prête peut être interrogée.",
+    fix: "Si Importer est absent, faites vérifier la délégation. Corrigez les fichiers refusés avant de réessayer.",
+  },
+  {
+    id: "library",
+    role: "member",
+    title: "Suivre l’indexation et consulter un document",
+    first:
+      "Dans Documents, recherchez un titre et filtrez par périmètre ou état. Patientez jusqu’à Prêt.",
+    second:
+      "Sélectionnez un titre pour lire les passages et Télécharger le fichier. Ouvrez Actions pour voir les versions. Un contributeur peut choisir Renommer puis Enregistrer.",
+    caption: "Bibliothèque Atlas avec audiences, états et versions",
+    result:
+      "Seules les publications accessibles apparaissent. La consultation porte sur la version publiée.",
+    fix: "En cas de liste vide, effacez la recherche et vérifiez le filtre. Pour un échec, ouvrez Actions.",
+  },
+  {
+    id: "failure",
+    role: "contributor",
+    title: "Réessayer ou remplacer un fichier",
+    first:
+      "Dans Documents, ouvrez Actions sur la ligne en échec. Pour une panne temporaire, rétablissez le service puis choisissez Réessayer.",
+    second:
+      "Pour un scan sans texte, choisissez Remplacer le fichier, sélectionnez une version avec texte, puis confirmez par Remplacer le fichier. La V1 ne propose pas d’OCR.",
+    caption: "Échec de la version 2 et maintien de la version 1",
+    result:
+      "Le remplacement conserve l’audience. La nouvelle version devient consultable uniquement après indexation réussie.",
+    fix: "Vérifiez le format, la taille et la couche texte. Si le service d’embeddings est indisponible, contactez l’opérateur.",
+  },
+  {
+    id: "delete",
+    role: "contributor",
+    title: "Supprimer un document",
+    first:
+      "Dans Documents, repérez le titre et contrôlez l’audience. Ouvrez Actions puis Supprimer.",
+    second:
+      "Vérifiez le titre dans la confirmation et choisissez Supprimer. Utilisez Annuler en cas de doute.",
+    caption:
+      "Confirmation avant suppression de toutes les versions du planning",
+    result:
+      "L’accès est coupé immédiatement. Les versions, les passages et les réponses dépendantes sont supprimés.",
+    fix: "Si la commande est absente, faites vérifier votre droit de contribution pour cette audience.",
+  },
+  {
     id: "account",
     role: "member",
     title: "Changer de langue ou de mot de passe",
@@ -59,6 +164,19 @@ export const fr: Task[] = [
     result:
       "L’organisation passe de En attente à Actif après acceptation. Sa langue initiale est le français.",
     fix: "Si le lien est perdu, choisissez Renouveler le lien. Le précédent lien est invalidé.",
+  },
+  {
+    id: "embeddings",
+    role: "operator",
+    title: "Choisir le modèle d’embedding",
+    first:
+      "Dans Modèle d’embedding, vérifiez le modèle autorisé par la plateforme. Ce réglage s’applique à toutes les organisations.",
+    second:
+      "Avant le premier import, sélectionnez un modèle et choisissez Enregistrer. Si des documents existent déjà, vérifiez le nom du modèle verrouillé.",
+    caption: "Modèle d’embedding verrouillé après la première indexation",
+    result:
+      "L’index et les questions utilisent le même modèle. Les clés des modèles de langage restent séparées.",
+    fix: "Si le choix est verrouillé, planifiez la réindexation. Si la liste est vide, configurez le modèle local ou le service dédié.",
   },
   {
     id: "structure",
@@ -152,6 +270,19 @@ export const fr: Task[] = [
     fix: "Si la liste est vide, vérifiez les modèles autorisés avec l’opérateur. Si la lecture est refusée, testez directement le modèle choisi. Vérifiez séparément les droits de génération et les crédits du projet. Changer de fournisseur exige une nouvelle clé.",
   },
   {
+    id: "abstention",
+    role: "member",
+    title: "Comprendre une absence de réponse",
+    first:
+      "Si l’assistant ne trouve pas de réponse, vérifiez le périmètre sous la question. Aucun élargissement automatique n’est effectué.",
+    second:
+      "Dans Documents, vérifiez que la source attendue est prête. Revenez dans Assistant et précisez la question.",
+    caption: "Abstention après retrait de l’équipe API",
+    result:
+      "Aucune valeur ni référence n’est inventée. Une erreur de modèle affiche un message distinct.",
+    fix: "Si le document manque, demandez à son contributeur de vérifier l’audience. En cas d’incident de service, réessayez ultérieurement.",
+  },
+  {
     id: "status",
     role: "public",
     title: "Résoudre un problème de connexion",
@@ -189,6 +320,109 @@ export const en: Task[] = [
     fix: "Missing an organization? Ask your administrator to check your active membership and invited address.",
   },
   {
+    id: "scope",
+    role: "member",
+    title: "Choose a scope",
+    first:
+      "Open Assistant. In Scope, Global covers accessible documents at Atlas. For Léa this includes the common directory, engineering procedure, API incidents and sales schedule.",
+    second:
+      "Select Branch · Ingénierie for just the procedure and incidents. Select Team · API to query only this team’s publications.",
+    caption: "Question restricted to Léa’s API team",
+    result:
+      "Changing the scope starts a new conversation. The scope stays visible below your question.",
+    fix: "If a team is missing, check My access. A grant alone does not provide read access.",
+  },
+  {
+    id: "answer",
+    role: "member",
+    title: "Get a first answer",
+    first:
+      "In Assistant, choose Team · API. Enter “What is the response time for a P1 incident?” in Your question.",
+    second:
+      "Press Enter or select Send question. Use Shift + Enter for a line break.",
+    caption: "P1 response time with a numbered reference",
+    result:
+      "The 15-minute response time is followed by [1]. If two sources disagree, compare both values and their references.",
+    fix: "If the model is unavailable, keep your question and retry. If it is not configured, contact your organization owner.",
+  },
+  {
+    id: "source",
+    role: "member",
+    title: "Verify a citation",
+    first: "Find the numbered reference beside the value you want to check.",
+    second:
+      "Select [1]. Compare the title, version, page or section and passage text. Choose Download file for the original.",
+    caption: "Exact passage on page 2 of the Gestion des incidents PDF",
+    result:
+      "Page 2 confirms the response time. Use Back on mobile or Escape to return to the answer.",
+    fix: "If the source is unavailable, check your access and the published version in Documents. Ask again using the current version.",
+  },
+  {
+    id: "history",
+    role: "member",
+    title: "Find a private conversation",
+    first:
+      "Open Assistant and select History. The active organization’s conversations appear newest first.",
+    second:
+      "Select a question to resume in its original scope. To remove it, choose Delete on its row and confirm.",
+    caption: "Léa’s private question history",
+    result:
+      "Answers based on a source you can no longer access disappear, along with answers that depend on them.",
+    fix: "Check your current organization and teams. Deletion is permanent.",
+  },
+  {
+    id: "upload",
+    role: "contributor",
+    title: "Upload documents",
+    first:
+      "In Documents, choose Upload. Select the exact audience. You must belong to it and have contribution rights. Administrators may publish common documents.",
+    second:
+      "Choose text PDF, DOCX, Markdown or TXT files up to 8 MB each. Check the audience and choose Upload.",
+    caption: "Two files for the API team",
+    result:
+      "Each file moves from Pending to Indexing. A ready version is searchable.",
+    fix: "If Upload is missing, ask your administrator to check the grant. Correct rejected files before retrying.",
+  },
+  {
+    id: "library",
+    role: "member",
+    title: "Track indexing and open a document",
+    first:
+      "In Documents, search by title and filter by scope or status. Wait for Ready.",
+    second:
+      "Select a title to read passages and Download file. Open Actions for versions. Contributors can choose Rename and Save.",
+    caption: "Atlas library with audiences, statuses and versions",
+    result:
+      "Only accessible publications appear. The preview uses the published version.",
+    fix: "If the list is empty, clear your search and check the filter. For a failure, open Actions.",
+  },
+  {
+    id: "failure",
+    role: "contributor",
+    title: "Retry or replace a file",
+    first:
+      "In Documents, open Actions on the failed row. For a temporary incident, restore the service and select Retry.",
+    second:
+      "For an image-only scan, choose Replace file, select a text version and confirm with Replace file. V1 does not include OCR.",
+    caption: "Version 2 failed and version 1 is still published",
+    result:
+      "Replacement preserves the audience. The new version becomes available only after successful indexing.",
+    fix: "Check format, size and the text layer. If the embedding service is unavailable, contact the operator.",
+  },
+  {
+    id: "delete",
+    role: "contributor",
+    title: "Delete a document",
+    first:
+      "In Documents, locate the title and check the audience. Open Actions and select Delete.",
+    second:
+      "Check the title in the confirmation and choose Delete. Select Cancel if unsure.",
+    caption: "Confirmation before removing all schedule versions",
+    result:
+      "Access ends immediately. Versions, passages and dependent answers are deleted.",
+    fix: "If the action is missing, check your contribution rights for this audience.",
+  },
+  {
     id: "account",
     role: "member",
     title: "Change language or password",
@@ -213,6 +447,19 @@ export const en: Task[] = [
     result:
       "The organization changes from Pending to Active after acceptance. Its initial language is French.",
     fix: "If the link was lost, select Renew link. The previous link becomes invalid.",
+  },
+  {
+    id: "embeddings",
+    role: "operator",
+    title: "Choose the embedding model",
+    first:
+      "Under Embedding model, check the model approved for the platform. This setting applies to all organizations.",
+    second:
+      "Before the first upload, select a model and choose Save. If documents already exist, check the name of the locked model.",
+    caption: "Embedding model locked after initial indexing",
+    result:
+      "The index and questions use the same model. Language model keys stay separate.",
+    fix: "If the choice is locked, schedule reindexing. For an empty list, configure the local model or a dedicated service.",
   },
   {
     id: "structure",
@@ -304,6 +551,19 @@ export const en: Task[] = [
     result:
       "A successful test shows Connection successful. The next request uses the new key or remains disabled after removal.",
     fix: "If the list is empty, check approved models with the operator. If listing is denied, test the selected model directly. Check generation permissions and project credits separately. Switching providers requires a new key.",
+  },
+  {
+    id: "abstention",
+    role: "member",
+    title: "Understand a missing answer",
+    first:
+      "If the assistant cannot find an answer, check the scope below the question. It is never broadened automatically.",
+    second:
+      "In Documents, check that the expected source is ready. Return to Assistant and refine the question.",
+    caption: "Abstention after removal from the API team",
+    result:
+      "No value or reference is invented. A model error shows a separate message.",
+    fix: "For a missing document, ask its contributor to check the audience. For a service incident, try again later.",
   },
   {
     id: "status",

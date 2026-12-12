@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import subprocess
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -42,10 +43,14 @@ def exercise(folder: Path) -> None:
             env=env,
             capture_output=True,
             check=False,
-            timeout=25,
+            timeout=40,
         )
         actual = int(result.stdout)
         assert actual == (expected or int(entry["status"])), (name, actual)
+        if name == "download":
+            assert "15 minutes" in out.read_text()
+            ran.add(name)
+            return None
         response = json.loads(out.read_text())
         if name in {"login", "password", "accept"}:
             env["CSRF"] = response["csrf"]
@@ -56,6 +61,9 @@ def exercise(folder: Path) -> None:
     run("login")
     run("session")
     run("organizations")
+    env["EMBEDDING_MODEL"] = "fixture"
+    assert run("embedding_options")["model"] == "fixture"
+    run("choose_embedding")
     env["ORG_ID"] = run("create_organization")["org_id"]
     env["TOKEN"] = run("renew_owner_invitation")["token"]
     run("logout")
@@ -81,6 +89,7 @@ def exercise(folder: Path) -> None:
     run("revoke")
     env["TOKEN"] = run("invite")["token"]
     owner_csrf = env["CSRF"]
+    owner_id = run("session")["id"]
     env["JAR"] = str(folder / "member")
     env["USER_ID"] = run("accept")["id"]
     run("generation_settings", 403)
@@ -97,6 +106,43 @@ def exercise(folder: Path) -> None:
     assert run("configure")["configured"]
     env["DEMO_KEY"] = "second-fictional-value"
     run("configure")
+    # The delegated contributor has access to this team. The owner does not.
+    env.update(JAR=str(folder / "member"), EMAIL=env["MEMBER_EMAIL"])
+    run("login")
+
+    def ready() -> None:
+        deadline = time.monotonic() + 25
+        while time.monotonic() < deadline:
+            state = run("get_document")["latest"]["state"]
+            if state == "ready":
+                return
+            assert state != "failed"
+            time.sleep(0.25)
+        raise TimeoutError("indexing")
+
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    ready()
+    assert run("list_documents")["total"] == 1
+    run("rename_document")
+    run("replace_document")
+    ready()
+    assert len(run("list_versions")) == 2
+    run("retry_index", 409)
+    env["VERSION"] = "2"
+    assert run("preview_document")[0]["version"] == 2
+    run("download")
+    assert run("search")[0]["version"] == 2
+    result = run("ask")
+    env["CONVERSATION_ID"] = result["id"]
+    env["PASSAGE_ID"] = result["turns"][0]["citations"][0]
+    assert "15 minutes" in run("get_citation")["body"]
+    assert run("list_conversations")[0]["id"] == result["id"]
+    assert run("get_conversation")["turns"] == result["turns"]
+    run("delete_conversation")
+    run("delete_document")
+    run("logout")
+    env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, EMAIL=env["OWNER_EMAIL"])
+    assert run("session")["id"] == owner_id
     assert not run("remove_key")["configured"]
     # Exercise refusal without making an outbound request. Successful calls use MockTransport in pytest.
     assert run("discover_models", 422)["code"] == "key_required"

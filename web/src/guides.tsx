@@ -10,6 +10,19 @@ import "./guide.css";
 const copy = {
   fr: {
     public: "Accès public",
+    parameters: "Paramètres et corps",
+    groups: {
+      accept: "Premiers pas",
+      scope: "Choisir un périmètre",
+      answer: "Poser une question",
+      upload: "Gérer les documents",
+      organization: "Administrer l’organisation",
+      abstention: "Résoudre un problème",
+    },
+    resources:
+      "Publier exige l’appartenance à l’audience et sa délégation, sauf administration des documents communs. Omettez team_id et branch_id pour l’organisation, utilisez un seul identifiant pour une publication restreinte. Les mêmes champs définissent Global, Branche ou Équipe en recherche. Un changement de périmètre impose une nouvelle conversation. Sans réponse, abstained vaut true. Les repères [1] et suivants correspondent à citations[0] et suivants. Utilisez PASSAGE_ID pour la citation, DOCUMENT_ID et VERSION pour le fichier, CONVERSATION_ID pour reprendre le fil.",
+    async:
+      "Envoyez un fichier en base64 par requête (pdf, docx, md ou txt, 8 Mo maximum). Après 202, lisez latest.state toutes les deux secondes pendant 60 secondes maximum. pending et indexing indiquent le travail en cours. ready publie la version. failed conserve la précédente et expose latest.error. Corrigez un fichier invalide par remplacement et réessayez un échec temporaire. Supprimer retire immédiatement les accès. La purge physique est asynchrone.",
     signed: "Compte connecté",
     previous: "Précédent",
     next: "Suivant",
@@ -30,13 +43,26 @@ const copy = {
     settings:
       "Choisissez PROVIDER et MODEL dans .providers. Utilisez une clé factice uniquement sur une instance isolée. Pour la remplacer, modifiez DEMO_KEY puis répétez la même commande. Pour la retirer, utilisez la suppression dédiée. Après enregistrement, POST generation/models sans corps renvoie le fournisseur et les modèles approuvés visibles avec cette clé. Une liste vide conserve votre réglage. Le test exige une clé valide et des droits de génération. Aucun document n’est transmis.",
     lists:
-      "Les listes sont complètes pour le périmètre autorisé, sans pagination. La recherche et les filtres sont locaux. Les opérations sont synchrones. Les champs et les statuts sont détaillés dans le contrat.",
+      "Documents, versions et conversations acceptent offset (0) et limit (25 par défaut, 100 maximum). Filtrez les documents par title, state, branch_id ou team_id. Les passages sont paginés par 20 avec offset. La recherche hybride renvoie jusqu’à huit passages. Les autres listes sont complètes.",
     fail: "Les erreurs renvoient un champ code et un identifiant X-Request-ID. 400 invitation invalide, 401 session ou identifiants, 403 droits ou CSRF, 404 ressource indisponible, 409 conflit, 413 taille, 422 données, 424 refus du fournisseur (key_refused, listing_denied, generation_denied, provider_region, model_unavailable, provider_quota ou provider_limit), 429 fréquence, 502 fournisseur, 503 service. La santé répond par status.",
     python:
-      "Le parcours Python crée une organisation fictive et une équipe, affecte un membre et vérifie deux refus. Depuis le dépôt et une instance locale isolée avec un opérateur, exportez EMAIL et PASSWORD puis lancez",
+      "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
   en: {
     public: "Public access",
+    parameters: "Parameters and body",
+    groups: {
+      accept: "Getting started",
+      scope: "Choose a scope",
+      answer: "Ask a question",
+      upload: "Manage documents",
+      organization: "Manage your organization",
+      abstention: "Troubleshooting",
+    },
+    resources:
+      "Publishing requires audience membership and a matching grant, except for administrators managing common documents. Omit team_id and branch_id for the organization or supply one identifier for a restricted publication. The same fields select Global, Branch or Team for retrieval. A different scope requires a new conversation. For abstentions, abstained is true. Markers [1] and up match citations[0] and up. Use PASSAGE_ID for the citation, DOCUMENT_ID and VERSION for the file, CONVERSATION_ID to resume the conversation.",
+    async:
+      "Send one base64 file per request (pdf, docx, md or txt, up to 8 MB). After 202, poll latest.state every two seconds for at most 60 seconds. pending and indexing indicate ongoing work. ready publishes the version. failed preserves the previous version and exposes latest.error. Replace an invalid file or retry a temporary failure. Deletion revokes access immediately. Physical purging is asynchronous.",
     signed: "Signed-in account",
     previous: "Previous",
     next: "Next",
@@ -57,10 +83,10 @@ const copy = {
     settings:
       "Choose PROVIDER and MODEL from .providers. Use a dummy key only on an isolated instance. To replace it, change DEMO_KEY and repeat the same command. To remove it, use the dedicated deletion request. After saving, POST generation/models without a body returns the provider and approved models visible to this key. An empty list preserves your setting. The test requires a valid key and generation permissions. No documents are transmitted.",
     lists:
-      "Lists contain the full authorized scope without pagination. Searching and filtering happen locally. Operations are synchronous. The contract details fields and statuses.",
+      "Documents, versions and conversations accept offset (0) and limit (25 by default, at most 100). Filter documents by title, state, branch_id or team_id. Passages use offset with pages of 20. Hybrid search returns up to eight passages. Other lists are complete.",
     fail: "Errors return a code field and an X-Request-ID. 400 invalid invitation, 401 session or credentials, 403 permission or CSRF, 404 unavailable resource, 409 conflict, 413 size, 422 data, 424 provider refusal (key_refused, listing_denied, generation_denied, provider_region, model_unavailable, provider_quota or provider_limit), 429 rate, 502 provider, 503 service. Health returns status.",
     python:
-      "The Python walkthrough creates a sample organization and team, assigns a member and verifies two denials. From the repository with an isolated local instance and an operator, export EMAIL and PASSWORD and run",
+      "The Python walkthrough creates a sample organization and team, uploads, waits for indexing, asks a question and opens the cited file. It also checks denial for the owner outside the team. make test starts the disposable instance and runs the example. To repeat on that instance with its operator EMAIL and PASSWORD, run",
   },
 };
 function Procedure({ task }: { task: Task }) {
@@ -119,9 +145,14 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.settings}</p>
       <pre>export PROVIDER=Alpha MODEL=alpha DEMO_KEY=fictional-value</pre>
       <p>{c.lists}</p>
+      <p>{c.resources}</p>
+      <p>{c.async}</p>
       <p>{c.fail}</p>
       <p>{c.python}</p>
-      <pre>uv run --frozen python examples/administration.py</pre>
+      <pre>
+        BASE_URL=http://127.0.0.1:18417 uv run --frozen python
+        examples/administration.py
+      </pre>
     </>
   );
 }
@@ -161,6 +192,7 @@ function Book({ api }: { api: boolean }) {
     task = tasks.find((x) => x.id === chapter.id),
     op = operations.find((x) => x.id === chapter.id);
   function role(r: string) {
+    if (r === "contributor") return t.contributor;
     return r === "public"
       ? c.public
       : r === "signed"
@@ -195,6 +227,11 @@ function Book({ api }: { api: boolean }) {
           <SearchBox label={t.search} value={query} change={search} />
           <nav aria-label={c.toc}>
             {chapters.map((item, i) => {
+              const group = api
+                ? undefined
+                : Object.entries(c.groups).find(
+                    ([key]) => key === item.id,
+                  )?.[1];
               const haystack = api
                 ? item.title +
                   " " +
@@ -203,14 +240,18 @@ function Book({ api }: { api: boolean }) {
               return haystack
                 .toLocaleLowerCase(lang)
                 .includes(query.trim().toLocaleLowerCase(lang)) ? (
-                <a
-                  key={item.id}
-                  aria-current={index === i ? "page" : undefined}
-                  href={"#" + item.id}
-                  onClick={() => search("")}
-                >
-                  {number(i + 1)}. {item.title}
-                </a>
+                <div key={item.id}>
+                  {group && !query && (
+                    <strong className="bookGroup">{group}</strong>
+                  )}
+                  <a
+                    aria-current={index === i ? "page" : undefined}
+                    href={"#" + item.id}
+                    onClick={() => search("")}
+                  >
+                    {number(i + 1)}. {item.title}
+                  </a>
+                </div>
               ) : null;
             })}
           </nav>
@@ -224,6 +265,12 @@ function Book({ api }: { api: boolean }) {
             op ? (
               <>
                 <code>{op.route}</code>
+                {op.arguments.length > 0 && (
+                  <>
+                    <h3>{c.parameters}</h3>
+                    <code>{op.arguments.join(", ")}</code>
+                  </>
+                )}
                 <h3>cURL</h3>
                 <pre>{op.curl}</pre>
                 <h3>{c.answer}</h3>

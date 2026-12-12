@@ -3,7 +3,7 @@
 <!-- architecture -->
 ## Architecture et flux
 
-Le navigateur charge React depuis FastAPI. Les requêtes JSON passent par /api/v1. SQLAlchemy ouvre une transaction par requête sur PostgreSQL 17 avec pgvector. L’image sert le client compilé et garde le manuel hors du répertoire statique. Le volume /private-files est privé. Le seul appel d’inférence est un test synthétique explicite. L’import, le traitement asynchrone, l’indexation, la recherche et le chat sont hors de cette livraison. Aucune clé de génération ne sert aux embeddings.
+Le navigateur charge React depuis FastAPI. Les requêtes JSON passent par /api/v1. SQLAlchemy ouvre une transaction par requête sur PostgreSQL 17 avec pgvector. L’image sert le client compilé et garde le manuel hors du répertoire statique. Le volume /private-files est privé. Le service worker partage le code, la base et le volume avec l’API. Aucune clé de génération ne sert aux embeddings.
 
 <!-- data -->
 ## Données et concurrence
@@ -27,6 +27,46 @@ Exécuter `make init` une fois. Protéger .env en mode 600. DB_PASSWORD protège
 GENERATION_PROVIDERS est un objet JSON vide par défaut. Définir les adresses HTTPS complètes et les identifiants de modèles acceptés par chaque fournisseur compatible Chat Completions. Le champ token_field vaut max_tokens ou max_completion_tokens. Les redirections et les proxys d’environnement sont désactivés. Le délai total du test est de 12 s. Aucun repli. Exemple fictif dans .env.example.
 
 À l’ouverture des paramètres ou après enregistrement, le responsable déclenche POST generation/models, limité à 12 appels par minute par organisation. Le serveur remplace le suffixe /chat/completions par /models à la même adresse HTTPS et effectue un GET avec la clé liée. Limites de 12 s et 1 Mio. Il conserve les identifiants approuvés présents dans data, sauf incompatibilité explicite avec le chat. Si la liste est inaccessible, le catalogue local reste disponible avec un avertissement. La détection ne modifie aucun réglage. Le test de génération reste distinct, limité à 6 appels par minute. En cas de 424, vérifier le code interne reason du journal pour distinguer authentification, droits, région, modèle, quota et fréquence. Ne jamais collecter la réponse brute.
+
+<!-- ingestion -->
+## Bibliothèque et indexation
+
+La migration 0003 ajoute documents, versions, passages et la file de purge. Les clés étrangères composées limitent les rattachements à une organisation. Une audience sans identifiant signifie organisation. Un seul identifiant de branche ou d’équipe peut être renseigné. La contribution exige une délégation sur cette audience et sa lecture effective, sauf pour la gestion des publications communes par les administrateurs.
+
+L’API accepte un fichier de 8 Mio maximum encodé en base64 par requête. Après validation initiale, la transaction conserve temporairement le contenu dans versions.pending. Le processus worker réclame une version par FOR UPDATE SKIP LOCKED et vérifie l’auteur. Un sous-processus extrait sans réseau la couche texte du PDF, les paragraphes DOCX ou le texte UTF-8. Il refuse les fichiers chiffrés, les XML avec DTD et les scans sans texte. Limites de 300 pages, 160 000 caractères, 400 passages, 12 s et 512 Mio sous Linux. Les passages de 550 caractères au maximum se recouvrent de 55 caractères à l’intérieur d’une page ou section.
+
+Le bail expire après trois minutes. Le traitement vérifie les droits avant chaque lot, borne les tentatives automatiques à trois et rejette un bail périmé. Sous verrou, il écrit le fichier sous un UUID opaque, insère les passages et publie le numéro de version en une transaction. Une erreur laisse l’ancienne publication en place. La suppression enlève les lignes dérivées et les tours dépendants dans la transaction et alimente file_purges. Le worker retire les fichiers avant de valider la purge. Vérifier la file et le volume après un incident.
+
+<!-- retrieval -->
+## Recherche, génération et confidentialité
+
+Le périmètre Global reste interne à l’organisation. Les branches comprennent les descendants accessibles, les équipes uniquement leurs publications. Le serveur vérifie la sélection, la session et les appartenances, puis matérialise les passages des seules versions publiées et lisibles avant de classer. Les 30 premiers résultats du plein texte simple et les 30 premiers voisins par distance cosinus inférieure à 0,79 sont fusionnés par somme de 1/(60 + rang). Huit passages distincts au maximum partent vers le modèle avec au plus trois tours privés. Les données non fiables sont séparées des instructions. Les références sont reconstruites à partir d’extraits exacts. L’insuffisance des preuves produit une abstention. Une réponse de fournisseur invalide produit une erreur.
+
+conversations lie le compte et le périmètre. dependencies conserve toutes les versions du contexte et des tours hérités. Les droits sont recalculés avant génération, avant restitution et à chaque lecture. Une version remplacée, retirée ou devenue inaccessible masque les tours concernés et leurs aperçus. Aucun cache de réponse partagé. Par minute et par compte, jusqu’à 30 imports ou relances, 30 recherches, 15 questions et 60 téléchargements. Ne jamais journaliser de contenu documentaire ou de requête.
+
+<!-- embeddings -->
+## Modèle d’embedding et réindexation
+
+Aucun service externe par défaut. Avec `make local-model`, le script vérifie les SHA-256 du tokenizer et des poids ONNX quantifiés de paraphrase-multilingual-MiniLM-L12-v2, montés en lecture seule. L’encodage local utilise 384 dimensions. Pour les commandes Compose suivantes, ajouter `-f compose.yaml -f compose.local-model.yaml` juste après `docker compose` ou définir COMPOSE_FILE avec ces deux chemins séparés par un deux-points.
+
+Pour un service distant autorisé, définir EMBEDDING_ENDPOINT (URL HTTPS complète /v1/embeddings), EMBEDDING_MODELS (tableau JSON), EMBEDDING_KEY (secret dédié) et éventuellement EMBEDDING_MODEL (sélection initiale). Protéger ces variables hors dépôt. Le service reçoit les questions et passages par lots de 16 maximum et doit renvoyer data avec index et embedding, de taille stable entre 1 et 4 096. Aucun repli sur la génération. Avant le premier document, l’opérateur choisit le modèle dans Modèle d’embedding. Ce choix enregistré prime sur la valeur initiale. Un changement d’adresse ou de modèle impose une réindexation.
+
+Pour changer d’espace vectoriel, terminer les travaux, bloquer les écritures, sauvegarder et garder les deux configurations disponibles. Exécuter sur l’instance concernée, en remplaçant le modèle fictif. La commande traite uniquement les passages publiés, sépare les organisations et annule la transaction en cas d’erreur. En cas d’échec, rétablir les paramètres précédents avant le redémarrage.
+
+```sh
+docker compose stop worker app
+docker compose run --rm --no-deps app python -m service.reindex private-embed
+docker compose up --wait
+```
+
+Contrôler le compteur des travaux, l’âge du plus ancien bail et la file de purge. Surveiller les redémarrages et les échecs par code. Si des travaux restent en attente, contrôler le worker, le volume, la disponibilité du modèle puis relancer les échecs temporaires depuis Documents. Un scan exige une version texte.
+
+```sh
+docker compose ps
+docker compose logs --tail 30 worker
+docker compose exec db psql -U corporate -c "SELECT state,count(*),min(available) FROM versions GROUP BY state"
+docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM file_purges"
+```
 
 <!-- deployment -->
 ## Installation Linux et migrations

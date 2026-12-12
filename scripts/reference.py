@@ -163,6 +163,114 @@ operations = {
         "Remove the key and disable generation",
         "",
     ),
+    "embedding_options": (
+        "operator",
+        "Lister les modèles d’embedding et l’état de l’index",
+        "List embedding models and index status",
+        "",
+    ),
+    "choose_embedding": (
+        "operator",
+        "Choisir un modèle approuvé avant la première indexation",
+        "Choose an approved model before first indexing",
+        "{model:env.EMBEDDING_MODEL}",
+    ),
+    "list_documents": (
+        "member",
+        "Filtrer les documents accessibles par titre, périmètre et état",
+        "Filter readable documents by title, scope and status",
+        "",
+    ),
+    "upload_document": (
+        "contributor",
+        "Publier un fichier encodé en base64 dans une équipe",
+        "Publish a base64-encoded file to a team",
+        '{title:"Incident P1",team_id:env.TEAM_ID,format:"txt",content:("Incident P1 : 15 minutes."|@base64)}',
+    ),
+    "get_document": (
+        "member",
+        "Suivre l’indexation et identifier la version publiée",
+        "Track indexing and find the published version",
+        "",
+    ),
+    "rename_document": (
+        "contributor",
+        "Renommer le document sans changer son audience",
+        "Rename the document without changing its audience",
+        '{title:"Support P1"}',
+    ),
+    "list_versions": (
+        "member",
+        "Consulter les états et les causes d’échec des versions",
+        "Read version status and failure details",
+        "",
+    ),
+    "replace_document": (
+        "contributor",
+        "Indexer une nouvelle version avant publication",
+        "Index a replacement before publishing",
+        '{format:"md",content:("# Support\\nIncident P1 : 15 minutes."|@base64)}',
+    ),
+    "retry_index": (
+        "contributor",
+        "Relancer la dernière version en échec",
+        "Retry the last failed version",
+        "",
+    ),
+    "preview_document": (
+        "member",
+        "Lire les passages de la version publiée",
+        "Read passages in the published version",
+        "",
+    ),
+    "download": (
+        "member",
+        "Télécharger le fichier publié dans OUT",
+        "Download published file into OUT",
+        "",
+    ),
+    "search": (
+        "member",
+        "Chercher des passages par recherche hybride",
+        "Find passages with hybrid search",
+        '{question:"Incident P1",team_id:env.TEAM_ID}',
+    ),
+    "ask": (
+        "member",
+        "Poser une question ou continuer une conversation dans son périmètre",
+        "Ask a question or continue a conversation in its scope",
+        '{question:"Quel délai pour un incident P1 ?",team_id:env.TEAM_ID,conversation_id:(env.CONVERSATION_ID // null)}',
+    ),
+    "get_citation": (
+        "member",
+        "Vérifier le passage exact d’une citation",
+        "Verify the exact passage for a citation",
+        "",
+    ),
+    "list_conversations": (
+        "member",
+        "Lister ses conversations privées encore lisibles",
+        "List private conversations still readable",
+        "",
+    ),
+    "get_conversation": (
+        "member",
+        "Relire les tours encore accessibles",
+        "Read turns that are still accessible",
+        "",
+    ),
+    "delete_conversation": (
+        "member",
+        "Effacer sa conversation et les réponses",
+        "Delete your conversation and answers",
+        "",
+    ),
+    "delete_document": (
+        "contributor",
+        "Supprimer le document, les versions et les réponses dépendantes",
+        "Delete document, versions and dependent answers",
+        "",
+    ),
 }
 
 
@@ -179,14 +287,27 @@ def generate() -> None:
         verb, path, op = routes[action]
         assert ("requestBody" in op) == bool(body)
         status = next(code for code in op["responses"] if code.startswith("2"))
-        schema = op["responses"][status]["content"]["application/json"]["schema"]
-        payload = schema.get("items", schema)["$ref"].split("/")[-1]
-        fields = spec["components"]["schemas"][payload]["properties"]
-        output = (
-            payload + ("[]" if "items" in schema else "") + " · " + ", ".join(fields)
-        )
+        content = op["responses"][status]["content"]
+        if "application/octet-stream" in content:
+            output = "application/octet-stream"
+        else:
+            schema = content["application/json"]["schema"]
+            payload = schema.get("items", schema)["$ref"].split("/")[-1]
+            fields = spec["components"]["schemas"][payload]["properties"]
+            output = (
+                payload
+                + ("[]" if "items" in schema else "")
+                + " · "
+                + ", ".join(fields)
+            )
+        arguments = [p["name"] for p in op.get("parameters", []) if p["in"] == "query"]
+        if body:
+            request = op["requestBody"]["content"]["application/json"]["schema"][
+                "$ref"
+            ].split("/")[-1]
+            arguments.extend(spec["components"]["schemas"][request]["properties"])
         url = re.sub(r"{(\w+)}", lambda m: "$" + str(m.group(1)).upper(), str(path))
-        command = f'curl -sS --fail-with-body --max-time 20 -X {verb} "$BASE_URL{url}" -o "$OUT"'
+        command = f'curl -sS --fail-with-body --max-time 35 -X {verb} "$BASE_URL{url}" -o "$OUT"'
         if role != "public" or action in ("login", "accept"):
             command += ' -b "$JAR" -c "$JAR"'
         if role != "public" and verb != "GET":
@@ -202,6 +323,7 @@ def generate() -> None:
                 "route": verb + " " + path,
                 "status": status,
                 "output": output,
+                "arguments": arguments,
                 "errors": [key for key in op["responses"] if key != status],
                 "curl": command,
             }

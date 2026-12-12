@@ -1,8 +1,8 @@
 # Corporate RAG
 
-Cette étape couvre les organisations, comptes, invitations, équipes, droits et paramètres de génération. L’application s’arrête à la configuration et au test synthétique de la clé. La bibliothèque et l’assistant restent à livrer.
+Interrogez les publications autorisées de votre organisation, d’une branche ou d’une équipe. L’assistant privé cite les passages vérifiables des PDF texte, DOCX, Markdown et TXT. Les versions sont indexées en arrière-plan.
 
-This release covers organizations, accounts, invitations, teams, permissions and generation settings. It ends with key configuration and a synthetic connection test. The library and assistant remain future work.
+Query authorized publications across your organization, a branch or a team. The private assistant cites verifiable passages from text PDFs, DOCX, Markdown and TXT files. Versions are indexed in the background.
 
 ## Démarrage local / Local setup
 
@@ -30,9 +30,19 @@ docker compose exec app python -m service.bootstrap operator@example.com --name 
 
 ## Configuration
 
-Aucun fournisseur externe par défaut. Dans le fichier privé `.env`, ajouter un objet JSON `GENERATION_PROVIDERS` selon [.env.example](.env.example). Chaque destination HTTPS compatible Chat Completions possède une liste de modèles. Ne placer aucune clé de fournisseur dans ce fichier. Préserver ENCRYPTION_KEY hors base et séparément des sauvegardes. Relancer `make up` après modification. Le manuel opérateur est accessible par saisie directe de `/docs/technique?lang=fr` après connexion.
+Aucun fournisseur externe par défaut. Dans le fichier privé `.env`, ajouter un objet JSON `GENERATION_PROVIDERS` selon [.env.example](.env.example). Chaque destination HTTPS compatible Chat Completions possède une liste de modèles. Ne placer aucune clé de génération dans ce fichier. Préserver ENCRYPTION_KEY hors base et séparément des sauvegardes. Relancer `make up` après modification. Le manuel opérateur est accessible par saisie directe de `/docs/technique?lang=fr` après connexion.
 
-No external provider is enabled by default. In the private `.env`, add a `GENERATION_PROVIDERS` JSON object as shown in [.env.example](.env.example). Each HTTPS Chat Completions endpoint has a list of models. Keep provider keys out of this file. Store ENCRYPTION_KEY outside the database and separately from backups. Run `make up` after changes. Operators can type `/docs/technique?lang=en` directly after sign-in.
+No external provider is enabled by default. In the private `.env`, add a `GENERATION_PROVIDERS` JSON object as shown in [.env.example](.env.example). Each HTTPS Chat Completions endpoint has a list of models. Keep generation keys out of this file. Store ENCRYPTION_KEY outside the database and separately from backups. Run `make up` after changes. Operators can type `/docs/technique?lang=en` directly after sign-in.
+
+### Indexation et première réponse / Indexing and first answer
+
+- Pour exécuter les embeddings sur la machine, installer cURL et shasum, puis lancer `make local-model` (téléchargement vérifié du modèle multilingue et démarrage). Pour conserver ce montage aux prochains démarrages, utiliser la même commande ou exporter `COMPOSE_FILE=compose.yaml:compose.local-model.yaml`. Les fichiers du modèle restent dans .local/minilm.
+- Autre option, fournir dans l’environnement privé EMBEDDING_ENDPOINT (HTTPS), EMBEDDING_MODELS (tableau JSON), EMBEDDING_KEY (secret dédié) et EMBEDDING_MODEL. L’opérateur peut choisir le modèle dans **Modèle d’embedding** avant la première publication. Un changement ultérieur exige la procédure de réindexation du manuel. La clé de génération ne sert jamais aux embeddings.
+- Dans **Membres**, attribuer l’équipe et sa délégation de contribution. Dans **Documents → Importer**, confirmer l’audience et sélectionner un fichier de 8 Mio maximum. Attendre **Prêt**, choisir le même périmètre dans **Assistant**, poser une question et ouvrir [1]. L’accès est recalculé pour chaque lecture. Les scans nécessitent une couche texte.
+
+- For local embeddings, install cURL and shasum, then run `make local-model` (verified multilingual model download and startup). Preserve the mount on later starts using the same command or export `COMPOSE_FILE=compose.yaml:compose.local-model.yaml`. Model files stay under .local/minilm.
+- Alternatively set EMBEDDING_ENDPOINT (HTTPS), EMBEDDING_MODELS (JSON array), EMBEDDING_KEY (dedicated secret) and EMBEDDING_MODEL in the private environment. Operators can select a model under **Embedding model** before the first publication. Later changes require the manual’s reindexing procedure. The generation key is never used for embeddings.
+- Under **Members**, assign the team and its contribution grant. In **Documents → Upload**, confirm the audience and choose a file up to 8 MiB. Wait for **Ready**, choose the matching scope in **Assistant**, ask a question and open [1]. Access is recalculated on every read. Scans require a text layer.
 
 ### HTTPS privé / Private HTTPS
 
@@ -64,3 +74,8 @@ make check
 FastAPI et Pydantic valident le contrat. SQLAlchemy, psycopg et Alembic assurent transactions et migrations PostgreSQL avec pgvector. Argon2id protège les mots de passe, cryptography chiffre les clés, email-validator valide les adresses et HTTPX borne les appels. MarkdownIt rend le manuel côté serveur. React et Vite utilisent openapi-fetch avec les types générés. Inter et Lucide sont servis localement.
 
 FastAPI and Pydantic validate the contract. SQLAlchemy, psycopg and Alembic handle PostgreSQL transactions and migrations with pgvector. Argon2id protects passwords, cryptography encrypts keys, email-validator checks addresses and HTTPX bounds calls. MarkdownIt renders the manual server-side. React and Vite use openapi-fetch with generated types. Inter and Lucide are served locally.
+
+
+pypdf lit les pages, defusedxml traite le XML DOCX sans DTD, ONNX Runtime et tokenizers exécutent MiniLM localement. Les modèles déterministes de tests/fixtures.py sont montés uniquement dans Compose de test. La recherche combine le plein texte et la distance cosinus par fusion de rangs. Le corpus de tests compare Recall@5 au plein texte seul.
+
+pypdf reads pages, defusedxml handles DOCX XML without DTDs, ONNX Runtime and tokenizers run MiniLM locally. Deterministic models from tests/fixtures.py are mounted only in test Compose. Retrieval combines full text and cosine distance through rank fusion. The test corpus compares Recall@5 with full text alone.
