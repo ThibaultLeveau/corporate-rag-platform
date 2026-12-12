@@ -89,7 +89,7 @@ def restore(
     previous = library.document(db, rights, doc, edit=True)
     if previous.latest.number != expected_latest or previous.published == version:
         raise Problem("version_conflict", 409)
-    if previous.latest.state in ("pending", "indexing"):
+    if previous.latest.state in ("pending", "indexing", "review"):
         raise Problem("index_busy", 409)
     row = db.execute(
         text("""SELECT storage,format,size,sha256 FROM versions v JOIN documents d ON

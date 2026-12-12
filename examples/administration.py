@@ -204,6 +204,66 @@ def main() -> None:
                 json={"document_ids": [document["id"]], "archived": archived},
             ).raise_for_status()
             assert member.get(path).status_code == (404 if archived else 200)
+        policy = owner.get(org + "/capture").raise_for_status().json()
+        owner.put(
+            org + "/capture", json={**policy, "validation": "scans"}
+        ).raise_for_status()
+        assert member.put(org + "/capture", json=policy).status_code == 403
+        from io import BytesIO
+
+        from PIL import Image, ImageDraw, ImageFont
+
+        bitmap = Image.new("L", (1400, 320), "white")
+        draw = ImageDraw.Draw(bitmap)
+        font = ImageFont.load_default(size=55)
+        draw.text((35, 40), "Intervention Atlas", font=font, fill=0)
+        draw.text((35, 140), "Incident P1 : 15 minutes", font=font, fill=0)
+        buffer = BytesIO()
+        bitmap.save(buffer, format="PNG")
+        image = buffer.getvalue()
+        member.post(
+            versions,
+            json={
+                "format": "png",
+                "content": base64.b64encode(image).decode(),
+                "sha256": hashlib.sha256(image).hexdigest(),
+            },
+        ).raise_for_status()
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            latest = member.get(path).raise_for_status().json()
+            assert latest["published"] == 3
+            if latest["latest"]["state"] == "review":
+                break
+            if latest["latest"]["state"] == "failed":
+                raise RuntimeError("OCR failed")
+            time.sleep(0.5)
+        else:
+            raise TimeoutError("Review deadline exceeded")
+        review = versions + "/4/review"
+        checked = member.get(review).raise_for_status().json()
+        assert checked["total"] == 2 and owner.get(review).status_code == 404
+        region = versions + "/4/regions/2"
+        assert member.get(region).raise_for_status().content.startswith(b"\x89PNG")
+        assert owner.get(region).status_code == 404
+        member.post(
+            review,
+            json={
+                "action": "correct",
+                "position": 2,
+                "body": "Incident P1 : 15 minutes",
+                "revision": checked["revision"],
+            },
+        ).raise_for_status()
+        revised = member.get(review).raise_for_status().json()
+        assert revised["items"][1]["chunk"]["location"]["corrected"]
+        member.post(
+            review, json={"action": "approve", "revision": revised["revision"]}
+        ).raise_for_status()
+        wait_until_ready(4)
+        assert (
+            member.get(region).raise_for_status().headers["content-type"] == "image/png"
+        )
         for client in (member, owner, operator):
             client.delete("session").raise_for_status()
         print("Team, answer, citation, comparison, restoration and denials verified.")

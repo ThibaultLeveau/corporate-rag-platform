@@ -852,6 +852,132 @@
     "curl": "jq -nc '{model:env.EMBEDDING_MODEL}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/embeddings\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "get_capture",
+    "role": "owner",
+    "fr": "Lire les règles de reconnaissance et de contrôle",
+    "en": "Read recognition and review rules",
+    "route": "GET /api/v1/organizations/{org_id}/capture",
+    "status": "200",
+    "output": "CaptureSettings · enabled, languages, page_limit, threshold, validation",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/capture\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "set_capture",
+    "role": "owner",
+    "fr": "Définir l’OCR local et le contrôle avant publication",
+    "en": "Set local OCR and pre-publication review",
+    "route": "PUT /api/v1/organizations/{org_id}/capture",
+    "status": "200",
+    "output": "CaptureSettings · enabled, languages, page_limit, threshold, validation",
+    "arguments": [
+      "enabled",
+      "languages",
+      "page_limit",
+      "threshold",
+      "validation"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{enabled:true,languages:\"fr+en\",threshold:80,page_limit:30,validation:\"scans\"}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/capture\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "read_review",
+    "role": "contributor",
+    "fr": "Examiner les passages en attente et obtenir la révision",
+    "en": "Inspect pending passages and get the revision",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
+    "status": "200",
+    "output": "ReviewPage · items, revision, total",
+    "arguments": ["offset", "limit"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review?offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "submit_review",
+    "role": "contributor",
+    "fr": "Valider tous les passages de la révision relue",
+    "en": "Approve every passage in the reviewed revision",
+    "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
+    "status": "200",
+    "output": "Document · archived, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
+    "arguments": ["action", "body", "position", "revision"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{revision:(env.REVIEW_REVISION|tonumber),action:\"approve\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "show_region",
+    "role": "member",
+    "fr": "Ouvrir la zone publiée, ou en contrôle avec délégation",
+    "en": "Open a published region, or a pending one with a contribution grant",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/regions/{position}",
+    "status": "200",
+    "output": "image/png",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/regions/$POSITION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "list_folders",
     "role": "member",
     "fr": "Lister les dossiers accessibles, par audience ou dans les archives",
@@ -1141,7 +1267,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{title:\"Incident P1\",team_id:env.TEAM_ID,format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64),sha256:\"6369b59ab0a44950f0f6eef73fc8bd58efaee1b97541dd4336682b618a84c818\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{title:\"Incident P1\",team_id:env.TEAM_ID} + (if env.IMAGE_BASE64 then {format:\"png\",content:env.IMAGE_BASE64} else {format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64),sha256:\"6369b59ab0a44950f0f6eef73fc8bd58efaee1b97541dd4336682b618a84c818\"} end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "get_document",
@@ -1198,7 +1324,7 @@
     "en": "Read version status and failure details",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "200",
-    "output": "Version[] · created, error, format, number, passage_count, restored_from, reused_count, size, state",
+    "output": "Version[] · corrected_count, created, error, format, number, ocr_count, passage_count, restored_from, reused_count, size, state",
     "arguments": ["offset", "limit"],
     "errors": [
       "400",
@@ -1318,7 +1444,7 @@
     "en": "Read passages in the published version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/passages",
     "status": "200",
-    "output": "Passage[] · body, document_id, id, location, page, section, title, version",
+    "output": "Passage[] · body, document_id, id, location, page, position, section, title, version",
     "arguments": ["offset"],
     "errors": [
       "400",
@@ -1366,7 +1492,7 @@
     "en": "Find passages with hybrid search",
     "route": "POST /api/v1/organizations/{org_id}/search",
     "status": "200",
-    "output": "Passage[] · body, document_id, id, location, page, section, title, version",
+    "output": "Passage[] · body, document_id, id, location, page, position, section, title, version",
     "arguments": [
       "branch_id",
       "document_ids",
@@ -1429,7 +1555,7 @@
     "en": "Verify the exact passage for a citation",
     "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}",
     "status": "200",
-    "output": "Passage · body, document_id, id, location, page, section, title, version",
+    "output": "Passage · body, document_id, id, location, page, position, section, title, version",
     "arguments": [],
     "errors": [
       "400",

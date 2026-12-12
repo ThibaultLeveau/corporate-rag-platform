@@ -125,6 +125,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/capture": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Capture */
+    get: operations["get_capture_api_v1_organizations__org_id__capture_get"];
+    /** Set Capture */
+    put: operations["set_capture_api_v1_organizations__org_id__capture_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/citations/{passage_id}": {
     parameters: {
       query?: never;
@@ -334,6 +352,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/regions/{position}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Show Region */
+    get: operations["show_region_api_v1_organizations__org_id__documents__document_id__versions__version__regions__position__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/restore": {
     parameters: {
       query?: never;
@@ -345,6 +380,24 @@ export interface paths {
     put?: never;
     /** Restore Version */
     post: operations["restore_version_api_v1_organizations__org_id__documents__document_id__versions__version__restore_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read Review */
+    get: operations["read_review_api_v1_organizations__org_id__documents__document_id__versions__version__review_get"];
+    put?: never;
+    /** Submit Review */
+    post: operations["submit_review_api_v1_organizations__org_id__documents__document_id__versions__version__review_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -887,6 +940,36 @@ export interface components {
       /** Provider */
       provider: string;
     };
+    /** CaptureSettings */
+    CaptureSettings: {
+      /**
+       * Enabled
+       * @default true
+       */
+      enabled: boolean;
+      /**
+       * Languages
+       * @default fr+en
+       * @enum {string}
+       */
+      languages: "fr" | "en" | "fr+en";
+      /**
+       * Page Limit
+       * @default 30
+       */
+      page_limit: number;
+      /**
+       * Threshold
+       * @default 80
+       */
+      threshold: number;
+      /**
+       * Validation
+       * @default uncertain
+       * @enum {string}
+       */
+      validation: "uncertain" | "scans" | "all";
+    };
     /** Cell */
     Cell: {
       /** Address */
@@ -926,6 +1009,24 @@ export interface components {
        * Format: password
        */
       password: string;
+    };
+    /** Chunk */
+    Chunk: {
+      /** Body */
+      body: string;
+      /** Location */
+      location?:
+        | (
+            | components["schemas"]["Cell"]
+            | components["schemas"]["Slide"]
+            | components["schemas"]["Lines"]
+            | components["schemas"]["Region"]
+          )
+        | null;
+      /** Page */
+      page?: number | null;
+      /** Section */
+      section?: string | null;
     };
     /** ConfirmMove */
     ConfirmMove: {
@@ -1402,10 +1503,13 @@ export interface components {
             | components["schemas"]["Cell"]
             | components["schemas"]["Slide"]
             | components["schemas"]["Lines"]
+            | components["schemas"]["Region"]
           )
         | null;
       /** Page */
       page: number | null;
+      /** Position */
+      position?: number | null;
       /** Section */
       section: string | null;
       /** Title */
@@ -1522,7 +1626,14 @@ export interface components {
         | "php"
         | "rb"
         | "rst"
-        | "adoc";
+        | "adoc"
+        | "png"
+        | "jpg"
+        | "jpeg"
+        | "webp"
+        | "tif"
+        | "tiff"
+        | "bmp";
       /**
        * Sha256
        * @description SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.
@@ -1532,6 +1643,34 @@ export interface components {
       team_id?: string | null;
       /** Title */
       title: string;
+    };
+    /** Region */
+    Region: {
+      /** Bottom */
+      bottom: number;
+      /** Confidence */
+      confidence?: number | null;
+      /**
+       * Corrected
+       * @default false
+       */
+      corrected: boolean;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "region";
+      /** Left */
+      left: number;
+      /** Right */
+      right: number;
+      /**
+       * Rotation
+       * @default 0
+       */
+      rotation: number;
+      /** Top */
+      top: number;
     };
     /** ResourceBatch */
     ResourceBatch: {
@@ -1544,6 +1683,35 @@ export interface components {
     RestoreVersion: {
       /** Expected Latest */
       expected_latest: number;
+    };
+    /** ReviewAction */
+    ReviewAction: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: "correct" | "approve" | "reject";
+      /** Body */
+      body?: string | null;
+      /** Position */
+      position?: number | null;
+      /** Revision */
+      revision: number;
+    };
+    /** ReviewPage */
+    ReviewPage: {
+      /** Items */
+      items: components["schemas"]["ReviewPassage"][];
+      /** Revision */
+      revision: number;
+      /** Total */
+      total: number;
+    };
+    /** ReviewPassage */
+    ReviewPassage: {
+      chunk: components["schemas"]["Chunk"];
+      /** Position */
+      position: number;
     };
     /** Search */
     Search: {
@@ -1715,7 +1883,14 @@ export interface components {
         | "php"
         | "rb"
         | "rst"
-        | "adoc";
+        | "adoc"
+        | "png"
+        | "jpg"
+        | "jpeg"
+        | "webp"
+        | "tif"
+        | "tiff"
+        | "bmp";
       /**
        * Sha256
        * @description SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.
@@ -1724,6 +1899,8 @@ export interface components {
     };
     /** Version */
     Version: {
+      /** Corrected Count */
+      corrected_count?: number | null;
       /**
        * Created
        * Format: date-time
@@ -1778,9 +1955,18 @@ export interface components {
         | "php"
         | "rb"
         | "rst"
-        | "adoc";
+        | "adoc"
+        | "png"
+        | "jpg"
+        | "jpeg"
+        | "webp"
+        | "tif"
+        | "tiff"
+        | "bmp";
       /** Number */
       number: number;
+      /** Ocr Count */
+      ocr_count?: number | null;
       /** Passage Count */
       passage_count?: number | null;
       /** Restored From */
@@ -1793,7 +1979,7 @@ export interface components {
        * State
        * @enum {string}
        */
-      state: "pending" | "indexing" | "ready" | "failed";
+      state: "pending" | "indexing" | "review" | "ready" | "failed";
     };
     /** VersionComparison */
     VersionComparison: {
@@ -1834,6 +2020,7 @@ export interface components {
             | components["schemas"]["Cell"]
             | components["schemas"]["Slide"]
             | components["schemas"]["Lines"]
+            | components["schemas"]["Region"]
           )
         | null;
       /** Page */
@@ -2857,6 +3044,252 @@ export interface operations {
       };
     };
   };
+  get_capture_api_v1_organizations__org_id__capture_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CaptureSettings"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  set_capture_api_v1_organizations__org_id__capture_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CaptureSettings"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CaptureSettings"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   get_citation_api_v1_organizations__org_id__citations__passage_id__get: {
     parameters: {
       query?: never;
@@ -3605,7 +4038,7 @@ export interface operations {
         include_subfolders?: boolean;
         archived?: boolean;
         tag?: string | null;
-        state?: ("pending" | "indexing" | "ready" | "failed") | null;
+        state?: ("pending" | "indexing" | "review" | "ready" | "failed") | null;
         offset?: number;
         limit?: number;
       };
@@ -4970,6 +5403,130 @@ export interface operations {
       };
     };
   };
+  show_region_api_v1_organizations__org_id__documents__document_id__versions__version__regions__position__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        document_id: string;
+        version: number;
+        position: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/png": string;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   restore_version_api_v1_organizations__org_id__documents__document_id__versions__version__restore_post: {
     parameters: {
       query?: never;
@@ -4989,6 +5546,259 @@ export interface operations {
     responses: {
       /** @description Successful Response */
       202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  read_review_api_v1_organizations__org_id__documents__document_id__versions__version__review_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        org_id: string;
+        document_id: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewPage"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  submit_review_api_v1_organizations__org_id__documents__document_id__versions__version__review_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        document_id: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReviewAction"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
         headers: {
           [name: string]: unknown;
         };

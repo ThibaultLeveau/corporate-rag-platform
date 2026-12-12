@@ -48,7 +48,23 @@ FileType = Literal[
     "rb",
     "rst",
     "adoc",
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "tif",
+    "tiff",
+    "bmp",
 ]
+IMAGE_TYPES = {
+    "png": "PNG",
+    "jpg": "JPEG",
+    "jpeg": "JPEG",
+    "webp": "WEBP",
+    "tif": "TIFF",
+    "tiff": "TIFF",
+    "bmp": "BMP",
+}
 PACKAGES = {"docx", "xlsx", "pptx", "odt", "ods", "odp"}
 
 
@@ -76,7 +92,30 @@ class Lines(Source):
     end: int = Field(ge=1)
 
 
-Location = Annotated[Cell | Slide | Lines, Field(discriminator="kind")]
+class Region(Source):
+    kind: Literal["region"] = "region"
+    left: float = Field(ge=0, lt=1)
+    top: float = Field(ge=0, lt=1)
+    right: float = Field(gt=0, le=1)
+    bottom: float = Field(gt=0, le=1)
+    confidence: int | None = Field(default=None, ge=0, le=100)
+    rotation: float = Field(default=0, ge=-360, le=360)
+    corrected: bool = False
+
+    def model_post_init(self, context: object) -> None:
+        if self.left >= self.right or self.top >= self.bottom:
+            raise ValueError("Invalid bounds")
+
+
+class CaptureSettings(Source):
+    enabled: bool = True
+    languages: Literal["fr", "en", "fr+en"] = "fr+en"
+    validation: Literal["uncertain", "scans", "all"] = "uncertain"
+    threshold: int = Field(default=80, ge=1, le=100)
+    page_limit: int = Field(default=30, ge=1, le=100)
+
+
+Location = Annotated[Cell | Slide | Lines | Region, Field(discriminator="kind")]
 
 
 class Chunk(Source):

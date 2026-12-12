@@ -1,5 +1,6 @@
 """Run every documented curl request against a throwaway Compose project."""
 
+import base64
 import json
 import os
 import secrets
@@ -47,6 +48,10 @@ def exercise(folder: Path) -> None:
         )
         actual = int(result.stdout)
         assert actual == (expected or int(entry["status"])), (name, actual)
+        if name == "show_region" and not expected:
+            assert out.read_bytes().startswith(b"\x89PNG")
+            ran.add(name)
+            return None
         if name == "download":
             assert "15 minutes" in out.read_text()
             ran.add(name)
@@ -102,6 +107,8 @@ def exercise(folder: Path) -> None:
         DEMO_KEY="fictional-value",
     )
     run("update_member")
+    assert run("get_capture")["enabled"]
+    assert run("set_capture")["validation"] == "scans"
     assert not run("generation_settings")["configured"]
     assert run("configure")["configured"]
     env["DEMO_KEY"] = "second-fictional-value"
@@ -122,11 +129,11 @@ def exercise(folder: Path) -> None:
     env.update(JAR=str(folder / "member"), EMAIL=env["MEMBER_EMAIL"])
     run("login")
 
-    def ready() -> None:
+    def ready(target: str = "ready") -> None:
         deadline = time.monotonic() + 25
         while time.monotonic() < deadline:
             state = run("get_document")["latest"]["state"]
-            if state == "ready":
+            if state == target:
                 return
             assert state != "failed"
             time.sleep(0.25)
@@ -179,6 +186,23 @@ def exercise(folder: Path) -> None:
     assert run("restore_version", 409)["code"] == "version_conflict"
     run("delete_document")
     run("delete_folder")
+    env.update(
+        IMAGE_BASE64=base64.b64encode(
+            (Path(os.environ["FILES_DIR"]) / "notice.png").read_bytes()
+        ).decode(),
+        VERSION="1",
+    )
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    ready("review")
+    pending = run("read_review")
+    assert pending["total"] == 2
+    env["REVIEW_REVISION"] = str(pending["revision"])
+    env["POSITION"] = str(pending["items"][1]["position"])
+    run("show_region")
+    assert run("submit_review")["latest"]["state"] == "pending"
+    ready()
+    run("show_region")
+    run("delete_document")
     run("logout")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, EMAIL=env["OWNER_EMAIL"])
     assert run("session")["id"] == owner_id
