@@ -8,6 +8,8 @@ export const fr = {
   renameFolder: "Renommer le dossier",
   folderName: "Nom du dossier",
   folderLabel: "Dossier",
+  folderSelectionHint:
+    "Laissez les cases vides pour interroger tout le dossier, ou cochez les documents à retenir.",
   folderOptions: "Actions du dossier",
   rootFolder: "À la racine",
   allFolders: "Tous les dossiers",
@@ -417,6 +419,8 @@ export const en: typeof fr = {
   renameFolder: "Rename folder",
   folderName: "Folder name",
   folderLabel: "Folder",
+  folderSelectionHint:
+    "Leave all boxes unchecked to search the whole folder, or check specific documents to narrow your search.",
   folderOptions: "Folder actions",
   rootFolder: "At the root",
   allFolders: "All folders",

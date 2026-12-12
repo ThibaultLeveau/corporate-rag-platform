@@ -1,0 +1,438 @@
+import { useState } from "react";
+import {
+  Archive,
+  FolderInput,
+  FolderPlus,
+  PenLine,
+  Trash2,
+} from "lucide-react";
+import {
+  api,
+  params,
+  read,
+  useWork,
+  type Org,
+  type Model,
+  Failure,
+} from "./client";
+import {
+  Actions,
+  Confirm,
+  Feedback,
+  Form,
+  Loading,
+  Modal,
+  type Close,
+} from "./shared";
+import {
+  FolderChoice,
+  folderTrail,
+  useFolders,
+  type Directory,
+  type Option,
+} from "./folders";
+import { ScopeSelect, scopeKey, scopeOf } from "./knowledge";
+import { useText } from "./i18n";
+
+export type Batch =
+  | { docs: Model["Document"][]; folder?: never }
+  | { folder: Directory; docs?: never };
+export type Filing =
+  | { action: "folder" | "rename" | "delete"; node: Directory }
+  | { action: "new"; parent?: Directory }
+  | { action: "archive" | "release"; batch: Batch }
+  | { action: "tags"; docs: Model["Document"][] }
+  | { action: "move"; batch: Batch; target?: Directory };
+
+type Props = {
+  org: Org;
+  editors: Option[];
+  scope: string;
+  close: Close;
+  finish: (notice: string, folder?: string) => void;
+};
+const folderRoute = "/api/v1/organizations/{org_id}/folders/{folder_id}";
+const source = (batch: Batch): Model["ResourceBatch"] =>
+  batch.folder
+    ? { folder_id: batch.folder.id }
+    : { document_ids: batch.docs.map((d) => d.id) };
+
+function Selection({ batch }: { batch: Batch }) {
+  const { t, number } = useText();
+  if (batch.folder) return <strong>{batch.folder.name}</strong>;
+  return (
+    <div className="selectedTitles">
+      <strong>
+        {t.documents} · {number(batch.docs.length)}
+      </strong>
+      <p>{batch.docs.map((d) => d.title).join(", ")}</p>
+    </div>
+  );
+}
+
+export function FilingDialog({
+  value,
+  set,
+  ...props
+}: Props & { value: Filing; set: (newValue: Filing) => void }) {
+  const { t } = useText(),
+    work = useWork();
+  const { org, scope, editors, close, finish } = props;
+  const parent = value.action === "new" ? value.parent : undefined;
+  const [audience, choose] = useState(
+    parent
+      ? scopeKey(parent)
+      : editors.some((o) => o.key === scope)
+        ? scope
+        : (editors[0]?.key ?? ""),
+  );
+  if (value.action === "move")
+    return <Transfer {...props} batch={value.batch} target={value.target} />;
+  if (value.action === "release" || value.action === "archive")
+    return (
+      <Archiving
+        {...props}
+        batch={value.batch}
+        archived={value.action === "archive"}
+      />
+    );
+  if (value.action === "tags") {
+    const tags = (data: FormData, key: string) =>
+      String(data.get(key) ?? "")
+        .split(",")
+        .map((token) => token.trim())
+        .filter(Boolean);
+    return (
+      <Modal title={t.editTags} close={close} busy={work.busy}>
+        <Form
+          submit={(data) =>
+            work.run(async () => {
+              const add = tags(data, "add"),
+                remove = tags(data, "remove");
+              if (!add.length && !remove.length) throw new Failure("invalid");
+              await read(
+                api.PUT("/api/v1/organizations/{org_id}/library/tags", {
+                  params: params(org.id),
+                  body: {
+                    document_ids: value.docs.map((d) => d.id),
+                    add,
+                    remove,
+                  },
+                }),
+              );
+              finish("tagsEdited");
+            })
+          }
+        >
+          <Selection batch={{ docs: value.docs }} />
+          <label>
+            {t.addTags}
+            <input name="add" maxLength={660} />
+          </label>
+          <label>
+            {t.removeTags}
+            <input name="remove" maxLength={660} list="existingTags" />
+          </label>
+          <datalist id="existingTags">
+            {[...new Set(value.docs.flatMap((d) => d.tags))].map((tag) => (
+              <option key={tag}>{tag}</option>
+            ))}
+          </datalist>
+          <small>{t.tagHelp}</small>
+          <Feedback work={work} />
+          <Actions busy={work.busy} close={close}>
+            {t.save}
+          </Actions>
+        </Form>
+      </Modal>
+    );
+  }
+  if (value.action === "folder") {
+    const node = value.node;
+    return (
+      <Modal title={node.name} close={close}>
+        <div className="docActions">
+          <button onClick={() => set({ action: "new", parent: node })}>
+            <FolderPlus />
+            {t.newFolder}
+          </button>
+          <button onClick={() => set({ action: "rename", node })}>
+            <PenLine />
+            {t.renameFolder}
+          </button>
+          <button
+            onClick={() => set({ action: "move", batch: { folder: node } })}
+          >
+            <FolderInput />
+            {t.transfer}
+          </button>
+          <button
+            onClick={() => set({ action: "archive", batch: { folder: node } })}
+          >
+            <Archive />
+            {t.archiveItems}
+          </button>
+          <button
+            className="textDanger"
+            onClick={() => set({ action: "delete", node })}
+          >
+            <Trash2 />
+            {t.delete}
+          </button>
+        </div>
+      </Modal>
+    );
+  }
+  if (value.action === "delete") {
+    const node = value.node;
+    return (
+      <Confirm
+        title={t.deleteFolder}
+        label={t.delete}
+        description={node.name}
+        close={close}
+        submit={async () => {
+          await read(
+            api.DELETE(folderRoute, {
+              params: { path: { org_id: org.id, folder_id: node.id } },
+            }),
+          );
+          finish("folderDeleted", node.parent_id ?? "");
+        }}
+      />
+    );
+  }
+  const editing = value.action === "rename" ? value.node : undefined;
+  return (
+    <Modal
+      title={editing ? t.renameFolder : t.newFolder}
+      close={close}
+      busy={work.busy}
+    >
+      <Form
+        submit={(data) =>
+          work.run(async () => {
+            const name = String(data.get("name") ?? "").trim();
+            if (editing) {
+              await read(
+                api.PUT(folderRoute, {
+                  params: { path: { org_id: org.id, folder_id: editing.id } },
+                  body: { name },
+                }),
+              );
+              finish("folderSaved");
+            } else {
+              const added = await read(
+                api.POST("/api/v1/organizations/{org_id}/folders", {
+                  params: params(org.id),
+                  body: { name, parent_id: parent?.id, ...scopeOf(audience) },
+                }),
+              );
+              finish("folderCreated", added.id);
+            }
+          })
+        }
+      >
+        <label>
+          {t.folderName}
+          <input
+            name="name"
+            required
+            maxLength={96}
+            defaultValue={editing?.name}
+          />
+        </label>
+        {!editing && (
+          <div className="stack">
+            <strong>{t.audience}</strong>
+            <ScopeSelect
+              items={editors}
+              value={audience}
+              change={choose}
+              publishing
+              disabled={!!parent || work.busy}
+            />
+            <small>{t.folderHint}</small>
+            <p>
+              {t.destination} · {parent?.name ?? t.rootFolder}
+            </p>
+          </div>
+        )}
+        <Feedback work={work} />
+        <Actions busy={work.busy} close={close}>
+          {t.save}
+        </Actions>
+      </Form>
+    </Modal>
+  );
+}
+
+function Transfer({
+  org,
+  batch,
+  target,
+  editors,
+  close,
+  finish,
+}: Props & { batch: Batch; target?: Directory }) {
+  const { t, number } = useText(),
+    work = useWork(),
+    folders = useFolders(org);
+  const from = batch.folder ?? batch.docs?.[0];
+  const [audience, choose] = useState(scopeKey(target ?? from ?? {}));
+  const [folder, select] = useState(target?.id ?? "");
+  const [preview, set] = useState<Model["MoveImpact"]>();
+  const choices = (folders.value ?? []).filter(
+    (f) =>
+      f.editable &&
+      scopeKey(f) === audience &&
+      !folderTrail(folders.value ?? [], f.id).some(
+        (p) => p.id === batch.folder?.id,
+      ),
+  );
+  const current = choices.find((f) => f.id === folder);
+  const destination = { ...scopeOf(audience), folder_id: folder || null };
+  function reset() {
+    set(undefined);
+    work.clear();
+  }
+  return (
+    <Modal title={t.transfer} close={close} busy={work.busy}>
+      <Form
+        submit={() =>
+          work.run(async () => {
+            if (folder && !current) throw new Failure("not_found");
+            const body = { source: source(batch), destination };
+            if (!preview) {
+              set(
+                await read(
+                  api.POST(
+                    "/api/v1/organizations/{org_id}/library/moves/preview",
+                    { params: params(org.id), body },
+                  ),
+                ),
+              );
+              return;
+            }
+            try {
+              await read(
+                api.POST("/api/v1/organizations/{org_id}/library/moves", {
+                  params: params(org.id),
+                  body: { ...body, confirmation: preview.confirmation },
+                }),
+              );
+              finish("moved", "");
+            } catch (error) {
+              set(undefined);
+              throw error;
+            }
+          })
+        }
+      >
+        <Selection batch={batch} />
+        <div className="stack">
+          <strong>{t.destination}</strong>
+          <ScopeSelect
+            items={editors}
+            value={audience}
+            publishing
+            disabled={work.busy}
+            change={(value) => {
+              choose(value);
+              select("");
+              reset();
+            }}
+          />
+          {folders.value ? (
+            <FolderChoice
+              items={choices}
+              folder={folder}
+              disabled={work.busy}
+              change={(id) => {
+                select(id);
+                reset();
+              }}
+              root={t.rootFolder}
+            />
+          ) : (
+            <Loading state={folders} />
+          )}
+        </div>
+        {preview && (
+          <div role="status" className="impact">
+            <p>
+              {t.folders} · {number(preview.folders)}　{t.documents} ·{" "}
+              {number(preview.documents)}
+            </p>
+            <dl>
+              <div>
+                <dt>{t.gainAccess}</dt>
+                <dd>{number(preview.gained)}</dd>
+              </div>
+              <div>
+                <dt>{t.loseAccess}</dt>
+                <dd>{number(preview.lost)}</dd>
+              </div>
+            </dl>
+            <p>{preview.changes_audience ? t.moveWarning : t.scopeUnchanged}</p>
+          </div>
+        )}
+        <Feedback work={work} />
+        {folders.value && (
+          <Actions busy={work.busy} close={close}>
+            {preview ? t.confirmMove : t.previewAccess}
+          </Actions>
+        )}
+      </Form>
+    </Modal>
+  );
+}
+function Archiving({
+  org,
+  batch,
+  archived,
+  close,
+  finish,
+}: Props & { batch: Batch; archived: boolean }) {
+  const { t } = useText(),
+    work = useWork();
+  const [reindex, allow] = useState(false);
+  return (
+    <Modal
+      title={archived ? t.archiveTitle : t.releaseItems}
+      close={close}
+      busy={work.busy}
+    >
+      <Form
+        submit={() =>
+          work.run(async () => {
+            try {
+              await read(
+                api.PUT("/api/v1/organizations/{org_id}/library/archive", {
+                  params: params(org.id),
+                  body: { ...source(batch), archived, reindex },
+                }),
+              );
+              finish(archived ? "archiveSaved" : "archiveReleased", "");
+            } catch (e) {
+              if (e instanceof Failure && e.message === "archive_reindex")
+                allow(true);
+              throw e;
+            }
+          })
+        }
+      >
+        <Selection batch={batch} />
+        <p>{archived ? t.archiveHint : t.releaseHint}</p>
+        <Feedback work={work} />
+        <Actions busy={work.busy} close={close}>
+          {archived
+            ? t.archiveItems
+            : reindex
+              ? t.reindexArchive
+              : t.releaseItems}
+        </Actions>
+      </Form>
+    </Modal>
+  );
+}

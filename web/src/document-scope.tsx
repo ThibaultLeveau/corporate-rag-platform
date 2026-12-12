@@ -113,6 +113,7 @@ export function DocumentScope({
     ? selection.value?.items.filter((doc) => picked.includes(doc.id))
     : listing.value?.items;
   const invalid =
+    folders.error === "not_found" ||
     selection.error === "not_found" ||
     listing.error === "not_found" ||
     !audience ||
@@ -129,13 +130,13 @@ export function DocumentScope({
   return (
     <Modal title={t.chooseDocuments} close={close} busy={work.busy}>
       <div className="documentScope">
-        {audience && (
+        {!invalid && audience && (
           <p className="scopeContext">
             <Network size={16} />
             {audience.label}
           </p>
         )}
-        {!folders.value ? (
+        {invalid ? null : !folders.value ? (
           <Loading state={folders} />
         ) : (
           !!(folders.value.length || folder) && (
@@ -159,7 +160,7 @@ export function DocumentScope({
             </div>
           )
         )}
-        <p>{t.selectionHint}</p>
+        <p>{folder ? t.folderSelectionHint : t.selectionHint}</p>
         <div
           className="selectionViews"
           role="group"

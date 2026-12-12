@@ -28,7 +28,7 @@ def seed() -> None:
             )
         )
         for locale in ("fr", "en"):
-            for device in ("mobile", "desktop"):
+            for device in ("mobile", "desktop", "mobile.library", "desktop.library"):
                 project = f"{locale}-{device}"
                 domain = f"{project}.atlas.example.com"
                 address = f"camille@{domain}"
