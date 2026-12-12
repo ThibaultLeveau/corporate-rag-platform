@@ -1285,7 +1285,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{format:\"md\",content:(\"# Support\\nIncident P1 : 15 minutes.\"|@base64),sha256:\"5b7a6691b7c93d89dfa3fb3ce36513ea90e78a9adc60e7b0b8892055b35607eb\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{format:\"csv\",content:(\"Service,Response time\\nIncident P1,15 minutes\"|@base64),sha256:\"408c52271b84b49caa0142878a66d3ce2e1a6a573735440fd8c73795188b17c0\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "retry_index",
@@ -1318,7 +1318,7 @@
     "en": "Read passages in the published version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/passages",
     "status": "200",
-    "output": "Passage[] · body, document_id, id, page, section, title, version",
+    "output": "Passage[] · body, document_id, id, location, page, section, title, version",
     "arguments": ["offset"],
     "errors": [
       "400",
@@ -1366,7 +1366,7 @@
     "en": "Find passages with hybrid search",
     "route": "POST /api/v1/organizations/{org_id}/search",
     "status": "200",
-    "output": "Passage[] · body, document_id, id, page, section, title, version",
+    "output": "Passage[] · body, document_id, id, location, page, section, title, version",
     "arguments": [
       "branch_id",
       "document_ids",
@@ -1429,7 +1429,7 @@
     "en": "Verify the exact passage for a citation",
     "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}",
     "status": "200",
-    "output": "Passage · body, document_id, id, page, section, title, version",
+    "output": "Passage · body, document_id, id, location, page, section, title, version",
     "arguments": [],
     "errors": [
       "400",

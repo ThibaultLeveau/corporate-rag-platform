@@ -1,0 +1,191 @@
+"""Office Open XML reading order comes from relationships, never ZIP entry names."""
+
+import re
+from collections.abc import Iterator
+from xml.etree.ElementTree import Element
+from zipfile import ZipFile
+
+from service.blocks import Chunk
+from service.packages import part, valid_path
+from service.segments import MAX_COL, Block, Row, cells, split
+
+NS = "http://schemas.openxmlformats.org/"
+W = "{" + NS + "wordprocessingml/2006/main}"
+S = "{" + NS + "spreadsheetml/2006/main}"
+P = "{" + NS + "presentationml/2006/main}"
+A = "{" + NS + "drawingml/2006/main}"
+REL = NS + "officeDocument/2006/relationships"
+MAIN = {
+    "docx": ("word/document.xml", "wordprocessingml.document"),
+    "xlsx": ("xl/workbook.xml", "spreadsheetml.sheet"),
+    "pptx": ("ppt/presentation.xml", "presentationml.presentation"),
+}
+
+
+def open_xml(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
+    name, media = MAIN[fmt]
+    types = part(archive, "[Content_Types].xml")
+    expected = "application/vnd.openxmlformats-officedocument." + media + ".main+xml"
+    if any("macroenabled" in item.get("ContentType", "").lower() for item in types) or [
+        item.get("PartName") for item in types if item.get("ContentType") == expected
+    ] != ["/" + name]:
+        raise ValueError("invalid_file")
+    if fmt == "docx":
+        yield from document(part(archive, name, W + "document"))
+    elif fmt == "xlsx":
+        yield from workbook(archive, part(archive, name, S + "workbook"))
+    else:
+        yield from presentation(archive, part(archive, name, P + "presentation"))
+
+
+def relationships(archive: ZipFile, base: str, kind: str) -> dict[str, str]:
+    folder, name = base.split("/")
+    links = part(archive, folder + "/_rels/" + name + ".rels")
+    targets: dict[str, str] = {}
+    for rel in links:
+        if rel.get("Type") != REL + "/" + kind:
+            continue
+        target = rel.attrib["Target"]
+        key = rel.attrib["Id"]
+        path = target[1:] if target.startswith("/") else folder + "/" + target
+        if (
+            key in targets
+            or rel.get("TargetMode", "Internal") != "Internal"
+            or not valid_path(path)
+            or not path.startswith(folder + "/" + kind + "s/")
+            or not path.endswith(".xml")
+        ):
+            raise ValueError("invalid_file")
+        targets[key] = path
+    return targets
+
+
+def strip_nodes(root: Element, tags: set[str], hidden_tag: str) -> None:
+    for container in root.iter():
+        for child in list(container):
+            if child.tag in tags or child.find(hidden_tag) is not None:
+                container.remove(child)
+
+
+def document(root: Element) -> Iterator[Chunk]:
+    strip_nodes(root, {W + "del", W + "moveFrom"}, W + "rPr/" + W + "vanish")
+    section = None
+    paragraphs: list[str] = []
+    for paragraph in root.iter(W + "p"):
+        line = "".join(
+            node.text or ""
+            if node.tag == W + "t"
+            else "\t"
+            if node.tag == W + "tab"
+            else "\n"
+            for node in paragraph.iter()
+            if node.tag in (W + "t", W + "tab", W + "br")
+        )
+        style = paragraph.find(W + "pPr/" + W + "pStyle")
+        if style is not None and style.get(W + "val", "").lower().startswith(
+            ("heading", "titre")
+        ):
+            yield from split(Block("\n".join(paragraphs), section))
+            paragraphs = []
+            section = line
+        paragraphs.append(line)
+    yield from split(Block("\n".join(paragraphs), section))
+
+
+def rich_text(node: Element) -> str:
+    return "".join(text.text or "" for text in node.iter(S + "t"))
+
+
+def xlsx_value(cell: Element, shared: list[str]) -> str:
+    kind = cell.get("t", "n")
+    value = cell.findtext(S + "v") or ""
+    if kind == "e":
+        return ""
+    if cell.find(S + "f") is not None and not value:
+        return ""
+    if kind == "inlineStr":
+        return rich_text(cell)
+    if kind == "s":
+        if not value.isdecimal():
+            raise ValueError("invalid_file")
+        return shared[int(value)]
+    if kind == "b" and value in ("0", "1"):
+        return "TRUE" if value == "1" else "FALSE"
+    return value
+
+
+def xlsx_rows(root: Element, shared: list[str]) -> Iterator[Row]:
+    hidden: set[int] = set()
+    for col in root.iter(S + "col"):
+        if col.get("hidden") in ("1", "true"):
+            lower, upper = int(col.attrib["min"]), int(col.attrib["max"])
+            if not 1 <= lower <= upper <= MAX_COL:
+                raise ValueError("invalid_file")
+            hidden.update(range(lower, upper + 1))
+    row_number = 0
+    for row in root.findall(S + "sheetData/" + S + "row"):
+        previous = row_number
+        row_number = int(row.get("r", str(previous + 1)))
+        if row_number <= previous:
+            raise ValueError("invalid_file")
+        if row.get("hidden") in ("1", "true"):
+            continue
+        values: dict[int, str] = {}
+        index = 0
+        for cell in row.findall(S + "c"):
+            reference = cell.get("r")
+            if reference is not None:
+                match = re.fullmatch(r"([A-Z]{1,3})([1-9]\d{0,6})", reference)
+                if not match or int(match[2]) != row_number:
+                    raise ValueError("invalid_file")
+                position = 0
+                for letter in match[1]:
+                    position = position * 26 + ord(letter) - 64
+                if position <= index:
+                    raise ValueError("invalid_file")
+                index = position
+            else:
+                index += 1
+            if index not in hidden:
+                values[index] = xlsx_value(cell, shared)
+        yield row_number, values
+
+
+def workbook(archive: ZipFile, root: Element) -> Iterator[Chunk]:
+    references = relationships(archive, "xl/workbook.xml", "worksheet")
+    shared: list[str] = []
+    if "xl/sharedStrings.xml" in archive.namelist():
+        strings = part(archive, "xl/sharedStrings.xml", S + "sst")
+        shared = [rich_text(node) for node in strings.findall(S + "si")]
+    for sheet in root.findall(S + "sheets/" + S + "sheet"):
+        if sheet.get("state", "visible") != "visible":
+            continue
+        key = sheet.attrib["{" + REL + "}id"]
+        data = part(archive, references[key], S + "worksheet")
+        yield from cells(xlsx_rows(data, shared), sheet.attrib["name"])
+
+
+def presentation(archive: ZipFile, root: Element) -> Iterator[Chunk]:
+    references = relationships(archive, "ppt/presentation.xml", "slide")
+    for number, slide in enumerate(root.findall(P + "sldIdLst/" + P + "sldId"), 1):
+        if number > 300:
+            raise ValueError("parser_limit")
+        key = slide.attrib["{" + REL + "}id"]
+        content = part(archive, references[key], P + "sld")
+        if content.get("show") in ("0", "false"):
+            continue
+        for node in content.iter():
+            for child in list(node):
+                if any(
+                    prop.get("hidden") in ("1", "true")
+                    for meta in child
+                    if meta.tag.startswith(P + "nv")
+                    for prop in meta.findall(P + "cNvPr")
+                ):
+                    node.remove(child)
+        lines = [
+            "".join(t.text or "" for t in p.iter(A + "t"))
+            for p in content.iter(A + "p")
+        ]
+        if lines:
+            yield from split(Block("\n".join(lines), lines[0], slide=number))

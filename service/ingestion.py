@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import directory, embeddings, index_changes, originals
+from service.blocks import Chunk
 from service.db import engine
 from service.errors import Problem
 from service.library import FILES
@@ -20,7 +21,6 @@ from service.schemas import Scope
 from service.visibility import Visibility
 
 log = logging.getLogger("worker")
-type Chunk = tuple[int | None, str | None, str]
 
 
 class Job(BaseModel):
@@ -97,9 +97,7 @@ def extract(fmt: str, raw: bytes) -> list[Chunk]:
         result = json.loads(proc.stdout)
         if isinstance(result, str):
             raise Problem(result, 422)
-        return TypeAdapter(list[tuple[int | None, str | None, str]]).validate_python(
-            result
-        )
+        return TypeAdapter(list[Chunk]).validate_python(result, strict=True)
     except (subprocess.SubprocessError, ValueError):
         raise Problem("parser_limit", 422) from None
 
@@ -128,18 +126,21 @@ def publish_version(
         ):
             raise Problem("reindex_required", 409)
         db.execute(
-            text("""INSERT INTO passages(org_id,document_id,version,position,page,section,body,embedding)
-          VALUES (:org,:doc,:number,:pos,:page,:section,:body,CAST(:vector AS vector))"""),
+            text("""INSERT INTO passages(org_id,document_id,version,position,page,section,location,body,embedding)
+          VALUES (:org,:doc,:number,:pos,:page,:section,CAST(:location AS jsonb),:body,CAST(:vector AS vector))"""),
             [
                 {
                     **job.model_dump(),
                     "pos": i,
-                    "page": page,
-                    "section": section,
-                    "body": body,
+                    "page": chunk.page,
+                    "section": chunk.section,
+                    "location": chunk.location.model_dump_json()
+                    if chunk.location
+                    else None,
+                    "body": chunk.body,
                     "vector": json.dumps(vectors[i]),
                 }
-                for i, (page, section, body) in enumerate(chunks)
+                for i, chunk in enumerate(chunks)
             ],
         )
         originals.store(FILES / str(job.storage), raw, job.sha256)
@@ -166,7 +167,7 @@ def incremental_vectors(
 ) -> tuple[embeddings.Vectors, int]:
     # Only exact encoder inputs from this document and model can be reused.
     # Limit the lookup to the active publication and the explicit restore source.
-    bodies = list(dict.fromkeys(body for _, _, body in chunks))
+    bodies = list(dict.fromkeys(chunk.body for chunk in chunks))
     existing: dict[str, list[float]] = {}
     adapter = TypeAdapter(list[float])
     with Session(engine) as db:
@@ -196,7 +197,7 @@ def incremental_vectors(
             vectors = embeddings.encode(db, job.org, model, batch)
             existing.update(zip(batch, vectors, strict=True))
     ordered = embeddings.validated(
-        lambda: [existing[body] for _, _, body in chunks], len(chunks)
+        lambda: [existing[chunk.body] for chunk in chunks], len(chunks)
     )
     return ordered, len(chunks) - len(missing)
 

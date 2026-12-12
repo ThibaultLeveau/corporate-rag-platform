@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from service import embeddings, generation, ingestion, library
+from service.blocks import Chunk
 from service.db import engine
 from service.errors import Problem
 from tests import fixtures
@@ -440,7 +441,7 @@ def test_file_validation_and_docx(operator: TestClient) -> None:
                 ingestion.extract("docx", buffer.getvalue())
         else:
             assert ingestion.extract("docx", buffer.getvalue()) == [
-                (None, "Atlas", "Atlas\nSupport")
+                Chunk(section="Atlas", body="Atlas\nSupport")
             ]
 
 
@@ -503,7 +504,7 @@ def test_unknown_scope_empty_scope_and_stale_task(operator: TestClient) -> None:
             job,
             embeddings.Space(None, "fixture"),
             b"old",
-            [(None, None, "old")],
+            [Chunk(body="old")],
             [[1.0]],
         )
     assert owner.get(url).json()["published"] == 2

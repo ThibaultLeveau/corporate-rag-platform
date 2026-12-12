@@ -107,7 +107,7 @@ export const fr: Task[] = [
     first:
       "Dans Documents, choisissez Importer. Sélectionnez l’audience exacte. Vous devez en faire partie et disposer du droit de contribution. Les administrateurs peuvent publier les documents communs.",
     second:
-      "Sélectionnez les fichiers PDF texte, DOCX, Markdown ou TXT de 8 Mo maximum chacun. Relisez l’audience, puis choisissez Importer.",
+      "Ouvrez Formats acceptés et sélectionnez des fichiers de 8 Mo maximum chacun. Relisez l’audience, puis choisissez Importer.",
     caption: "Deux fichiers destinés à l’équipe API",
     result:
       "Chaque fichier apparaît en attente puis en indexation. La version prête peut être interrogée.",
@@ -151,6 +151,47 @@ export const fr: Task[] = [
     result:
       "Le remplacement conserve l’audience. La nouvelle version devient consultable uniquement après indexation réussie.",
     fix: "Vérifiez le format, la taille et la couche texte. Si le service d’embeddings est indisponible, contactez l’opérateur.",
+  },
+  {
+    id: "file-formats",
+    role: "contributor",
+    title: "Préparer un fichier pour l’import",
+    first:
+      "Dans Documents, choisissez Importer et l’audience. Ouvrez Formats acceptés pour vérifier l’extension et la limite de taille.",
+    second:
+      "Pour un tableur, indiquez les en-têtes dans la première ligne et le libellé de chaque ligne dans la première colonne. Supprimez les données confidentielles, même masquées, puis recalculez les formules. Choisissez Sélectionner les fichiers, puis Importer.",
+    caption: "Formats acceptés et précautions avant l’import d’un classeur",
+    result:
+      "Les passages sont accessibles dès que le fichier est prêt. L’import conserve la valeur enregistrée de chaque cellule. Le code est lu en texte. Les pièces jointes et les liens ne sont pas suivis.",
+    fix: "Exportez les anciens fichiers bureautiques au format DOCX, XLSX, PPTX ou OpenDocument. Pour les fichiers CSV, gardez le même nombre de colonnes à chaque ligne. Les fichiers texte doivent être en UTF-8.",
+  },
+  {
+    id: "cell-source",
+    role: "member",
+    title: "Vérifier la cellule citée",
+    first:
+      "Dans Documents, cochez le classeur Astreinte et choisissez Interroger. Demandez le délai de réponse pour un incident P1.",
+    second:
+      "Ouvrez la référence [1]. Contrôlez le nom de la feuille, l’adresse, la ligne et l’en-tête avant de reprendre la valeur.",
+    caption:
+      "Feuille Atlas, cellule C7, délai de 15 minutes pour un incident P1",
+    result:
+      "La cellule citée apparaît sur fond coloré. Télécharger le fichier permet de vérifier la valeur enregistrée dans le classeur original.",
+    fix: "Si l’en-tête manque ou si le classeur a changé, vérifiez la version et l’adresse dans le fichier téléchargé. Demandez au contributeur un export recalculé en cas de doute.",
+  },
+  {
+    id: "slide-source",
+    role: "member",
+    title: "Vérifier une diapositive",
+    first:
+      "Dans Documents, cochez la présentation Consignes, choisissez Interroger et demandez le délai pour un incident P1.",
+    second:
+      "Ouvrez la référence [1]. Comparez le texte et le numéro avec la présentation originale.",
+    caption:
+      "Diapositive 2 de Consignes et passage sur le délai de prise en charge",
+    result:
+      "Le numéro suit l’ordre de la présentation. Les notes du présentateur sont exclues. Pour le code et les journaux, le repère indique les lignes du fichier.",
+    fix: "Vérifiez que le texte est visible sur la diapositive. Les images seules et les notes n’apportent pas de preuve textuelle dans une présentation.",
   },
   {
     id: "folders",
@@ -554,7 +595,7 @@ export const en: Task[] = [
     first:
       "In Documents, choose Upload. Select the exact audience. You must belong to it and have contribution rights. Administrators may publish common documents.",
     second:
-      "Choose text PDF, DOCX, Markdown or TXT files up to 8 MB each. Check the audience and choose Upload.",
+      "Open Supported formats and choose files up to 8 MB each. Check the audience and choose Upload.",
     caption: "Two files for the API team",
     result:
       "Each file moves from Pending to Indexing. A ready version is searchable.",
@@ -598,6 +639,46 @@ export const en: Task[] = [
     result:
       "Replacement preserves the audience. The new version becomes available only after successful indexing.",
     fix: "Check format, size and the text layer. If the embedding service is unavailable, contact the operator.",
+  },
+  {
+    id: "file-formats",
+    role: "contributor",
+    title: "Prepare a file for upload",
+    first:
+      "In Documents, choose Upload and select an audience. Open Supported formats to check the file extension and size limit.",
+    second:
+      "For a spreadsheet, put headers in the first row and row labels in the first column. Remove confidential data, including hidden cells, and recalculate formulas. Select Choose files, then Upload.",
+    caption: "Supported formats and precautions before uploading a workbook",
+    result:
+      "Passages become available when the file is ready. Imports use saved cell values. Code is read as text. Attachments and links are ignored.",
+    fix: "Export legacy Office files as DOCX, XLSX, PPTX or OpenDocument. Keep the same number of columns in each CSV row. Encode text files as UTF-8.",
+  },
+  {
+    id: "cell-source",
+    role: "member",
+    title: "Check a cited cell",
+    first:
+      "In Documents, check the Astreinte workbook and choose Ask. Ask for the response time for a P1 incident.",
+    second:
+      "Open reference [1]. Verify the sheet name, address, row and column heading before using the value.",
+    caption:
+      "Sheet Atlas, cell C7, with the 15-minute response time for a P1 incident",
+    result:
+      "The cited cell is highlighted. Choose Download file to check the saved value in the original workbook.",
+    fix: "If the heading is missing or the workbook has changed, verify the version and cell address in the downloaded file. Ask the contributor for a recalculated export if needed.",
+  },
+  {
+    id: "slide-source",
+    role: "member",
+    title: "Check a slide",
+    first:
+      "In Documents, check the Consignes presentation, choose Ask and request the response time for a P1 incident.",
+    second:
+      "Open reference [1]. Compare the passage and slide number with the original presentation.",
+    caption: "Slide 2 of Consignes and the passage on response time",
+    result:
+      "Numbers follow presentation order. Speaker notes are excluded. For code and log files, the location gives the line numbers.",
+    fix: "Check that the text is visible on the slide. Images alone and presenter notes do not supply text evidence in a presentation.",
   },
   {
     id: "folders",

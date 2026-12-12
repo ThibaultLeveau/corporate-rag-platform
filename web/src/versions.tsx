@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { api, read, useLoad, type Org, type Model } from "./client";
+import { sourceLabel } from "./formats";
 import { useText } from "./i18n";
 import { Pager, useRefresh } from "./knowledge";
 import { Modal, Confirm, Loading, type Close } from "./shared";
@@ -46,13 +47,16 @@ function Side({
   version: number;
   other: Passage | null;
 }) {
-  const { t, number } = useText();
+  const copy = useText();
+  const { t, number } = copy;
   const labels = [
     "v" + number(version),
     t.passage + " " + number(value.position),
   ];
-  if (value.page) labels.push(t.page + " " + number(value.page));
-  if (value.section) labels.push(value.section);
+  const label = sourceLabel(value, copy);
+  if (label) labels.push(label);
+  if (value.section && value.location?.kind !== "cell")
+    labels.push(value.section);
   return (
     <div className="versionSide">
       <strong>{labels.join(" · ")}</strong>

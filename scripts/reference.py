@@ -326,7 +326,9 @@ operations = {
         "contributor",
         "Indexer une nouvelle version avant publication",
         "Index a replacement before publishing",
-        "{" + example_file("md", "# Support\nIncident P1 : 15 minutes.") + "}",
+        "{"
+        + example_file("csv", "Service,Response time\nIncident P1,15 minutes")
+        + "}",
     ),
     "retry_index": (
         "contributor",

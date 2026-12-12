@@ -1,3 +1,4 @@
+import { acceptFiles, extension, FormatList } from "./formats";
 import { useEffect, useState, useRef, type DragEvent } from "react";
 import {
   FolderPlus,
@@ -940,14 +941,8 @@ function Rename({
 }
 
 export async function upload(file: File): Promise<Model["Upload"]> {
-  const format = file.name.split(".").pop()?.toLowerCase();
-  if (
-    format !== "pdf" &&
-    format !== "docx" &&
-    format !== "md" &&
-    format !== "txt"
-  )
-    throw new Failure("invalid_file");
+  const format = extension(file.name);
+  if (!format) throw new Failure("invalid_file");
   if (!file.size || file.size > 8388608) throw new Failure("too_large_file");
   const bytes = await file.arrayBuffer();
   const hash = await crypto.subtle.digest("SHA-256", bytes);
@@ -1076,7 +1071,7 @@ function UploadDialog({
             required={!files.length}
             disabled={busy}
             multiple={!doc}
-            accept=".pdf,.md,.txt,.docx"
+            accept={acceptFiles}
             onChange={(e) => {
               select(Array.from(e.target.files ?? []));
               update({});
@@ -1084,6 +1079,7 @@ function UploadDialog({
           />
           <small>{t.fileHint}</small>
         </label>
+        <FormatList />
         {!!files.length && (
           <div className="fileQueue">
             {files.map((file, i) => {
