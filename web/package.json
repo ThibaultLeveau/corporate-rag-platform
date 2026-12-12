@@ -1,0 +1,33 @@
+{
+  "name": "corporate-rag-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run src",
+    "format": "prettier --write src tests *.ts *.js *.json index.html",
+    "check": "prettier --check src tests *.ts *.js *.json index.html && eslint src tests && npm test && npm run build",
+    "e2e": "playwright test",
+    "types": "openapi-typescript ../openapi.json -o src/contract.ts && prettier --write src/contract.ts"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "lucide-react": "latest",
+    "@fontsource-variable/inter": "^5.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "latest",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "latest",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.42.0",
+    "typescript": "^5.9.2",
+    "prettier": "^3.6.0",
+    "openapi-typescript": "^7.9.0",
+    "vite": "latest",
+    "vitest": "latest"
+  }
+}

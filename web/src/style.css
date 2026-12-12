@@ -1,0 +1,163 @@
+:root {
+  font-family: "Inter Variable", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #172734;
+  background: #f7f9fa;
+  --muted: #526473;
+  --accent: #067066;
+  --line: #dce3e7;
+  --faint: #eaf6f3;
+  --danger: #ae3236;
+  --radius: 9px;
+  --pad: 24px;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+h1 {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+h3 {
+  font-size: 15px;
+}
+p {
+  color: var(--muted);
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 550;
+  padding: 7px 13px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+button svg,
+p svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+button:hover {
+  background: #f0f4f6;
+}
+button.primary {
+  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+button.primary:hover {
+  background: #055950;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid #1977cd;
+  outline-offset: 3px;
+}
+.center {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.compact {
+  max-width: 426px;
+  width: 100%;
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.compact nav {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  font-size: 13px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 690;
+  font-size: 17px;
+  letter-spacing: -0.035em;
+}
+.compact .brand {
+  justify-content: center;
+}
+.brand span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: var(--accent);
+  border-radius: 9px;
+  color: white;
+}
+.panel {
+  display: grid;
+  gap: 20px;
+  background: white;
+  border-radius: 12px;
+  padding: 32px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 12px #11293506;
+}
+.ok,
+.unavailable {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent);
+}
+.unavailable {
+  color: var(--danger);
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  :root {
+    --pad: 16px;
+  }
+  .panel {
+    padding: 22px;
+  }
+  h1 {
+    font-size: 23px;
+  }
+}

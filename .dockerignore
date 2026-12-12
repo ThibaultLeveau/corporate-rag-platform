@@ -1,0 +1,16 @@
+**
+!pyproject.toml
+!uv.lock
+!service/**
+!alembic.ini
+!migrations/**
+web/*
+!web/src
+!web/public
+!web/package*.json
+!web/src/**
+!web/public/**
+!web/index.html
+!web/tsconfig.json
+!web/vite.config.ts
+**/__pycache__

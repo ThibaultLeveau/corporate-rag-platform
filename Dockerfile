@@ -1,0 +1,20 @@
+FROM node:24-bookworm-slim AS frontend
+WORKDIR /build
+COPY web/package*.json ./
+RUN npm ci --ignore-scripts
+COPY web/ .
+RUN npm run build
+
+FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
+COPY service service
+COPY migrations migrations
+COPY alembic.ini .
+COPY --from=frontend /build/dist web/dist
+RUN useradd --system --uid 10001 corporate && mkdir /private-files && chown corporate /private-files
+USER corporate
+CMD ["sh","-c","alembic upgrade head && exec uvicorn service.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
