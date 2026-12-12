@@ -1178,6 +1178,11 @@ export interface components {
        * @enum {string}
        */
       format: "pdf" | "docx" | "md" | "txt";
+      /**
+       * Sha256
+       * @description SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.
+       */
+      sha256?: string | null;
       /** Team Id */
       team_id?: string | null;
       /** Title */
@@ -1261,6 +1266,11 @@ export interface components {
        * @enum {string}
        */
       format: "pdf" | "docx" | "md" | "txt";
+      /**
+       * Sha256
+       * @description SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.
+       */
+      sha256?: string | null;
     };
     /** Version */
     Version: {

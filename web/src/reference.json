@@ -883,7 +883,14 @@
     "route": "POST /api/v1/organizations/{org_id}/documents",
     "status": "202",
     "output": "Document · branch_id, editable, id, latest, published, team_id, title",
-    "arguments": ["branch_id", "content", "format", "team_id", "title"],
+    "arguments": [
+      "branch_id",
+      "content",
+      "format",
+      "sha256",
+      "team_id",
+      "title"
+    ],
     "errors": [
       "400",
       "401",
@@ -897,7 +904,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{title:\"Incident P1\",team_id:env.TEAM_ID,format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{title:\"Incident P1\",team_id:env.TEAM_ID,format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64),sha256:\"6369b59ab0a44950f0f6eef73fc8bd58efaee1b97541dd4336682b618a84c818\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "get_document",
@@ -979,7 +986,7 @@
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "202",
     "output": "Document · branch_id, editable, id, latest, published, team_id, title",
-    "arguments": ["content", "format"],
+    "arguments": ["content", "format", "sha256"],
     "errors": [
       "400",
       "401",
@@ -993,7 +1000,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{format:\"md\",content:(\"# Support\\nIncident P1 : 15 minutes.\"|@base64)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{format:\"md\",content:(\"# Support\\nIncident P1 : 15 minutes.\"|@base64),sha256:\"5b7a6691b7c93d89dfa3fb3ce36513ea90e78a9adc60e7b0b8892055b35607eb\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "retry_index",

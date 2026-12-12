@@ -337,26 +337,27 @@ function Details({
       )}
       {doc.editable && (
         <div className="docActions">
-          {doc.latest.state === "failed" && (
-            <button
-              disabled={work.busy}
-              className="primary"
-              onClick={() =>
-                work.run(async () => {
-                  await read(
-                    api.POST(
-                      "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
-                      { params: path(org, doc) },
-                    ),
-                  );
-                  finish();
-                })
-              }
-            >
-              <RotateCcw />
-              {t.retry}
-            </button>
-          )}
+          {doc.latest.state === "failed" &&
+            doc.latest.error !== "integrity_failed" && (
+              <button
+                disabled={work.busy}
+                className="primary"
+                onClick={() =>
+                  work.run(async () => {
+                    await read(
+                      api.POST(
+                        "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
+                        { params: path(org, doc) },
+                      ),
+                    );
+                    finish();
+                  })
+                }
+              >
+                <RotateCcw />
+                {t.retry}
+              </button>
+            )}
           <button onClick={() => change("rename")}>
             <PenLine />
             {t.rename}
@@ -482,13 +483,18 @@ export async function upload(file: File): Promise<Model["Upload"]> {
   )
     throw new Failure("invalid_file");
   if (!file.size || file.size > 8388608) throw new Failure("too_large_file");
+  const bytes = await file.arrayBuffer();
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  const sha256 = Array.from(new Uint8Array(hash), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
   const content = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
     reader.onerror = () => reject(new Failure("invalid_file"));
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(new Blob([bytes]));
   });
-  return { format, content };
+  return { format, content, sha256 };
 }
 function UploadDialog({
   org,
@@ -505,13 +511,16 @@ function UploadDialog({
   finish: Close;
   close: Close;
 }) {
-  const { t } = useText();
+  const { t, number } = useText();
   const [audience, choose] = useState(
     editors.some((e) => e.key === scope) ? scope : (editors[0]?.key ?? ""),
   );
   const [files, select] = useState<File[]>([]);
   const [outcomes, update] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
+  const rejected = Object.values(outcomes).filter(
+    (status) => status !== "pending" && status !== "queued",
+  ).length;
   async function submit() {
     if (busy || !files.length) return;
     setBusy(true);
@@ -604,24 +613,28 @@ function UploadDialog({
                 <div key={i}>
                   <FileText size={16} />
                   <span className="grow">{file.name}</span>
-                  {status && (
-                    <small
-                      className={
-                        status === "pending" || status === "queued"
-                          ? ""
-                          : "error"
-                      }
-                    >
+                  {status === "pending" ? (
+                    <small className="pill green" role="status">
+                      <CheckCircle2 size={14} /> {t.received}
+                    </small>
+                  ) : status === "queued" ? (
+                    <small role="status">{t.queued}</small>
+                  ) : status ? (
+                    <small role="alert" className="error">
                       {message(t, status)}
                     </small>
-                  )}
+                  ) : null}
                 </div>
               );
             })}
           </div>
         )}
         <Actions busy={busy} close={close}>
-          {doc ? t.replaceFile : t.import}
+          {rejected
+            ? t.retryUploads + " (" + number(rejected) + ")"
+            : doc
+              ? t.replaceFile
+              : t.import}
         </Actions>
       </form>
     </Modal>

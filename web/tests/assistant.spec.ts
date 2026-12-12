@@ -1,5 +1,6 @@
 import { test, expect, type APIResponse } from "@playwright/test";
 import { en, fr } from "../src/i18n";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 async function data(response: APIResponse) {
   expect(response.ok(), response.url() + " " + response.status()).toBeTruthy();
@@ -107,6 +108,9 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
     );
   }
   await nav(t.documents);
+  await expect(page.locator(".docRow .green")).toHaveCount(3, {
+    timeout: 15000,
+  });
   await button(t.import).click();
   await label(t.audience).selectOption("t" + api);
   const input = page.locator("input[type=file]");
@@ -123,7 +127,27 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
     },
   ]);
   await screen("upload");
+  const digest = createHash("sha256").update(pdf).digest("hex");
+  // Simulate damage in transit. Both the rejection and retry use the real API.
+  await page.route(
+    org + "/documents",
+    (route) => {
+      const body = route.request().postData() ?? "";
+      expect(body).toContain(digest);
+      return route.continue({ postData: body.replace(digest, "0".repeat(64)) });
+    },
+    { times: 1 },
+  );
   await dialog.getByRole("button", { name: t.import, exact: true }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(t.checksum_mismatch);
+  await expect(dialog.getByRole("status")).toContainText(t.received);
+  await expect(label(t.audience)).toBeDisabled();
+  await expect(label(t.audience)).toHaveValue("t" + api);
+  await button(t.cancel).focus();
+  await page.keyboard.press("Tab");
+  await expect(button(t.retryUploads + " (1)")).toBeFocused();
+  await screen("integrity");
+  await page.keyboard.press("Enter");
   await expect(page.locator(".docRow .green")).toHaveCount(5, {
     timeout: 15000,
   });
@@ -218,6 +242,21 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   const file = await page.request.get(url ?? "", { maxRetries: 1 });
   expect((await file.body()).equals(pdf)).toBe(true);
   await screen("source");
+  const link = dialog.getByRole("link");
+  await page.route(
+    "**/versions/*/file",
+    (route) =>
+      route.fulfill({ status: 503, json: { code: "integrity_failed" } }),
+    { times: 1 },
+  );
+  await link.press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText(t.integrity_failed);
+  const downloaded = page.waitForEvent("download");
+  await link.press("Enter");
+  const original = await downloaded;
+  expect(original.suggestedFilename()).toBe("Gestion des incidents.pdf");
+  expect(readFileSync(await original.path()).equals(pdf)).toBe(true);
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
   if (mobile) await button(t.back).click();
   else await page.keyboard.press("Escape");
   await expect(button(t.seeSource + " 1")).toBeFocused();

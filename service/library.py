@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import os
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -6,7 +7,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import embeddings
+from service import embeddings, originals
 from service import schemas as s
 from service.errors import Problem
 from service.visibility import VISIBLE, Visibility
@@ -88,7 +89,7 @@ def document(
     return result
 
 
-def decode(upload: s.Upload) -> bytes:
+def decode(upload: s.Upload) -> tuple[bytes, bytes]:
     try:
         data = base64.b64decode(upload.content, validate=True)
     except ValueError:
@@ -102,7 +103,10 @@ def decode(upload: s.Upload) -> bytes:
         or (upload.format in ("md", "txt") and b"\0" in data)
     ):
         raise Problem("invalid_file", 422)
-    return data
+    digest = hashlib.sha256(data).digest()
+    if upload.sha256 is not None and bytes.fromhex(upload.sha256) != digest:
+        raise Problem("checksum_mismatch", 422)
+    return data, digest
 
 
 def check_index(db: Session, org: UUID) -> None:
@@ -117,14 +121,15 @@ def check_index(db: Session, org: UUID) -> None:
 def enqueue(
     db: Session, rights: Visibility, data: s.Upload, doc: UUID | None = None
 ) -> s.Document:
-    raw = decode(data)
     if doc is None:
         if not isinstance(data, s.Publication):
             raise Problem("invalid", 422)
         rights.filter(data)
         if not rights.can_edit(data):
             raise Problem("forbidden", 403)
+        raw, digest = decode(data)
         doc = uuid4()
+        number = 1
         db.execute(
             text("""INSERT INTO documents(org_id,id,title,branch_id,team_id)
                      VALUES (:org,:doc,:title,:branch_id,:team_id)"""),
@@ -136,9 +141,9 @@ def enqueue(
                 "team_id": data.team_id,
             },
         )
-        number = 1
     else:
         previous = document(db, rights, doc, edit=True)
+        raw, digest = decode(data)
         number = previous.latest.number + 1
         db.execute(
             text("""UPDATE documents SET latest=:number,updated=now()
@@ -153,8 +158,8 @@ def enqueue(
         )
     check_index(db, rights.org)
     db.execute(
-        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending)
-            VALUES (:org,:doc,:number,:author,:format,:size,:raw)"""),
+        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending,sha256)
+            VALUES (:org,:doc,:number,:author,:format,:size,:raw,:digest)"""),
         {
             "org": rights.org,
             "doc": doc,
@@ -163,6 +168,7 @@ def enqueue(
             "format": data.format,
             "size": len(raw),
             "raw": raw,
+            "digest": digest,
         },
     )
     return document(db, rights, doc)
@@ -172,6 +178,8 @@ def retry(db: Session, rights: Visibility, doc: UUID) -> s.Document:
     previous = document(db, rights, doc, edit=True)
     if previous.latest.state != "failed":
         raise Problem("not_failed", 409)
+    if previous.latest.error == "integrity_failed":
+        raise Problem("integrity_failed", 409)
     check_index(db, rights.org)
     db.execute(
         text("""UPDATE versions SET state='pending',attempts=0,error=NULL,
@@ -193,14 +201,12 @@ def download(
     if item.published != number:
         raise Problem()
     row = db.execute(
-        text("""SELECT storage,format FROM versions WHERE
+        text("""SELECT storage,format,size,sha256 FROM versions WHERE
         org_id=:org AND document_id=:doc AND number=:number AND state='ready'"""),
         {"org": rights.org, "doc": doc, "number": number},
     ).one()
-    try:
-        return f"{item.title}.{row.format}", (FILES / str(row.storage)).read_bytes()
-    except OSError:
-        raise Problem("unavailable", 503) from None
+    raw = originals.read(FILES / str(row.storage), row.size, row.sha256)
+    return f"{item.title}.{row.format}", raw
 
 
 def passages(

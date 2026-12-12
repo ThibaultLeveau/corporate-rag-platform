@@ -1,10 +1,13 @@
 """Upgrade an isolated pre-provider database with a legacy encrypted OpenAI key."""
 
+import hashlib
 import json
 import os
 import secrets
-from uuid import uuid4
+from pathlib import Path
+from uuid import UUID, uuid4
 
+import pytest
 from alembic import command
 from alembic.config import Config
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -13,6 +16,67 @@ from sqlalchemy.orm import Session
 
 from service import generation
 from service.db import engine
+
+
+def upgrade_originals(org: UUID) -> None:
+    config = Config("alembic.ini")
+    command.upgrade(config, "0004")
+    doc, user, storage = uuid4(), uuid4(), uuid4()
+    original = b"Atlas original"
+    queued = b"Atlas replacement"
+    path = Path(os.environ["FILES_DIR"]) / str(storage)
+    keys = {"org": org, "user": user, "doc": doc, "storage": storage}
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO users(id,email,name,password_hash)
+                  VALUES(:user,'upgrade@example.com','Upgrade','disabled')"""),
+            keys,
+        )
+        conn.execute(
+            text(
+                "INSERT INTO memberships(org_id,user_id,role) VALUES(:org,:user,'owner')"
+            ),
+            keys,
+        )
+        conn.execute(
+            text("""INSERT INTO documents(org_id,id,title,latest,published)
+                   VALUES(:org,:doc,'Upgrade',3,1)"""),
+            keys,
+        )
+        conn.execute(
+            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,
+                          state,profile,storage,pending,error) VALUES
+            (:org,:doc,1,:user,'txt',:size,'ready','fixture',:storage,NULL,NULL),
+            (:org,:doc,2,:user,'txt',4,'failed',NULL,gen_random_uuid(),NULL,'superseded'),
+            (:org,:doc,3,:user,'txt',:length,'pending',NULL,gen_random_uuid(),:raw,NULL)"""),
+            {**keys, "size": len(original), "raw": queued, "length": len(queued)},
+        )
+    with pytest.raises(RuntimeError, match="private volume"):
+        command.upgrade(config, "0005")
+    path.write_bytes(original)
+    command.upgrade(config, "0005")
+    command.downgrade(config, "0004")
+    command.upgrade(config, "head")
+    with engine.begin() as conn:
+        digests = conn.scalars(
+            text("SELECT sha256 FROM versions WHERE document_id=:doc ORDER BY number"),
+            keys,
+        ).all()
+        assert digests == [
+            hashlib.sha256(original).digest(),
+            None,
+            hashlib.sha256(queued).digest(),
+        ]
+        assert (
+            conn.scalar(text("SELECT published FROM documents WHERE id=:doc"), keys)
+            == 1
+        )
+        assert path.read_bytes() == original
+        conn.execute(text("DELETE FROM documents WHERE id=:doc"), keys)
+        conn.execute(text("DELETE FROM memberships WHERE user_id=:user"), keys)
+        conn.execute(text("DELETE FROM users WHERE id=:user"), keys)
+    path.unlink()
+    print("0004 originals, queued bytes, superseded jobs and rollback verified.")
 
 
 def upgrade() -> None:
@@ -32,7 +96,7 @@ def upgrade() -> None:
             VALUES(:id,'Atlas migration','OpenAI','gpt-4.1-mini',:sealed)"""),
             {"id": org, "sealed": encrypted},
         )
-    command.upgrade(Config("alembic.ini"), "head")
+    upgrade_originals(org)
     with Session(engine) as db, db.begin():
         assert (
             db.scalar(

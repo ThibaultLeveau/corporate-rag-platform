@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  Failure,
   params,
   read,
   useLoad,
@@ -192,23 +193,53 @@ export function FileLink({
   version: number;
 }) {
   const { t } = useText();
+  const work = useWork();
+  const link = useRef<HTMLAnchorElement>(null);
+  async function download() {
+    const result = await api.GET(
+      "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/file",
+      {
+        params: { path: { org_id: org.id, document_id: id, version } },
+        parseAs: "blob",
+      },
+    );
+    const blob = await read(Promise.resolve(result));
+    const header = result.response.headers.get("content-disposition");
+    const filename = header?.split("filename*=UTF-8''")[1];
+    if (!link.current) return;
+    if (!filename) throw new Failure("unavailable");
+    const save = document.createElement("a");
+    save.download = decodeURIComponent(filename);
+    save.href = URL.createObjectURL(blob);
+    save.click();
+    window.setTimeout(() => URL.revokeObjectURL(save.href), 1000);
+  }
   return (
-    <a
-      className="fileLink"
-      download
-      href={
-        "/api/v1/organizations/" +
-        org.id +
-        "/documents/" +
-        id +
-        "/versions/" +
-        version +
-        "/file"
-      }
-    >
-      <Download size={16} />
-      {t.download}
-    </a>
+    <>
+      <a
+        ref={link}
+        className="fileLink"
+        aria-busy={work.busy}
+        onClick={(event) => {
+          event.preventDefault();
+          void work.run(download);
+        }}
+        download
+        href={
+          "/api/v1/organizations/" +
+          org.id +
+          "/documents/" +
+          id +
+          "/versions/" +
+          version +
+          "/file"
+        }
+      >
+        <Download size={16} />
+        {t.download}
+      </a>
+      <Feedback work={work} />
+    </>
   );
 }
 

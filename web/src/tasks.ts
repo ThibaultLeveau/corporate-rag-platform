@@ -97,7 +97,20 @@ export const fr: Task[] = [
     caption: "Deux fichiers destinés à l’équipe API",
     result:
       "Chaque fichier apparaît en attente puis en indexation. La version prête peut être interrogée.",
-    fix: "Si Importer est absent, faites vérifier la délégation. Corrigez les fichiers refusés avant de réessayer.",
+    fix: "Si Importer est absent, faites vérifier la délégation. En cas de transfert refusé, suivez la procédure suivante.",
+  },
+  {
+    id: "integrity",
+    role: "contributor",
+    title: "Reprendre un transfert refusé",
+    first:
+      "Dans la fenêtre d’import, repérez le fichier refusé. Si la copie reçue diffère de l’original, ouvrez votre copie locale et vérifiez que son contenu est correct.",
+    second:
+      "Si votre copie est intacte, gardez la sélection et choisissez Renvoyer. Le nombre entre parenthèses indique combien de fichiers seront renvoyés. Ceux marqués Reçu sont déjà transmis.",
+    caption: "Le PDF doit être renvoyé. Le fichier Markdown a été reçu.",
+    result:
+      "Seuls les fichiers refusés sont renvoyés. L’audience reste identique et les documents déjà reçus ne sont pas dupliqués.",
+    fix: "Si le problème persiste, sélectionnez uniquement une copie fiable du fichier refusé. En cas d’échec d’intégrité pendant l’indexation ou le téléchargement, ouvrez Actions puis Remplacer le fichier. Si vous n’avez pas ce droit, contactez un contributeur.",
   },
   {
     id: "library",
@@ -408,7 +421,20 @@ export const en: Task[] = [
     caption: "Two files for the API team",
     result:
       "Each file moves from Pending to Indexing. A ready version is searchable.",
-    fix: "If Upload is missing, ask your administrator to check the grant. Correct rejected files before retrying.",
+    fix: "If Upload is missing, ask your administrator to check the grant. For a rejected transfer, follow the next procedure.",
+  },
+  {
+    id: "integrity",
+    role: "contributor",
+    title: "Retry a rejected transfer",
+    first:
+      "Find the rejected file in the upload dialog. If the received file differs from the original, open your local copy and check its contents.",
+    second:
+      "If your copy is intact, keep the selection and choose Retry uploads. The number in parentheses shows how many files will be sent again. Files marked Received have already been submitted.",
+    caption: "The PDF needs another upload. The Markdown file was received.",
+    result:
+      "Only rejected files are sent again. The audience stays the same and previously received documents are not duplicated.",
+    fix: "If the issue persists, select only a trusted copy of the rejected file. If an integrity check fails during indexing or download, open Actions and choose Replace file. If you lack this permission, contact a contributor.",
   },
   {
     id: "library",

@@ -35,6 +35,10 @@ Opening settings or saving as the owner triggers POST generation/models, limited
 <!-- ingestion -->
 ## Library and indexing
 
+Each version stores the digest of the bytes received in `versions.sha256`. The browser also computes a digest before encoding. A mismatch on receipt returns `checksum_mismatch` (422) without creating a version. Older clients remain compatible. Never log document digests.
+
+The worker checks size and digest before extraction, then verifies the queue under lock before publishing. It syncs the private temporary file, reads it back and renames it on the same volume before committing. A reclaimed lease clears any partial copy. Purging removes both paths. On `integrity_failed`, replace the file using a verified copy. Retrying the same bytes is rejected (409). Authorized downloads recheck the bytes and reject any mismatch (503). Compare the database and volume with the latest trusted backup. Never reset a digest using the suspect file.
+
 Migration 0003 adds documents, versions, passages and the purge queue. Composite foreign keys keep relationships within an organization. No audience identifier means organization. Only one branch or team identifier can be set. Contribution requires both an explicit grant on that audience and effective read access, except for administrators managing common publications.
 
 The API accepts a single base64-encoded file of up to 8 MiB per request. After initial validation, the transaction temporarily stores content in versions.pending. The worker claims a version using FOR UPDATE SKIP LOCKED and checks its author. A subprocess extracts PDF text layers, DOCX paragraphs or UTF-8 text without network access. It rejects encrypted files, XML with a DTD and image-only scans. Limits are 300 pages, 160,000 characters, 400 passages, 12 seconds and 512 MiB on Linux. Passages of up to 550 characters overlap by 55 characters within a page or section.
@@ -78,6 +82,20 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+To upgrade from 0004 to 0005, stop writes, back up and verify checksums as described in the next chapter. Keep the API and worker stopped during migration. Mount the matching private volume in the migration container. The migration reads each ready original, including replaced versions, and all queued payloads. Allow time to read the entire volume. The migration establishes a baseline at that point. Earlier changes of the same size cannot be detected without a trusted manifest. Superseded jobs with no surviving bytes retain a null digest.
+
+On the backed-up installation, use the new revision and the usual volume mount to run the following commands.
+
+```sh
+docker compose stop worker app
+docker compose build app worker
+docker compose run --rm --no-deps app alembic upgrade head
+docker compose up --wait
+docker compose exec -T app alembic current
+```
+
+A missing original or size mismatch rolls the migration back. Check the mount, restore the verified database and files together, then retry. To revert to 0004 before writes resume, run `docker compose run --rm --no-deps app alembic downgrade 0004` using the 0005 image, then restart the 0004 images. This removes the digests. After writes resume, prefer an isolated restore and check for differences before cutover.
 
 On an isolated Linux host with Docker Compose, Make and OpenSSL, follow the README. Reserve a free loopback port and set APP_PORT and PUBLIC_ORIGIN with no trailing slash. For private HTTPS, use Tailscale Serve and the exact origin, such as https://machine.example.ts.net:8417. Never enable Funnel. ENVIRONMENT=production requires an HTTPS origin. Terminate TLS upstream. Use only the loopback port and keep PostgreSQL private.
 

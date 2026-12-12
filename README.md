@@ -52,6 +52,12 @@ External services are off by default. After `make init`, run `make enable-provid
 - Alternatively set EMBEDDING_ENDPOINT (HTTPS), EMBEDDING_MODELS (JSON array), EMBEDDING_KEY (dedicated secret) and EMBEDDING_MODEL in the private environment. Operators can select a model under **Embedding model** before the first publication. Later changes require the manual’s reindexing procedure. The generation key is never used for embeddings.
 - Under **Members**, assign the team and its contribution grant. In **Documents → Upload**, confirm the audience and choose a file up to 8 MiB. Wait for **Ready**, choose the matching scope in **Assistant**, ask a question and open [1]. Access is recalculated on every read. Scans require a text layer.
 
+### Intégrité des originaux / Original file integrity
+
+Pour passer de 0004 à 0005, sauvegarder et vérifier la base et le volume de fichiers ensemble avant toute mise à jour. Arrêter les deux services d’écriture et conserver le volume monté pendant la migration. Celle-ci calcule la référence SHA-256 de chaque original existant à la date de migration. Tout original manquant ou de taille incorrecte bloque la mise à jour. Suivre la procédure de migration et de retour arrière du manuel opérateur. Les clients V1 peuvent omettre `sha256`. Le navigateur l’envoie pour contrôler le transfert.
+
+Before upgrading from 0004 to 0005, back up and verify the database and private file volume together. Stop both writers and keep the volume mounted during migration. The migration establishes a SHA-256 baseline for each existing original at migration time. Missing or incorrectly sized originals block the upgrade. Follow the operator manual for migration and rollback. V1 clients may omit `sha256`. The browser sends it to verify the transfer.
+
 ### HTTPS privé / Private HTTPS
 
 Sur une machine Tailscale connectée, vérifier que le port est libre. Renseigner `PUBLIC_ORIGIN=https://machine.example.ts.net:8417` avec le véritable nom du nœud dans `.env` puis exécuter les commandes suivantes. Le serveur interne reste sur la boucle locale. Ouvrir l’URL HTTPS pour les cookies sécurisés.

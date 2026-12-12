@@ -72,6 +72,11 @@ recovery exec -T db psql -U corporate -d corporate -Atc \
 recovery run --rm --no-deps -T app sh -c \
   'cd /private-files && for file in *; do stat -c "%n|%s" "$file"; done' | LC_ALL=C sort > "$FILES_DIR/actual"
 diff -u "$FILES_DIR/expected" "$FILES_DIR/actual"
+recovery exec -T db psql -U corporate -d corporate -Atc \
+  "SELECT encode(sha256,'hex') || '  ./' || storage FROM versions WHERE state='ready'" > "$FILES_DIR/received.sha256"
+if test -s "$FILES_DIR/received.sha256"; then
+  recovery run --rm --no-deps -T app sh -c 'cd /private-files && sha256sum --quiet -c -' < "$FILES_DIR/received.sha256"
+fi
 recovery up --wait
 curl --fail --silent --max-time 10 "$BASE_URL/api/v1/health"
 python -m tests.recovery verify

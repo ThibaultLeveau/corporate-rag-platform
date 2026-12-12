@@ -2,7 +2,6 @@
 
 import json
 import logging
-import os
 import subprocess
 import sys
 import time
@@ -13,7 +12,7 @@ from pydantic import BaseModel, TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import directory, embeddings, index_changes
+from service import directory, embeddings, index_changes, originals
 from service.db import engine
 from service.errors import Problem
 from service.library import FILES
@@ -33,6 +32,8 @@ class Job(BaseModel):
     storage: UUID
     author: UUID
     attempts: int
+    size: int
+    sha256: bytes
 
 
 def claim() -> Job | None:
@@ -46,7 +47,8 @@ def claim() -> Job | None:
         UPDATE versions v SET lease=gen_random_uuid(),state='indexing',
           attempts=attempts+1,available=now()+interval '3 minutes' FROM next
         WHERE (v.org_id,v.document_id,v.number)=(next.org_id,next.document_id,next.number)
-        RETURNING v.org_id AS org,v.document_id AS doc,v.number,v.lease,v.format,v.storage,v.author,v.attempts
+        RETURNING v.org_id AS org,v.document_id AS doc,v.number,v.lease,v.format,v.storage,v.author,v.attempts,
+                  v.size,v.sha256
         """)
             )
             .mappings()
@@ -111,6 +113,13 @@ def publish_version(
 ) -> None:
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
+        originals.verify(raw, job.size, job.sha256)
+        if not db.scalar(
+            text("""SELECT sha256=:sha256 AND sha256(pending)=:sha256 FROM versions
+                  WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
+            job.model_dump(),
+        ):
+            raise Problem("integrity_failed", 503)
         if (
             model != embeddings.configured(db, job.org)
             or len({len(v) for v in vectors}) != 1
@@ -131,11 +140,7 @@ def publish_version(
                 for i, (page, section, body) in enumerate(chunks)
             ],
         )
-        # Only the lease holder under the publication lock can touch this path.
-        with (FILES / str(job.storage)).open("wb") as target:
-            target.write(raw)
-            target.flush()
-            os.fsync(target.fileno())
+        originals.store(FILES / str(job.storage), raw, job.sha256)
         db.execute(
             text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL
             WHERE org_id=:org AND document_id=:doc AND number=:number"""),
@@ -162,6 +167,7 @@ def ingest_version(job: Job) -> None:
                 job.model_dump(),
             ).scalar_one()
         )
+    originals.verify(raw, job.size, job.sha256)
     chunks = extract(job.format, raw)
     vectors: embeddings.Vectors = []
     for i in range(0, len(chunks), 16):
@@ -185,7 +191,9 @@ def purge() -> bool:
             )
         ).all()
         for key in keys:
-            (FILES / str(key)).unlink(missing_ok=True)
+            path = FILES / str(key)
+            path.with_suffix(".part").unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
             conn.execute(
                 text("DELETE FROM file_purges WHERE storage=:key"), {"key": key}
             )

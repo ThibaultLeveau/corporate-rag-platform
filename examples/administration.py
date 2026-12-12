@@ -1,6 +1,7 @@
 """Run with fictitious accounts on an isolated local instance. No external calls."""
 
 import base64
+import hashlib
 import os
 import secrets
 import time
@@ -99,6 +100,7 @@ def main() -> None:
             json={"provider": "Alpha", "model": "alpha", "key": "fictional-value"},
         ).raise_for_status()
         member.headers["X-CSRF-Token"] = user["csrf"]
+        original = b"Incident P1 : 15 minutes."
         document = (
             member.post(
                 org + "/documents",
@@ -106,7 +108,8 @@ def main() -> None:
                     "title": "Incident P1",
                     "team_id": team["id"],
                     "format": "txt",
-                    "content": base64.b64encode(b"Incident P1 : 15 minutes.").decode(),
+                    "content": base64.b64encode(original).decode(),
+                    "sha256": hashlib.sha256(original).hexdigest(),
                 },
             )
             .raise_for_status()
@@ -139,7 +142,7 @@ def main() -> None:
         source = member.get(citation).raise_for_status().json()
         assert "15 minutes" in source["body"]
         file = path + "/versions/" + str(source["version"]) + "/file"
-        assert b"15 minutes" in member.get(file).raise_for_status().content
+        assert member.get(file).raise_for_status().content == original
         assert owner.get(file).status_code == owner.get(citation).status_code == 404
         for client in (member, owner, operator):
             client.delete("session").raise_for_status()
