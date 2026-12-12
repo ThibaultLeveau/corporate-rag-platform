@@ -1,0 +1,343 @@
+import { useEffect, useState, useRef } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  FileText,
+  Network,
+  Users,
+  Globe2,
+  Layers,
+} from "lucide-react";
+import {
+  api,
+  params,
+  read,
+  useLoad,
+  useWork,
+  type Model,
+  type Org,
+} from "./client";
+import { useText } from "./i18n";
+import { Feedback, Loading, Modal, type Close } from "./shared";
+
+export type Scope = Pick<Model["Ask"], "branch_id" | "team_id">;
+export function scopeKey(value: Scope) {
+  return value.branch_id
+    ? "b" + value.branch_id
+    : value.team_id
+      ? "t" + value.team_id
+      : "";
+}
+export function scopeOf(key: string): Scope {
+  return key.startsWith("b")
+    ? { branch_id: key.slice(1) }
+    : key.startsWith("t")
+      ? { team_id: key.slice(1) }
+      : {};
+}
+export function useRefresh(callback: Close, delay = 8000) {
+  const latest = useRef(callback);
+  useEffect(() => {
+    latest.current = callback;
+  }, [callback]);
+  useEffect(() => {
+    const refresh = () => {
+      if (!document.hidden) latest.current();
+    };
+    const timer = setInterval(refresh, delay);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [delay]);
+}
+export function useScopes(org: Org) {
+  const access = useLoad(
+    () =>
+      read(
+        api.GET("/api/v1/organizations/{org_id}/access", {
+          params: params(org.id),
+        }),
+      ),
+    org.id,
+  );
+  useRefresh(access.reload);
+  const { t } = useText();
+  const grants = access.value?.grants;
+  const path = (id: string | null) => {
+    const parts: string[] = [];
+    while (id && parts.length < 100) {
+      const branch = access.value?.branches.find((b) => b.id === id);
+      if (!branch) break;
+      parts.unshift(branch.name);
+      id = branch.parent_id;
+    }
+    return parts.join(" / ");
+  };
+  const options = [
+    { key: "", title: t.global, label: t.global, editable: grants?.common },
+    ...(access.value?.branches ?? []).map((b) => ({
+      key: "b" + b.id,
+      title: b.name,
+      label: t.branch + " · " + path(b.id),
+      editable: grants?.branches?.includes(b.id),
+    })),
+    ...(access.value?.teams ?? []).map((team) => ({
+      key: "t" + team.id,
+      title: team.name,
+      label:
+        t.team +
+        " · " +
+        team.name +
+        (access.value?.teams.some(
+          (other) => other.id !== team.id && team.name === other.name,
+        )
+          ? " — " + path(team.parent_id)
+          : ""),
+      editable: grants?.teams?.includes(team.id),
+    })),
+  ];
+  return {
+    access,
+    options,
+    editors: options
+      .filter((o) => o.editable)
+      .map((o) => (o.key ? o : { ...o, label: t.common })),
+  };
+}
+
+export function ScopeSelect({
+  items,
+  value,
+  change,
+  publishing = false,
+  disabled = false,
+}: {
+  items: { label: string; key: string }[];
+  value: string;
+  change: (k: string) => void;
+  publishing?: boolean;
+  disabled?: boolean;
+}) {
+  const { t } = useText();
+  const Icon = value.startsWith("t") ? Users : value ? Network : Globe2;
+  return (
+    <label className="scopeSelect">
+      <Icon size={16} />
+      <select
+        aria-label={publishing ? t.audience : t.scope}
+        value={value}
+        onChange={(event) => change(event.target.value)}
+        disabled={disabled}
+      >
+        {!items.some((o) => o.key === value) && (
+          <option value={value} disabled>
+            {t.not_found}
+          </option>
+        )}
+        {items.map((o) => (
+          <option key={o.key} value={o.key}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function Pager({
+  page,
+  move,
+  more,
+}: {
+  page: number;
+  move: (n: number) => void;
+  more: boolean;
+}) {
+  const { t, number } = useText();
+  return page || more ? (
+    <div className="row split pager">
+      <button
+        disabled={!page}
+        onClick={() => move(page - 1)}
+        aria-label={t.previous}
+      >
+        <ChevronLeft />
+      </button>
+      <p>
+        {t.page} {number(page + 1)}
+      </p>
+      <button
+        disabled={!more}
+        onClick={() => move(page + 1)}
+        aria-label={t.next}
+      >
+        <ChevronRight />
+      </button>
+    </div>
+  ) : null;
+}
+
+export function FileLink({
+  org,
+  id,
+  version,
+}: {
+  org: Org;
+  id: string;
+  version: number;
+}) {
+  const { t } = useText();
+  return (
+    <a
+      className="fileLink"
+      download
+      href={
+        "/api/v1/organizations/" +
+        org.id +
+        "/documents/" +
+        id +
+        "/versions/" +
+        version +
+        "/file"
+      }
+    >
+      <Download size={16} />
+      {t.download}
+    </a>
+  );
+}
+
+export function Source({
+  org,
+  id,
+  close,
+}: {
+  org: Org;
+  id: string;
+  close: Close;
+}) {
+  const { t } = useText();
+  const state = useLoad(
+    () =>
+      read(
+        api.GET("/api/v1/organizations/{org_id}/citations/{passage_id}", {
+          params: { path: { org_id: org.id, passage_id: id } },
+        }),
+      ),
+    id,
+  );
+  useRefresh(state.reload);
+  const source = state.value;
+  return (
+    <Modal title={t.source} close={close} panel>
+      {source ? (
+        <>
+          <div className="sourceDoc">
+            <FileText />
+            <div>
+              <h3>{source.title}</h3>
+              <small>
+                {t.version} {source.version}
+              </small>
+            </div>
+          </div>
+          <Passage value={source} />
+          <FileLink
+            org={org}
+            id={source.document_id}
+            version={source.version}
+          />
+          <button className="returnSource" onClick={close}>
+            <ChevronLeft />
+            {t.back}
+          </button>
+        </>
+      ) : (
+        <Loading state={state} />
+      )}
+    </Modal>
+  );
+}
+
+export function Passage({ value }: { value: Model["Passage"] }) {
+  const { t, number } = useText();
+  return (
+    <div className="passage">
+      <strong>
+        {value.page
+          ? t.page + " " + number(value.page)
+          : value.section
+            ? t.section + " · " + value.section
+            : t.original}
+      </strong>
+      <blockquote>{value.body}</blockquote>
+    </div>
+  );
+}
+
+export function EmbeddingSettings() {
+  const { t } = useText();
+  const state = useLoad(() => read(api.GET("/api/v1/embeddings")), "platform");
+  const work = useWork();
+  const [selected, select] = useState("");
+  const config = state.value;
+  if (!config) return <Loading state={state} />;
+  return (
+    <section className="box padded">
+      <h2>
+        <Layers />
+        {t.embeddings}
+      </h2>
+      <p>{t.embeddingHelp}</p>
+      {config.models.length ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void work.run(async () => {
+              state.setValue(
+                await read(
+                  api.PUT("/api/v1/embeddings", { body: { model: selected } }),
+                ),
+              );
+              work.setNotice("saved");
+            });
+          }}
+        >
+          <select
+            aria-label={t.embeddings}
+            disabled={config.indexed}
+            value={selected || config.model || ""}
+            onChange={(e) => select(e.target.value)}
+          >
+            <option disabled value="">
+              {t.selectModel}
+            </option>
+            {config.models.map((model) => (
+              <option key={model}>{model}</option>
+            ))}
+          </select>
+          {config.indexed ? (
+            <p>{t.reindex_required}</p>
+          ) : (
+            <div className="actions">
+              <Feedback work={work} />
+              <button
+                type="submit"
+                disabled={!selected || selected === config.model || work.busy}
+              >
+                {t.save}
+              </button>
+            </div>
+          )}
+        </form>
+      ) : (
+        <p>{t.embedding_missing}</p>
+      )}
+    </section>
+  );
+}
