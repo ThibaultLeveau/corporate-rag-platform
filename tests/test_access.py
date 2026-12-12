@@ -26,7 +26,20 @@ def email() -> str:
 
 
 def client() -> TestClient:
-    return TestClient(app)
+    # Independent browsers should not share Starlette's single "testclient"
+    # source bucket across unrelated organizations and test cases.
+    return TestClient(app, client=(f"{uuid4().hex}.example.com", 50000))
+
+
+def test_source_limit_is_shared_across_authentication_routes() -> None:
+    browser = client()
+    url = base + "/invitations/preview"
+    payload = {"token": secrets.token_urlsafe(32)}
+    for _ in range(60):
+        assert browser.post(url, json=payload).status_code == 400
+    result = browser.post(base + "/session", json={"email": email(), "password": pwd})
+    assert result.status_code == 429 and result.json() == {"code": "rate_limit"}
+    assert client().post(url, json=payload).status_code == 400
 
 
 def signed(path: str, **data: object) -> TestClient:
