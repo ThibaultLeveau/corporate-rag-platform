@@ -1,0 +1,136 @@
+dialog:has(.versionComparison) {
+  max-width: min(900px, calc(100vw - 28px));
+}
+.versionComparison,
+.diffRows,
+.versionTools {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.versionComparison h3 {
+  font-size: 15px;
+}
+.versionComparison .check {
+  font-size: 13px;
+  width: fit-content;
+}
+.versionTools {
+  justify-items: end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.versionTools button {
+  min-height: 32px;
+  font-size: 13px;
+}
+.diffSummary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.diffSummary div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding-right: 14px;
+  border-right: 1px solid var(--line);
+}
+.diffSummary div:last-child {
+  border: 0;
+  padding-right: 0;
+}
+.diffSummary strong {
+  color: #172734;
+  font-size: 16px;
+}
+.diffRows {
+  max-height: 44dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 18px;
+}
+.diffRow h4 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.diffSides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.versionSide {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f8fafb;
+}
+.versionSide:only-child {
+  grid-column: span 2;
+}
+.versionSide strong {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.versionSide p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  color: #172734;
+  margin-top: 8px;
+}
+.diffRow.changed .versionSide:first-child,
+.diffRow.removed .versionSide {
+  background: #fff7f5;
+  border-color: #ecd8d2;
+}
+.diffRow.changed .versionSide:last-child,
+.diffRow.added .versionSide {
+  background: #f3faf7;
+  border-color: #cbe4da;
+}
+.versionSide mark {
+  background: #fad5ca;
+  color: #85251b;
+  font-weight: 600;
+}
+.versionSide:last-child mark {
+  background: #bcead9;
+  color: #064d35;
+}
+@media (max-width: 700px) {
+  .diffSides {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .versionSide:only-child {
+    grid-column: span 1;
+  }
+  .diffSummary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px 0;
+    gap: 6px;
+  }
+  .diffSummary div:nth-child(even) {
+    border: 0;
+    padding-right: 0;
+    padding-left: 8px;
+  }
+  .versionSide {
+    padding: 10px;
+  }
+  .versionTools {
+    max-width: 42%;
+  }
+  .diffRows {
+    max-height: clamp(150px, calc(100dvh - 416px), 50dvh);
+  }
+}

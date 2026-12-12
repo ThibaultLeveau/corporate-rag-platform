@@ -3,7 +3,7 @@ from typing import Annotated
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import Query, Response
+from fastapi import Path, Query, Response
 from pydantic import ValidationError
 from sqlalchemy import text
 
@@ -17,6 +17,7 @@ from service import (
     library,
     providers,
     retrieval,
+    versioning,
 )
 from service import schemas as s
 from service.api import Db, User, org, router
@@ -30,6 +31,7 @@ doc = docs + "/{document_id}"
 chats = org + "/conversations"
 Offset = Annotated[int, Query(ge=0, le=1000000)]
 Limit = Annotated[int, Query(ge=1, le=100)]
+VersionNumber = Annotated[int, Path(ge=1, le=2147483647)]
 
 
 @router.get("/embeddings")
@@ -129,11 +131,55 @@ def list_versions(
 ) -> list[s.Version]:
     library.document(db, visibility(db, org_id, user, lock=True), document_id)
     rows = db.execute(
-        text("""SELECT number,created,format,size,state,error FROM versions
+        text("""SELECT number,created,format,size,state,error,restored_from,passage_count,reused_count FROM versions
        WHERE org_id=:org AND document_id=:doc ORDER BY number DESC LIMIT :limit OFFSET :offset"""),
         {"org": org_id, "doc": document_id, "limit": limit, "offset": offset},
     )
     return [s.Version.model_validate(row) for row in rows.mappings()]
+
+
+@router.get(doc + "/versions/{version}/compare")
+def compare_versions(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    against: Annotated[int, Query(ge=1, le=2147483647)],
+    db: Db,
+    user: User,
+    changes_only: bool = True,
+    offset: Offset = 0,
+    limit: Limit = 25,
+) -> s.VersionComparison:
+    identity.limit("compare:" + str(user.id), 60)
+    return versioning.compare(
+        db,
+        visibility(db, org_id, user, lock=True),
+        document_id,
+        version,
+        against,
+        changes_only,
+        offset,
+        limit,
+    )
+
+
+@router.post(doc + "/versions/{version}/restore", status_code=202)
+def restore_version(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    data: s.RestoreVersion,
+    db: Db,
+    user: User,
+) -> s.Document:
+    identity.limit("upload:" + str(user.id), 30)
+    return versioning.restore(
+        db,
+        visibility(db, org_id, user, lock=True),
+        document_id,
+        version,
+        data.expected_latest,
+    )
 
 
 @router.post(doc + "/versions", status_code=202)

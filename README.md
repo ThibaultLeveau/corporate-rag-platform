@@ -64,6 +64,12 @@ Dans Assistant, choisissez un périmètre, puis Documents pour restreindre la re
 
 In Assistant, choose a scope, then Documents to restrict retrieval to 1–50 accessible publications. The API supports `document_ids` for listings, search and questions. A partly inaccessible selection is rejected in full. Migration 0006 preserves existing threads. Once restricted conversations exist, rollback requires restoring a backup. Read the operator manual before upgrading.
 
+### Versions et restauration / Versions and restoration
+
+Dans Documents, ouvrez Actions sur un fichier possédant deux versions prêtes. Un contributeur peut comparer leurs passages, puis restaurer l’original choisi dans une nouvelle version. L’indexation réutilise les vecteurs compatibles des passages identiques. Sauvegardez la base et les originaux avant la migration 0007. Après une restauration, un retour à 0006 nécessite de restaurer la sauvegarde.
+
+In Documents, open Actions for a file with two ready versions. A contributor can compare their passages and restore a selected original as a new version. Indexing reuses compatible vectors for identical passages. Back up the database and originals before migration 0007. Once a document has been restored, returning to 0006 requires a backup restore.
+
 ### HTTPS privé / Private HTTPS
 
 Sur une machine Tailscale connectée, vérifier que le port est libre. Renseigner `PUBLIC_ORIGIN=https://machine.example.ts.net:8417` avec le véritable nom du nœud dans `.env` puis exécuter les commandes suivantes. Le serveur interne reste sur la boucle locale. Ouvrir l’URL HTTPS pour les cookies sécurisés.

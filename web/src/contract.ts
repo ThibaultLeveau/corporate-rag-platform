@@ -300,6 +300,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/compare": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Compare Versions */
+    get: operations["compare_versions_api_v1_organizations__org_id__documents__document_id__versions__version__compare_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/file": {
     parameters: {
       query?: never;
@@ -311,6 +328,23 @@ export interface paths {
     get: operations["download_api_v1_organizations__org_id__documents__document_id__versions__version__file_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restore Version */
+    post: operations["restore_version_api_v1_organizations__org_id__documents__document_id__versions__version__restore_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1198,6 +1232,11 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** RestoreVersion */
+    RestoreVersion: {
+      /** Expected Latest */
+      expected_latest: number;
+    };
     /** Search */
     Search: {
       /** Branch Id */
@@ -1308,6 +1347,12 @@ export interface components {
       format: "pdf" | "docx" | "md" | "txt";
       /** Number */
       number: number;
+      /** Passage Count */
+      passage_count?: number | null;
+      /** Restored From */
+      restored_from?: number | null;
+      /** Reused Count */
+      reused_count?: number | null;
       /** Size */
       size: number;
       /**
@@ -1315,6 +1360,46 @@ export interface components {
        * @enum {string}
        */
       state: "pending" | "indexing" | "ready" | "failed";
+    };
+    /** VersionComparison */
+    VersionComparison: {
+      /** Added */
+      added: number;
+      /** Against */
+      against: number;
+      /** Changed */
+      changed: number;
+      /** Items */
+      items: components["schemas"]["VersionDifference"][];
+      /** Removed */
+      removed: number;
+      /** Total */
+      total: number;
+      /** Unchanged */
+      unchanged: number;
+      /** Version */
+      version: number;
+    };
+    /** VersionDifference */
+    VersionDifference: {
+      after: components["schemas"]["VersionPassage"] | null;
+      before: components["schemas"]["VersionPassage"] | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "added" | "removed" | "changed" | "unchanged";
+    };
+    /** VersionPassage */
+    VersionPassage: {
+      /** Body */
+      body: string;
+      /** Page */
+      page: number | null;
+      /** Position */
+      position: number;
+      /** Section */
+      section: string | null;
     };
   };
   responses: never;
@@ -4188,6 +4273,134 @@ export interface operations {
       };
     };
   };
+  compare_versions_api_v1_organizations__org_id__documents__document_id__versions__version__compare_get: {
+    parameters: {
+      query: {
+        against: number;
+        changes_only?: boolean;
+        offset?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        org_id: string;
+        document_id: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["VersionComparison"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   download_api_v1_organizations__org_id__documents__document_id__versions__version__file_get: {
     parameters: {
       query?: never;
@@ -4208,6 +4421,133 @@ export interface operations {
         };
         content: {
           "application/octet-stream": string;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  restore_version_api_v1_organizations__org_id__documents__document_id__versions__version__restore_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        document_id: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RestoreVersion"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
         };
       };
       /** @description Bad Request */

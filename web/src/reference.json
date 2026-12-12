@@ -970,7 +970,7 @@
     "en": "Read version status and failure details",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "200",
-    "output": "Version[] · created, error, format, number, size, state",
+    "output": "Version[] · created, error, format, number, passage_count, restored_from, reused_count, size, state",
     "arguments": ["offset", "limit"],
     "errors": [
       "400",
@@ -986,6 +986,54 @@
       "503"
     ],
     "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "compare_versions",
+    "role": "contributor",
+    "fr": "Comparer les passages de deux versions prêtes",
+    "en": "Compare passages in two ready versions",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/compare",
+    "status": "200",
+    "output": "VersionComparison · added, against, changed, items, removed, total, unchanged, version",
+    "arguments": ["against", "changes_only", "offset", "limit"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/compare?against=$AGAINST&changes_only=true&offset=0&limit=10\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "restore_version",
+    "role": "contributor",
+    "fr": "Restaurer un original dans une nouvelle version",
+    "en": "Restore a previous original as a new version",
+    "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/restore",
+    "status": "202",
+    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "arguments": ["expected_latest"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{expected_latest:(env.LATEST_VERSION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/restore\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "replace_document",

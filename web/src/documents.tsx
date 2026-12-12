@@ -47,6 +47,7 @@ import {
   useScopes,
 } from "./knowledge";
 import { message, useText } from "./i18n";
+import { Comparison } from "./versions";
 
 type Doc = Model["Document"];
 type Stage = Model["Version"]["state"];
@@ -315,6 +316,10 @@ function Details({
   const { t, date, number } = useText();
   const work = useWork();
   const [page, move] = useState(0);
+  const [comparison, compare] = useState<{
+    version: number;
+    against?: number;
+  }>();
   const versions = useLoad(
     () =>
       read(
@@ -328,58 +333,89 @@ function Details({
           },
         ),
       ),
-    String(page) + doc.latest.state,
+    [page, doc.latest.number, doc.latest.state].join("-"),
   );
+  const browsing = doc.editable && comparison && !comparison.against;
+  if (doc.editable && comparison?.against) {
+    return (
+      <Comparison
+        key={comparison.version + "-" + comparison.against}
+        org={org}
+        doc={doc}
+        version={comparison.version}
+        against={comparison.against}
+        finish={finish}
+        back={() => compare(undefined)}
+        chooseTarget={() => {
+          move(0);
+          compare({ version: comparison.version });
+        }}
+      />
+    );
+  }
   return (
-    <Modal title={doc.title} close={close} busy={work.busy}>
-      <div className="row">
-        {doc.published && (
-          <FileLink org={org} id={doc.id} version={doc.published} />
-        )}
-        {!doc.editable && <span className="pill">{t.readOnly}</span>}
-      </div>
-      {doc.latest.error && (
-        <p className="error">{message(t, doc.latest.error)}</p>
-      )}
-      {doc.editable && (
-        <div className="docActions">
-          {doc.latest.state === "failed" &&
-            doc.latest.error !== "integrity_failed" && (
-              <button
-                disabled={work.busy}
-                className="primary"
-                onClick={() =>
-                  work.run(async () => {
-                    await read(
-                      api.POST(
-                        "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
-                        { params: path(org, doc) },
-                      ),
-                    );
-                    finish();
-                  })
-                }
-              >
-                <RotateCcw />
-                {t.retry}
-              </button>
+    <Modal
+      title={browsing ? t.chooseTarget : doc.title}
+      close={browsing ? () => compare(undefined) : close}
+      busy={work.busy}
+    >
+      {!browsing && (
+        <>
+          <div className="row">
+            {doc.published && (
+              <FileLink org={org} id={doc.id} version={doc.published} />
             )}
-          <button onClick={() => change("rename")}>
-            <PenLine />
-            {t.rename}
-          </button>
-          <button onClick={() => change("replaceFile")}>
-            <Replace />
-            {t.replaceFile}
-          </button>
-          <button className="textDanger" onClick={() => change("delete")}>
-            <Trash2 />
-            {t.delete}
-          </button>
-        </div>
+            {!doc.editable && <span className="pill">{t.readOnly}</span>}
+          </div>
+          {doc.latest.error && (
+            <p className="error">{message(t, doc.latest.error)}</p>
+          )}
+          {doc.editable && (
+            <div className="docActions">
+              {doc.latest.state === "failed" &&
+                doc.latest.error !== "integrity_failed" && (
+                  <button
+                    disabled={work.busy}
+                    className="primary"
+                    onClick={() =>
+                      work.run(async () => {
+                        await read(
+                          api.POST(
+                            "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
+                            { params: path(org, doc) },
+                          ),
+                        );
+                        finish();
+                      })
+                    }
+                  >
+                    <RotateCcw />
+                    {t.retry}
+                  </button>
+                )}
+              <button onClick={() => change("rename")}>
+                <PenLine />
+                {t.rename}
+              </button>
+              <button onClick={() => change("replaceFile")}>
+                <Replace />
+                {t.replaceFile}
+              </button>
+              <button className="textDanger" onClick={() => change("delete")}>
+                <Trash2 />
+                {t.delete}
+              </button>
+            </div>
+          )}
+          <Feedback work={work} />
+          <h3>{t.versions}</h3>
+        </>
       )}
-      <Feedback work={work} />
-      <h3>{t.versions}</h3>
+      {browsing && (
+        <p>
+          {doc.title} · v{number(comparison.version)}
+        </p>
+      )}
       {versions.value ? (
         <div>
           {versions.value.slice(0, 10).map((v) => (
@@ -390,8 +426,53 @@ function Details({
                 </strong>
                 {v.number === doc.published ? " · " + t.activeVersion : ""}
                 <small>{date(v.created)}</small>
+                {v.restored_from && (
+                  <small>
+                    {t.restoredFrom} v{number(v.restored_from)}
+                  </small>
+                )}
+                {v.passage_count != null && v.reused_count != null && (
+                  <small>
+                    {t.reused} {number(v.reused_count)} /{" "}
+                    {number(v.passage_count)}
+                  </small>
+                )}
               </div>
-              <StageLabel version={v} />
+              <div className="versionTools">
+                <StageLabel version={v} />
+                {doc.editable &&
+                  v.state === "ready" &&
+                  doc.published &&
+                  (browsing
+                    ? v.number !== comparison.version && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() =>
+                            compare({
+                              version: comparison.version,
+                              against: v.number,
+                            })
+                          }
+                        >
+                          {t.chooseVersion} v{number(v.number)}
+                        </button>
+                      )
+                    : v.number !== doc.published && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() =>
+                            compare({
+                              version: v.number,
+                              against: doc.published ?? undefined,
+                            })
+                          }
+                        >
+                          {t.compare} v{number(v.number)}
+                        </button>
+                      ))}
+              </div>
             </div>
           ))}
           <Pager page={page} move={move} more={versions.value.length > 10} />

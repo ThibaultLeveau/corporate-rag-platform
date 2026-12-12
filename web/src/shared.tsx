@@ -281,12 +281,14 @@ export function Confirm({
   close,
   submit,
   label,
+  danger = true,
 }: {
   title: string;
   description: ReactNode;
   close: Close;
   submit: () => Promise<void>;
   label: string;
+  danger?: boolean;
 }) {
   const work = useWork();
   return (
@@ -294,7 +296,7 @@ export function Confirm({
       <Form submit={() => work.run(submit)}>
         <p>{description}</p>
         <Feedback work={work} />
-        <Actions busy={work.busy} close={close} danger>
+        <Actions busy={work.busy} close={close} danger={danger}>
           {label}
         </Actions>
       </Form>

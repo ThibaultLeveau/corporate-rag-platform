@@ -1,0 +1,102 @@
+"""Contributor-only comparisons and append-only restoration."""
+
+from collections import Counter
+from difflib import SequenceMatcher
+from itertools import zip_longest
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from service import library, originals
+from service import schemas as s
+from service.errors import Problem
+from service.visibility import Visibility
+
+
+def snapshots(db: Session, org: UUID, doc: UUID, number: int) -> list[s.VersionPassage]:
+    rows = db.execute(
+        text("""SELECT p.position+1 AS position, p.page,p.section,p.body
+        FROM passages p JOIN versions v ON
+            (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)
+        WHERE p.org_id=:org AND p.document_id=:doc AND p.version=:number AND v.state='ready'
+        ORDER BY p.position"""),
+        {"org": org, "doc": doc, "number": number},
+    ).mappings()
+    items = [s.VersionPassage.model_validate(row) for row in rows]
+    if not items:
+        raise Problem()
+    return items
+
+
+def compare(
+    db: Session,
+    rights: Visibility,
+    doc: UUID,
+    version: int,
+    against: int,
+    changes_only: bool,
+    offset: int,
+    limit: int,
+) -> s.VersionComparison:
+    library.document(db, rights, doc, edit=True)
+    if version == against:
+        raise Problem("invalid", 422)
+    before = snapshots(db, rights.org, doc, version)
+    after = snapshots(db, rights.org, doc, against)
+    # Match complete indexed passages, bounded by the extractor. An insertion
+    # at the start must not mark the rest of the publication as rewritten.
+    matcher = SequenceMatcher(
+        None, [p.body for p in before], [p.body for p in after], autojunk=False
+    )
+    items: list[s.VersionDifference] = []
+    counts: Counter[s.DifferenceKind] = Counter()
+    for _, i, j, k, l in matcher.get_opcodes():
+        for left, right in zip_longest(before[i:j], after[k:l]):
+            kind: s.DifferenceKind
+            if left is None:
+                kind = "added"
+            elif right is None:
+                kind = "removed"
+            elif (left.body, left.page, left.section) == (
+                right.body,
+                right.page,
+                right.section,
+            ):
+                kind = "unchanged"
+            else:
+                kind = "changed"
+            counts[kind] += 1
+            if not changes_only or kind != "unchanged":
+                items.append(s.VersionDifference(kind=kind, before=left, after=right))
+    return s.VersionComparison(
+        version=version,
+        against=against,
+        added=counts["added"],
+        removed=counts["removed"],
+        changed=counts["changed"],
+        unchanged=counts["unchanged"],
+        total=len(items),
+        items=items[offset : offset + limit],
+    )
+
+
+def restore(
+    db: Session, rights: Visibility, doc: UUID, version: int, expected_latest: int
+) -> s.Document:
+    previous = library.document(db, rights, doc, edit=True)
+    if previous.latest.number != expected_latest or previous.published == version:
+        raise Problem("version_conflict", 409)
+    if previous.latest.state in ("pending", "indexing"):
+        raise Problem("index_busy", 409)
+    row = db.execute(
+        text("""SELECT storage,format,size,sha256 FROM versions
+       WHERE org_id=:org AND document_id=:doc AND number=:number AND state='ready'"""),
+        {"org": rights.org, "doc": doc, "number": version},
+    ).one_or_none()
+    if not row:
+        raise Problem()
+    raw = originals.read(library.FILES / str(row.storage), row.size, row.sha256)
+    return library.append_version(
+        db, rights, previous, row.format, raw, row.sha256, restored_from=version
+    )

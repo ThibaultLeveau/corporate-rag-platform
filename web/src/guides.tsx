@@ -9,6 +9,8 @@ import "./guide.css";
 
 const copy = {
   fr: {
+    versioning:
+      "Dans GET versions, passage_count et reused_count indiquent le nombre de passages et de vecteurs réutilisés à l’import. Ils valent null avant traitement ou pour les versions antérieures à la mesure. restored_from identifie la source d’une restauration. Comparer ou restaurer requiert le droit de contribuer à l’audience. Utilisez deux numéros prêts du même DOCUMENT_ID, par exemple VERSION=1 et AGAINST=2. GET compare renvoie le bilan complet et une page de passages numérotés à partir de 1. changes_only=true masque les passages identiques avant total, offset et limit. POST restore exige expected_latest, le numéro latest.number du document, y compris en cas d’échec. Exportez LATEST_VERSION=2 dans cet exemple. Une réponse 202 crée la version suivante. Sur 409 version_conflict ou index_busy, relisez le document. Une source absente ou non prête renvoie 404, une lecture sans délégation 403, une comparaison avec soi-même 422 et un original altéré 503.",
     selection:
       "Pour lister les publications, utilisez published_only=true. Répétez le paramètre document_ids pour chaque UUID dans l’URL. Pour POST search et answers, envoyez document_ids sous forme de tableau de 1 à 50 UUID distincts. Omettre ce champ conserve le périmètre V1. La sélection restreint Global, Branche ou Équipe avant pagination et classement. Une liste vide, un doublon ou un dépassement renvoie 422. Un seul document indisponible ou hors périmètre entraîne 404 pour toute la sélection. Réutilisez les mêmes identifiants à chaque tour, dans l’ordre de votre choix. Une conversation restreinte renvoie document_ids dans l’ordre croissant. Elle disparaît si un accès manque et est supprimée avec tout document choisi.",
     integrity:
@@ -55,6 +57,8 @@ const copy = {
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
   en: {
+    versioning:
+      "In GET versions, passage_count and reused_count give the passage and reused vector counts at import. Both are null before processing or for older unmeasured versions. restored_from identifies the source of a restoration. Compare and restore require contribution rights for the audience. Use two ready numbers for the same DOCUMENT_ID, for example VERSION=1 and AGAINST=2. GET compare returns the complete summary and a page of passages numbered from 1. changes_only=true hides identical passages before total, offset and limit. POST restore requires expected_latest, the document’s latest.number even if it failed. Export LATEST_VERSION=2 in this example. A 202 response creates the next version. On 409 version_conflict or index_busy, fetch the document again. A missing or unready source returns 404, a reader without a grant gets 403, comparing a version with itself returns 422 and a damaged original returns 503.",
     selection:
       "List published documents with published_only=true. Repeat the document_ids query parameter for each UUID. For POST search and answers, send document_ids as an array of 1–50 unique UUIDs. Omitting it keeps the V1 scope. The selection narrows Global, Branch or Team before pagination and ranking. An empty array, duplicate or oversized list returns 422. One unavailable or out-of-scope document returns 404 for the entire selection. Resend the same IDs in any order for every turn. A restricted conversation returns document_ids in ascending order. It is hidden if any access is lost and deleted with any selected document.",
     integrity:
@@ -171,6 +175,7 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.selection}</p>
       <p>{c.async}</p>
       <p>{c.integrity}</p>
+      <p>{c.versioning}</p>
       <p>{c.fail}</p>
       <p>{c.recovery}</p>
       <p>{c.python}</p>
@@ -310,6 +315,12 @@ function Book({ api }: { api: boolean }) {
                   "retry_index",
                   "download",
                 ].includes(op.id) && <p>{c.integrity}</p>}
+                {[
+                  "list_versions",
+                  "compare_versions",
+                  "restore_version",
+                  "replace_document",
+                ].includes(op.id) && <p>{c.versioning}</p>}
                 {[
                   "list_documents",
                   "search",

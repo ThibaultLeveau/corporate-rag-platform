@@ -15,7 +15,8 @@ from service.visibility import VISIBLE, Visibility
 FILES = Path(os.getenv("FILES_DIR", "/private-files"))
 FIELDS = """d.id,d.title,d.branch_id,d.team_id,d.published,
  json_build_object('number',v.number,'created',v.created,'format',v.format,'size',v.size,
- 'state',v.state,'error',v.error) AS latest"""
+ 'state',v.state,'error',v.error,'restored_from',v.restored_from,
+ 'passage_count',v.passage_count,'reused_count',v.reused_count) AS latest"""
 SOURCE = (
     """ FROM documents d JOIN versions v ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
  WHERE """
@@ -133,7 +134,6 @@ def enqueue(
             raise Problem("forbidden", 403)
         raw, digest = decode(data)
         doc = uuid4()
-        number = 1
         db.execute(
             text("""INSERT INTO documents(org_id,id,title,branch_id,team_id)
                      VALUES (:org,:doc,:title,:branch_id,:team_id)"""),
@@ -145,31 +145,59 @@ def enqueue(
                 "team_id": data.team_id,
             },
         )
-    else:
-        previous = document(db, rights, doc, edit=True)
-        raw, digest = decode(data)
-        number = previous.latest.number + 1
-        db.execute(
-            text("""UPDATE documents SET latest=:number,updated=now()
+        return insert_version(db, rights, doc, 1, data.format, raw, digest, None)
+    previous = document(db, rights, doc, edit=True)
+    raw, digest = decode(data)
+    return append_version(db, rights, previous, data.format, raw, digest)
+
+
+def append_version(
+    db: Session,
+    rights: Visibility,
+    previous: s.Document,
+    fmt: s.FileType,
+    raw: bytes,
+    digest: bytes,
+    *,
+    restored_from: int | None = None,
+) -> s.Document:
+    doc = previous.id
+    number = previous.latest.number + 1
+    db.execute(
+        text("""UPDATE documents SET latest=:number,updated=now()
                          WHERE org_id=:org AND id=:doc"""),
-            {"org": rights.org, "doc": doc, "number": number},
-        )
-        # Superseded, unfinished versions must not be retried by an expired lease.
-        db.execute(
-            text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL
+        {"org": rights.org, "doc": doc, "number": number},
+    )
+    # Superseded, unfinished versions must not be retried by an expired lease.
+    db.execute(
+        text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL
                     WHERE org_id=:org AND document_id=:doc AND state<>'ready'"""),
-            {"org": rights.org, "doc": doc},
-        )
+        {"org": rights.org, "doc": doc},
+    )
+    return insert_version(db, rights, doc, number, fmt, raw, digest, restored_from)
+
+
+def insert_version(
+    db: Session,
+    rights: Visibility,
+    doc: UUID,
+    number: int,
+    fmt: s.FileType,
+    raw: bytes,
+    digest: bytes,
+    restored_from: int | None,
+) -> s.Document:
     check_index(db, rights.org)
     db.execute(
-        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending,sha256)
-            VALUES (:org,:doc,:number,:author,:format,:size,:raw,:digest)"""),
+        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending,sha256,restored_from)
+            VALUES (:org,:doc,:number,:author,:format,:size,:raw,:digest,:restored_from)"""),
         {
             "org": rights.org,
             "doc": doc,
             "number": number,
             "author": rights.user,
-            "format": data.format,
+            "format": fmt,
+            "restored_from": restored_from,
             "size": len(raw),
             "raw": raw,
             "digest": digest,

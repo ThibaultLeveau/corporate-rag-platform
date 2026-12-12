@@ -70,7 +70,7 @@ def upgrade_originals(org: UUID) -> None:
                             VALUES (:org,:chat,'Question','No evidence',true,'{}')"""),
             keys,
         )
-    command.upgrade(config, "head")
+    command.upgrade(config, "0006")
     with engine.begin() as conn:
         assert (
             conn.scalar(
@@ -93,6 +93,24 @@ def upgrade_originals(org: UUID) -> None:
         )
     with pytest.raises(DBAPIError, match="restricted conversations"):
         command.downgrade(config, "0005")
+    command.upgrade(config, "0007")
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(
+                text("""SELECT count(*) FROM versions WHERE document_id=:doc
+             AND restored_from IS NULL AND passage_count IS NULL AND reused_count IS NULL"""),
+                keys,
+            )
+            == 3
+        )
+        conn.execute(
+            text("""UPDATE versions SET restored_from=1 WHERE
+             org_id=:org AND document_id=:doc AND number=3"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="version provenance"):
+        command.downgrade(config, "0006")
+    command.upgrade(config, "head")
     with engine.begin() as conn:
         digests = conn.scalars(
             text("SELECT sha256 FROM versions WHERE document_id=:doc ORDER BY number"),

@@ -153,6 +153,13 @@ def exercise(folder: Path) -> None:
     assert run("list_conversations")[0]["id"] == result["id"]
     assert run("get_conversation")["turns"] == result["turns"]
     run("delete_conversation")
+    env.update(VERSION="1", AGAINST="2", LATEST_VERSION="2")
+    assert run("compare_versions")["changed"] == 1
+    assert run("restore_version")["latest"]["restored_from"] == 1
+    ready()
+    assert run("get_document")["published"] == 3
+    assert run("list_versions")[0]["reused_count"] == 1
+    assert run("restore_version", 409)["code"] == "version_conflict"
     run("delete_document")
     run("logout")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, EMAIL=env["OWNER_EMAIL"])

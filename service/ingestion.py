@@ -110,6 +110,8 @@ def publish_version(
     raw: bytes,
     chunks: list[Chunk],
     vectors: embeddings.Vectors,
+    *,
+    reused: int = 0,
 ) -> None:
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
@@ -142,15 +144,61 @@ def publish_version(
         )
         originals.store(FILES / str(job.storage), raw, job.sha256)
         db.execute(
-            text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL
+            text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL,
+            passage_count=:count,reused_count=:reused
             WHERE org_id=:org AND document_id=:doc AND number=:number"""),
-            {**job.model_dump(), "profile": model.fingerprint()},
+            {
+                **job.model_dump(),
+                "profile": model.fingerprint(),
+                "count": len(chunks),
+                "reused": reused,
+            },
         )
         db.execute(
             text("""UPDATE documents SET published=:number,updated=now()
                WHERE org_id=:org AND id=:doc"""),
             job.model_dump(),
         )
+
+
+def incremental_vectors(
+    job: Job, model: embeddings.Space, chunks: list[Chunk], start: float
+) -> tuple[embeddings.Vectors, int]:
+    # Only exact encoder inputs from this document and model can be reused.
+    # Limit the lookup to the active publication and the explicit restore source.
+    bodies = list(dict.fromkeys(body for _, _, body in chunks))
+    existing: dict[str, list[float]] = {}
+    adapter = TypeAdapter(list[float])
+    with Session(engine) as db:
+        current(db, job)
+        rows = db.execute(
+            text("""SELECT DISTINCT ON (p.body) p.body,CAST(p.embedding AS text) AS vector
+             FROM documents d JOIN versions queued
+               ON (queued.org_id,queued.document_id,queued.number)=(d.org_id,d.id,d.latest)
+             JOIN versions source ON (source.org_id,source.document_id)=(d.org_id,d.id)
+               AND source.number IN (d.published,queued.restored_from)
+             JOIN passages p ON (p.org_id,p.document_id,p.version)=(source.org_id,source.document_id,source.number)
+             WHERE d.org_id=:org AND d.id=:doc AND queued.lease=:lease
+               AND source.state='ready' AND source.profile=:profile
+               AND p.body=ANY(CAST(:bodies AS text[]))
+             ORDER BY p.body,source.number DESC"""),
+            {**job.model_dump(), "profile": model.fingerprint(), "bodies": bodies},
+        )
+        for row in rows:
+            existing[row.body] = adapter.validate_json(row.vector, strict=True)
+    missing = [body for body in bodies if body not in existing]
+    for i in range(0, len(missing), 16):
+        if time.monotonic() - start > 120:
+            raise Problem("parser_limit", 422)
+        batch = missing[i : i + 16]
+        with Session(engine) as db:
+            current(db, job)
+            vectors = embeddings.encode(db, job.org, model, batch)
+            existing.update(zip(batch, vectors, strict=True))
+    ordered = embeddings.validated(
+        lambda: [existing[body] for _, _, body in chunks], len(chunks)
+    )
+    return ordered, len(chunks) - len(missing)
 
 
 def ingest_version(job: Job) -> None:
@@ -169,18 +217,8 @@ def ingest_version(job: Job) -> None:
         )
     originals.verify(raw, job.size, job.sha256)
     chunks = extract(job.format, raw)
-    vectors: embeddings.Vectors = []
-    for i in range(0, len(chunks), 16):
-        if time.monotonic() - start > 120:
-            raise Problem("parser_limit", 422)
-        with Session(engine) as db:
-            current(db, job)
-            vectors.extend(
-                embeddings.encode(
-                    db, job.org, model, [c[2] for c in chunks[i : i + 16]]
-                )
-            )
-    publish_version(job, model, raw, chunks, vectors)
+    vectors, reused = incremental_vectors(job, model, chunks, start)
+    publish_version(job, model, raw, chunks, vectors, reused=reused)
 
 
 def purge() -> bool:

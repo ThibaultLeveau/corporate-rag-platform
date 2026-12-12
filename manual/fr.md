@@ -45,6 +45,15 @@ L’API accepte un fichier de 8 Mio maximum encodé en base64 par requête. Apr�
 
 Le bail expire après trois minutes. Le traitement vérifie les droits avant chaque lot, borne les tentatives automatiques à trois et rejette un bail périmé. Sous verrou, il écrit le fichier sous un UUID opaque, insère les passages et publie le numéro de version en une transaction. Une erreur laisse l’ancienne publication en place. La suppression enlève les lignes dérivées et les tours dépendants dans la transaction et alimente file_purges. Le worker retire les fichiers avant de valider la purge. Vérifier la file et le volume après un incident.
 
+<!-- versions -->
+## Comparaison et restauration
+
+Seul un contributeur avec accès en lecture peut comparer deux versions prêtes du même document. L’API aligne les textes des passages dans l’ordre avec `SequenceMatcher`, sans ignorer les répétitions. Elle vérifie aussi la page et la section. La pagination suit le filtrage des différences. Les totaux par type portent sur la comparaison entière. Les anciennes citations et les téléchargements restent bloqués. Limite de 60 comparaisons par minute et par compte.
+
+La restauration verrouille l’organisation, vérifie l’accès, la précondition `expected_latest`, l’absence d’indexation en cours et l’intégrité de l’original. La file reçoit les octets vérifiés avec une nouvelle clé opaque et `restored_from`. Le worker extrait de nouveau les passages et recrée les identifiants. Le remplacement de la publication reste atomique. Un conflit nécessite une relecture. Une intégrité douteuse nécessite une copie vérifiée.
+
+Pour un même profil d’embedding, seuls les textes identiques de la publication courante ou de la source de restauration du même document et de la même organisation peuvent fournir des vecteurs. Le worker déduplique aussi les textes du lot puis rétablit l’ordre complet. Vérifier les dimensions et le profil en cas d’échec. `passage_count - reused_count` donne le nombre de nouveaux textes encodés lors de l’import réussi. Les versions antérieures à la mesure gardent des compteurs nuls au sens SQL. Un changement de modèle reconstruit l’index actif séparément.
+
 <!-- retrieval -->
 ## Recherche, génération et confidentialité
 
@@ -84,6 +93,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour 0006 vers 0007, suivre la même séquence de sauvegarde et d’arrêt des écritures, puis contrôler la révision 0007, les publications et les liens de sélection. Avant restauration d’un document, utiliser `docker compose run --rm --no-deps app alembic downgrade 0006` avec l’image 0007 pour revenir aux images 0006. Les compteurs sont alors perdus. Une référence de restauration bloque le retour. Restaurer dans ce cas la sauvegarde vérifiée et les images précédentes sur une instance isolée et contrôler les écarts.
 
 Pour passer de 0005 à 0006, sauvegarder les deux volumes, arrêter les écritures et utiliser la séquence de mise à jour ci-dessous. Vérifier la révision 0006 et la réouverture d’une conversation existante. Avant reprise, `docker compose run --rm --no-deps app alembic downgrade 0005` avec l’image 0006 permet de revenir aux images 0005. Une sélection persistée bloque ce retour pour empêcher un élargissement de périmètre. Dans ce cas, restaurer la sauvegarde antérieure dans un projet isolé et évaluer les écritures à réconcilier.
 

@@ -256,6 +256,18 @@ operations = {
         "Read version status and failure details",
         "",
     ),
+    "compare_versions": (
+        "contributor",
+        "Comparer les passages de deux versions prêtes",
+        "Compare passages in two ready versions",
+        "",
+    ),
+    "restore_version": (
+        "contributor",
+        "Restaurer un original dans une nouvelle version",
+        "Restore a previous original as a new version",
+        "{expected_latest:(env.LATEST_VERSION|tonumber)}",
+    ),
     "replace_document": (
         "contributor",
         "Indexer une nouvelle version avant publication",
@@ -362,6 +374,8 @@ def generate() -> None:
             url += "?provider=$PROVIDER"
         if action == "list_documents":
             url += "?published_only=true&document_ids=$DOCUMENT_ID"
+        if action == "compare_versions":
+            url += "?against=$AGAINST&changes_only=true&offset=0&limit=10"
         command = f'curl -sS --fail-with-body --max-time 35 -X {verb} "$BASE_URL{url}" -o "$OUT"'
         if role != "public" or action in ("login", "accept"):
             command += ' -b "$JAR" -c "$JAR"'
