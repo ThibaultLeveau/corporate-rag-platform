@@ -170,7 +170,7 @@ export const fr: Task[] = [
     role: "operator",
     title: "Choisir le modèle d’embedding",
     first:
-      "Dans Modèle d’embedding, vérifiez le modèle autorisé par la plateforme. Ce réglage s’applique à toutes les organisations.",
+      "Dans Modèle d’embedding, vérifiez le modèle autorisé par la plateforme. Ce réglage s’applique aux organisations qui utilisent le modèle par défaut.",
     second:
       "Avant le premier import, sélectionnez un modèle et choisissez Enregistrer. Si des documents existent déjà, vérifiez le nom du modèle verrouillé.",
     caption: "Modèle d’embedding verrouillé après la première indexation",
@@ -250,7 +250,7 @@ export const fr: Task[] = [
     first:
       "Dans Organisation → Paramètres → Modèle de langage, choisissez le fournisseur et le modèle de génération approuvés.",
     second:
-      "Saisissez la clé API de cette organisation et choisissez Enregistrer. Dans Identité et langue, mettez à jour le nom et la langue par défaut, puis Enregistrer.",
+      "Si le fournisseur n’est pas encore connecté, saisissez sa clé API. Choisissez Enregistrer. Dans Identité et langue, mettez à jour le nom et la langue par défaut, puis Enregistrer.",
     caption: "Sélection du modèle avant la saisie de la clé",
     result:
       "Clé configurée confirme l’enregistrement. La clé ne s’affiche plus. Les préférences personnelles restent prioritaires.",
@@ -267,7 +267,34 @@ export const fr: Task[] = [
     caption: "Modèle détecté et commandes de vérification",
     result:
       "Le test réussi affiche Connexion réussie. La prochaine requête utilise la nouvelle clé ou reste désactivée après retrait.",
-    fix: "Si la liste est vide, vérifiez les modèles autorisés avec l’opérateur. Si la lecture est refusée, testez directement le modèle choisi. Vérifiez séparément les droits de génération et les crédits du projet. Changer de fournisseur exige une nouvelle clé.",
+    fix: "Si la liste est vide, vérifiez les modèles autorisés avec l’opérateur. Si la lecture est refusée, testez directement le modèle choisi. Vérifiez séparément les droits de génération et les crédits du projet.",
+  },
+  {
+    id: "providers",
+    role: "owner",
+    title: "Connecter plusieurs fournisseurs",
+    first:
+      "Dans Paramètres → Fournisseurs, sélectionnez Génération chez OpenAI, Mistral ou Claude, ou Embedding chez OpenAI ou Mistral. Saisissez la clé dédiée puis choisissez Ajouter la clé.",
+    caption:
+      "Clés de génération enregistrées chez OpenAI et Claude, clé d’embedding chez Mistral",
+    second:
+      "Rouvrez l’usage coché, choisissez le Modèle à tester et sélectionnez Tester la connexion. Fermez la fenêtre. Dans Modèle de langage, choisissez le fournisseur connecté et le Modèle de génération puis Enregistrer.",
+    result:
+      "Chaque connexion reste disponible. Vous pouvez revenir à OpenAI sans ressaisir sa clé. Seul le modèle enregistré sert aux nouvelles réponses.",
+    fix: "Si le test échoue, vérifiez l’accès du projet au modèle puis utilisez Remplacer la clé sur la connexion concernée. Retirer la clé bloque cet usage s’il est actif. Aucun autre fournisseur ne prend le relais.",
+  },
+  {
+    id: "org-index",
+    role: "owner",
+    title: "Choisir l’embedding de l’organisation",
+    first:
+      "Dans Paramètres → Modèle d’embedding, sélectionnez le Fournisseur d’embedding et le Modèle d’indexation. Si nécessaire, choisissez Ajouter la clé pour connecter cet usage séparément.",
+    caption: "Sélection de mistral-embed avant la confirmation du changement",
+    second:
+      "Choisissez Changer de modèle. Vérifiez la destination des passages et des questions, puis sélectionnez Appliquer ou, si des documents sont déjà publiés, Réindexer les documents. Le fournisseur peut facturer ce traitement.",
+    result:
+      "La recherche conserve le modèle précédent jusqu’à la fin de la réindexation. Les imports et remplacements reprennent après la bascule. Le modèle de génération reste inchangé.",
+    fix: "Utilisez Annuler la réindexation pour conserver le modèle actuel. En cas d’échec, vérifiez la clé dédiée et relancez le changement. Pour rétablir le modèle partagé, sélectionnez Par défaut sur la plateforme s’il est disponible.",
   },
   {
     id: "abstention",
@@ -453,7 +480,7 @@ export const en: Task[] = [
     role: "operator",
     title: "Choose the embedding model",
     first:
-      "Under Embedding model, check the model approved for the platform. This setting applies to all organizations.",
+      "Under Embedding model, check the model approved for the platform. This setting applies to organizations using the default model.",
     second:
       "Before the first upload, select a model and choose Save. If documents already exist, check the name of the locked model.",
     caption: "Embedding model locked after initial indexing",
@@ -533,7 +560,7 @@ export const en: Task[] = [
     first:
       "In Organization → Settings → Language model, choose an approved provider and generation model.",
     second:
-      "Enter this organization’s API key and choose Save. In Name and language, update the name and default language and select Save.",
+      "If the provider is not connected yet, enter its API key. Choose Save. In Name and language, update the name and default language and select Save.",
     caption: "Selecting the model before entering a key",
     result:
       "Key configured confirms the save. The key is never displayed again. Personal preferences still take priority.",
@@ -550,7 +577,34 @@ export const en: Task[] = [
     caption: "Detected model and connection controls",
     result:
       "A successful test shows Connection successful. The next request uses the new key or remains disabled after removal.",
-    fix: "If the list is empty, check approved models with the operator. If listing is denied, test the selected model directly. Check generation permissions and project credits separately. Switching providers requires a new key.",
+    fix: "If the list is empty, check approved models with the operator. If listing is denied, test the selected model directly. Check generation permissions and project credits separately.",
+  },
+  {
+    id: "providers",
+    role: "owner",
+    title: "Connect multiple providers",
+    first:
+      "Under Settings → Providers, select Generation for OpenAI, Mistral or Claude, or Embedding for OpenAI or Mistral. Enter the dedicated key and choose Add key.",
+    caption:
+      "Saved generation keys for OpenAI and Claude and an embedding key for Mistral",
+    second:
+      "Reopen the checked connection, choose a Model to test and select Test connection. Close the dialog. Under Language model, choose the connected provider and Generation model, then Save.",
+    result:
+      "Each connection remains available. Switch back to OpenAI without entering its key again. New answers use the saved model only.",
+    fix: "If the test fails, check project access to the model and use Replace key on the affected connection. Remove key blocks that use if active. There is no automatic switch to another provider.",
+  },
+  {
+    id: "org-index",
+    role: "owner",
+    title: "Choose the organization’s embedding model",
+    first:
+      "Under Settings → Embedding model, select the Embedding provider and Indexing model. If needed, choose Add key to connect this use separately.",
+    caption: "Selecting mistral-embed before confirming the change",
+    second:
+      "Choose Change model. Check where passages and questions will go and select Apply or, if documents have been published, Reindex documents. The provider may charge for this operation.",
+    result:
+      "Search uses the previous model until reindexing finishes. Uploads and replacements resume after the switch. The generation model stays unchanged.",
+    fix: "Use Cancel reindexing to keep the current model. If the job fails, check the dedicated key and submit the change again. To restore the shared model, select Platform default if available.",
   },
   {
     id: "abstention",

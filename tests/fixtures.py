@@ -37,7 +37,16 @@ async def reply(
 ) -> dict[str, Any]:
     if not payload:
         return {"data": [{"id": m} for m in dest.models]}
+    if dest.protocol == "embeddings":
+        return {
+            "data": [
+                {"index": i, "embedding": v}
+                for i, v in enumerate(vectors("fixture", payload["input"]))
+            ]
+        }
     messages = payload["messages"]
+    if dest.protocol == "messages" and "system" in payload:
+        messages = [{"role": "system", "content": payload["system"]}, *messages]
     content = "OK"
     if len(messages) == 2:
         prompt = json.loads(messages[1]["content"])
@@ -62,6 +71,8 @@ async def reply(
                         }
                     )
         content = json.dumps({"claims": claims})
+    if dest.protocol == "messages":
+        return {"content": [{"type": "text", "text": content}]}
     return {"choices": [{"message": {"content": content}}]}
 
 

@@ -37,3 +37,7 @@ local-model:
 	$(LOCAL_COMPOSE) up --wait --build
 	$(LOCAL_COMPOSE) exec -T app python -m service.embeddings
 	$(LOCAL_COMPOSE) exec -T worker python -m service.embeddings
+
+.PHONY: enable-providers
+enable-providers:
+	bash scripts/enable-providers.sh

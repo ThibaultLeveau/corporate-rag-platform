@@ -19,7 +19,7 @@ def rebuild(db: Session, model: str) -> int:
     db.execute(text("LOCK TABLE documents,versions,passages IN EXCLUSIVE MODE NOWAIT"))
     if db.scalar(
         text(
-            "SELECT EXISTS(SELECT FROM versions WHERE state IN ('pending','indexing'))"
+            "SELECT EXISTS(SELECT FROM versions WHERE state IN ('pending','indexing')) OR EXISTS(SELECT FROM embedding_jobs WHERE state<>'failed')"
         )
     ):
         raise Problem("index_busy", 409)
@@ -28,6 +28,7 @@ def rebuild(db: Session, model: str) -> int:
     rows = db.execute(
         text("""SELECT p.org_id,p.id,p.body FROM passages p JOIN documents d
         ON (d.org_id,d.id,d.published)=(p.org_id,p.document_id,p.version)
+        JOIN organizations o ON o.id=d.org_id WHERE o.embedding_provider IS NULL
         ORDER BY p.org_id,p.id""").execution_options(yield_per=16)
     )
     count = 0
@@ -51,7 +52,7 @@ def rebuild(db: Session, model: str) -> int:
             )
             count += len(batch)
     db.execute(
-        text("""UPDATE versions v SET profile=:profile FROM documents d WHERE
+        text("""UPDATE versions v SET profile=:profile FROM documents d JOIN organizations o ON o.id=d.org_id WHERE o.embedding_provider IS NULL AND
                (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)"""),
         {"profile": profile},
     )

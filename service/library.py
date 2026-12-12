@@ -105,6 +105,15 @@ def decode(upload: s.Upload) -> bytes:
     return data
 
 
+def check_index(db: Session, org: UUID) -> None:
+    if db.scalar(
+        text("SELECT 1 FROM embedding_jobs WHERE org_id=:org AND state<>'failed'"),
+        {"org": org},
+    ):
+        raise Problem("index_busy", 409)
+    embeddings.configured(db, org)
+
+
 def enqueue(
     db: Session, rights: Visibility, data: s.Upload, doc: UUID | None = None
 ) -> s.Document:
@@ -142,7 +151,7 @@ def enqueue(
                     WHERE org_id=:org AND document_id=:doc AND state<>'ready'"""),
             {"org": rights.org, "doc": doc},
         )
-    embeddings.configured(db)
+    check_index(db, rights.org)
     db.execute(
         text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending)
             VALUES (:org,:doc,:number,:author,:format,:size,:raw)"""),
@@ -163,7 +172,7 @@ def retry(db: Session, rights: Visibility, doc: UUID) -> s.Document:
     previous = document(db, rights, doc, edit=True)
     if previous.latest.state != "failed":
         raise Problem("not_failed", 409)
-    embeddings.configured(db)
+    check_index(db, rights.org)
     db.execute(
         text("""UPDATE versions SET state='pending',attempts=0,error=NULL,
                      available=now(),author=:actor WHERE org_id=:org AND document_id=:doc AND number=:number"""),

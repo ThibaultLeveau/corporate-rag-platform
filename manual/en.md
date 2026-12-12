@@ -17,16 +17,20 @@ Composite foreign keys in branches, teams, assignments and grants enforce isolat
 
 The first operator is created once locally. Operators create organizations and invite their first owners without implicit business access. This manual requires an operator session at the direct URL /docs/technique?lang=en or ?lang=fr. The server verifies the role on every read and prevents shared caching. No external resources.
 
-Only the active owner manages the model, key, language and name of their active organization. Administrators manage members, grants, invitations, branches and teams without changing the owner role. Members view their access and set their own language. Suspension preserves their other organizations. Branch access requires membership in a direct or descendant team. Elevated roles and grants do not open restricted teams. Server checks still apply to open sessions.
+Only the active owner manages the models, connections, keys, language and name of their active organization. Administrators manage members, grants, invitations, branches and teams without changing the owner role. Members view their access and set their own language. Suspension preserves their other organizations. Branch access requires membership in a direct or descendant team. Elevated roles and grants do not open restricted teams. Server checks still apply to open sessions.
 
 <!-- config -->
 ## Configuration and secrets
 
 Run `make init` once. Protect .env with mode 600. DB_PASSWORD protects the dedicated database. ENCRYPTION_KEY is a 32-byte hexadecimal value generated outside the database. Back it up in a separate vault. AES-256-GCM binds each key to its organization, provider and exact endpoint. Never regenerate this secret on an existing installation. If the endpoint changes or this secret is lost, the owner must replace the key. Removal disables generation from the next call.
 
+After backup, run `make enable-providers` if all three services are approved, then restart the API and worker with the same configuration. The command only fills missing variables. AI_PROVIDERS accepts a JSON list of names from OpenAI, Mistral and Claude. OpenAI and Mistral use Chat Completions and Embeddings. Claude uses Messages with x-api-key and anthropic-version headers for generation only. Official destinations are fixed. A custom entry with the same name in GENERATION_PROVIDERS takes precedence for generation. Restrict models according to your contracts.
+
+Migration 0004 preserves the active generation provider, model and sealed_key columns and their authenticated data. Switching providers moves only ciphertext, in one transaction, to or from provider_keys. Every connection is bound to an organization, purpose and destination. The worker receives EMBEDDING_ENCRYPTION_KEY (a separate 32-byte hexadecimal value), never ENCRYPTION_KEY. Back up both outside the database. Removal blocks that purpose without fallback. To check or rotate a connection, the owner opens Settings → Providers.
+
 GENERATION_PROVIDERS is an empty JSON object by default. Set full HTTPS endpoints and model identifiers accepted by each Chat Completions compatible provider. token_field is max_tokens or max_completion_tokens. Redirects and environment proxies are disabled. The probe has a 12-second total deadline. No fallback. See .env.example for a fictional example.
 
-Opening settings or saving as the owner triggers POST generation/models, limited to 12 requests per minute per organization. The server replaces the /chat/completions suffix with /models on the same HTTPS destination and issues a GET using the bound key. Limits are 12 s and 1 MiB. It keeps approved identifiers present in data unless chat support is explicitly false. If listing fails, the local catalog remains available with a warning. Discovery never changes settings. The separate generation test is limited to 6 requests per minute. For a 424, check the internal reason code in the audit log to distinguish authentication, permissions, region, model, quota and rate failures. Never collect raw responses.
+Opening settings or saving as the owner triggers POST generation/models, limited to 12 requests per minute per organization. The server replaces the /chat/completions, /messages or /embeddings suffix with /models on the same HTTPS destination and issues a GET using the bound key. Limits are 12 s and 1 MiB. It keeps approved identifiers present in data unless chat support is explicitly false. If listing fails, the local catalog remains available with a warning. Discovery never changes settings. The separate generation test is limited to 6 requests per minute. For a 424, check the internal reason code in the audit log to distinguish authentication, permissions, region, model, quota and rate failures. Never collect raw responses.
 
 <!-- ingestion -->
 ## Library and indexing
@@ -46,6 +50,10 @@ conversations binds account and scope. dependencies retains all versions used fo
 
 <!-- embeddings -->
 ## Embedding model and reindexing
+
+Owners can choose a dedicated embedding model per organization. Returning to the platform model follows the same procedure. Confirm reindexing if published documents exist. The embedding_jobs queue pauses new uploads and replacements for this organization. The worker verifies the owner and 90-second lease, handles up to 16 published passages per batch and stores vectors in staged_vectors. It rechecks the lease and destination before publishing vectors, fingerprints and the selected model in one transaction. Deleting a passage cascades to its temporary vector.
+
+Monitor Settings or GET /api/v1/organizations/{org_id}/embeddings. An interrupted batch has at most three attempts including the first. On failure check the job code, owner permissions, model availability and dedicated key. Correct the problem and resubmit the change. Cancellation or failure preserves the previous model and clears temporary vectors. The offline procedure below applies only to organizations that use the platform model.
 
 No external service by default. With `make local-model`, the script checks SHA-256 digests of the tokenizer and quantized ONNX weights for paraphrase-multilingual-MiniLM-L12-v2, mounted read-only. Startup encodes a sample string into a 384-dimensional vector in each container. If /models is empty, move the project to a directory shared with the Docker engine and retry. HTTP health checks the database and migration only. It cannot confirm these files are visible. For subsequent Compose commands add `-f compose.yaml -f compose.local-model.yaml` immediately after `docker compose` or set COMPOSE_FILE to both paths separated by a colon.
 
@@ -73,14 +81,14 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 On an isolated Linux host with Docker Compose, Make and OpenSSL, follow the README. Reserve a free loopback port and set APP_PORT and PUBLIC_ORIGIN with no trailing slash. For private HTTPS, use Tailscale Serve and the exact origin, such as https://machine.example.ts.net:8417. Never enable Funnel. ENVIRONMENT=production requires an HTTPS origin. Terminate TLS upstream. Use only the loopback port and keep PostgreSQL private.
 
-`make up` builds the image, waits for PostgreSQL, runs Alembic and checks /api/v1/health. 0001 enables vector, 0002 creates identities and access controls, and 0003 installs the library, index and conversations. On existing installations, back up before this additive migration and check both services are on the same revision. Verify with `docker compose exec app alembic current`. To roll back a populated database, restore the backup and previous image into a separate project. On a disposable database only, `alembic downgrade 0001` destroys all administration data. `alembic downgrade base` also removes vector without cascading.
+`make up` builds the image, waits for PostgreSQL, runs Alembic and checks /api/v1/health. 0001 enables vector, 0002 creates identities and access controls, 0003 installs the library, index and conversations, and 0004 adds connections and per-organization reindexing. Downgrade to 0003 is blocked if extra connections, dedicated selections or jobs exist. On existing installations, back up before this additive migration and check both services are on the same revision. Verify with `docker compose exec app alembic current`. To roll back a populated database, restore the backup and previous image into a separate project. On a disposable database only, `alembic downgrade 0001` destroys all administration data. `alembic downgrade base` also removes vector without cascading.
 
 <!-- backup -->
 ## Backup and restore
 
 Notify users, block new uploads and check that processing and file purging have completed. In a private directory outside the repository, set COMPOSE_FILE to absolute paths, load the installation’s private settings and confirm the project with `docker compose ps`. Stop both writers before copying. If a command fails, discard the incomplete backup and restart the original services.
 
-Encrypt the archives and store the trusted manifest, application revision, model and application encryption key separately. For recovery, start a separate session on an isolated installation at the same revision. Prepare new volumes, a different loopback port and the same encryption secret. Disable live destinations during drills. Verify checksums before restoring. The session and invitation deletion commands apply exclusively to the recovered copy.
+Encrypt the archives and store the trusted manifest, application revision, model and both application encryption keys separately. For recovery, start a separate session on an isolated installation at the same revision. Prepare new volumes, a different loopback port and the original encryption secrets. Disable live destinations during drills. Verify checksums before restoring. The session and invitation deletion commands apply exclusively to the recovered copy.
 
 ```sh
 set -eu

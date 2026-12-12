@@ -14,7 +14,7 @@ from service.db import database
 
 app = FastAPI(
     title="Corporate RAG",
-    version="1.1",
+    version="1.2",
     openapi_url="/api/v1/openapi.json",
     docs_url=None,
     redoc_url=None,
@@ -34,7 +34,7 @@ def health(response: Response, db: Annotated[Session, Depends(database)]) -> Hea
     try:
         if db.scalar(
             text(
-                "SELECT EXISTS (SELECT FROM pg_extension WHERE extname='vector') AND EXISTS (SELECT FROM alembic_version WHERE version_num='0003')"
+                "SELECT EXISTS (SELECT FROM pg_extension WHERE extname='vector') AND EXISTS (SELECT FROM alembic_version WHERE version_num='0004')"
             )
         ):
             return Health(status="ok")

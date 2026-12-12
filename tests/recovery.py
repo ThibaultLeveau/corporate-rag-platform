@@ -41,6 +41,11 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         network = next(t for t in directory.teams if t.name == "Réseau")
         scope = {"team_id": str(network.id), "question": "Quel est le délai P1 ?"}
         if stage == "prepare":
+            for purpose in ("generation", "embedding"):
+                owner.put(
+                    org + "/providers/" + purpose,
+                    json={"provider": "Mistral", "key": "fixture-" + purpose},
+                ).raise_for_status()
             owner.post(
                 org + "/invitations",
                 json={"email": "recovery@example.com", "role": "member"},
@@ -50,6 +55,14 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
             assert not directory.invitations
             # This also exercises the original application encryption key.
             owner.post(org + "/generation/test").raise_for_status()
+            for purpose, model in [
+                ("generation", "mistral-small-latest"),
+                ("embedding", "mistral-embed"),
+            ]:
+                owner.post(
+                    org + "/providers/" + purpose + "/test",
+                    json={"provider": "Mistral", "model": model},
+                ).raise_for_status()
 
         chats = org + "/conversations"
         (summary,) = owner.get(chats).raise_for_status().json()

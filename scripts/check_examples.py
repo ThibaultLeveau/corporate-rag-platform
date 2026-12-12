@@ -106,6 +106,18 @@ def exercise(folder: Path) -> None:
     assert run("configure")["configured"]
     env["DEMO_KEY"] = "second-fictional-value"
     run("configure")
+    env.update(
+        PROVIDER="OpenAI",
+        PURPOSE="embedding",
+        MODEL="text-embedding-3-small",
+        DEMO_KEY="fictional-embedding",
+    )
+    run("connect_provider")
+    assert env["MODEL"] in run("provider_models")["models"]
+    assert run("test_provider")["ok"]
+    assert run("organization_index")["connected"] == ["OpenAI"]
+    assert run("change_index")["provider"] == "OpenAI"
+    run("cancel_index")
     # The delegated contributor has access to this team. The owner does not.
     env.update(JAR=str(folder / "member"), EMAIL=env["MEMBER_EMAIL"])
     run("login")
@@ -143,6 +155,7 @@ def exercise(folder: Path) -> None:
     run("logout")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, EMAIL=env["OWNER_EMAIL"])
     assert run("session")["id"] == owner_id
+    run("disconnect_provider")
     assert not run("remove_key")["configured"]
     # Exercise refusal without making an outbound request. Successful calls use MockTransport in pytest.
     assert run("discover_models", 422)["code"] == "key_required"

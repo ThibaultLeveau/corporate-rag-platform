@@ -1,6 +1,7 @@
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   RefreshCw,
+  Cable,
   KeyRound,
   Globe2,
   ShieldCheck,
@@ -14,7 +15,6 @@ import {
 import {
   api,
   params,
-  reason,
   read,
   useLoad,
   useWork,
@@ -34,6 +34,13 @@ import {
   Avatar,
 } from "./shared";
 import { message, useText } from "./i18n";
+
+import {
+  IndexSettings,
+  Providers,
+  useDiscovery,
+  type Connection,
+} from "./providers";
 
 function Names() {
   return (
@@ -63,27 +70,73 @@ export function Settings({
       ),
     org.id,
   );
+  const index = useLoad(
+    () =>
+      read(
+        api.GET("/api/v1/organizations/{org_id}/embeddings", {
+          params: params(org.id),
+        }),
+      ),
+    org.id,
+  );
+  const [dialog, open] = useState<Connection | null>();
+  useEffect(() => {
+    const saved = state.value;
+    if (!saved || org.ready === saved.configured) return;
+    update({
+      ...profile,
+      organizations: profile.organizations.map((group) =>
+        group.id === org.id ? { ...group, ready: saved.configured } : group,
+      ),
+    });
+  }, [state.value]);
+  const enabled =
+    state.value &&
+    index.value &&
+    Object.keys(state.value.providers).length +
+      Object.keys(index.value.providers).length +
+      state.value.connected.length +
+      index.value.connected.length >
+      0;
   return (
     <>
-      <Header title={t.settings} />
+      <Header title={t.settings}>
+        {enabled && (
+          <button className="primary" onClick={() => open(null)}>
+            <Cable />
+            {t.providers}
+          </button>
+        )}
+      </Header>
+      {dialog !== undefined && state.value && index.value && (
+        <Providers
+          orgId={org.id}
+          generation={state.value}
+          index={index.value}
+          initial={dialog}
+          reload={(purpose) => {
+            if (purpose === "embedding") index.reload();
+            else state.reload();
+          }}
+          close={() => open(undefined)}
+        />
+      )}
       <div className="settings">
         {!state.value ? (
           <Loading state={state} />
         ) : (
-          <Generation
-            org={org}
-            saved={state.value}
-            refresh={(saved) => {
-              state.setValue(saved);
-              update({
-                ...profile,
-                organizations: profile.organizations.map((group) =>
-                  group.id === org.id
-                    ? { ...group, ready: saved.configured }
-                    : group,
-                ),
-              });
-            }}
+          <Generation org={org} saved={state.value} refresh={state.setValue} />
+        )}
+        {!index.value ? (
+          <Loading state={index} />
+        ) : (
+          <IndexSettings
+            key={JSON.stringify([index.value.provider, index.value.model])}
+            orgId={org.id}
+            saved={index.value}
+            refresh={index.setValue}
+            reload={index.reload}
+            connect={open}
           />
         )}
         <section className="box padded">
@@ -137,45 +190,6 @@ export function Settings({
   );
 }
 
-function useDiscovery(orgId: string, saved: Model["Settings"]) {
-  const [version, bump] = useState(0);
-  const [result, setResult] = useState<{
-    saved: Model["Settings"];
-    models?: string[];
-    error?: string;
-  }>();
-  useEffect(() => {
-    if (!saved.configured) return;
-    let active = true;
-    read(
-      api.POST("/api/v1/organizations/{org_id}/generation/models", {
-        params: params(orgId),
-      }),
-    )
-      .then(({ provider, models }) => {
-        if (active)
-          setResult(
-            provider === saved.provider
-              ? { saved, models }
-              : { saved, error: "unavailable" },
-          );
-      })
-      .catch((e) => {
-        if (active) setResult({ saved, error: reason(e) });
-      });
-    return () => {
-      active = false;
-    };
-  }, [orgId, saved, version]);
-  return {
-    result: result?.saved === saved ? result : undefined,
-    reload: () => {
-      setResult(undefined);
-      bump((n) => n + 1);
-    },
-  };
-}
-
 function Generation({
   org,
   saved,
@@ -192,14 +206,17 @@ function Generation({
     [replace, setReplace] = useState(false),
     [remove, setRemove] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const discovery = useDiscovery(org.id, saved);
+  const discovery = useDiscovery(org.id, saved, provider, "generation");
   const approved = saved.providers[provider] ?? [];
-  const needsKey = replace || !saved.configured || saved.provider !== provider;
+  const needsKey = replace || !saved.connected.includes(provider);
   const detected = needsKey ? undefined : discovery.result;
   const models = detected?.models ?? approved;
   const loading = !needsKey && !detected;
   const changed =
-    needsKey || model !== saved.model || !approved.includes(model);
+    needsKey ||
+    provider !== saved.provider ||
+    model !== saved.model ||
+    !approved.includes(model);
   const missing = model && !models.includes(model);
   function discoveryStatus() {
     if (!detected) return t.detecting;
@@ -239,8 +256,10 @@ function Generation({
           <KeyRound />
           {t.modelTitle}
         </h2>
-        <span className={saved.configured ? "pill green" : "pill"}>
-          {saved.configured ? (
+        <span
+          className={saved.connected.includes(provider) ? "pill green" : "pill"}
+        >
+          {saved.connected.includes(provider) ? (
             <>
               <Check />
               {t.configured}
@@ -264,13 +283,21 @@ function Generation({
                 onChange={(e) => {
                   work.clear();
                   choose(e.target.value);
-                  select("");
+                  setReplace(false);
+                  select(
+                    e.target.value === saved.provider
+                      ? (saved.model ?? "")
+                      : "",
+                  );
                   if (input.current) input.current.value = "";
                 }}
               >
                 <option value="" disabled>
                   {t.selectProvider}
                 </option>
+                {saved.provider && !saved.providers[saved.provider] && (
+                  <option disabled>{saved.provider}</option>
+                )}
                 {Object.keys(saved.providers).map((k) => (
                   <option key={k}>{k}</option>
                 ))}
@@ -326,46 +353,48 @@ function Generation({
               </button>
             </div>
           )}
-          {needsKey ? (
-            <div className="stack">
-              <label>
-                {t.key}
-                <input
-                  ref={input}
-                  name="secret"
-                  type="password"
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  required
-                  maxLength={1024}
+          {provider &&
+            approved.length > 0 &&
+            (needsKey ? (
+              <div className="stack">
+                <label>
+                  {t.key}
+                  <input
+                    ref={input}
+                    name="secret"
+                    type="password"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    required
+                    maxLength={1024}
+                    disabled={work.busy}
+                    onChange={work.clear}
+                  />
+                </label>
+                <p className="hint">
+                  <LockKeyhole />
+                  {saved.provider && saved.provider !== provider
+                    ? t.switchKey
+                    : t.keyHint}
+                </p>
+              </div>
+            ) : (
+              <div className="row">
+                <button
+                  type="button"
                   disabled={work.busy}
-                  onChange={work.clear}
-                />
-              </label>
-              <p className="hint">
-                <LockKeyhole />
-                {saved.provider && saved.provider !== provider
-                  ? t.switchKey
-                  : t.keyHint}
-              </p>
-            </div>
-          ) : (
-            <div className="row">
-              <button
-                type="button"
-                disabled={work.busy}
-                onClick={() => {
-                  work.clear();
-                  setReplace(true);
-                }}
-              >
-                <KeyRound />
-                {t.replace}
-              </button>
-            </div>
-          )}
-          {changed && (
+                  onClick={() => {
+                    work.clear();
+                    setReplace(true);
+                  }}
+                >
+                  <KeyRound />
+                  {t.replace}
+                </button>
+              </div>
+            ))}
+          {provider && changed && (
             <div className="actions">
               {saved.configured && (
                 <button
@@ -392,13 +421,13 @@ function Generation({
         </Form>
       )}
       <Feedback work={work} />
-      {saved.configured && (
+      {saved.configured && !changed && (
         <div className="divider stack">
           <p>{t.testHelp}</p>
           <div className="row split">
             <button
-              className={changed ? "" : "primary"}
-              disabled={changed || work.busy}
+              className="primary"
+              disabled={work.busy}
               onClick={() =>
                 work.run(async () => {
                   await read(

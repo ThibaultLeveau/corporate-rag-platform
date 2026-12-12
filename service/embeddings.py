@@ -1,4 +1,4 @@
-"""Platform-wide embedding space. Never read or reuse organization credentials."""
+"""Resolve one compatible embedding space without using generation credentials."""
 
 import asyncio
 import hashlib
@@ -6,16 +6,19 @@ import json
 import math
 import os
 from collections.abc import Callable
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 from pydantic import TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from service import generation, providers
 from service.errors import Problem
-from service.generation import Destination, request_provider
+from service.providers import Destination
 from service.schemas import EmbeddingOptions, Name
 
 LOCAL = "paraphrase-multilingual-MiniLM-L12-v2"
@@ -41,7 +44,11 @@ def selected(db: Session, *, exclusive: bool = False) -> str | None:
 def options(db: Session, choice: str | None = None) -> EmbeddingOptions:
     model = selected(db, exclusive=choice is not None)
     indexed = bool(
-        db.scalar(text("SELECT EXISTS(SELECT FROM versions WHERE state != 'failed')"))
+        db.scalar(
+            text("""SELECT EXISTS(SELECT FROM versions v JOIN organizations o ON o.id=v.org_id
+               WHERE o.embedding_provider IS NULL AND v.state != 'failed')
+             OR EXISTS(SELECT FROM embedding_jobs WHERE provider IS NULL AND state <> 'failed')""")
+        )
     )
     names = available()
     if choice is not None:
@@ -63,11 +70,44 @@ def profile(model: str) -> str:
     return hashlib.sha256(json.dumps([model, location]).encode()).hexdigest()
 
 
-def configured(db: Session) -> str:
+@dataclass(frozen=True)
+class Space:
+    provider: str | None
+    model: str
+
+    def fingerprint(self) -> str:
+        if self.provider is None:
+            return profile(self.model)
+        dest = providers.destination("embedding", self.provider, self.model)
+        return hashlib.sha256(
+            json.dumps([self.provider, self.model, str(dest.endpoint)]).encode()
+        ).hexdigest()
+
+
+def configured(db: Session, org: UUID) -> Space:
+    row = db.execute(
+        text(
+            "SELECT embedding_provider,embedding_model FROM organizations WHERE id=:org"
+        ),
+        {"org": org},
+    ).one()
+    if row.embedding_provider is not None:
+        dest = providers.catalog("embedding").get(row.embedding_provider)
+        if (
+            not dest
+            or row.embedding_model not in dest.models
+            or row.embedding_provider not in providers.connected(db, org, "embedding")
+        ):
+            raise Problem("embedding_missing", 503)
+        return Space(row.embedding_provider, row.embedding_model)
+    return platform_space(db)
+
+
+def platform_space(db: Session) -> Space:
     model = selected(db)
     if not model or model not in available():
         raise Problem("embedding_missing", 503)
-    return model
+    return Space(None, model)
 
 
 @lru_cache(maxsize=1)
@@ -113,8 +153,14 @@ def remote(model: str, inputs: list[str]) -> Vectors:
     if not key or not endpoint:
         raise Problem("embedding_missing", 503)
     destination = Destination.model_validate({"endpoint": endpoint, "models": [model]})
+    return request_vectors(destination, key, model, inputs)
+
+
+def request_vectors(
+    destination: Destination, key: str, model: str, inputs: list[str]
+) -> Vectors:
     data: Any = asyncio.run(
-        request_provider(
+        generation.request_provider(
             destination, key, {"model": model, "input": inputs}, limit_bytes=4_194_304
         )
     )["data"]
@@ -128,17 +174,36 @@ def remote(model: str, inputs: list[str]) -> Vectors:
     )
 
 
+def encode(db: Session, org: UUID, space: Space, inputs: list[str]) -> Vectors:
+    if space.provider is None:
+        return embed(space.model, inputs)
+    dest = providers.destination("embedding", space.provider, space.model)
+    key = providers.open_key(db, org, "embedding", space.provider, dest)
+    return validated(
+        lambda: request_vectors(dest, key, space.model, inputs), len(inputs)
+    )
+
+
 def embed(model: str, inputs: list[str]) -> Vectors:
+    return validated(
+        lambda: local_encoder()(inputs) if model == LOCAL else remote(model, inputs),
+        len(inputs),
+    )
+
+
+def validated(
+    run: Callable[[], Vectors], count: int, *, probe: bool = False
+) -> Vectors:
     try:
-        result = local_encoder()(inputs) if model == LOCAL else remote(model, inputs)
-        if len(result) != len(inputs) or not result or not 1 <= len(result[0]) <= 4096:
+        result = run()
+        if len(result) != count or not result or not 1 <= len(result[0]) <= 4096:
             raise ValueError
         for row in result:
             if len(row) != len(result[0]) or not 1e-12 < math.hypot(*row) < 1e12:
                 raise ValueError
         return result
     except Problem as exc:
-        if exc.code == "embedding_missing":
+        if probe or exc.code == "embedding_missing":
             raise
         raise Problem("embedding_failed", 502) from None
     except (

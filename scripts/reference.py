@@ -141,8 +141,8 @@ operations = {
     ),
     "configure": (
         "owner",
-        "Enregistrer ou remplacer une clé. Omettre key pour changer seulement de modèle",
-        "Save or replace a key. Omit key to change only the model",
+        "Choisir la génération. Omettre key pour conserver la clé du fournisseur connecté",
+        "Choose generation. Omit key to keep the connected provider’s key",
         "{provider:env.PROVIDER,model:env.MODEL,key:env.DEMO_KEY}",
     ),
     "discover_models": (
@@ -161,6 +161,48 @@ operations = {
         "owner",
         "Retirer la clé et désactiver la génération",
         "Remove the key and disable generation",
+        "",
+    ),
+    "connect_provider": (
+        "owner",
+        "Connecter ou renouveler une clé pour un fournisseur et un usage sans changer de modèle",
+        "Connect or rotate a key for one provider and purpose without switching models",
+        "{provider:env.PROVIDER,key:env.DEMO_KEY}",
+    ),
+    "provider_models": (
+        "owner",
+        "Lister les modèles approuvés accessibles pour cet usage",
+        "List approved models visible for this purpose",
+        "{provider:env.PROVIDER}",
+    ),
+    "test_provider": (
+        "owner",
+        "Tester un modèle connecté sans document avant de le sélectionner",
+        "Test a connected model without documents before selecting it",
+        "{provider:env.PROVIDER,model:env.MODEL}",
+    ),
+    "disconnect_provider": (
+        "owner",
+        "Retirer une clé par fournisseur et usage, sans bascule automatique",
+        "Remove a provider key for one purpose without automatic fallback",
+        "",
+    ),
+    "organization_index": (
+        "owner",
+        "Lire les modèles d’embedding, les connexions et le changement en cours",
+        "Read embedding models, connections and pending index changes",
+        "",
+    ),
+    "change_index": (
+        "owner",
+        "Choisir l’embedding de cette organisation. Autoriser la réindexation avec reindex",
+        "Choose this organization’s embedding model. Set reindex to approve reindexing",
+        "{provider:env.PROVIDER,model:env.MODEL,reindex:false}",
+    ),
+    "cancel_index": (
+        "owner",
+        "Annuler la réindexation et conserver l’index actuel",
+        "Cancel reindexing and keep the current index",
         "",
     ),
     "embedding_options": (
@@ -307,6 +349,8 @@ def generate() -> None:
             ].split("/")[-1]
             arguments.extend(spec["components"]["schemas"][request]["properties"])
         url = re.sub(r"{(\w+)}", lambda m: "$" + str(m.group(1)).upper(), str(path))
+        if action == "disconnect_provider":
+            url += "?provider=$PROVIDER"
         command = f'curl -sS --fail-with-body --max-time 35 -X {verb} "$BASE_URL{url}" -o "$OUT"'
         if role != "public" or action in ("login", "accept"):
             command += ' -b "$JAR" -c "$JAR"'

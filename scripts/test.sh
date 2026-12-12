@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export AI_PROVIDERS='["OpenAI","Mistral","Claude"]' EMBEDDING_ENCRYPTION_KEY=$(openssl rand -hex 32)
 export EMBEDDING_MODELS='["fixture","alternate"]' EMBEDDING_MODEL=fixture EMBEDDING_ENDPOINT=https://embed.example.com/v1/embeddings EMBEDDING_KEY=synthetic
 export FILES_DIR=$(mktemp -d)
 export DB_PASSWORD=$(openssl rand -hex 32)
@@ -24,7 +25,8 @@ alembic upgrade head
 alembic downgrade base
 alembic upgrade 0001
 alembic upgrade 0002
-alembic upgrade head
+alembic upgrade 0003
+python -m tests.upgrade
 pytest -q
 stack up --build --wait || { stack logs --tail 20 app; exit 1; }
 # Pytest published into the host sandbox. Transfer its files to the matching

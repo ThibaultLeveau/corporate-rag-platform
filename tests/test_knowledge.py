@@ -500,7 +500,11 @@ def test_unknown_scope_empty_scope_and_stale_task(operator: TestClient) -> None:
     drain()
     with pytest.raises(Problem):
         ingestion.publish_version(
-            job, "fixture", b"old", [(None, None, "old")], [[1.0]]
+            job,
+            embeddings.Space(None, "fixture"),
+            b"old",
+            [(None, None, "old")],
+            [[1.0]],
         )
     assert owner.get(url).json()["published"] == 2
     assert not (library.FILES / str(job.storage)).exists()

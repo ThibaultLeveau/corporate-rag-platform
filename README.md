@@ -30,9 +30,17 @@ docker compose exec app python -m service.bootstrap operator@example.com --name 
 
 ## Configuration
 
-Aucun fournisseur externe par défaut. Dans le fichier privé `.env`, ajouter un objet JSON `GENERATION_PROVIDERS` selon [.env.example](.env.example). Chaque destination HTTPS compatible Chat Completions possède une liste de modèles. Ne placer aucune clé de génération dans ce fichier. Préserver ENCRYPTION_KEY hors base et séparément des sauvegardes. Relancer `make up` après modification. Le manuel opérateur est accessible par saisie directe de `/docs/technique?lang=fr` après connexion.
+Les services externes sont désactivés par défaut. Après `make init`, exécuter `make enable-providers` puis `make local-model` (MiniLM) ou `make up` (sans montage local). Sur une installation existante, sauvegarder la base, les fichiers et les secrets avant la migration 0004. **Ne pas relancer `make init`**. La commande d’activation ajoute uniquement les variables absentes de `.env`. Elle préserve les destinations personnalisées et les clés OpenAI enregistrées.
 
-No external provider is enabled by default. In the private `.env`, add a `GENERATION_PROVIDERS` JSON object as shown in [.env.example](.env.example). Each HTTPS Chat Completions endpoint has a list of models. Keep generation keys out of this file. Store ENCRYPTION_KEY outside the database and separately from backups. Run `make up` after changes. Operators can type `/docs/technique?lang=en` directly after sign-in.
+- `AI_PROVIDERS` autorise les destinations officielles OpenAI, Mistral et Claude pour la génération, OpenAI et Mistral pour les embeddings. Pour limiter la liste, utiliser un sous-ensemble JSON dans [.env.example](.env.example). Les entrées `GENERATION_PROVIDERS` existantes restent prioritaires pour la génération.
+- Dans **Paramètres → Fournisseurs**, le responsable ajoute et teste une clé par fournisseur et par usage. Choisir ensuite les modèles dans **Paramètres**. Les clés des autres connexions sont conservées. Pour revenir au modèle de la plateforme, sélectionner **Par défaut sur la plateforme**. Confirmer toute réindexation des documents existants. L’index précédent reste disponible jusqu’à la bascule.
+- Conserver séparément et hors base `ENCRYPTION_KEY` et `EMBEDDING_ENCRYPTION_KEY`. Saisir les clés API de l’organisation uniquement dans l’application. Le manuel opérateur est accessible par saisie directe de `/docs/technique?lang=fr` après connexion.
+
+External services are off by default. After `make init`, run `make enable-providers` then `make local-model` (MiniLM) or `make up` (no local mount). On an existing installation, back up the database, files and secrets before migration 0004. **Do not rerun `make init`**. The enable command only adds missing variables to `.env`. It preserves custom destinations and saved OpenAI keys.
+
+- `AI_PROVIDERS` approves official OpenAI, Mistral and Claude generation endpoints and OpenAI and Mistral embeddings. To restrict this list, use a JSON subset of the example in [.env.example](.env.example). Existing `GENERATION_PROVIDERS` entries take precedence for generation.
+- Under **Settings → Providers**, the owner adds and tests a key per provider and purpose. Then choose the models under **Settings**. Other connections keep their keys. Choose **Platform default** to restore the platform model. Confirm reindexing for existing documents. The previous index stays available until cutover.
+- Store `ENCRYPTION_KEY` and `EMBEDDING_ENCRYPTION_KEY` separately outside the database. Only enter organization API keys in the app. Operators can type `/docs/technique?lang=en` directly after sign-in.
 
 ### Indexation et première réponse / Indexing and first answer
 
