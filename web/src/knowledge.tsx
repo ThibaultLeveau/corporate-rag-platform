@@ -19,6 +19,7 @@ import {
   type Model,
   type Org,
 } from "./client";
+import { CellEvidence, sourceLabel } from "./formats";
 import { useText } from "./i18n";
 import { Feedback, Loading, Modal, type Close } from "./shared";
 
@@ -296,17 +297,20 @@ export function Source({
 }
 
 export function Passage({ value }: { value: Model["Passage"] }) {
-  const { t, number } = useText();
+  const copy = useText();
+  const { t } = copy;
+  const label = sourceLabel(value, copy);
   return (
     <div className="passage">
       <strong>
-        {value.page
-          ? t.page + " " + number(value.page)
-          : value.section
-            ? t.section + " · " + value.section
-            : t.original}
+        {label ??
+          (value.section ? t.section + " · " + value.section : t.original)}
       </strong>
-      <blockquote>{value.body}</blockquote>
+      {value.location?.kind === "cell" ? (
+        <CellEvidence value={value.location} />
+      ) : (
+        <blockquote>{value.body}</blockquote>
+      )}
     </div>
   );
 }
