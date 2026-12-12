@@ -24,14 +24,20 @@ def transcript(
 ) -> s.Transcript:
     key = {"org": rights.org, "user": rights.user, "conversation": conversation}
     row = db.execute(
-        text("""SELECT branch_id,team_id,updated FROM conversations
-      WHERE org_id=:org AND user_id=:user AND id=:conversation"""),
+        text("""SELECT c.branch_id,c.team_id,c.updated,c.selected_count,
+           ARRAY(SELECT s.document_id FROM conversation_documents s
+                 WHERE (s.org_id,s.conversation_id)=(c.org_id,c.id)) AS document_ids
+          FROM conversations c WHERE c.org_id=:org AND c.user_id=:user AND c.id=:conversation"""),
         key,
     ).one_or_none()
-    if not row:
+    if not row or len(row.document_ids) != row.selected_count:
         raise Problem()
-    scope = s.Scope(branch_id=row.branch_id, team_id=row.team_id)
-    params = {**rights.filter(scope), **key}
+    scope = s.Selection(
+        branch_id=row.branch_id,
+        team_id=row.team_id,
+        document_ids=row.document_ids or None,
+    )
+    params = {**rights.filter(db, scope), **key}
     turns = [
         s.Turn.model_validate(item)
         for item in db.execute(
@@ -86,7 +92,11 @@ def context(
     if query.conversation_id is None:
         return [], set()
     previous = transcript(db, rights, query.conversation_id)
-    if (previous.branch_id, previous.team_id) != (query.branch_id, query.team_id):
+    if (previous.branch_id, previous.team_id, previous.document_ids) != (
+        query.branch_id,
+        query.team_id,
+        query.document_ids,
+    ):
         raise Problem()
     turns = previous.turns[-3:]
     dependencies = db.execute(
@@ -109,10 +119,21 @@ def record(
     key = {"org": rights.org, "user": rights.user, "conversation": conversation}
     if not query.conversation_id:
         db.execute(
-            text("""INSERT INTO conversations(org_id,id,user_id,branch_id,team_id)
-            VALUES (:org,:conversation,:user,:branch,:team)"""),
-            {**key, "branch": query.branch_id, "team": query.team_id},
+            text("""INSERT INTO conversations(org_id,id,user_id,branch_id,team_id,selected_count)
+            VALUES (:org,:conversation,:user,:branch,:team,:selected)"""),
+            {
+                **key,
+                "branch": query.branch_id,
+                "team": query.team_id,
+                "selected": len(query.document_ids or []),
+            },
         )
+        if query.document_ids:
+            db.execute(
+                text("""INSERT INTO conversation_documents(org_id,conversation_id,document_id)
+                      VALUES (:org,:conversation,:doc)"""),
+                [{**key, "doc": doc} for doc in query.document_ids],
+            )
     elif not db.scalar(
         text("""UPDATE conversations SET updated=clock_timestamp()
         WHERE org_id=:org AND user_id=:user AND id=:conversation RETURNING id"""),

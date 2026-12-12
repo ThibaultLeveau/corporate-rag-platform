@@ -284,13 +284,13 @@ operations = {
         "member",
         "Chercher des passages par recherche hybride",
         "Find passages with hybrid search",
-        '{question:"Incident P1",team_id:env.TEAM_ID}',
+        '{question:"Incident P1",team_id:env.TEAM_ID,document_ids:[env.DOCUMENT_ID]}',
     ),
     "ask": (
         "member",
         "Poser une question ou continuer une conversation dans son périmètre",
         "Ask a question or continue a conversation in its scope",
-        '{question:"Quel délai pour un incident P1 ?",team_id:env.TEAM_ID,conversation_id:(env.CONVERSATION_ID // null)}',
+        '{question:"Quel délai pour un incident P1 ?",team_id:env.TEAM_ID,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
     ),
     "get_citation": (
         "member",
@@ -360,6 +360,8 @@ def generate() -> None:
         url = re.sub(r"{(\w+)}", lambda m: "$" + str(m.group(1)).upper(), str(path))
         if action == "disconnect_provider":
             url += "?provider=$PROVIDER"
+        if action == "list_documents":
+            url += "?published_only=true&document_ids=$DOCUMENT_ID"
         command = f'curl -sS --fail-with-body --max-time 35 -X {verb} "$BASE_URL{url}" -o "$OUT"'
         if role != "public" or action in ("login", "accept"):
             command += ' -b "$JAR" -c "$JAR"'

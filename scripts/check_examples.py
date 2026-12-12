@@ -134,7 +134,8 @@ def exercise(folder: Path) -> None:
 
     env["DOCUMENT_ID"] = run("upload_document")["id"]
     ready()
-    assert run("list_documents")["total"] == 1
+    listing = run("list_documents")
+    assert listing["total"] == 1 and listing["items"][0]["id"] == env["DOCUMENT_ID"]
     run("rename_document")
     run("replace_document")
     ready()
@@ -145,6 +146,7 @@ def exercise(folder: Path) -> None:
     run("download")
     assert run("search")[0]["version"] == 2
     result = run("ask")
+    assert result["document_ids"] == [env["DOCUMENT_ID"]]
     env["CONVERSATION_ID"] = result["id"]
     env["PASSAGE_ID"] = result["turns"][0]["citations"][0]
     assert "15 minutes" in run("get_citation")["body"]

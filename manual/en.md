@@ -48,6 +48,8 @@ The lease expires after three minutes. Processing verifies access before every b
 <!-- retrieval -->
 ## Retrieval, generation and privacy
 
+Migration 0006 adds `conversation_documents`. Both composite foreign keys enforce the same organization. `selected_count` is zero for existing threads. A mismatch between this count and private links hides the thread. Listings, both rankings and the context apply the same SQL filter. One selected document outside the audience or without a publication invalidates the entire selection (1–50 unique UUIDs), even for a turn without citations. Responses and history revalidate unranked documents as well. A deletion transaction removes restricted threads that include the document. Revocation hides them. Never log the list.
+
 Global is confined to the organization. Branches include accessible descendants, teams only their publications. The server verifies selection, session and memberships, then materializes only readable, published passages before ranking. The first 30 simple full-text results and the first 30 neighbors at cosine distance below 0.79 are merged by summing 1/(60 + rank). At most eight distinct passages and three prior private turns reach the model. Untrusted data stays separate from instructions. References are reconstructed from exact excerpts. Insufficient evidence leads to abstention. A malformed provider response raises an error.
 
 conversations binds account and scope. dependencies retains all versions used for context, including inherited turns. Rights are recalculated before generation, before returning results and on every read. Replaced, removed or newly inaccessible versions hide affected turns and previews. No shared answer cache. Per account per minute, allow up to 30 uploads or retries, 30 searches, 15 questions and 60 downloads. Never log document or query content.
@@ -82,6 +84,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+To upgrade from 0005 to 0006, back up both volumes, stop writes and use the upgrade sequence below. Verify revision 0006 and reopen an existing conversation. Before resuming writes, use `docker compose run --rm --no-deps app alembic downgrade 0005` with the 0006 image to return to the 0005 images. A saved selection blocks this rollback to prevent scope expansion. In that case, restore the previous backup to an isolated project and assess writes that need reconciliation.
 
 To upgrade from 0004 to 0005, stop writes, back up and verify checksums as described in the next chapter. Keep the API and worker stopped during migration. Mount the matching private volume in the migration container. The migration reads each ready original, including replaced versions, and all queued payloads. Allow time to read the entire volume. The migration establishes a baseline at that point. Earlier changes of the same size cannot be detected without a trusted manifest. Superseded jobs with no surviving bytes retain a null digest.
 

@@ -146,7 +146,7 @@ def answer_question(
     db: Session, org: UUID, actor: identity.Actor, query: s.Ask
 ) -> s.Transcript:
     rights = visibility(db, org, actor)
-    rights.filter(query)
+    rights.filter(db, query)
     previous, inherited = conversations.context(db, rights, query)
     lang = language(db, org, actor, query.question)
     if not generation.settings(db, org).configured:

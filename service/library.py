@@ -37,14 +37,17 @@ def as_document(row: dict[str, object], rights: Visibility) -> s.Document:
 def documents(
     db: Session,
     rights: Visibility,
-    scope: s.Scope,
+    scope: s.Selection,
     title: str,
     state: s.Stage | None,
     offset: int,
     limit: int,
+    *,
+    published_only: bool = False,
 ) -> s.Library:
     params = {
-        **rights.filter(scope),
+        **rights.filter(db, scope),
+        "published_only": published_only,
         "query": title,
         "state": state,
         "offset": offset,
@@ -52,7 +55,8 @@ def documents(
     }
     source = (
         SOURCE
-        + """ AND strpos(lower(d.title),lower(:query))>0
+        + """ AND (NOT :published_only OR d.published IS NOT NULL)
+                AND strpos(lower(d.title),lower(:query))>0
                 AND (CAST(:state AS text) IS NULL OR v.state=:state)"""
     )
     total = db.scalar(text("SELECT count(*)" + source), params)
@@ -76,7 +80,7 @@ def document(
     row = (
         db.execute(
             text("SELECT " + FIELDS + SOURCE + " AND d.id=:doc"),
-            {**rights.filter(s.Scope()), "doc": doc},
+            {**rights.filter(db, s.Scope()), "doc": doc},
         )
         .mappings()
         .one_or_none()
@@ -124,7 +128,7 @@ def enqueue(
     if doc is None:
         if not isinstance(data, s.Publication):
             raise Problem("invalid", 422)
-        rights.filter(data)
+        rights.filter(db, data)
         if not rights.can_edit(data):
             raise Problem("forbidden", 403)
         raw, digest = decode(data)
@@ -220,7 +224,7 @@ def passages(
             + ACTIVE
             + " AND d.id=:doc ORDER BY p.position LIMIT 20 OFFSET :offset"
         ),
-        {**rights.filter(s.Scope()), "doc": doc, "offset": offset},
+        {**rights.filter(db, s.Scope()), "doc": doc, "offset": offset},
     )
     return [s.Passage.model_validate(row) for row in rows.mappings()]
 
@@ -229,7 +233,7 @@ def citation(db: Session, rights: Visibility, passage: UUID) -> s.Passage:
     row = (
         db.execute(
             text("SELECT " + PASSAGE + ACTIVE + " AND p.id=:id"),
-            {**rights.filter(s.Scope()), "id": passage},
+            {**rights.filter(db, s.Scope()), "id": passage},
         )
         .mappings()
         .one_or_none()

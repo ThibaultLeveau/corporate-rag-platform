@@ -58,6 +58,12 @@ Pour passer de 0004 à 0005, sauvegarder et vérifier la base et le volume de fi
 
 Before upgrading from 0004 to 0005, back up and verify the database and private file volume together. Stop both writers and keep the volume mounted during migration. The migration establishes a SHA-256 baseline for each existing original at migration time. Missing or incorrectly sized originals block the upgrade. Follow the operator manual for migration and rollback. V1 clients may omit `sha256`. The browser sends it to verify the transfer.
 
+### Sélection de documents / Document selection
+
+Dans Assistant, choisissez un périmètre, puis Documents pour restreindre la recherche à 1 à 50 publications accessibles. L’API accepte `document_ids` sur les listes, la recherche et les questions. Toute sélection partiellement inaccessible est refusée en bloc. La migration 0006 préserve les anciens fils. Une fois des conversations restreintes enregistrées, le retour arrière impose une restauration. Consultez le manuel opérateur avant mise à jour.
+
+In Assistant, choose a scope, then Documents to restrict retrieval to 1–50 accessible publications. The API supports `document_ids` for listings, search and questions. A partly inaccessible selection is rejected in full. Migration 0006 preserves existing threads. Once restricted conversations exist, rollback requires restoring a backup. Read the operator manual before upgrading.
+
 ### HTTPS privé / Private HTTPS
 
 Sur une machine Tailscale connectée, vérifier que le port est libre. Renseigner `PUBLIC_ORIGIN=https://machine.example.ts.net:8417` avec le véritable nom du nœud dans `.env` puis exécuter les commandes suivantes. Le serveur interne reste sur la boucle locale. Ouvrir l’URL HTTPS pour les cookies sécurisés.

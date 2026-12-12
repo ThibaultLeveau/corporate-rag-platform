@@ -48,6 +48,8 @@ Le bail expire après trois minutes. Le traitement vérifie les droits avant cha
 <!-- retrieval -->
 ## Recherche, génération et confidentialité
 
+La migration 0006 ajoute `conversation_documents`. Ses deux clés étrangères composées imposent la même organisation. `selected_count` vaut zéro pour les fils existants. Un écart entre le nombre mémorisé et les liens privés rend le fil invisible. La liste, les deux classements et le contexte appliquent le même filtre SQL. Un seul document choisi hors audience ou sans publication invalide toute la sélection (1 à 50 UUID uniques), y compris pour un tour sans citation. La réponse et l’historique revalident aussi les documents non classés. Une suppression efface dans la transaction les fils restreints qui incluent le document. Une révocation les masque. Ne jamais journaliser la liste.
+
 Le périmètre Global reste interne à l’organisation. Les branches comprennent les descendants accessibles, les équipes uniquement leurs publications. Le serveur vérifie la sélection, la session et les appartenances, puis matérialise les passages des seules versions publiées et lisibles avant de classer. Les 30 premiers résultats du plein texte simple et les 30 premiers voisins par distance cosinus inférieure à 0,79 sont fusionnés par somme de 1/(60 + rang). Huit passages distincts au maximum partent vers le modèle avec au plus trois tours privés. Les données non fiables sont séparées des instructions. Les références sont reconstruites à partir d’extraits exacts. L’insuffisance des preuves produit une abstention. Une réponse de fournisseur invalide produit une erreur.
 
 conversations lie le compte et le périmètre. dependencies conserve toutes les versions du contexte et des tours hérités. Les droits sont recalculés avant génération, avant restitution et à chaque lecture. Une version remplacée, retirée ou devenue inaccessible masque les tours concernés et leurs aperçus. Aucun cache de réponse partagé. Par minute et par compte, jusqu’à 30 imports ou relances, 30 recherches, 15 questions et 60 téléchargements. Ne jamais journaliser de contenu documentaire ou de requête.
@@ -82,6 +84,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour passer de 0005 à 0006, sauvegarder les deux volumes, arrêter les écritures et utiliser la séquence de mise à jour ci-dessous. Vérifier la révision 0006 et la réouverture d’une conversation existante. Avant reprise, `docker compose run --rm --no-deps app alembic downgrade 0005` avec l’image 0006 permet de revenir aux images 0005. Une sélection persistée bloque ce retour pour empêcher un élargissement de périmètre. Dans ce cas, restaurer la sauvegarde antérieure dans un projet isolé et évaluer les écritures à réconcilier.
 
 Pour passer de 0004 à 0005, arrêter les écritures, sauvegarder et vérifier les sommes de contrôle comme indiqué au chapitre suivant. Garder l’API et le worker arrêtés pendant la migration. Monter le volume privé correspondant dans le conteneur de migration. La migration lit chaque original prêt, y compris les versions remplacées, et les contenus en attente. Prévoir le temps de lecture du volume entier. Elle établit la référence à cette date. Une modification antérieure de taille identique ne peut être détectée sans manifeste de confiance. Les travaux déjà écartés sans octets restent sans empreinte.
 

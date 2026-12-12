@@ -9,6 +9,8 @@ import "./guide.css";
 
 const copy = {
   fr: {
+    selection:
+      "Pour lister les publications, utilisez published_only=true. Répétez le paramètre document_ids pour chaque UUID dans l’URL. Pour POST search et answers, envoyez document_ids sous forme de tableau de 1 à 50 UUID distincts. Omettre ce champ conserve le périmètre V1. La sélection restreint Global, Branche ou Équipe avant pagination et classement. Une liste vide, un doublon ou un dépassement renvoie 422. Un seul document indisponible ou hors périmètre entraîne 404 pour toute la sélection. Réutilisez les mêmes identifiants à chaque tour, dans l’ordre de votre choix. Une conversation restreinte renvoie document_ids dans l’ordre croissant. Elle disparaît si un accès manque et est supprimée avec tout document choisi.",
     integrity:
       "À l’import ou au remplacement, sha256 est facultatif pour les clients V1. Calculez le SHA-256 des octets du fichier avant encodage, puis envoyez ses 64 chiffres hexadécimaux. Une réponse 422 invalid signale un format incorrect. Une réponse 422 checksum_mismatch rejette le transfert sans créer de version. Vérifiez le fichier avant de le renvoyer. Si latest.error vaut integrity_failed, envoyez une nouvelle version fiable. La relance de ces octets renvoie 409. Un téléchargement altéré renvoie 503 integrity_failed sans fichier. Seule la version publiée et autorisée est téléchargeable, sinon le serveur renvoie 404.",
     public: "Accès public",
@@ -53,6 +55,8 @@ const copy = {
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
   en: {
+    selection:
+      "List published documents with published_only=true. Repeat the document_ids query parameter for each UUID. For POST search and answers, send document_ids as an array of 1–50 unique UUIDs. Omitting it keeps the V1 scope. The selection narrows Global, Branch or Team before pagination and ranking. An empty array, duplicate or oversized list returns 422. One unavailable or out-of-scope document returns 404 for the entire selection. Resend the same IDs in any order for every turn. A restricted conversation returns document_ids in ascending order. It is hidden if any access is lost and deleted with any selected document.",
     integrity:
       "On upload or replacement, sha256 is optional for V1 clients. Compute SHA-256 over the file bytes before encoding and send its 64 hexadecimal digits. A 422 invalid response indicates a malformed value. A 422 checksum_mismatch rejects the transfer without creating a version. Verify the file before sending it again. If latest.error is integrity_failed, submit a trusted replacement. Retrying these bytes returns 409. A damaged download returns 503 integrity_failed without a file. Only an authorized, published version can be downloaded. Other versions return 404.",
     public: "Public access",
@@ -164,6 +168,7 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       </pre>
       <p>{c.lists}</p>
       <p>{c.resources}</p>
+      <p>{c.selection}</p>
       <p>{c.async}</p>
       <p>{c.integrity}</p>
       <p>{c.fail}</p>
@@ -305,6 +310,14 @@ function Book({ api }: { api: boolean }) {
                   "retry_index",
                   "download",
                 ].includes(op.id) && <p>{c.integrity}</p>}
+                {[
+                  "list_documents",
+                  "search",
+                  "ask",
+                  "list_conversations",
+                  "get_conversation",
+                  "delete_document",
+                ].includes(op.id) && <p>{c.selection}</p>}
                 <a href="#setup">{c.setup}</a>
               </>
             ) : (

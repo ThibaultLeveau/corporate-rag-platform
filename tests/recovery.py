@@ -39,7 +39,19 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
             owner.get(org + "/directory").raise_for_status().json()
         )
         network = next(t for t in directory.teams if t.name == "Réseau")
-        scope = {"team_id": str(network.id), "question": "Quel est le délai P1 ?"}
+        (selected,) = s.Library.model_validate(
+            owner.get(
+                org + "/documents",
+                params={"team_id": str(network.id), "published_only": True},
+            )
+            .raise_for_status()
+            .json()
+        ).items
+        scope = {
+            "team_id": str(network.id),
+            "document_ids": [str(selected.id)],
+            "question": "Quel est le délai P1 ?",
+        }
         if stage == "prepare":
             for purpose in ("generation", "embedding"):
                 owner.put(
@@ -71,6 +83,7 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
             owner.get(thread).raise_for_status().json()
         )
         (turn,) = transcript.turns
+        assert transcript.document_ids == [selected.id]
         assert "5 minutes" in turn.answer and "[1]" in turn.answer
         (reference,) = turn.citations
         citation = f"{org}/citations/{reference}"
