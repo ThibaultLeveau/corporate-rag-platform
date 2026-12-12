@@ -21,7 +21,7 @@ def test_incident_is_redacted() -> None:
     assert result.json() == {"status": "unavailable"}
 
 
-def test_manual_offline() -> None:
+def test_manual_private() -> None:
     client = TestClient(app)
     assert client.get("/docs/technique").status_code == 404
     assert "/docs/technique" not in client.get("/api/v1/openapi.json").text

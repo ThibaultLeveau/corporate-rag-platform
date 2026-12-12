@@ -1,0 +1,128 @@
+import logging
+import re
+from pathlib import Path
+from time import monotonic
+from uuid import uuid4
+
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
+from markdown_it import MarkdownIt
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from starlette.middleware.base import RequestResponseEndpoint
+
+from service import api, identity
+from service.errors import Problem
+
+audit = logging.getLogger("uvicorn.error")
+
+
+def failure(code: str, status: int) -> JSONResponse:
+    return JSONResponse({"code": code}, status_code=status)
+
+
+def reject(request: Request) -> Response | None:
+    if request.method not in {"GET", "HEAD"}:
+        if (
+            request.headers.get("origin", api.origin) != api.origin
+            or request.headers.get("sec-fetch-site", "same-origin") == "cross-site"
+        ):
+            return failure("csrf", 403)
+        if (
+            "transfer-encoding" in request.headers
+            or not request.headers.get("content-length", "0").isdigit()
+        ):
+            return failure("too_large", 413)
+        length = int(request.headers.get("content-length", "0"))
+        if length > 32768:
+            return failure("too_large", 413)
+        if (
+            length
+            and request.headers.get("content-type", "").split(";")[0]
+            != "application/json"
+        ):
+            return failure("invalid", 422)
+    return None
+
+
+async def protect(request: Request, call_next: RequestResponseEndpoint) -> Response:
+    start = monotonic()
+    correlation = uuid4()
+    try:
+        response = reject(request) or await call_next(request)
+    except Exception as exc:  # noqa: BLE001 - final HTTP redaction boundary
+        # Never pass exception messages or request payloads to the log.
+        audit.error("request=%s failure=%s", correlation, type(exc).__name__)
+        response = failure("unavailable", 503)
+    endpoint = request.scope.get("endpoint")
+    if (
+        request.url.path.startswith(("/api/", "/docs/"))
+        and request.url.path != "/api/v1/health"
+    ):
+        refs = [
+            str(value)
+            for value in request.path_params.values()
+            if re.fullmatch(r"[a-fA-F0-9-]{36}", str(value))
+        ]
+        audit.info(
+            "request=%s actor=%s action=%s resources=%s status=%s ms=%.1f",
+            correlation,
+            getattr(request.state, "actor", None),
+            getattr(endpoint, "__name__", "unknown"),
+            refs,
+            response.status_code,
+            (monotonic() - start) * 1000,
+        )
+    response.headers.update(
+        {
+            "X-Request-ID": str(correlation),
+            "Cache-Control": "private, no-store",
+            "Referrer-Policy": "no-referrer",
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+            "Content-Security-Policy": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'",
+        }
+    )
+    if api.secure:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    return response
+
+
+def install(app: FastAPI) -> None:
+    app.middleware("http")(protect)
+
+    @app.exception_handler(Problem)
+    async def problem(request: Request, exc: Problem) -> Response:
+        return failure(exc.code, exc.status)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation(request: Request, exc: RequestValidationError) -> Response:
+        return failure("invalid", 422)
+
+    @app.exception_handler(IntegrityError)
+    async def integrity(request: Request, exc: IntegrityError) -> Response:
+        return failure("in_use" if request.method == "DELETE" else "conflict", 409)
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database(request: Request, exc: SQLAlchemyError) -> Response:
+        return failure("unavailable", 503)
+
+    @app.get("/docs/technique", include_in_schema=False)
+    def manual(request: Request, db: api.Db, lang: str = "fr") -> HTMLResponse:
+        try:
+            actor = identity.identify(db, request.cookies.get(api.cookie_name, ""))
+            request.state.actor = actor.id
+            identity.operator(actor)
+        except Problem:
+            raise Problem() from None
+        if lang not in {"fr", "en"}:
+            raise Problem()
+        body = MarkdownIt("commonmark", {"html": False}).render(
+            Path(f"manual/{lang}.md").read_text()
+        )
+        return HTMLResponse(f"""<!doctype html><html lang="{lang}"><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="robots" content="noindex,nofollow"><title>Corporate RAG</title>
+            <style>body{{font:16px/1.65 system-ui;color:#172734;max-width:780px;margin:3rem auto;padding:0 20px;overflow-wrap:anywhere}}
+            code,pre{{background:#edf5f5;white-space:pre-wrap}}pre{{padding:14px}}a{{color:#03675d}}</style>
+            <a href="?lang=fr">Français</a> · <a href="?lang=en">English</a>{body}</html>""")

@@ -1,0 +1,183 @@
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    SecretStr,
+    StringConstraints,
+)
+
+Language = Literal["fr", "en"]
+Role = Literal["owner", "admin", "member"]
+Name = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=96,
+        pattern=r"^[^\x00-\x1f\x7f]+$",
+    ),
+]
+Password = Annotated[SecretStr, Field(min_length=12, max_length=256)]
+Token = Annotated[str, Field(pattern=r"^[\w-]{43}$")]
+
+
+class Payload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Done(BaseModel):
+    ok: bool = True
+
+
+class Error(BaseModel):
+    code: str
+
+
+class Login(Payload):
+    email: EmailStr
+    password: Annotated[SecretStr, Field(min_length=1, max_length=256)]
+
+
+class ChangePassword(Payload):
+    current: SecretStr = Field(max_length=256)
+    password: Password
+
+
+class InvitationToken(Payload):
+    token: Token
+
+
+class Accept(InvitationToken):
+    name: Name
+    password: Password
+
+
+class Organization(Payload):
+    name: Name
+    email: EmailStr
+
+
+class PlatformOrg(BaseModel):
+    id: UUID
+    name: str
+    email: str
+    pending: bool
+
+
+class Invite(Payload):
+    email: EmailStr
+    role: Literal["admin", "member"]
+
+
+class Invitation(BaseModel):
+    id: UUID
+    email: str
+    role: Role
+    expires: datetime
+
+
+class Link(InvitationToken):
+    org_id: UUID
+    expires: datetime
+
+
+class Membership(BaseModel):
+    id: UUID
+    name: str
+    language: Language
+    preference: Language | None
+    role: Role
+    ready: bool
+
+
+class Profile(BaseModel):
+    id: UUID
+    email: str
+    name: str
+    operator: bool
+    csrf: str
+    selected: UUID | None
+    organizations: list[Membership]
+
+
+class Preference(Payload):
+    language: Language | None
+
+
+class Defaults(Payload):
+    language: Language
+    name: Name
+
+
+class Node(Payload):
+    name: Name
+    parent_id: UUID | None
+
+
+class NodeInfo(Node):
+    id: UUID
+
+
+class EditNode(Node):
+    confirmation: str | None = Field(None, max_length=64)
+
+
+class Grants(Payload):
+    common: bool = False
+    branches: list[UUID] = Field(default_factory=list, max_length=200)
+    teams: list[UUID] = Field(default_factory=list, max_length=200)
+
+
+class MemberState(Payload):
+    role: Role
+    active: bool
+    teams: list[UUID] = Field(max_length=200)
+    grants: Grants
+
+
+class Member(MemberState):
+    id: UUID
+    name: str
+    email: str
+
+
+class Directory(BaseModel):
+    branches: list[NodeInfo]
+    teams: list[NodeInfo]
+    members: list[Member]
+    invitations: list[Invitation]
+
+
+class Access(BaseModel):
+    branches: list[NodeInfo]
+    teams: list[NodeInfo]
+    grants: Grants
+
+
+class Change(BaseModel):
+    email: str
+    lost: list[str]
+    gained: list[str]
+
+
+class Preview(BaseModel):
+    changes: list[Change]
+    confirmation: str
+
+
+class Generation(Payload):
+    provider: Name
+    model: Name
+    key: SecretStr | None = Field(None, min_length=1, max_length=1024)
+
+
+class Settings(BaseModel):
+    providers: dict[str, list[str]]
+    provider: str | None
+    model: str | None
+    configured: bool

@@ -21,5 +21,5 @@ engine = create_engine(
 
 
 def database() -> Iterator[Session]:
-    with Session(engine) as session:
+    with Session(engine) as session, session.begin():
         yield session
