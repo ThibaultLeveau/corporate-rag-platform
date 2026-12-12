@@ -176,6 +176,11 @@ class Generation(Payload):
     key: SecretStr | None = Field(None, min_length=1, max_length=1024)
 
 
+class AvailableModels(BaseModel):
+    provider: str
+    models: list[str]
+
+
 class Settings(BaseModel):
     providers: dict[str, list[str]]
     provider: str | None

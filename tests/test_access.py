@@ -321,6 +321,7 @@ def test_configuration(operator: TestClient, caplog: pytest.LogCaptureFixture) -
         assert actor.put(url, json=payload).status_code == code
         assert actor.delete(url + "/key").status_code == code
         assert actor.post(url + "/test").status_code == code
+        assert actor.post(url + "/models").status_code == code
         assert (
             actor.put(
                 a + "/defaults", json={"language": "en", "name": "Edited"}
@@ -352,7 +353,25 @@ def test_configuration(operator: TestClient, caplog: pytest.LogCaptureFixture) -
         assert key1.encode() not in bytes(sealed)
     calls: list[tuple[str, str, str]] = []
 
+    listings: list[str] = []
+
     def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.method == "GET":
+            assert str(request.url) == "https://alpha.example.com/v1/models"
+            assert not request.content
+            listings.append(request.headers["authorization"])
+            return httpx2.Response(
+                200,
+                json={
+                    "data": [
+                        {"id": key1},
+                        {"id": "unapproved"},
+                        {"id": "alpha-mini"},
+                        {"id": "alpha-mini"},
+                        {"id": "alpha", "capabilities": {"completion_chat": False}},
+                    ]
+                },
+            )
         body = json.loads(request.content)
         assert body["messages"] == [{"role": "user", "content": "Reply with OK."}]
         calls.append(
@@ -367,6 +386,11 @@ def test_configuration(operator: TestClient, caplog: pytest.LogCaptureFixture) -
         return original(**kwargs, transport=httpx2.MockTransport(handler))
 
     with patch("service.generation.httpx2.AsyncClient", transport):
+        discovered = atlas.post(url + "/models")
+        assert discovered.json() == {"provider": "Alpha", "models": ["alpha-mini"]}
+        assert "no-store" in discovered.headers["cache-control"]
+        assert atlas.get(url).json()["model"] == "alpha"
+        assert orion.post(b + "/generation/models").is_success
         assert atlas.post(url + "/test").is_success
         assert orion.post(b + "/generation/test").is_success
         assert atlas.put(url, json={**payload, "key": key3}).is_success
@@ -374,6 +398,8 @@ def test_configuration(operator: TestClient, caplog: pytest.LogCaptureFixture) -
             url, json={"provider": "Alpha", "model": "alpha-mini"}
         ).is_success
         assert atlas.post(url + "/test").is_success
+        assert atlas.post(url + "/models").is_success
+        assert listings == ["Bearer " + key for key in [key1, key2, key3]]
         assert calls == [
             ("alpha.example.com", "alpha", "Bearer " + key1),
             ("alpha.example.com", "alpha", "Bearer " + key2),
@@ -385,6 +411,7 @@ def test_configuration(operator: TestClient, caplog: pytest.LogCaptureFixture) -
         assert atlas.post(url + "/test").is_success
         assert calls[-1] == ("beta.example.com", "beta", "Bearer " + key1)
         assert not atlas.delete(url + "/key").json()["configured"]
+        assert atlas.post(url + "/models").status_code == 422
         assert atlas.post(url + "/test").status_code == 422
         assert orion.post(b + "/generation/test").is_success
         assert calls[-1][2] == "Bearer " + key2
@@ -394,6 +421,8 @@ def test_configuration(operator: TestClient, caplog: pytest.LogCaptureFixture) -
                 {"sealed": sealed, "id": b.split("/")[-1]},
             )
         assert orion.post(b + "/generation/test").status_code == 503
+        assert orion.post(b + "/generation/models").status_code == 503
+        assert len(listings) == 3
         assert len(calls) == 5
     assert all(value not in caplog.text for value in [key1, key2, key3, pwd])
     with pytest.raises(ValidationError):
@@ -422,5 +451,9 @@ def test_redirect(operator: TestClient) -> None:
         lambda **kw: original(transport=httpx2.MockTransport(redirect), **kw),
     ):
         result = owner.post(path + "/generation/test")
-    assert result.status_code == 502 and key not in result.text
-    assert calls == ["alpha.example.com"]
+        listing = owner.post(path + "/generation/models")
+    assert (
+        result.status_code == listing.status_code == 502
+        and key not in result.text + listing.text
+    )
+    assert calls == ["alpha.example.com"] * 2

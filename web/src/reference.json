@@ -540,6 +540,29 @@
     "curl": "jq -nc '{provider:env.PROVIDER,model:env.MODEL,key:env.DEMO_KEY}' | curl -sS --fail-with-body --max-time 20 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/generation\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "discover_models",
+    "role": "owner",
+    "fr": "Détecter les modèles approuvés visibles avec la clé enregistrée. Liste vide si aucun ne correspond",
+    "en": "Discover approved models visible to the saved key. Returns an empty list when none match",
+    "route": "POST /api/v1/organizations/{org_id}/generation/models",
+    "status": "200",
+    "output": "AvailableModels · models, provider",
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/generation/models\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
     "id": "test_connection",
     "role": "owner",
     "fr": "Tester la connexion avec un message synthétique potentiellement facturé",

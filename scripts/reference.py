@@ -145,6 +145,12 @@ operations = {
         "Save or replace a key. Omit key to change only the model",
         "{provider:env.PROVIDER,model:env.MODEL,key:env.DEMO_KEY}",
     ),
+    "discover_models": (
+        "owner",
+        "Détecter les modèles approuvés visibles avec la clé enregistrée. Liste vide si aucun ne correspond",
+        "Discover approved models visible to the saved key. Returns an empty list when none match",
+        "",
+    ),
     "test_connection": (
         "owner",
         "Tester la connexion avec un message synthétique potentiellement facturé",

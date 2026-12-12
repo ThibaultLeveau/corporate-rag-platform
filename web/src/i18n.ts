@@ -167,8 +167,29 @@ export const fr = {
   invalid_key: "Vérifiez le format de la clé, sans espace.",
   unapproved: "Ce fournisseur ou ce modèle n’est plus autorisé.",
   encryption: "La clé ne peut pas être utilisée. Contactez l’opérateur.",
+  detecting: "Recherche des modèles…",
+  detectedOne: "1 modèle approuvé détecté",
+  detected: "modèles approuvés détectés",
+  provider_region:
+    "Le fournisseur refuse les appels depuis la région du serveur.",
+  refreshModels: "Actualiser",
+  manualModels: "Liste des modèles approuvés affichée sans vérification.",
+  noModels:
+    "Aucun modèle approuvé détecté. Vérifiez les accès du projet ou contactez l’opérateur.",
+  missingModel:
+    "Ce modèle ne figure pas dans la liste du fournisseur. Choisissez un autre modèle ou testez la connexion.",
   key_refused:
-    "Le fournisseur a refusé la clé. Vérifiez les autorisations du modèle.",
+    "Authentification refusée. Vérifiez la clé API et le projet associé.",
+  listing_denied:
+    "Accès à la liste refusé. Vérifiez le droit de lecture des modèles.",
+  generation_denied:
+    "Génération refusée. Vérifiez les droits du projet et de la clé pour ce modèle.",
+  model_unavailable:
+    "Modèle introuvable ou inaccessible. Actualisez la liste et vérifiez les droits du projet.",
+  provider_quota:
+    "Quota épuisé. Vérifiez les crédits et les limites de facturation du projet.",
+  provider_limit:
+    "Limite du fournisseur atteinte. Patientez avant de réessayer.",
   provider_failed:
     "Le fournisseur n’a pas répondu correctement. Vérifiez le modèle et réessayez.",
   unavailable: "Service indisponible. Réessayez dans un instant.",
@@ -337,7 +358,26 @@ export const en: typeof fr = {
   invalid_key: "Check the key format and remove spaces.",
   unapproved: "This provider or model is no longer approved.",
   encryption: "The key cannot be used. Contact the operator.",
-  key_refused: "Your provider rejected the key. Check model permissions.",
+  detecting: "Looking up models…",
+  detectedOne: "1 approved model detected",
+  detected: "approved models detected",
+  provider_region:
+    "The provider does not accept requests from the server’s region.",
+  refreshModels: "Refresh",
+  manualModels: "Showing approved models without verification.",
+  noModels:
+    "No approved models detected. Check project access or contact the operator.",
+  missingModel:
+    "This model is missing from the provider list. Choose another model or test the connection.",
+  key_refused: "Authentication failed. Check the API key and its project.",
+  listing_denied: "Model list access denied. Check model read permissions.",
+  generation_denied:
+    "Generation denied. Check project and key permissions for this model.",
+  model_unavailable:
+    "Model missing or inaccessible. Refresh the list and check project permissions.",
+  provider_quota:
+    "Quota exhausted. Check the project’s credits and billing limits.",
+  provider_limit: "Provider limit reached. Wait before trying again.",
   provider_failed:
     "The provider did not respond correctly. Check the model and retry.",
   unavailable: "Service unavailable. Try again shortly.",

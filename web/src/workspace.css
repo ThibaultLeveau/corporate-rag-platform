@@ -889,3 +889,14 @@ dialog p {
     transition: none !important;
   }
 }
+
+.discovery {
+  margin-top: -6px;
+}
+.discovery p {
+  flex: 1 1 160px;
+}
+.discovery button {
+  color: #165e56;
+  font-size: 13px;
+}

@@ -19,12 +19,12 @@ docker compose exec app python -m service.bootstrap operator@example.com --name 
 1. Remplacer l’adresse fictive et saisir un mot de passe unique de 12 caractères minimum dans le terminal. Cette commande locale refuse un second opérateur.
 2. Ouvrir [l’application](http://127.0.0.1:8417), se connecter puis choisir **Créer une organisation**. Copier le lien privé du responsable. Il est valable 48 h et ne sert qu’une fois. Aucun envoi automatique.
 3. Le responsable accepte le lien, définit son mot de passe ou utilise son compte existant. Il peut créer des branches et équipes, inviter des membres et gérer leurs accès.
-4. Dans **Organisation → Paramètres → Modèle de langage**, sélectionner un fournisseur et un modèle autorisés, saisir la clé puis **Enregistrer**. **Tester la connexion** envoie un message synthétique potentiellement facturé. Un administrateur délégué ne peut pas accéder à ces réglages.
+4. Dans **Organisation → Paramètres → Modèle de langage**, sélectionner un fournisseur et un modèle autorisés, saisir la clé puis **Enregistrer**. La liste des modèles approuvés visibles avec la clé se met à jour à l’ouverture et après enregistrement. **Actualiser** relance la détection sans changer le modèle. **Tester la connexion** envoie un message synthétique potentiellement facturé. Un administrateur délégué ne peut pas accéder à ces réglages.
 
 1. Replace the sample email and enter a unique password of at least 12 characters in the terminal. The local command refuses a second operator.
 2. Open the [application](http://127.0.0.1:8417), sign in and choose **Create organization**. Copy the owner’s private link. It is valid once for 48 hours. No email is sent.
 3. The owner accepts the link with a new password or an existing account. They can create branches and teams, invite members and manage access.
-4. Under **Organization → Settings → Language model**, choose an approved provider and model, enter the key and **Save**. **Test connection** sends a potentially billable synthetic message. Delegated administrators cannot access these settings.
+4. Under **Organization → Settings → Language model**, choose an approved provider and model, enter the key and **Save**. The approved models visible to the key refresh when you open settings and after saving. **Refresh** repeats discovery without changing the model. **Test connection** sends a potentially billable synthetic message. Delegated administrators cannot access these settings.
 
 [État / Status](http://127.0.0.1:8417/status) · [Aide](http://127.0.0.1:8417/aide?lang=fr) · [Help](http://127.0.0.1:8417/aide?lang=en) · [Guide API](http://127.0.0.1:8417/docs/api?lang=fr) · [API guide](http://127.0.0.1:8417/docs/api?lang=en) · [OpenAPI](http://127.0.0.1:8417/api/v1/openapi.json).
 

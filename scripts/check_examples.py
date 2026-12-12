@@ -99,6 +99,7 @@ def exercise(folder: Path) -> None:
     run("configure")
     assert not run("remove_key")["configured"]
     # Exercise refusal without making an outbound request. Successful calls use MockTransport in pytest.
+    assert run("discover_models", 422)["code"] == "key_required"
     assert run("test_connection", 422)["code"] == "key_required"
     env["NEXT_PASSWORD"] = secrets.token_urlsafe(24)
     run("password")

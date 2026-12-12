@@ -141,15 +141,15 @@ export const fr: Task[] = [
   {
     id: "configured",
     role: "owner",
-    title: "Tester, remplacer ou retirer une clé",
+    title: "Détecter les modèles et tester la clé",
     first:
-      "Dans Paramètres, choisissez Tester la connexion. Le message synthétique ne contient aucun document. Le fournisseur peut facturer l’appel.",
+      "Ouvrez Paramètres. La liste montre les modèles approuvés que le fournisseur déclare accessibles à la clé enregistrée. Choisissez Actualiser pour relancer la détection. Pour changer de modèle, sélectionnez-le puis choisissez Enregistrer. Tester la connexion envoie un court message sans document, potentiellement facturé.",
     second:
       "Pour la rotation, sélectionnez Remplacer la clé, saisissez la nouvelle valeur et enregistrez. Pour désactiver la génération, choisissez Retirer la clé et confirmez.",
-    caption: "Commandes de gestion après enregistrement",
+    caption: "Modèle détecté et commandes de vérification",
     result:
       "Le test réussi affiche Connexion réussie. La prochaine requête utilise la nouvelle clé ou reste désactivée après retrait.",
-    fix: "En cas de refus, vérifiez la clé et les droits sur le modèle. Changer de fournisseur exige une nouvelle clé.",
+    fix: "Si la liste est vide, vérifiez les modèles autorisés avec l’opérateur. Si la lecture est refusée, testez directement le modèle choisi. Vérifiez séparément les droits de génération et les crédits du projet. Changer de fournisseur exige une nouvelle clé.",
   },
   {
     id: "status",
@@ -295,15 +295,15 @@ export const en: Task[] = [
   {
     id: "configured",
     role: "owner",
-    title: "Test, replace or remove a key",
+    title: "Discover models and test the key",
     first:
-      "Under Settings, choose Test connection. The synthetic message contains no documents. Your provider may charge for the request.",
+      "Open Settings. The list shows approved models that the provider reports as visible to the saved key. Select Refresh to check again. To switch models, select one and choose Save. Test connection sends a short message without documents. Your provider may charge for it.",
     second:
       "To rotate a key, select Replace key, enter the new value and save. To disable generation, choose Remove key and confirm.",
-    caption: "Management controls after saving",
+    caption: "Detected model and connection controls",
     result:
       "A successful test shows Connection successful. The next request uses the new key or remains disabled after removal.",
-    fix: "If access is denied, check the key and model permissions. Switching providers requires a new key.",
+    fix: "If the list is empty, check approved models with the operator. If listing is denied, test the selected model directly. Check generation permissions and project credits separately. Switching providers requires a new key.",
   },
   {
     id: "status",

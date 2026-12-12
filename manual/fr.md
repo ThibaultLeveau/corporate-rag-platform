@@ -26,6 +26,8 @@ Exécuter `make init` une fois. Protéger .env en mode 600. DB_PASSWORD protège
 
 GENERATION_PROVIDERS est un objet JSON vide par défaut. Définir les adresses HTTPS complètes et les identifiants de modèles acceptés par chaque fournisseur compatible Chat Completions. Le champ token_field vaut max_tokens ou max_completion_tokens. Les redirections et les proxys d’environnement sont désactivés. Le délai total du test est de 12 s. Aucun repli. Exemple fictif dans .env.example.
 
+À l’ouverture des paramètres ou après enregistrement, le responsable déclenche POST generation/models, limité à 12 appels par minute par organisation. Le serveur remplace le suffixe /chat/completions par /models à la même adresse HTTPS et effectue un GET avec la clé liée. Limites de 12 s et 1 Mio. Il conserve les identifiants approuvés présents dans data, sauf incompatibilité explicite avec le chat. Si la liste est inaccessible, le catalogue local reste disponible avec un avertissement. La détection ne modifie aucun réglage. Le test de génération reste distinct, limité à 6 appels par minute. En cas de 424, vérifier le code interne reason du journal pour distinguer authentification, droits, région, modèle, quota et fréquence. Ne jamais collecter la réponse brute.
+
 <!-- deployment -->
 ## Installation Linux et migrations
 

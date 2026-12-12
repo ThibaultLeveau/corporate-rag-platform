@@ -65,12 +65,13 @@ async def protect(request: Request, call_next: RequestResponseEndpoint) -> Respo
             if re.fullmatch(r"[a-fA-F0-9-]{36}", str(value))
         ]
         audit.info(
-            "request=%s actor=%s action=%s resources=%s status=%s ms=%.1f",
+            "request=%s actor=%s action=%s resources=%s status=%s reason=%s ms=%.1f",
             correlation,
             getattr(request.state, "actor", None),
             getattr(endpoint, "__name__", "unknown"),
             refs,
             response.status_code,
+            getattr(request.state, "reason", None),
             (monotonic() - start) * 1000,
         )
     response.headers.update(
@@ -93,6 +94,7 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(Problem)
     async def problem(request: Request, exc: Problem) -> Response:
+        request.state.reason = exc.code
         return failure(exc.code, exc.status)
 
     @app.exception_handler(RequestValidationError)
