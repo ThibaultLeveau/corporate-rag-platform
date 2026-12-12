@@ -151,3 +151,16 @@ def embed(model: str, inputs: list[str]) -> Vectors:
         OverflowError,
     ):
         raise Problem("embedding_failed", 502) from None
+
+
+def check_local() -> None:
+    """Exercise the actual container mount independently of HTTP health."""
+    if LOCAL not in available():
+        raise SystemExit("Local model missing in /models. Check Docker file sharing.")
+    if len(embed(LOCAL, ["Atlas"])[0]) != 384:
+        raise SystemExit("Expected a 384-dimensional local embedding.")
+    print("Local multilingual MiniLM ready (384 dimensions).")
+
+
+if __name__ == "__main__":
+    check_local()
