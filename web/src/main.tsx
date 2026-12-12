@@ -1,10 +1,326 @@
+import { Guide } from "./guides";
 import { createRoot } from "react-dom/client";
+import { useEffect, useState } from "react";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
-import { Status, browserLocale } from "./status";
+import "./workspace.css";
+import { Status, Brand, browserLocale } from "./status";
+import { Language, type Lang, useText } from "./i18n";
+import {
+  api,
+  read,
+  session,
+  useWork,
+  type Org,
+  type Profile,
+  type Update,
+  params,
+} from "./client";
+import { Login, Platform } from "./auth";
+import { Directory, type Section } from "./directory";
+import { Account, MyAccess, Settings } from "./settings";
+import { Avatar, Feedback, Modal } from "./shared";
+import {
+  Building2,
+  CircleHelp,
+  FolderTree,
+  Users,
+  Mail,
+  SlidersHorizontal,
+  LogOut,
+  Menu,
+  ChevronDown,
+  ChevronRight,
+  UserRoundCheck,
+  LoaderCircle,
+} from "lucide-react";
 
-const lang = browserLocale(navigator.language);
-document.documentElement.lang = lang;
+const token =
+  location.pathname === "/invitation" ? location.hash.slice(1) : null;
+if (token !== null) history.replaceState(null, "", "/invitation");
+type Page = Section | "organizations" | "settings" | "account" | "access";
+
+function Workspace({
+  profile,
+  org,
+  update,
+}: {
+  profile: Profile;
+  org?: Org;
+  update: Update;
+}) {
+  const { t, lang } = useText(),
+    work = useWork();
+  const manage = org && org.role !== "member";
+  const start = org
+    ? manage
+      ? "structure"
+      : "access"
+    : profile.operator
+      ? "organizations"
+      : "access";
+  const [page, navigate] = useState<Page>(start),
+    [drawer, open] = useState(false);
+  function go(target: Page) {
+    open(false);
+    navigate(target);
+    window.scrollTo(0, 0);
+  }
+  function switchOrg(id: string) {
+    void work.run(async () => {
+      update(
+        await read(
+          api.POST("/api/v1/organizations/{org_id}/select", {
+            params: params(id),
+          }),
+        ),
+      );
+      open(false);
+    });
+  }
+  function item(target: Page, Icon: typeof Building2) {
+    return (
+      <button
+        aria-current={page === target ? "page" : undefined}
+        onClick={() => go(target)}
+      >
+        <Icon />
+        {t[target]}
+      </button>
+    );
+  }
+  const menu = (
+    <div className="sidebar">
+      <div className="brandPlacement">
+        <Brand />
+      </div>
+      {org && (
+        <label className="switch">
+          <Building2 />
+          <select
+            aria-label={t.choose}
+            onChange={(event) => switchOrg(event.target.value)}
+            value={org.id}
+            disabled={work.busy}
+          >
+            {profile.organizations.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown />
+        </label>
+      )}
+      <nav aria-label={t.organization}>
+        {profile.operator && item("organizations", Building2)}
+        {org && <div className="navTitle">{t.organization}</div>}
+        {manage && (
+          <>
+            {item("structure", FolderTree)}
+            {item("members", Users)}
+            {item("invitations", Mail)}
+          </>
+        )}
+        {org?.role === "owner" && item("settings", SlidersHorizontal)}
+        {org && item("access", UserRoundCheck)}
+      </nav>
+      <div className="bottom">
+        <nav>
+          <a href={"/aide?lang=" + lang}>
+            <CircleHelp />
+            {t.help}
+          </a>
+        </nav>
+        <div className="user">
+          <button
+            className="userInfo"
+            aria-label={t.account}
+            aria-current={page === "account" ? "page" : undefined}
+            onClick={() => go("account")}
+          >
+            <Avatar name={profile.name} />
+            <span className="grow">
+              <strong>{profile.name}</strong>
+              <small>{t.account}</small>
+            </span>
+          </button>
+          <button
+            className="icon"
+            title={t.signOut}
+            aria-label={t.signOut}
+            disabled={work.busy}
+            onClick={() =>
+              work.run(async () => {
+                await read(api.DELETE("/api/v1/session"));
+                update(null);
+              })
+            }
+          >
+            <LogOut />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+  return (
+    <div className="shell">
+      <aside className="desktop">{menu}</aside>
+      {drawer && (
+        <Modal title={t.menu} close={() => open(false)} drawer>
+          {menu}
+        </Modal>
+      )}
+      <div className="stage">
+        <div className="topline">
+          <button
+            className="icon menuButton"
+            aria-label={t.menu}
+            onClick={() => open(true)}
+          >
+            <Menu />
+          </button>
+          <div className="crumb">
+            <Building2 />
+            <span>{org?.name ?? "Corporate RAG"}</span>
+            <ChevronRight />
+            <span>{t[page]}</span>
+          </div>
+          <span className="pill roleBadge">
+            {org
+              ? org.role === "owner"
+                ? t.ownerFull
+                : t[org.role]
+              : profile.operator
+                ? t.operator
+                : t.account}
+          </span>
+        </div>
+        <main className="content">
+          <Feedback work={work} />
+          {page === "account" ? (
+            <Account profile={profile} org={org} update={update} />
+          ) : page === "organizations" && profile.operator ? (
+            <Platform />
+          ) : !org ? (
+            <p className="info">{t.noAccess}</p>
+          ) : page === "settings" && org.role === "owner" ? (
+            <Settings profile={profile} org={org} update={update} />
+          ) : manage &&
+            (page === "structure" ||
+              page === "members" ||
+              page === "invitations") ? (
+            <Directory
+              key={page}
+              org={org}
+              me={profile.id}
+              page={page}
+              go={go}
+            />
+          ) : (
+            <MyAccess org={org} />
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [local, change] = useState<Lang>(browserLocale(navigator.language)),
+    [profile, set] = useState<Profile | null>(),
+    [issue, setIssue] = useState(false),
+    [invitation, consume] = useState(token);
+  const org = profile?.organizations.find(
+    (group) => group.id === profile.selected,
+  );
+  const lang = org?.preference ?? org?.language ?? local;
+  function update(value: Profile | null) {
+    session(value);
+    set(value);
+    if (value) consume(null);
+  }
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  useEffect(() => {
+    if (invitation !== null) {
+      update(null);
+      return;
+    }
+    let active = true;
+    const expired = () => update(null);
+    async function check() {
+      try {
+        const result = await api.GET("/api/v1/session");
+        if (!active) return;
+        if (result.data) update(result.data);
+        else if (result.response.status === 401) update(null);
+        else setIssue(true);
+      } catch {
+        if (active) setIssue(true);
+      }
+    }
+    if (profile === undefined) void check();
+    const interval = profile ? window.setInterval(check, 30000) : undefined;
+    window.addEventListener("expired", expired);
+    if (profile) window.addEventListener("focus", check);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("expired", expired);
+      window.removeEventListener("focus", check);
+    };
+  }, [profile, invitation]);
+  return (
+    <Language.Provider value={lang}>
+      {profile === undefined ? (
+        <Startup error={issue} />
+      ) : profile ? (
+        <Workspace
+          key={profile.id + (org?.id ?? "") + (org?.role ?? "")}
+          profile={profile}
+          org={org}
+          update={update}
+        />
+      ) : (
+        <Login update={update} token={invitation} change={change} />
+      )}
+    </Language.Provider>
+  );
+}
+function Startup({ error }: { error: boolean }) {
+  const { t } = useText();
+  return (
+    <main className="center">
+      {error ? (
+        <div className="stack">
+          <p role="alert">{t.unavailable}</p>
+          <button onClick={() => location.reload()}>{t.retry}</button>
+        </div>
+      ) : (
+        <p className="row">
+          <LoaderCircle className="spin" />
+          {t.loading}
+        </p>
+      )}
+    </main>
+  );
+}
 const root = document.getElementById("root");
+const chosen = new URLSearchParams(location.search).get("lang");
+const lang =
+  chosen === "fr" || chosen === "en"
+    ? chosen
+    : browserLocale(navigator.language);
+document.documentElement.lang = lang;
 if (root)
-  createRoot(root).render(<Status lang={lang} page={location.pathname} />);
+  createRoot(root).render(
+    location.pathname === "/status" ? (
+      <Status lang={lang} />
+    ) : ["/aide", "/docs/api"].includes(location.pathname) ? (
+      <Guide api={location.pathname === "/docs/api"} lang={lang} />
+    ) : (
+      <App />
+    ),
+  );

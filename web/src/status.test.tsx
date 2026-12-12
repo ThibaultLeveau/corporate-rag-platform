@@ -5,7 +5,5 @@ test("catalogues and fallback", () => {
   expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());
   expect(browserLocale("en-GB")).toBe("en");
   expect(browserLocale("it")).toBe("fr");
-  expect(renderToStaticMarkup(<Status lang="fr" page="/status" />)).toContain(
-    fr.pending,
-  );
+  expect(renderToStaticMarkup(<Status lang="fr" />)).toContain(fr.pending);
 });
