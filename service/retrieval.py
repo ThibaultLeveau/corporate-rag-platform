@@ -94,7 +94,7 @@ STOP = {
 def search(
     db: Session, rights: Visibility, query: Search, *, hybrid: bool = True
 ) -> list[Passage]:
-    params = rights.filter(query)
+    params = rights.filter(db, query)
     status = (
         db.execute(
             text(
@@ -141,7 +141,7 @@ type Dependency = tuple[UUID, int]
 def verify(
     db: Session, rights: Visibility, scope: Scope, used: set[Dependency]
 ) -> None:
-    params = rights.filter(scope)
+    params = rights.filter(db, scope)
     if used:
         rows = db.execute(
             text(

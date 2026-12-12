@@ -126,17 +126,15 @@ def main() -> None:
             time.sleep(0.5)
         else:
             raise TimeoutError("Indexing deadline exceeded")
-        answer = (
-            member.post(
-                org + "/answers",
-                json={
-                    "question": "What is the response time for a P1 incident?",
-                    "team_id": team["id"],
-                },
-            )
-            .raise_for_status()
-            .json()["turns"][0]
-        )
+        query = {
+            "question": "What is the response time for a P1 incident?",
+            "team_id": team["id"],
+            "document_ids": [document["id"]],
+        }
+        assert owner.post(org + "/search", json=query).status_code == 404
+        chat = member.post(org + "/answers", json=query).raise_for_status().json()
+        assert chat["document_ids"] == query["document_ids"]
+        answer = chat["turns"][0]
         assert "15 minutes" in answer["answer"]
         citation = org + "/citations/" + answer["citations"][0]
         source = member.get(citation).raise_for_status().json()

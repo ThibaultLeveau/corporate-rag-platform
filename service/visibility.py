@@ -8,13 +8,14 @@ from sqlalchemy.orm import Session
 
 from service import directory, identity
 from service.errors import Problem
-from service.schemas import Access, Scope
+from service.schemas import Access, Scope, Selection
 
 # Both NULL means an organization publication, selectable only in Global.
 VISIBLE = """d.org_id=:org AND (
     (d.team_id IS NULL AND d.branch_id IS NULL AND :common)
     OR d.team_id=ANY(CAST(:teams AS uuid[]))
-    OR d.branch_id=ANY(CAST(:branches AS uuid[])))"""
+    OR d.branch_id=ANY(CAST(:branches AS uuid[])))
+    AND (CAST(:selected_docs AS uuid[]) IS NULL OR d.id=ANY(CAST(:selected_docs AS uuid[])))"""
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,7 @@ class Visibility:
             return audience.branch_id in grants.branches
         return grants.common
 
-    def filter(self, scope: Scope) -> dict[str, object]:
+    def filter(self, db: Session, scope: Scope) -> dict[str, object]:
         branches = {b.id for b in self.access.branches}
         teams = {t.id for t in self.access.teams}
         if scope.team_id:
@@ -49,13 +50,28 @@ class Visibility:
                 if b == scope.branch_id or scope.branch_id in tree[b]
             }
             teams = {t for t in teams if scope.branch_id in tree[t]}
-        return {
+        selected = scope.document_ids if isinstance(scope, Selection) else None
+        params: dict[str, object] = {
             "org": self.org,
             "user": self.user,
             "common": not (scope.branch_id or scope.team_id),
             "teams": list(teams),
             "branches": list(branches),
+            "selected_docs": selected,
         }
+        # Validate even the unranked members of the requested set. This gate
+        # also covers abstentions, history previews and changes during inference.
+        if selected is not None:
+            count = db.scalar(
+                text(
+                    "SELECT count(*) FROM documents d WHERE d.published IS NOT NULL AND "
+                    + VISIBLE
+                ),
+                params,
+            )
+            if count != len(selected):
+                raise Problem()
+        return params
 
 
 def visibility(

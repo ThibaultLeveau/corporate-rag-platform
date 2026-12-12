@@ -46,7 +46,8 @@ stack stop worker app
 counts="SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM memberships),
   (SELECT count(*) FROM teams), (SELECT count(*) FROM documents),
   (SELECT count(*) FROM versions), (SELECT count(*) FROM passages),
-  (SELECT count(*) FROM turns), (SELECT count(*) FROM dependencies)"
+  (SELECT count(*) FROM turns), (SELECT count(*) FROM dependencies),
+  (SELECT count(*) FROM conversation_documents)"
 original=$(stack exec -T db psql -U corporate -d corporate -Atc "$counts")
 stack exec -T db pg_dump -U corporate -Fc corporate > "$FILES_DIR/data.dump"
 stack run --rm --no-deps -T app tar -czf - -C /private-files . > "$FILES_DIR/files.tgz"

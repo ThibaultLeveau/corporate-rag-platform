@@ -9,6 +9,7 @@ from pydantic import (
     Field,
     SecretStr,
     StringConstraints,
+    field_validator,
 )
 
 Language = Literal["fr", "en"]
@@ -309,7 +310,28 @@ Question = Annotated[
 ]
 
 
-class Search(Scope):
+MAX_SELECTION = 50
+
+
+class Selection(Scope):
+    document_ids: list[UUID] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=MAX_SELECTION,
+        description="Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.",
+    )
+
+    @field_validator("document_ids")
+    @classmethod
+    def canonical_ids(cls, value: list[UUID] | None) -> list[UUID] | None:
+        if value is None:
+            return None
+        if len(set(value)) != len(value):
+            raise ValueError("Duplicate document")
+        return sorted(value)
+
+
+class Search(Selection):
     question: Question
 
 
@@ -325,7 +347,7 @@ class Turn(BaseModel):
     citations: list[UUID]
 
 
-class Conversation(Scope):
+class Conversation(Selection):
     id: UUID
     preview: str
     updated: datetime

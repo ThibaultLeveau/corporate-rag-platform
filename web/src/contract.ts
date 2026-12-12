@@ -710,6 +710,11 @@ export interface components {
       branch_id?: string | null;
       /** Conversation Id */
       conversation_id?: string | null;
+      /**
+       * Document Ids
+       * @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.
+       */
+      document_ids?: string[] | null;
       /** Question */
       question: string;
       /** Team Id */
@@ -758,6 +763,11 @@ export interface components {
     Conversation: {
       /** Branch Id */
       branch_id?: string | null;
+      /**
+       * Document Ids
+       * @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.
+       */
+      document_ids?: string[] | null;
       /**
        * Id
        * Format: uuid
@@ -1192,6 +1202,11 @@ export interface components {
     Search: {
       /** Branch Id */
       branch_id?: string | null;
+      /**
+       * Document Ids
+       * @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.
+       */
+      document_ids?: string[] | null;
       /** Question */
       question: string;
       /** Team Id */
@@ -1221,6 +1236,11 @@ export interface components {
     Transcript: {
       /** Branch Id */
       branch_id?: string | null;
+      /**
+       * Document Ids
+       * @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.
+       */
+      document_ids?: string[] | null;
       /**
        * Id
        * Format: uuid
@@ -3052,6 +3072,8 @@ export interface operations {
         title?: string;
         branch_id?: string | null;
         team_id?: string | null;
+        document_ids?: string[] | null;
+        published_only?: boolean;
         state?: ("pending" | "indexing" | "ready" | "failed") | null;
         offset?: number;
         limit?: number;

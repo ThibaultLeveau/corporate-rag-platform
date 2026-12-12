@@ -179,16 +179,19 @@ export function SearchBox({
   value,
   label,
   change,
+  maxLength,
 }: {
   value: string;
   label: string;
   change: (v: string) => void;
+  maxLength?: number;
 }) {
   return (
     <label className="search">
       <Search />
       <input
         type="search"
+        maxLength={maxLength}
         aria-label={label}
         placeholder={label}
         value={value}
@@ -280,7 +283,7 @@ export function Confirm({
   label,
 }: {
   title: string;
-  description: string;
+  description: ReactNode;
   close: Close;
   submit: () => Promise<void>;
   label: string;

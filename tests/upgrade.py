@@ -12,6 +12,7 @@ from alembic import command
 from alembic.config import Config
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from service import generation
@@ -56,7 +57,42 @@ def upgrade_originals(org: UUID) -> None:
     path.write_bytes(original)
     command.upgrade(config, "0005")
     command.downgrade(config, "0004")
+    command.upgrade(config, "0005")
+    keys.update(chat=uuid4(), scoped=uuid4())
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO conversations (org_id,id,user_id)
+                            VALUES (:org,:chat,:user)"""),
+            keys,
+        )
+        conn.execute(
+            text("""INSERT INTO turns (org_id,conversation_id,question,answer,abstained,citations)
+                            VALUES (:org,:chat,'Question','No evidence',true,'{}')"""),
+            keys,
+        )
     command.upgrade(config, "head")
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(
+                text("""SELECT selected_count FROM conversations c JOIN turns t
+           ON (c.org_id,c.id)=(t.org_id,t.conversation_id)
+           WHERE c.id=:chat AND t.answer='No evidence'"""),
+                keys,
+            )
+            == 0
+        )
+        conn.execute(
+            text("""INSERT INTO conversations (org_id,id,user_id,selected_count)
+                            VALUES (:org,:scoped,:user,1)"""),
+            keys,
+        )
+        conn.execute(
+            text("""INSERT INTO conversation_documents (org_id,conversation_id,document_id)
+                            VALUES (:org,:scoped,:doc)"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="restricted conversations"):
+        command.downgrade(config, "0005")
     with engine.begin() as conn:
         digests = conn.scalars(
             text("SELECT sha256 FROM versions WHERE document_id=:doc ORDER BY number"),
@@ -73,6 +109,10 @@ def upgrade_originals(org: UUID) -> None:
         )
         assert path.read_bytes() == original
         conn.execute(text("DELETE FROM documents WHERE id=:doc"), keys)
+        assert not conn.scalar(
+            text("SELECT 1 FROM conversations WHERE id=:scoped"), keys
+        )
+        conn.execute(text("DELETE FROM conversations WHERE id=:chat"), keys)
         conn.execute(text("DELETE FROM memberships WHERE user_id=:user"), keys)
         conn.execute(text("DELETE FROM users WHERE id=:user"), keys)
     path.unlink()

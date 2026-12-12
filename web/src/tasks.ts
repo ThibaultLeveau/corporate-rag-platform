@@ -48,6 +48,20 @@ export const fr: Task[] = [
     fix: "Si une équipe manque, vérifiez Mes accès. Une délégation seule ne permet pas de lire ses documents.",
   },
   {
+    id: "selection",
+    role: "member",
+    title: "Interroger des documents précis",
+    first:
+      "Dans Assistant, choisissez Branche · Ingénierie, puis Documents sous la question. Sur mobile, touchez l’icône des deux feuilles. Seuls les documents publiés et lisibles sont proposés.",
+    second:
+      "Recherchez « incident », cochez Gestion des incidents, effacez la recherche et cochez Procédure d’escalade. Vérifiez les titres dans Sélection (2), puis choisissez Appliquer.",
+    caption:
+      "Deux documents cochés dans la branche Ingénierie, avec leur audience et leur version publiée",
+    result:
+      "Seules les versions publiées des documents choisis sont interrogées. La conversation mémorise jusqu’à 50 documents. Modifier la sélection conserve la question en cours et ouvre une nouvelle conversation.",
+    fix: "Si un accès a changé, rouvrez Documents et choisissez Tout décocher pour recomposer la sélection. Tout le périmètre retire la restriction. Après suppression d’un document choisi, les conversations associées sont effacées.",
+  },
+  {
     id: "answer",
     role: "member",
     title: "Obtenir une première réponse",
@@ -149,7 +163,7 @@ export const fr: Task[] = [
     caption:
       "Confirmation avant suppression de toutes les versions du planning",
     result:
-      "L’accès est coupé immédiatement. Les versions, les passages et les réponses dépendantes sont supprimés.",
+      "L’accès est coupé immédiatement. Les versions, les passages, les réponses dépendantes et les conversations limitées à une sélection contenant ce document sont supprimés.",
     fix: "Si la commande est absente, faites vérifier votre droit de contribution pour cette audience.",
   },
   {
@@ -373,6 +387,20 @@ export const en: Task[] = [
     fix: "If a team is missing, check My access. A grant alone does not provide read access.",
   },
   {
+    id: "selection",
+    role: "member",
+    title: "Ask about specific documents",
+    first:
+      "In Assistant, choose Branch · Ingénierie, then Documents below your question. On mobile, tap the two-page icon. Only readable, published documents appear.",
+    second:
+      "Search for “incident”, check Gestion des incidents, clear the search and check Procédure d’escalade. Review the titles under Selection (2) and choose Apply.",
+    caption:
+      "Two checked documents in the Ingénierie branch with their audience and published version",
+    result:
+      "The assistant searches the published versions of the selected documents only. The conversation remembers up to 50 documents. Changing the selection keeps your draft question and starts a new conversation.",
+    fix: "If access changes, reopen Documents and choose Uncheck all to rebuild your selection. Entire scope removes the restriction. Deleting a selected document deletes the associated conversations.",
+  },
+  {
     id: "answer",
     role: "member",
     title: "Get a first answer",
@@ -472,7 +500,7 @@ export const en: Task[] = [
       "Check the title in the confirmation and choose Delete. Select Cancel if unsure.",
     caption: "Confirmation before removing all schedule versions",
     result:
-      "Access ends immediately. Versions, passages and dependent answers are deleted.",
+      "Access ends immediately. Versions, passages, dependent answers and conversations restricted to a selection containing this document are deleted.",
     fix: "If the action is missing, check your contribution rights for this audience.",
   },
   {

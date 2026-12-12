@@ -4,6 +4,7 @@ from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import Query, Response
+from pydantic import ValidationError
 from sqlalchemy import text
 
 from service import (
@@ -51,20 +52,29 @@ def list_documents(
     title: Annotated[str, Query(max_length=96)] = "",
     branch_id: UUID | None = None,
     team_id: UUID | None = None,
+    document_ids: Annotated[
+        list[UUID] | None, Query(min_length=1, max_length=s.MAX_SELECTION)
+    ] = None,
+    published_only: bool = False,
     state: s.Stage | None = None,
     offset: Offset = 0,
     limit: Limit = 25,
 ) -> s.Library:
-    if team_id and branch_id:
-        raise Problem("invalid", 422)
+    try:
+        selected = s.Selection(
+            branch_id=branch_id, team_id=team_id, document_ids=document_ids
+        )
+    except ValidationError:
+        raise Problem("invalid", 422) from None
     return library.documents(
         db,
         visibility(db, org_id, user, lock=True),
-        s.Scope(branch_id=branch_id, team_id=team_id),
+        selected,
         title,
         state,
         offset,
         limit,
+        published_only=published_only,
     )
 
 
