@@ -188,12 +188,81 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   await button(t.delete).click();
   await expect(button("Planning")).toHaveCount(0);
   await nav(t.assistant);
+  const extra: string[] = [];
+  for (const suffix of ["A", "B", "C"]) {
+    const row = await data(
+      await create("Guide " + suffix.repeat(90), "Guide " + suffix),
+    );
+    extra.push(row.id);
+  }
+  await expect
+    .poll(
+      async () =>
+        (
+          await data(
+            await page.request.get(org + "/documents?published_only=true"),
+          )
+        ).total,
+      { timeout: 15000 },
+    )
+    .toBe(7);
+  await button(t.chooseDocuments).click();
+  const boxes = dialog.getByRole("checkbox");
+  await expect(boxes).toHaveCount(6);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await boxes.first().check();
+  await button(t.next).click();
+  await expect(boxes).toHaveCount(1);
+  await boxes.check();
+  await button(t.selection + " (2)").click();
+  await expect(dialog.locator("input:checked")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  for (const id of extra)
+    expect(
+      (await request.delete(org + "/documents/" + id, { headers })).ok(),
+    ).toBe(true);
+  await label(t.scope).selectOption("b" + root);
+  await button(t.chooseDocuments).click();
+  const search = dialog.getByRole("searchbox");
+  await expect(search).toBeFocused();
+  await expect(boxes).toHaveCount(2);
+  await expect(dialog).not.toContainText("SECRET_D");
+  await expect(button(t.applySelection)).toBeDisabled();
+  await search.fill("incident");
+  await expect(boxes).toHaveCount(1);
+  await page.keyboard.press("Tab");
+  await expect(boxes).toBeFocused();
+  await page.keyboard.press("Space");
+  await search.fill("");
+  await expect(boxes).toHaveCount(2);
+  await dialog.getByRole("checkbox", { name: /Procédure/ }).check();
+  await button(t.selection + " (2)").click();
+  await expect(dialog.locator("input:checked")).toHaveCount(2);
+  await button(t.available).click();
+  await expect(button(t.applySelection)).toBeEnabled();
+  await screen("selection");
+  await button(t.applySelection).click();
+  await expect(label(t.scope)).toBeDisabled();
+  await button(t.chooseDocuments + " (2)").click();
+  await button(t.clearSelection).click();
+  await expect(button(t.applySelection)).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(button(t.chooseDocuments + " (2)")).toBeFocused();
+  await button(t.chooseDocuments + " (2)").click();
+  await button(t.wholeScope).click();
   await label(t.scope).selectOption("t" + api);
   const question = english
     ? "What is the response time for a P1 incident?"
     : "Quel est le délai de prise en charge d’un incident P1 ?";
   await label(t.question).fill(question);
   await screen("scope");
+  await button(t.chooseDocuments).click();
+  await expect(boxes).toHaveCount(1);
+  await boxes.check();
+  await button(t.applySelection).click();
+  await expect(label(t.question)).toHaveValue(question);
   await nav(t.account);
   await page
     .getByRole("combobox", { name: t.preference, exact: true })
@@ -202,6 +271,8 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   await expect(page.getByRole("heading", { name: alt.account })).toBeVisible();
   await nav(alt.assistant, alt);
   await expect(label(alt.scope)).toHaveValue("t" + api);
+  await expect(label(alt.scope)).toBeDisabled();
+  await expect(button(alt.chooseDocuments + " (1)")).toBeVisible();
   await expect(label(alt.question)).toHaveValue(question);
   await nav(alt.account, alt);
   await page
@@ -260,6 +331,8 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   if (mobile) await button(t.back).click();
   else await page.keyboard.press("Escape");
   await expect(button(t.seeSource + " 1")).toBeFocused();
+  await button(t.chooseDocuments + " (1)").click();
+  await button(t.wholeScope).click();
   await label(t.scope).selectOption("");
   await expect(page.locator(".answer")).toHaveCount(0);
   await button(t.past).click();
@@ -267,6 +340,10 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   await screen("history");
   await dialog.getByText(question, { exact: false }).first().click();
   await expect(page.locator(".answer")).toContainText("15 minutes");
+  await expect(button(t.chooseDocuments + " (1)")).toBeVisible();
+  await expect(label(t.scope)).toHaveValue("t" + api);
+  await button(t.chooseDocuments + " (1)").click();
+  await expect(dialog).toContainText("Gestion des incidents");
   await data(
     await request.put(org + "/members/" + profile.id, {
       headers,
@@ -274,6 +351,12 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
     }),
   );
   await expect(page.locator(".answer")).toHaveCount(0, { timeout: 11000 });
+  await expect(dialog.getByRole("alert")).toHaveText(t.invalidSelection, {
+    timeout: 11000,
+  });
+  await expect(dialog).not.toContainText("Gestion des incidents");
+  await expect(button(t.applySelection)).toBeDisabled();
+  await button(t.wholeScope).click();
   expect((await page.request.get(url ?? "", { maxRetries: 1 })).status()).toBe(
     404,
   );

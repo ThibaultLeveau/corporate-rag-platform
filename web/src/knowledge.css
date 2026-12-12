@@ -134,8 +134,127 @@
 .scopeSelect select {
   padding-left: 34px;
 }
-.composer .scopeSelect {
-  max-width: min(335px, calc(100% - 54px));
+.scopeControls {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto minmax(40px, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.scopeControls .primary {
+  justify-self: end;
+}
+.scopeControls .scopeSelect {
+  max-width: 335px;
+  min-width: 0;
+}
+.scopeControls select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.scopeControls select:disabled {
+  color: var(--muted);
+  opacity: 1;
+  background: #f7f9fa;
+}
+.composer .docPicker {
+  width: auto;
+  padding: 0 12px;
+  min-height: 36px;
+  height: 36px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.composer .docPicker svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.composer .docPicker[data-active="true"] {
+  color: #055950;
+  background: var(--faint);
+  border-color: #9dcac2;
+}
+.docPicker strong {
+  color: white;
+  background: var(--accent);
+  min-width: 20px;
+  padding: 2px 5px;
+  font-size: 11px;
+  border-radius: 5px;
+}
+.documentScope {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+}
+.scopeContext,
+.selectionSummary span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 550;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.scopeContext {
+  margin-top: -12px;
+}
+.selectionViews {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.selectionViews button {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  border-radius: 0;
+  color: var(--muted);
+}
+.selectionViews button[aria-pressed="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+.documentScope .search {
+  max-width: none;
+  min-width: 0;
+}
+.selectionList {
+  max-height: min(36dvh, 350px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.selectionList .selectionRow {
+  padding: 11px 14px;
+}
+.selectionRow + .selectionRow {
+  border-top: 1px solid var(--line);
+}
+.selectionRow:hover {
+  background: var(--hover);
+}
+.selectionRow:has(:checked) {
+  background: var(--faint);
+}
+.selectionRow strong {
+  font-size: 14px;
+  font-weight: 575;
+}
+.selectionRow small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.selectionSummary {
+  min-height: 38px;
+}
+.selectionActions {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
 }
 .composer select {
   border: 1px solid var(--line);
@@ -395,6 +514,15 @@ button.fileButton:hover {
   }
   .composer {
     padding: 14px 12px 12px;
+  }
+  .docPicker span {
+    display: none;
+  }
+  .composer .docPicker {
+    padding-inline: 10px;
+  }
+  .selectionActions > button {
+    width: 100%;
   }
   .startChat .composerArea {
     margin-bottom: min(20dvh, 180px);

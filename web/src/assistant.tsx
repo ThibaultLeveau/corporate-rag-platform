@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
   BookOpenText,
+  Files,
   History,
   LoaderCircle,
   MessageSquare,
@@ -21,11 +22,14 @@ import {
   useScopes,
 } from "./knowledge";
 import { useText } from "./i18n";
+import { DocumentScope } from "./document-scope";
 
 export function Assistant({ org, settings }: { org: Org; settings: Close }) {
-  const { t } = useText();
+  const { t, number } = useText();
   const { access, options } = useScopes(org);
   const [scope, choose] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [selecting, select] = useState(false);
   const [chat, setChat] = useState<Model["Transcript"]>();
   const [draft, write] = useState("");
   const [history, show] = useState(false);
@@ -52,6 +56,7 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
     current.current = data.id;
     setChat(data);
     choose(scopeKey(data));
+    setSelected(data.document_ids ?? []);
   }
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -96,6 +101,7 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
           params: { path: { org_id: org.id } },
           body: {
             ...scopeOf(scope),
+            document_ids: selected.length ? selected : undefined,
             conversation_id: id,
             question: draft.trim(),
           },
@@ -175,7 +181,13 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
           ) : (
             <p className="info">{t.missingMember}</p>
           ))}
-        <Feedback work={work} />
+        {selected.length > 0 && (work.error === "not_found" || !allowed) ? (
+          <p className="error" role="alert">
+            {t.invalidSelection}
+          </p>
+        ) : (
+          <Feedback work={work} />
+        )}
         <form
           className="composer"
           onSubmit={(e) => {
@@ -204,17 +216,34 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
               }
             }}
           />
-          <div className="row split">
+          <div className="scopeControls">
             <ScopeSelect
               items={options}
               value={scope}
-              disabled={work.busy}
+              disabled={work.busy || !!selected.length}
               change={(key) => {
                 const text = draft;
                 reset(key);
                 write(text);
               }}
             />
+            <button
+              type="button"
+              className="docPicker"
+              aria-label={
+                t.chooseDocuments +
+                (selected.length ? " (" + number(selected.length) + ")" : "")
+              }
+              title={t.chooseDocuments}
+              aria-haspopup="dialog"
+              data-active={!!selected.length}
+              disabled={work.busy || (!allowed && !selected.length)}
+              onClick={() => select(true)}
+            >
+              <Files />
+              <span>{t.documents}</span>
+              {!!selected.length && <strong>{number(selected.length)}</strong>}
+            </button>
             <button
               type="submit"
               className="primary"
@@ -227,6 +256,26 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
           </div>
         </form>
       </div>
+      {selecting && (
+        <DocumentScope
+          org={org}
+          scope={scope}
+          options={options}
+          selected={selected}
+          close={() => select(false)}
+          apply={(ids) => {
+            select(false);
+            if (
+              ids.length !== selected.length ||
+              ids.some((id, i) => id !== selected[i])
+            ) {
+              reset(scope);
+              write(draft);
+              setSelected(ids);
+            }
+          }}
+        />
+      )}
       {history && (
         <ChatHistory
           org={org}
@@ -287,7 +336,7 @@ function ChatHistory({
   load: (v: Model["Transcript"]) => void;
   removed: (id: string) => void;
 }) {
-  const { t, date } = useText();
+  const { t, date, number } = useText();
   const [page, move] = useState(0);
   const [deleting, confirm] = useState<Model["Conversation"]>();
   const work = useWork();
@@ -340,7 +389,15 @@ function ChatHistory({
                   <MessageSquare />
                   <span>
                     {chat.preview}
-                    <small>{date(chat.updated)}</small>
+                    <small>
+                      {date(chat.updated)}
+                      {chat.document_ids &&
+                        " · " +
+                          t.selection +
+                          " (" +
+                          number(chat.document_ids.length) +
+                          ")"}
+                    </small>
                   </span>
                 </button>
                 <button

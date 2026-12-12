@@ -4,6 +4,18 @@ export const fr = {
   assistant: "Assistant",
   documents: "Documents",
   scope: "Périmètre",
+  chooseDocuments: "Choisir les documents",
+  selectionHint:
+    "Limitez la recherche aux documents cochés. Modifier la sélection ouvre une nouvelle conversation.",
+  selection: "Sélection",
+  noPublished: "Aucun document publié ne correspond à ces critères.",
+  emptySelection:
+    "Cochez un document dans la liste des documents consultables.",
+  clearSelection: "Tout décocher",
+  wholeScope: "Tout le périmètre",
+  applySelection: "Appliquer",
+  invalidSelection:
+    "Cette sélection n’est plus disponible. Décochez tout pour en créer une autre ou revenez au périmètre complet.",
   global: "Global",
   audience: "Audience",
   newChat: "Nouvelle conversation",
@@ -39,6 +51,8 @@ export const fr = {
   rename: "Renommer",
   replaceFile: "Remplacer le fichier",
   confirmFile: "Supprimer ce document et ses versions ?",
+  deleteSelectionWarning:
+    "Cette action efface aussi les réponses liées et les conversations qui incluent ce document dans leur sélection.",
   noDocs: "Aucun document dans ce périmètre",
   noTeamDocs: "Aucun document dans cette équipe",
   available: "Documents consultables",
@@ -307,6 +321,17 @@ export const en: typeof fr = {
   assistant: "Assistant",
   documents: "Documents",
   scope: "Scope",
+  chooseDocuments: "Choose documents",
+  selectionHint:
+    "Search only the checked documents. Changing the selection starts a new conversation.",
+  selection: "Selection",
+  noPublished: "No published documents match these filters.",
+  emptySelection: "Check a document in the list of available documents.",
+  clearSelection: "Uncheck all",
+  wholeScope: "Entire scope",
+  applySelection: "Apply",
+  invalidSelection:
+    "This selection is no longer available. Uncheck all to make a new selection or return to the entire scope.",
   global: "Global",
   audience: "Audience",
   newChat: "New conversation",
@@ -342,6 +367,8 @@ export const en: typeof fr = {
   rename: "Rename",
   replaceFile: "Replace file",
   confirmFile: "Delete this document and all versions?",
+  deleteSelectionWarning:
+    "This also deletes related answers and conversations that include this document in their selection.",
   noDocs: "No documents in this scope",
   noTeamDocs: "No documents in this team",
   available: "Available documents",

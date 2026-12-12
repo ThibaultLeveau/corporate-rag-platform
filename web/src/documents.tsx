@@ -264,7 +264,13 @@ export function Documents({ org }: { org: Org }) {
       {doc && dialog?.mode === "delete" && (
         <Confirm
           title={t.confirmFile}
-          description={doc.title}
+          description={
+            <>
+              <strong>{doc.title}</strong>
+              <br />
+              {t.deleteSelectionWarning}
+            </>
+          }
           label={t.delete}
           close={close}
           submit={async () => {
