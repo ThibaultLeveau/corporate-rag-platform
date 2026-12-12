@@ -130,6 +130,35 @@ def upgrade_originals(org: UUID) -> None:
         )
     with pytest.raises(DBAPIError, match="library restrictions"):
         command.downgrade(config, "0007")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO passages(org_id,document_id,version,position,body,embedding)
+             VALUES (:org,:doc,1,0,'legacy','[1]')"""),
+            keys,
+        )
+    command.upgrade(config, "0009")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text("SELECT location IS NULL FROM passages WHERE document_id=:doc"), keys
+        )
+    command.downgrade(config, "0008")
+    command.upgrade(config, "0009")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE versions SET format='ods' WHERE document_id=:doc AND number=3"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="structured sources"):
+        command.downgrade(config, "0008")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE versions SET format='txt' WHERE document_id=:doc AND number=3"
+            ),
+            keys,
+        )
     command.upgrade(config, "head")
     with engine.begin() as conn:
         digests = conn.scalars(

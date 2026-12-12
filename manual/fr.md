@@ -41,9 +41,18 @@ Le worker contrôle la taille et l’empreinte avant extraction, puis vérifie l
 
 La migration 0003 ajoute documents, versions, passages et la file de purge. Les clés étrangères composées limitent les rattachements à une organisation. Une audience sans identifiant signifie organisation. Un seul identifiant de branche ou d’équipe peut être renseigné. La contribution exige une délégation sur cette audience et sa lecture effective, sauf pour la gestion des publications communes par les administrateurs.
 
-L’API accepte un fichier de 8 Mio maximum encodé en base64 par requête. Après validation initiale, la transaction conserve temporairement le contenu dans versions.pending. Le processus worker réclame une version par FOR UPDATE SKIP LOCKED et vérifie l’auteur. Un sous-processus extrait sans réseau la couche texte du PDF, les paragraphes DOCX ou le texte UTF-8. Il refuse les fichiers chiffrés, les XML avec DTD et les scans sans texte. Limites de 300 pages, 160 000 caractères, 400 passages, 12 s et 512 Mio sous Linux. Les passages de 550 caractères au maximum se recouvrent de 55 caractères à l’intérieur d’une page ou section.
+L’API accepte un fichier de 8 Mio maximum encodé en base64 par requête. Après validation initiale, la transaction conserve temporairement le contenu dans versions.pending. Le processus worker réclame une version par FOR UPDATE SKIP LOCKED et vérifie l’auteur. Un sous-processus isolé sans réseau lit la couche texte du PDF, les conteneurs bureautiques et les formats textuels. Il refuse les fichiers chiffrés, les XML avec DTD et les scans sans texte. Limites de 300 pages ou diapositives, 160 000 caractères indexés, 1 200 passages, 8 s de CPU, 12 s au total et 512 Mio sous Linux. Les passages de 550 caractères au maximum respectent les titres, les paragraphes et les fins de phrase. En cas de coupe forcée, le recouvrement reste limité à 55 caractères à l’intérieur du même bloc.
 
 Le bail expire après trois minutes. Le traitement vérifie les droits avant chaque lot, borne les tentatives automatiques à trois et rejette un bail périmé. Sous verrou, il écrit le fichier sous un UUID opaque, insère les passages et publie le numéro de version en une transaction. Une erreur laisse l’ancienne publication en place. La suppression enlève les lignes dérivées et les tours dépendants dans la transaction et alimente file_purges. Le worker retire les fichiers avant de valider la purge. Vérifier la file et le volume après un incident.
+
+<!-- structured -->
+## Extraction structurée
+
+Les modules packages, ooxml et odf ouvrent uniquement les parties nécessaires en mémoire. Les archives sont limitées à 1 500 entrées et 32 Mio décompressés, sans doublons de noms, chemins relatifs sortants, liens symboliques, projets VBA ni contrôles ActiveX. Les relations internes déterminent les feuilles et l’ordre des diapositives. Les répétitions vides ODS déplacent les coordonnées sans produire de texte. Seule la valeur enregistrée de la cellule est lue, sans calcul ni application des formats d’affichage Excel. Les notes de présentation et les feuilles Excel déclarées masquées sont ignorées à l’indexation. Ces exclusions ne protègent pas un secret dans l’original, que tout lecteur autorisé peut télécharger.
+
+Les textes utilisent UTF-8 et la normalisation NFC. Les tableaux CSV et TSV exigent des lignes de largeur constante. L’indexeur conserve les en-têtes et le libellé de ligne avec chaque valeur. EML sélectionne le corps texte ou HTML, sans pièce jointe. Le lecteur HTML ignore scripts, formulaires et styles. XML et DITA ne résolvent ni entités externes ni références distantes. JSON, JSONL, TOML et INI sont validés avant découpage. Les journaux, le code et YAML sont lus comme du texte. Les types supportés sont définis dans `service/blocks.py`, contrôlés par OpenAPI et exercés dans `tests/test_formats.py`.
+
+La colonne JSONB nullable `passages.location` est attachée à la même version et à la même audience que le texte. Les coordonnées commencent à 1 et identifient la feuille et la cellule, la diapositive ou l’intervalle de lignes. Les anciens passages restent inchangés. Pour un mauvais repère, comparer le fichier téléchargé et la citation de la version courante sur l’instance de test. Vérifier la feuille, l’ordre et la dernière valeur enregistrée avant remplacement. Pour `parser_limit`, fractionner le contenu. Aucun détail du document ne doit figurer dans le journal.
 
 <!-- versions -->
 ## Comparaison et restauration
@@ -102,6 +111,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour 0008 vers 0009, sauvegarder la base et les originaux ensemble, geler les écritures et suivre la séquence ci-dessous. Contrôler 0009, les anciennes citations et l’ouverture de la cellule B2 de l’exemple. Avant ingestion de nouveaux formats ou repères, utiliser `docker compose run --rm --no-deps app alembic downgrade 0008` puis les images 0008. Ensuite, le retour est bloqué. Restaurer les deux volumes et images antérieurs dans un projet isolé.
 
 Pour 0007 vers 0008, sauvegarder les deux volumes, geler les écritures et suivre la séquence ci-dessous. Contrôler la révision 0008, les documents à la racine, les restrictions de conversations et les refus interéquipes. Avant toute utilisation des dossiers, `docker compose run --rm --no-deps app alembic downgrade 0007` avec l’image 0008 permet de rétablir les images 0007. En présence de dossiers, d’étiquettes, de restrictions de versions, d’archives ou de travaux différés, le retour est bloqué. Restaurer les deux volumes et images antérieurs dans un projet isolé et réconcilier les changements.
 

@@ -107,7 +107,7 @@ def main() -> None:
             .raise_for_status()
             .json()
         )
-        original = b"Incident P1 : 15 minutes."
+        original = b"Service,Response time\nIncident P1,15 minutes"
         document = (
             member.post(
                 org + "/documents",
@@ -115,7 +115,7 @@ def main() -> None:
                     "title": "Incident P1",
                     "folder_id": folder["id"],
                     "team_id": team["id"],
-                    "format": "txt",
+                    "format": "csv",
                     "content": base64.b64encode(original).decode(),
                     "sha256": hashlib.sha256(original).hexdigest(),
                 },
@@ -156,15 +156,19 @@ def main() -> None:
         citation = org + "/citations/" + answer["citations"][0]
         source = member.get(citation).raise_for_status().json()
         assert "15 minutes" in source["body"]
+        assert (
+            source["location"]["address"] == "B2"
+            and source["location"]["value"] == "15 minutes"
+        )
         file = path + "/versions/" + str(source["version"]) + "/file"
         assert member.get(file).raise_for_status().content == original
         assert owner.get(file).status_code == owner.get(citation).status_code == 404
         versions = path + "/versions"
-        replacement = b"Incident P1 : 25 minutes."
+        replacement = b"Service,Response time\nIncident P1,25 minutes"
         member.post(
             versions,
             json={
-                "format": "txt",
+                "format": "csv",
                 "content": base64.b64encode(replacement).decode(),
                 "sha256": hashlib.sha256(replacement).hexdigest(),
             },

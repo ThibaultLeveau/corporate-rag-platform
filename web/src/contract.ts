@@ -887,6 +887,24 @@ export interface components {
       /** Provider */
       provider: string;
     };
+    /** Cell */
+    Cell: {
+      /** Address */
+      address: string;
+      /** Heading */
+      heading?: string | null;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "cell";
+      /** Label */
+      label?: string | null;
+      /** Sheet */
+      sheet?: string | null;
+      /** Value */
+      value: string;
+    };
     /** Change */
     Change: {
       /** Email */
@@ -1182,6 +1200,18 @@ export interface components {
       /** Total */
       total: number;
     };
+    /** Lines */
+    Lines: {
+      /** End */
+      end: number;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "lines";
+      /** Start */
+      start: number;
+    };
     /** Link */
     Link: {
       /**
@@ -1366,6 +1396,14 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Location */
+      location?:
+        | (
+            | components["schemas"]["Cell"]
+            | components["schemas"]["Slide"]
+            | components["schemas"]["Lines"]
+          )
+        | null;
       /** Page */
       page: number | null;
       /** Section */
@@ -1441,7 +1479,50 @@ export interface components {
        * Format
        * @enum {string}
        */
-      format: "pdf" | "docx" | "md" | "txt";
+      format:
+        | "pdf"
+        | "docx"
+        | "xlsx"
+        | "pptx"
+        | "odt"
+        | "ods"
+        | "odp"
+        | "md"
+        | "txt"
+        | "csv"
+        | "tsv"
+        | "html"
+        | "htm"
+        | "eml"
+        | "xml"
+        | "dita"
+        | "ditamap"
+        | "json"
+        | "jsonl"
+        | "yaml"
+        | "yml"
+        | "toml"
+        | "ini"
+        | "log"
+        | "py"
+        | "js"
+        | "ts"
+        | "tsx"
+        | "jsx"
+        | "sql"
+        | "java"
+        | "sh"
+        | "css"
+        | "go"
+        | "rs"
+        | "c"
+        | "cpp"
+        | "h"
+        | "cs"
+        | "php"
+        | "rb"
+        | "rst"
+        | "adoc";
       /**
        * Sha256
        * @description SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.
@@ -1499,6 +1580,16 @@ export interface components {
       providers: {
         [key: string]: string[];
       };
+    };
+    /** Slide */
+    Slide: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "slide";
+      /** Number */
+      number: number;
     };
     /** TagEdit */
     TagEdit: {
@@ -1581,7 +1672,50 @@ export interface components {
        * Format
        * @enum {string}
        */
-      format: "pdf" | "docx" | "md" | "txt";
+      format:
+        | "pdf"
+        | "docx"
+        | "xlsx"
+        | "pptx"
+        | "odt"
+        | "ods"
+        | "odp"
+        | "md"
+        | "txt"
+        | "csv"
+        | "tsv"
+        | "html"
+        | "htm"
+        | "eml"
+        | "xml"
+        | "dita"
+        | "ditamap"
+        | "json"
+        | "jsonl"
+        | "yaml"
+        | "yml"
+        | "toml"
+        | "ini"
+        | "log"
+        | "py"
+        | "js"
+        | "ts"
+        | "tsx"
+        | "jsx"
+        | "sql"
+        | "java"
+        | "sh"
+        | "css"
+        | "go"
+        | "rs"
+        | "c"
+        | "cpp"
+        | "h"
+        | "cs"
+        | "php"
+        | "rb"
+        | "rst"
+        | "adoc";
       /**
        * Sha256
        * @description SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.
@@ -1601,7 +1735,50 @@ export interface components {
        * Format
        * @enum {string}
        */
-      format: "pdf" | "docx" | "md" | "txt";
+      format:
+        | "pdf"
+        | "docx"
+        | "xlsx"
+        | "pptx"
+        | "odt"
+        | "ods"
+        | "odp"
+        | "md"
+        | "txt"
+        | "csv"
+        | "tsv"
+        | "html"
+        | "htm"
+        | "eml"
+        | "xml"
+        | "dita"
+        | "ditamap"
+        | "json"
+        | "jsonl"
+        | "yaml"
+        | "yml"
+        | "toml"
+        | "ini"
+        | "log"
+        | "py"
+        | "js"
+        | "ts"
+        | "tsx"
+        | "jsx"
+        | "sql"
+        | "java"
+        | "sh"
+        | "css"
+        | "go"
+        | "rs"
+        | "c"
+        | "cpp"
+        | "h"
+        | "cs"
+        | "php"
+        | "rb"
+        | "rst"
+        | "adoc";
       /** Number */
       number: number;
       /** Passage Count */
@@ -1651,6 +1828,14 @@ export interface components {
     VersionPassage: {
       /** Body */
       body: string;
+      /** Location */
+      location?:
+        | (
+            | components["schemas"]["Cell"]
+            | components["schemas"]["Slide"]
+            | components["schemas"]["Lines"]
+          )
+        | null;
       /** Page */
       page: number | null;
       /** Position */

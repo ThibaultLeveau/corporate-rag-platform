@@ -12,6 +12,8 @@ from pydantic import (
     field_validator,
 )
 
+from service.blocks import FileType, Location
+
 Language = Literal["fr", "en"]
 Role = Literal["owner", "admin", "member"]
 Name = Annotated[
@@ -349,7 +351,6 @@ class Title(Payload):
     title: Name
 
 
-FileType = Literal["pdf", "docx", "md", "txt"]
 Stage = Literal["pending", "indexing", "ready", "failed"]
 
 
@@ -389,6 +390,7 @@ class VersionPassage(BaseModel):
     position: int
     page: int | None
     section: str | None
+    location: Location | None = None
     body: str
 
 
@@ -433,6 +435,7 @@ class Passage(BaseModel):
     version: int
     page: int | None
     section: str | None
+    location: Location | None = None
     body: str
 
 

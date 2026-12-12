@@ -41,9 +41,18 @@ The worker checks size and digest before extraction, then verifies the queue und
 
 Migration 0003 adds documents, versions, passages and the purge queue. Composite foreign keys keep relationships within an organization. No audience identifier means organization. Only one branch or team identifier can be set. Contribution requires both an explicit grant on that audience and effective read access, except for administrators managing common publications.
 
-The API accepts a single base64-encoded file of up to 8 MiB per request. After initial validation, the transaction temporarily stores content in versions.pending. The worker claims a version using FOR UPDATE SKIP LOCKED and checks its author. A subprocess extracts PDF text layers, DOCX paragraphs or UTF-8 text without network access. It rejects encrypted files, XML with a DTD and image-only scans. Limits are 300 pages, 160,000 characters, 400 passages, 12 seconds and 512 MiB on Linux. Passages of up to 550 characters overlap by 55 characters within a page or section.
+The API accepts a single base64-encoded file of up to 8 MiB per request. After initial validation, the transaction temporarily stores content in versions.pending. The worker claims a version using FOR UPDATE SKIP LOCKED and checks its author. An isolated offline subprocess reads PDF text layers, office packages and text formats. It rejects encrypted files, XML with a DTD and image-only scans. Limits are 300 pages or slides, 160,000 indexed characters, 1,200 passages, 8 CPU seconds, 12 seconds overall and 512 MiB on Linux. Passages of up to 550 characters respect headings, paragraphs and sentence boundaries. A forced split repeats up to 55 characters within the same block.
 
 The lease expires after three minutes. Processing verifies access before every batch, limits automatic attempts to three and rejects stale leases. Under lock, it writes the file using an opaque UUID, inserts passages and publishes the version number in a transaction. Failures leave the previous version available. Deletion removes derived rows and dependent turns within the transaction and populates file_purges. The worker deletes files before acknowledging purges. Check the queue and volume after an incident.
+
+<!-- structured -->
+## Structured extraction
+
+The packages, ooxml and odf modules read only required parts in memory. Archives allow 1,500 entries and 32 MiB uncompressed. Duplicate names, traversing paths, symbolic links, VBA projects and ActiveX controls are rejected. Internal relationships determine worksheets and slide order. Repeated blank ODS cells advance coordinates without producing text. Extraction uses saved cell values without recalculation or Excel display formats. Speaker notes and Excel sheets marked hidden are excluded from indexing. Those exclusions cannot protect confidential information in an original that authorized readers can download.
+
+Text uses UTF-8 and NFC normalization. CSV and TSV require a consistent column count. The indexer retains column headings and row labels with each value. EML selects the plain text or HTML body without attachments. The HTML reader skips scripts, forms and styles. XML and DITA never resolve external entities or remote references. JSON, JSONL, TOML and INI are validated before splitting. Logs, source code and YAML are read as plain text. Supported types are defined in `service/blocks.py`, checked against OpenAPI and exercised in `tests/test_formats.py`.
+
+The nullable JSONB column `passages.location` shares the text’s version and audience. Positions start at 1 and identify the worksheet and cell, slide or line range. Existing passages stay unchanged. For an incorrect reference, compare the downloaded file with the current citation on the test instance. Check sheet, order and last saved value before replacing the file. Split the content for `parser_limit`. Keep all document details out of logs.
 
 <!-- versions -->
 ## Comparison and restoration
@@ -102,6 +111,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0008 to 0009, back up database and originals together, freeze writes and follow the sequence below. Check 0009, existing citations and access to cell B2 in the example. Before ingesting new formats or locations, use `docker compose run --rm --no-deps app alembic downgrade 0008` and return to 0008 images. After that, rollback is blocked. Restore both earlier volumes and images in an isolated project.
 
 For 0007 to 0008, back up both volumes, freeze writes and follow the sequence below. Check revision 0008, root documents, conversation restrictions and cross-team denials. Before using folders, run `docker compose run --rm --no-deps app alembic downgrade 0007` with the 0008 image to return to the 0007 images. Folders, tags, version restrictions, archives and deferred jobs block rollback. Restore both earlier volumes and images in an isolated project and reconcile changes.
 

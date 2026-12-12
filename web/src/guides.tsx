@@ -19,6 +19,10 @@ const copy = {
       "Pour lister les publications, utilisez published_only=true. Répétez le paramètre document_ids pour chaque UUID dans l’URL. Pour POST search et answers, envoyez document_ids sous forme de tableau de 1 à 50 UUID distincts. Omettre ce champ conserve le périmètre V1. La sélection restreint Global, Branche ou Équipe avant pagination et classement. Une liste vide, un doublon ou un dépassement renvoie 422. Un seul document indisponible ou hors périmètre entraîne 404 pour toute la sélection. Réutilisez les mêmes identifiants à chaque tour, dans l’ordre de votre choix. Une conversation restreinte renvoie document_ids dans l’ordre croissant. Elle disparaît si un accès manque et est supprimée avec tout document choisi.",
     integrity:
       "À l’import ou au remplacement, sha256 est facultatif pour les clients V1. Calculez le SHA-256 des octets du fichier avant encodage, puis envoyez ses 64 chiffres hexadécimaux. Une réponse 422 invalid signale un format incorrect. Une réponse 422 checksum_mismatch rejette le transfert sans créer de version. Vérifiez le fichier avant de le renvoyer. Si latest.error vaut integrity_failed, envoyez une nouvelle version fiable. La relance de ces octets renvoie 409. Un téléchargement altéré renvoie 503 integrity_failed sans fichier. Seule la version publiée et autorisée est téléchargeable, sinon le serveur renvoie 404.",
+    formats:
+      "Pour POST documents et POST versions, indiquez format en minuscules parmi pdf, docx, xlsx, pptx, odt, ods, odp, md, txt, csv, tsv, html, htm, eml, xml, dita, ditamap, json, jsonl, yaml, yml, toml, ini, log, py, js, ts, tsx, jsx, sql, java, sh, css, go, rs, c, cpp, h, cs, php, rb, rst, adoc. Le contenu textuel doit être en UTF-8. Utilisez des colonnes régulières en CSV (virgule ou point-virgule) ou TSV (tabulation). Les tableurs utilisent la valeur enregistrée, sans exécuter les formules. Les messages EML fournissent un corps, sans pièces jointes. Un conteneur incohérent peut être refusé immédiatement avec 422 ou, après acceptation, par latest.error. Vérifiez invalid_file, encrypted, no_text et parser_limit avant de remplacer ou fractionner le fichier.",
+    locations:
+      "Les passages de search, de la consultation, de la comparaison et des citations conservent page, section et body. Le champ location est facultatif. Pour kind=cell, contrôlez sheet, address, label, heading et value. Dans les exemples cURL et Python, B2 contient 15 minutes. Pour kind=slide, number suit l’ordre de la présentation. Pour kind=lines, start et end délimitent les lignes incluses. Tous les repères commencent à 1. Une référence retirée renvoie 404, même si vous connaissez son UUID.",
     public: "Accès public",
     parameters: "Paramètres et corps",
     groups: {
@@ -34,7 +38,7 @@ const copy = {
     recovery:
       "Après une interruption, ouvrez une nouvelle session en cas de code 401. Vérifiez l’organisation active et les équipes avec GET access, puis relisez la conversation et sa citation. Un code 404 ne précise pas si la source existe. Effacez les aperçus locaux et évitez tout élargissement automatique du périmètre. En cas de conflit reindex_required, contactez l’opérateur.",
     async:
-      "Envoyez un fichier en base64 par requête (pdf, docx, md ou txt, 8 Mio maximum). Après 202, lisez latest.state toutes les deux secondes pendant 60 secondes maximum. pending et indexing indiquent le travail en cours. ready publie la version. failed conserve la précédente et expose latest.error. Corrigez un fichier invalide par remplacement et réessayez un échec temporaire. Supprimer retire immédiatement les accès. La purge physique est asynchrone.",
+      "Envoyez un fichier en base64 par requête (8 Mio maximum). Après 202, lisez latest.state toutes les deux secondes pendant 60 secondes maximum. pending et indexing indiquent le travail en cours. ready publie la version. failed conserve la précédente et expose latest.error. Corrigez un fichier invalide par remplacement et réessayez un échec temporaire. Supprimer retire immédiatement les accès. La purge physique est asynchrone.",
     signed: "Compte connecté",
     previous: "Précédent",
     next: "Suivant",
@@ -71,6 +75,10 @@ const copy = {
       "List published documents with published_only=true. Repeat the document_ids query parameter for each UUID. For POST search and answers, send document_ids as an array of 1–50 unique UUIDs. Omitting it keeps the V1 scope. The selection narrows Global, Branch or Team before pagination and ranking. An empty array, duplicate or oversized list returns 422. One unavailable or out-of-scope document returns 404 for the entire selection. Resend the same IDs in any order for every turn. A restricted conversation returns document_ids in ascending order. It is hidden if any access is lost and deleted with any selected document.",
     integrity:
       "On upload or replacement, sha256 is optional for V1 clients. Compute SHA-256 over the file bytes before encoding and send its 64 hexadecimal digits. A 422 invalid response indicates a malformed value. A 422 checksum_mismatch rejects the transfer without creating a version. Verify the file before sending it again. If latest.error is integrity_failed, submit a trusted replacement. Retrying these bytes returns 409. A damaged download returns 503 integrity_failed without a file. Only an authorized, published version can be downloaded. Other versions return 404.",
+    formats:
+      "For POST documents and POST versions use a lowercase format from pdf, docx, xlsx, pptx, odt, ods, odp, md, txt, csv, tsv, html, htm, eml, xml, dita, ditamap, json, jsonl, yaml, yml, toml, ini, log, py, js, ts, tsx, jsx, sql, java, sh, css, go, rs, c, cpp, h, cs, php, rb, rst, adoc. Use UTF-8 for text. CSV (comma or semicolon) and TSV (tab) require consistent column counts. Spreadsheets use saved values without executing formulas. EML provides the message body without attachments. A mismatched container can fail immediately with 422 or asynchronously through latest.error. Check invalid_file, encrypted, no_text and parser_limit before replacing or splitting the file.",
+    locations:
+      "Passages from search, preview, comparison and citations retain page, section and body. The location field is optional. For kind=cell, check sheet, address, label, heading and value. The cURL and Python examples retrieve 15 minutes in B2. For kind=slide, number follows presentation order. For kind=lines, start and end are inclusive. All positions start at 1. A withdrawn reference returns 404 even with a known UUID.",
     public: "Public access",
     parameters: "Parameters and body",
     groups: {
@@ -86,7 +94,7 @@ const copy = {
     recovery:
       "After an interruption, sign in again if you receive 401. Verify the active organization and teams with GET access, then fetch the conversation and citation again. A 404 does not reveal whether the source exists. Clear local previews and never widen the scope automatically. For a reindex_required conflict, contact the operator.",
     async:
-      "Send one base64 file per request (pdf, docx, md or txt, up to 8 MiB). After 202, poll latest.state every two seconds for at most 60 seconds. pending and indexing indicate ongoing work. ready publishes the version. failed preserves the previous version and exposes latest.error. Replace an invalid file or retry a temporary failure. Deletion revokes access immediately. Physical purging is asynchronous.",
+      "Send one base64 file per request (up to 8 MiB). After 202, poll latest.state every two seconds for at most 60 seconds. pending and indexing indicate ongoing work. ready publishes the version. failed preserves the previous version and exposes latest.error. Replace an invalid file or retry a temporary failure. Deletion revokes access immediately. Physical purging is asynchronous.",
     signed: "Signed-in account",
     previous: "Previous",
     next: "Next",
@@ -184,6 +192,8 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.library}</p>
       <p>{c.filing}</p>
       <p>{c.async}</p>
+      <p>{c.formats}</p>
+      <p>{c.locations}</p>
       <p>{c.integrity}</p>
       <p>{c.versioning}</p>
       <p>{c.fail}</p>
@@ -319,6 +329,18 @@ function Book({ api }: { api: boolean }) {
                 </code>
                 <h3>{c.errors}</h3>
                 <p>{op.errors.join(", ")}</p>
+                {[
+                  "upload_document",
+                  "replace_document",
+                  "retry_index",
+                ].includes(op.id) && <p>{c.formats}</p>}
+                {[
+                  "preview_document",
+                  "compare_versions",
+                  "get_citation",
+                  "ask",
+                  "search",
+                ].includes(op.id) && <p>{c.locations}</p>}
                 {[
                   "upload_document",
                   "replace_document",

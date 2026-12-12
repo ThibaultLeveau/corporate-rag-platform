@@ -1,107 +1,104 @@
-"""Parser subprocess. Reads stdin only, never follows relationships or runs content."""
+"""Isolated subprocess. Parse only bytes from stdin and approved package parts."""
 
+import configparser
+import csv
 import io
 import json
 import re
 import resource
 import sys
-import zipfile
+import tomllib
 from collections.abc import Iterator
+from pathlib import Path
+from typing import get_args
 
-from defusedxml.ElementTree import fromstring
 from pypdf import PdfReader
 
-MAX_CHARS = 160000
-MAX_PASSAGES = 400
-type Part = tuple[int | None, str | None, str]
+# -I omits the repository from sys.path. Add only this trusted module root.
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from service import markup, odf, ooxml
+from service.blocks import PACKAGES, Chunk, FileType
+from service.packages import office_package
+from service.segments import Block, Row, bounded, cells, clean, split
 
 
-def pdf(data: bytes) -> Iterator[Part]:
+def pdf(data: bytes) -> Iterator[Chunk]:
     reader = PdfReader(io.BytesIO(data), strict=False)
     if reader.is_encrypted:
         raise ValueError("encrypted")
     if len(reader.pages) > 300:
         raise ValueError("parser_limit")
     for number, page in enumerate(reader.pages, 1):
-        yield number, None, page.extract_text()
+        yield from split(Block(page.extract_text(), page=number))
 
 
-def docx(data: bytes) -> Iterator[Part]:
-    namespace = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        files = archive.infolist()
-        if (
-            len(files) > 1500
-            or sum(f.file_size for f in files) > 32 * 1024**2
-            or any("vbaproject" in f.filename.lower() or f.flag_bits & 1 for f in files)
-        ):
-            raise ValueError("parser_limit")
-        types = fromstring(archive.read("[Content_Types].xml"), forbid_dtd=True)
-        if not any(
-            item.get("ContentType")
-            == "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
-            and item.get("PartName") == "/word/document.xml"
-            for item in types
-        ):
+def delimited(text: str, fmt: str) -> Iterator[Row]:
+    delim = "\t" if fmt == "tsv" else ","
+    if fmt == "csv":
+        first = text.partition("\n")[0]
+        if first.count(";") > first.count(","):
+            delim = ";"
+    width = 0
+    for number, row in enumerate(
+        csv.reader(io.StringIO(text), delimiter=delim, strict=True), 1
+    ):
+        if not row:
+            continue
+        width = width or len(row)
+        if width < 2 or len(row) != width:
             raise ValueError("invalid_file")
-        doc = fromstring(archive.read("word/document.xml"), forbid_dtd=True)
-        if doc.tag != namespace + "document":
-            raise ValueError("invalid_file")
-        section = None
-        paragraphs: list[str] = []
-        for paragraph in doc.iter(namespace + "p"):
-            content = "".join(
-                node.text or "" for node in paragraph.iter(namespace + "t")
-            )
-            style = paragraph.find(f"{namespace}pPr/{namespace}pStyle")
-            if style is not None and (
-                style.get(namespace + "val") or ""
-            ).lower().startswith(("heading", "titre")):
-                yield None, section, "\n".join(paragraphs)
-                paragraphs = []
-                section = content[:160]
-            paragraphs.append(content)
-        yield None, section, "\n".join(paragraphs)
+        yield number, dict(enumerate(row, 1))
 
 
-def plain(data: bytes, markdown: bool) -> Iterator[Part]:
-    body = data.decode("utf-8-sig")
-    if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", body):
+def plain(text: str, fmt: str) -> Iterator[Chunk]:
+    if fmt == "md":
+        for segment in re.split(r"(?m)(?=^#{1,6} )", text):
+            heading = re.match(r"^#{1,6} (.+)", segment)
+            yield from split(Block(segment, heading[1] if heading else None))
+        return
+    if fmt == "json":
+        json.loads(text)
+    elif fmt == "jsonl":
+        for line in text.splitlines():
+            if line.strip():
+                json.loads(line)
+    elif fmt == "toml":
+        tomllib.loads(text)
+    elif fmt == "ini":
+        configparser.ConfigParser(interpolation=None).read_string(text)
+    # Source code, logs, YAML and plain text are never compiled or executed.
+    yield from split(Block(text, line=None if fmt == "txt" else 1))
+
+
+def chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
+    if fmt not in get_args(FileType) or not data or len(data) > 8388608:
         raise ValueError("invalid_file")
-    for part in re.split(r"(?m)(?=^#{1,6} )", body) if markdown else [body]:
-        title = re.match(r"^#{1,6} (.+)", part) if markdown else None
-        yield None, title[1][:160] if title else None, part
-
-
-def split(parts: Iterator[Part]) -> list[Part]:
-    result: list[Part] = []
-    total = 0
-    for page, section, raw in parts:
-        body = raw.strip()
-        total += len(body)
-        if total > MAX_CHARS or "\0" in body:
-            raise ValueError("parser_limit")
-        while body:
-            end = min(len(body), 550)
-            if end < len(body):
-                end = (
-                    max(body.rfind("\n", 310, end), body.rfind(" ", 310, end), 0) or end
-                )
-            result.append((page, section, body[:end]))
-            if len(result) > MAX_PASSAGES:
-                raise ValueError("parser_limit")
-            body = body[max(0, end - 55) :].lstrip() if end < len(body) else ""
-    if not result:
-        raise ValueError("no_text")
-    return result
-
-
-def parse(fmt: str, data: bytes) -> list[Part]:
     if fmt == "pdf":
-        return split(pdf(data))
-    if fmt == "docx":
-        return split(docx(data))
-    return split(plain(data, fmt == "md"))
+        yield from pdf(data)
+    elif fmt in PACKAGES:
+        with office_package(data) as archive:
+            if fmt in odf.MEDIA:
+                yield from odf.open_document(archive, fmt)
+            else:
+                yield from ooxml.open_xml(archive, fmt)
+    elif fmt == "eml":
+        yield from markup.mail(data)
+    else:
+        text = clean(data.decode("utf-8-sig"))
+        if fmt in ("csv", "tsv"):
+            yield from cells(delimited(text, fmt))
+        elif fmt in ("html", "htm"):
+            yield from markup.html(text)
+        elif fmt in ("xml", "dita", "ditamap"):
+            yield from markup.xml(text, fmt)
+        else:
+            yield from plain(text, fmt)
+
+
+def parse(fmt: str, data: bytes) -> list[Chunk]:
+    return bounded(chunks(fmt, data))
 
 
 if __name__ == "__main__":
@@ -115,8 +112,9 @@ if __name__ == "__main__":
 
     sys.addaudithook(restrict)
     try:
-        print(json.dumps(parse(sys.argv[1], sys.stdin.buffer.read(8388609))))
-    except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary
+        result = parse(sys.argv[1], sys.stdin.buffer.read(8388609))
+        print(json.dumps([entry.model_dump(exclude_none=True) for entry in result]))
+    except Exception as exc:  # noqa: BLE001 - never disclose parser messages or untrusted strings
         safe = {"encrypted", "no_text", "parser_limit"}
         print(
             json.dumps(

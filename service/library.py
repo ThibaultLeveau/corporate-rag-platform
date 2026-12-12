@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from service import embeddings, folders, originals
 from service import schemas as s
+from service.blocks import PACKAGES, FileType
 from service.errors import Problem
 from service.visibility import VISIBLE, Visibility
 
@@ -22,7 +23,7 @@ SOURCE = (
  WHERE """
     + VISIBLE
 )
-PASSAGE = """p.id,p.document_id,d.title,p.version,p.page,p.section,p.body"""
+PASSAGE = """p.id,p.document_id,d.title,p.version,p.page,p.section,p.location,p.body"""
 ACTIVE = (
     """ FROM documents d JOIN passages p ON
     (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published) WHERE """
@@ -120,8 +121,8 @@ def decode(upload: s.Upload) -> tuple[bytes, bytes]:
     if (
         not data
         or (upload.format == "pdf") != data.startswith(b"%PDF-")
-        or (upload.format == "docx") != data.startswith(b"PK\x03\x04")
-        or (upload.format in ("md", "txt") and b"\0" in data)
+        or (upload.format in PACKAGES) != data.startswith(b"PK\x03\x04")
+        or (upload.format not in PACKAGES and upload.format != "pdf" and b"\0" in data)
     ):
         raise Problem("invalid_file", 422)
     digest = hashlib.sha256(data).digest()
@@ -170,7 +171,7 @@ def append_version(
     db: Session,
     rights: Visibility,
     previous: s.Document,
-    fmt: s.FileType,
+    fmt: FileType,
     raw: bytes,
     digest: bytes,
     *,
@@ -197,7 +198,7 @@ def insert_version(
     rights: Visibility,
     doc: UUID,
     number: int,
-    fmt: s.FileType,
+    fmt: FileType,
     raw: bytes,
     digest: bytes,
     restored_from: int | None,

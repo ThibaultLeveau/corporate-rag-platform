@@ -161,7 +161,12 @@ def exercise(folder: Path) -> None:
     assert result["document_ids"] == [env["DOCUMENT_ID"]]
     env["CONVERSATION_ID"] = result["id"]
     env["PASSAGE_ID"] = result["turns"][0]["citations"][0]
-    assert "15 minutes" in run("get_citation")["body"]
+    citation = run("get_citation")
+    assert "15 minutes" in citation["body"]
+    assert (
+        citation["location"]["address"] == "B2"
+        and citation["location"]["label"] == "Incident P1"
+    )
     assert run("list_conversations")[0]["id"] == result["id"]
     assert run("get_conversation")["turns"] == result["turns"]
     run("delete_conversation")

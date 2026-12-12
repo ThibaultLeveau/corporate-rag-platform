@@ -16,7 +16,7 @@ from service.visibility import Visibility
 
 def snapshots(db: Session, org: UUID, doc: UUID, number: int) -> list[s.VersionPassage]:
     rows = db.execute(
-        text("""SELECT p.position+1 AS position, p.page,p.section,p.body
+        text("""SELECT p.position+1 AS position, p.page,p.section,p.location,p.body
         FROM passages p JOIN versions v ON
             (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)
         JOIN documents d ON (d.org_id,d.id)=(v.org_id,v.document_id)
@@ -59,10 +59,11 @@ def compare(
                 kind = "added"
             elif right is None:
                 kind = "removed"
-            elif (left.body, left.page, left.section) == (
+            elif (left.body, left.page, left.section, left.location) == (
                 right.body,
                 right.page,
                 right.section,
+                right.location,
             ):
                 kind = "unchanged"
             else:

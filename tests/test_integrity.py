@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from service import embeddings, ingestion, library
+from service.blocks import Chunk
 from service.db import engine
 from service.errors import Problem
 from tests import fixtures
@@ -134,7 +135,7 @@ def test_changed_queue_during_inference_cannot_publish(operator: TestClient) -> 
             job,
             embeddings.Space(None, "fixture"),
             b"second",
-            [(None, None, "second")],
+            [Chunk(body="second")],
             [[1.0]],
         )
     assert not (library.FILES / str(job.storage)).exists()

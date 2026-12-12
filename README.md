@@ -1,8 +1,8 @@
 # Corporate RAG
 
-Interrogez les publications autorisées de votre organisation, d’une branche ou d’une équipe. L’assistant privé cite les passages vérifiables des PDF texte, DOCX, Markdown et TXT. Les versions sont indexées en arrière-plan.
+Interrogez les publications autorisées de votre organisation, d’une branche ou d’une équipe. L’assistant privé cite les pages, sections, diapositives, cellules et lignes des documents autorisés. Les versions sont indexées en arrière-plan.
 
-Query authorized publications across your organization, a branch or a team. The private assistant cites verifiable passages from text PDFs, DOCX, Markdown and TXT files. Versions are indexed in the background.
+Query authorized publications across your organization, a branch or a team. The private assistant cites pages, sections, slides, cells and lines from authorized documents. Versions are indexed in the background.
 
 ## Démarrage local / Local setup
 
@@ -113,6 +113,12 @@ FastAPI et Pydantic valident le contrat. SQLAlchemy, psycopg et Alembic assurent
 
 FastAPI and Pydantic validate the contract. SQLAlchemy, psycopg and Alembic handle PostgreSQL transactions and migrations with pgvector. Argon2id protects passwords, cryptography encrypts keys, email-validator checks addresses and HTTPX bounds calls. MarkdownIt renders the manual server-side. React and Vite use openapi-fetch with generated types. Inter and Lucide are served locally.
 
-pypdf lit les pages, defusedxml traite le XML DOCX sans DTD, ONNX Runtime et tokenizers exécutent MiniLM localement. Les modèles déterministes de tests/fixtures.py sont montés uniquement dans Compose de test. La recherche combine le plein texte et la distance cosinus par fusion de rangs. Le corpus de tests compare Recall@5 au plein texte seul.
+pypdf lit les pages, defusedxml traite les documents XML et les conteneurs bureautiques sans DTD, ONNX Runtime et tokenizers exécutent MiniLM localement. Les modèles déterministes de tests/fixtures.py sont montés uniquement dans Compose de test. La recherche combine le plein texte et la distance cosinus par fusion de rangs. Le corpus de tests compare Recall@5 au plein texte seul.
 
-pypdf reads pages, defusedxml handles DOCX XML without DTDs, ONNX Runtime and tokenizers run MiniLM locally. Deterministic models from tests/fixtures.py are mounted only in test Compose. Retrieval combines full text and cosine distance through rank fusion. The test corpus compares Recall@5 with full text alone.
+pypdf reads pages, defusedxml handles XML and Office parts without DTDs, ONNX Runtime and tokenizers run MiniLM locally. Deterministic models from tests/fixtures.py are mounted only in test Compose. Retrieval combines full text and cosine distance through rank fusion. The test corpus compares Recall@5 with full text alone.
+
+## Sources structurées / Structured sources
+
+La migration 0009 conserve les citations existantes. Sauvegardez la base et les originaux avant la mise à niveau. Pour les formats et leurs limites, ouvrez **Importer → Formats acceptés** et consultez `Upload.format` dans OpenAPI. Les types PDF texte, Office Open XML, OpenDocument, CSV, TSV, EML, HTML, XML, DITA et texte UTF-8 sont analysés sans exécuter le contenu. Avant publication, retirez les données confidentielles, même masquées. Tout lecteur autorisé peut télécharger l’original. `make check` couvre chaque extension et la consultation des cellules et diapositives dans les deux langues.
+
+Migration 0009 preserves existing citations. Back up the database and originals before upgrading. For formats and limits, open **Upload → Supported formats** and check `Upload.format` in OpenAPI. Text PDFs, Office Open XML, OpenDocument, CSV, TSV, EML, HTML, XML, DITA and UTF-8 text are parsed without executing content. Remove confidential information, including hidden data, before publication. Every authorized reader can download the original. `make check` exercises every extension and verifies cell and slide citations in both languages.
