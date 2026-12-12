@@ -3,6 +3,7 @@
 !uv.lock
 !service/**
 !alembic.ini
+!manual/**
 !migrations/**
 web/*
 !web/src

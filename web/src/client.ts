@@ -1,0 +1,93 @@
+import createClient from "openapi-fetch";
+import type { components, paths } from "./contract";
+import { useEffect, useState } from "react";
+export type Model = components["schemas"];
+export type Profile = Model["Profile"];
+export type Org = Model["Membership"];
+export type Update = (profile: Profile | null) => void;
+export type Kind = "branches" | "teams";
+export function params(org_id: string) {
+  return { path: { org_id } };
+}
+let csrf = "";
+export function session(p: Profile | null) {
+  csrf = p?.csrf ?? "";
+}
+export const api = createClient<paths>({
+  fetch: (request) =>
+    fetch(request, { signal: AbortSignal.timeout(18000), cache: "no-store" }),
+});
+api.use({
+  onRequest({ request }) {
+    if (csrf && request.method !== "GET")
+      request.headers.set("X-CSRF-Token", csrf);
+  },
+});
+
+export class Failure extends Error {}
+export async function read<T>(
+  request: Promise<{ data?: T; error?: { code: string } }>,
+): Promise<T> {
+  const { data, error } = await request;
+  if (data === undefined) {
+    if (error?.code === "unauthorized")
+      window.dispatchEvent(new Event("expired"));
+    throw new Failure(error?.code ?? "unavailable");
+  }
+  return data;
+}
+export function reason(e: unknown) {
+  return e instanceof Failure ? e.message : "unavailable";
+}
+export function useWork() {
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState("");
+  async function run(action: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await action();
+    } catch (e) {
+      setError(reason(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return {
+    error,
+    busy,
+    notice,
+    run,
+    setNotice,
+    clear: () => {
+      setNotice("");
+      setError("");
+    },
+  };
+}
+export function useLoad<T>(loader: () => Promise<T>, key: string) {
+  const [value, setValue] = useState<T>(),
+    [error, setError] = useState(""),
+    [version, refresh] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setError("");
+    loader()
+      .then((data) => {
+        if (active) setValue(data);
+      })
+      .catch((e) => {
+        if (active) {
+          setValue(undefined);
+          setError(reason(e));
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [version, key]);
+  return { value, setValue, error, reload: () => refresh((n) => n + 1) };
+}

@@ -21,6 +21,10 @@ services:
         condition: service_healthy
     environment:
       DB_HOST: db
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Generate a 32-byte encryption key}
+      GENERATION_PROVIDERS: ${GENERATION_PROVIDERS:-}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:8417}
+      ENVIRONMENT: ${ENVIRONMENT:-local}
       DB_PASSWORD: ${DB_PASSWORD:?Run make init first}
     ports:
       - "127.0.0.1:${APP_PORT:-8417}:8000"

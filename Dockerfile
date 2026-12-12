@@ -12,6 +12,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 COPY service service
+COPY manual manual
 COPY migrations migrations
 COPY alembic.ini .
 COPY --from=frontend /build/dist web/dist

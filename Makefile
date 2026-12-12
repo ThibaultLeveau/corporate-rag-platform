@@ -3,7 +3,7 @@ export PATH := $(CURDIR)/.venv/bin:$(PATH)
 
 .PHONY: init up install contract check audit test lint
 init:
-	@umask 077; set -o noclobber; echo "DB_PASSWORD=$$(openssl rand -hex 32)" > .env
+	@umask 077; set -o noclobber; printf "DB_PASSWORD=%s\nENCRYPTION_KEY=%s\n" "$$(openssl rand -hex 32)" "$$(openssl rand -hex 32)" > .env
 up:
 	docker compose up --wait --build
 install:
@@ -13,12 +13,14 @@ install:
 contract:
 	.venv/bin/python -c 'from service.main import app; import json; print(json.dumps(app.openapi(),indent=2,sort_keys=True))' > openapi.json
 	npm --prefix web run types
+	.venv/bin/python scripts/reference.py
+	cd web && npx prettier --write src/reference.json
 lint:
-	.venv/bin/ruff format --check service migrations tests
-	.venv/bin/ruff check service migrations tests
-	.venv/bin/mypy service migrations tests
+	.venv/bin/ruff format --check service migrations tests scripts examples
+	.venv/bin/ruff check service migrations tests scripts examples
+	.venv/bin/mypy service migrations tests scripts examples
 	$(MAKE) contract
-	git diff --exit-code -- openapi.json web/src/contract.ts
+	git diff --exit-code -- openapi.json web/src/contract.ts web/src/reference.json
 	npm --prefix web run check
 audit:
 	npm --prefix web audit

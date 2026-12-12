@@ -1,0 +1,271 @@
+import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, ZoomIn } from "lucide-react";
+import { Brand } from "./status";
+import { type Lang, Language, useText } from "./i18n";
+import { fr, en, type Task } from "./tasks";
+import { SearchBox } from "./shared";
+import operations from "./reference.json";
+import "./guide.css";
+
+const copy = {
+  fr: {
+    public: "Accès public",
+    signed: "Compte connecté",
+    previous: "Précédent",
+    next: "Suivant",
+    application: "Application",
+    result: "Résultat attendu",
+    fix: "En cas de difficulté",
+    zoom: "Agrandir",
+    status: "État du service",
+    setup: "Utiliser l’API",
+    answer: "Réponse",
+    errors: "Erreurs possibles",
+    toc: "Sommaire",
+    instructions:
+      "Avec Bash, jq et cURL 7.82 ou ultérieur, préparez un répertoire privé et des valeurs fictives. Utilisez un compte de test existant. Les exemples sont indépendants et modifient réellement les données de l’instance ciblée.",
+    auth: "Exécutez Ouvrir une session, puis extrayez les variables ci-dessous. Renouvelez CSRF après une connexion, une acceptation ou un changement de mot de passe. Les autres écritures authentifiées exigent le cookie et cet en-tête.",
+    params:
+      "Exportez les variables indiquées dans chaque commande. Les identifiants sont des UUID renvoyés par le serveur. ORG_ID doit correspondre à la sélection active, sauf pour la sélection et les opérations de plateforme. KIND vaut branches ou teams. Pour une branche racine, omettez PARENT_ID. Récupérez CONFIRMATION depuis .confirmation après la prévisualisation. TOKEN provient d’une invitation et ne doit pas être journalisé.",
+    settings:
+      "Choisissez PROVIDER et MODEL dans .providers. Utilisez une clé factice uniquement sur une instance isolée. Pour la remplacer, modifiez DEMO_KEY puis répétez la même commande. Pour la retirer, utilisez la suppression dédiée. Le test exige une clé valide. Aucun document n’est transmis.",
+    lists:
+      "Les listes sont complètes pour le périmètre autorisé, sans pagination. La recherche et les filtres sont locaux. Les opérations sont synchrones. Les champs et les statuts sont détaillés dans le contrat.",
+    fail: "Les erreurs renvoient un champ code et un identifiant X-Request-ID. 400 invitation invalide, 401 session ou identifiants, 403 droits ou CSRF, 404 ressource indisponible, 409 conflit, 413 taille, 422 données, 424 clé refusée, 429 fréquence, 502 fournisseur, 503 service. La santé répond par status.",
+    python:
+      "Le parcours Python crée une organisation fictive et une équipe, affecte un membre et vérifie deux refus. Depuis le dépôt et une instance locale isolée avec un opérateur, exportez EMAIL et PASSWORD puis lancez",
+  },
+  en: {
+    public: "Public access",
+    signed: "Signed-in account",
+    previous: "Previous",
+    next: "Next",
+    application: "Application",
+    result: "Expected result",
+    fix: "Troubleshooting",
+    zoom: "Enlarge",
+    status: "Service status",
+    setup: "Use the API",
+    answer: "Response",
+    errors: "Possible errors",
+    toc: "Contents",
+    instructions:
+      "Using Bash, jq and cURL 7.82 or later, prepare a private directory and fictitious values. Use an existing test account. The examples are independent and actually modify data on your chosen instance.",
+    auth: "Run Start a session and extract the variables below. Refresh CSRF after signing in, accepting an invitation or changing a password. Other authenticated writes require the cookie and this header.",
+    params:
+      "Export the variables in each command. Identifiers are UUIDs returned by the server. ORG_ID must match the active selection except for selection and platform operations. KIND is branches or teams. Omit PARENT_ID for a root branch. Obtain CONFIRMATION from .confirmation after previewing a move. TOKEN comes from an invitation and must never be logged.",
+    settings:
+      "Choose PROVIDER and MODEL from .providers. Use a dummy key only on an isolated instance. To replace it, change DEMO_KEY and repeat the same command. To remove it, use the dedicated deletion request. The test requires a valid key. No documents are transmitted.",
+    lists:
+      "Lists contain the full authorized scope without pagination. Searching and filtering happen locally. Operations are synchronous. The contract details fields and statuses.",
+    fail: "Errors return a code field and an X-Request-ID. 400 invalid invitation, 401 session or credentials, 403 permission or CSRF, 404 unavailable resource, 409 conflict, 413 size, 422 data, 424 key rejected, 429 rate, 502 provider, 503 service. Health returns status.",
+    python:
+      "The Python walkthrough creates a sample organization and team, assigns a member and verifies two denials. From the repository with an isolated local instance and an operator, export EMAIL and PASSWORD and run",
+  },
+};
+function Procedure({ task }: { task: Task }) {
+  const { lang } = useText(),
+    c = copy[lang];
+  const mobile = "/guide/" + task.id + "-" + lang + "-mobile.png",
+    desktop = "/guide/" + task.id + "-" + lang + "-desktop.png";
+  return (
+    <>
+      <ol>
+        <li>
+          {task.first}{" "}
+          {task.id === "status" && <a href="/status">{c.status}</a>}
+        </li>
+        <li>{task.second}</li>
+      </ol>
+      <figure>
+        <a href={desktop} target="_blank" rel="noreferrer">
+          <picture>
+            <source media="(max-width:640px)" srcSet={mobile} />
+            <img src={desktop} alt={task.caption} />
+          </picture>
+        </a>
+        <figcaption>
+          {task.caption}{" "}
+          <a href={desktop} target="_blank" rel="noreferrer">
+            <ZoomIn />
+            {c.zoom}
+          </a>
+        </figcaption>
+      </figure>
+      <h3>{c.result}</h3>
+      <p>{task.result}</p>
+      <h3>{c.fix}</h3>
+      <p>{task.fix}</p>
+    </>
+  );
+}
+
+function Setup() {
+  const { lang } = useText(),
+    c = copy[lang];
+  return (
+    <>
+      <p>{c.instructions}</p>
+      <pre>{`umask 077
+export BASE_URL=http://127.0.0.1:8417
+export JAR=$(mktemp) OUT=$(mktemp)
+export EMAIL=operator@example.com
+export OWNER_EMAIL=owner@example.com MEMBER_EMAIL=member@example.com
+read -rs PASSWORD && export PASSWORD`}</pre>
+      <p>{c.auth}</p>
+      <pre>{`export CSRF=$(jq -r '.csrf' "$OUT")
+export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
+      <p>{c.params}</p>
+      <p>{c.settings}</p>
+      <pre>export PROVIDER=Alpha MODEL=alpha DEMO_KEY=fictional-value</pre>
+      <p>{c.lists}</p>
+      <p>{c.fail}</p>
+      <p>{c.python}</p>
+      <pre>uv run --frozen python examples/administration.py</pre>
+    </>
+  );
+}
+
+function Book({ api }: { api: boolean }) {
+  const { lang, t, number } = useText(),
+    c = copy[lang],
+    tasks = lang === "fr" ? fr : en;
+  const [query, search] = useState(""),
+    [hash, change] = useState(location.hash.slice(1));
+  useEffect(() => {
+    const event = () => {
+      change(location.hash.slice(1));
+      search("");
+    };
+    window.addEventListener("hashchange", event);
+    return () => window.removeEventListener("hashchange", event);
+  }, []);
+  const chapters = api
+    ? [
+        { id: "setup", title: c.setup, role: "public" },
+        ...operations.map((op) => ({
+          id: op.id,
+          title: op[lang],
+          role: op.role,
+        })),
+      ]
+    : tasks;
+  const index = Math.max(
+      0,
+      chapters.findIndex((x) => x.id === hash),
+    ),
+    chapter = chapters[index];
+  if (!chapter) return null;
+  const previous = chapters[index - 1],
+    next = chapters[index + 1],
+    task = tasks.find((x) => x.id === chapter.id),
+    op = operations.find((x) => x.id === chapter.id);
+  function role(r: string) {
+    return r === "public"
+      ? c.public
+      : r === "signed"
+        ? c.signed
+        : r === "owner"
+          ? t.ownerFull
+          : r === "operator"
+            ? t.operator
+            : r === "admin"
+              ? t.admin
+              : t.member;
+  }
+  const other = lang === "fr" ? "en" : "fr";
+  return (
+    <div className="book">
+      <header>
+        <Brand />
+        <nav>
+          <a href="/">{c.application}</a>
+          <a href={(api ? "/aide" : "/docs/api") + "?lang=" + lang}>
+            {api ? t.help : t.api}
+          </a>
+          <a href={"?lang=" + other + "#" + chapter.id} lang={other}>
+            {other === "fr" ? "Français" : "English"}
+          </a>
+        </nav>
+      </header>
+      <main>
+        <aside>
+          <h2>{api ? t.api : t.help}</h2>
+          {api && <a href="/api/v1/openapi.json">OpenAPI</a>}
+          <SearchBox label={t.search} value={query} change={search} />
+          <nav aria-label={c.toc}>
+            {chapters.map((item, i) => {
+              const haystack = api
+                ? item.title +
+                  " " +
+                  (operations.find((o) => o.id === item.id)?.route ?? "")
+                : Object.values(item).join(" ");
+              return haystack
+                .toLocaleLowerCase(lang)
+                .includes(query.trim().toLocaleLowerCase(lang)) ? (
+                <a
+                  key={item.id}
+                  aria-current={index === i ? "page" : undefined}
+                  href={"#" + item.id}
+                  onClick={() => search("")}
+                >
+                  {number(i + 1)}. {item.title}
+                </a>
+              ) : null;
+            })}
+          </nav>
+        </aside>
+        <article className="box" id={chapter.id} key={chapter.id}>
+          <span className="pill">{role(chapter.role)}</span>
+          <h1>
+            {number(index + 1)}. {chapter.title}
+          </h1>
+          {api ? (
+            op ? (
+              <>
+                <code>{op.route}</code>
+                <h3>cURL</h3>
+                <pre>{op.curl}</pre>
+                <h3>{c.answer}</h3>
+                <code>
+                  {op.status} · {op.output}
+                </code>
+                <h3>{c.errors}</h3>
+                <p>{op.errors.join(", ")}</p>
+                <a href="#setup">{c.setup}</a>
+              </>
+            ) : (
+              <Setup />
+            )
+          ) : task ? (
+            <Procedure task={task} />
+          ) : null}
+          <footer className="row split">
+            {previous ? (
+              <a href={"#" + previous.id}>
+                <ArrowLeft />
+                {c.previous}
+              </a>
+            ) : (
+              <span />
+            )}
+            {next && (
+              <a href={"#" + next.id}>
+                {c.next}
+                <ArrowRight />
+              </a>
+            )}
+          </footer>
+        </article>
+      </main>
+    </div>
+  );
+}
+
+export function Guide({ api, lang }: { api: boolean; lang: Lang }) {
+  return (
+    <Language.Provider value={lang}>
+      <Book api={api} />
+    </Language.Provider>
+  );
+}

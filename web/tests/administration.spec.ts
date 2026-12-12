@@ -1,0 +1,295 @@
+import {
+  test,
+  expect,
+  type APIRequestContext,
+  type APIResponse,
+} from "@playwright/test";
+import { en, fr, type Messages } from "../src/i18n";
+import { randomUUID } from "node:crypto";
+
+const api = "/api/v1",
+  organizations = api + "/organizations";
+const password = process.env.TEST_PASSWORD ?? "";
+async function data(response: APIResponse) {
+  expect(response.ok(), response.url() + " " + response.status()).toBeTruthy();
+  return response.json();
+}
+async function auth(client: APIRequestContext) {
+  const me = await data(await client.get(api + "/session"));
+  return { "X-CSRF-Token": String(me.csrf) };
+}
+test("organization administration and access boundaries", async ({
+  page,
+  playwright,
+  request,
+}, info) => {
+  test.setTimeout(75000);
+  page.setDefaultTimeout(4500);
+  const mobile = info.project.name.endsWith("mobile"),
+    english = info.project.name.startsWith("en"),
+    t = english ? en : fr;
+  const domain = info.project.name + ".example.com";
+  const owner = "camille@" + domain;
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const label = (name: string) => page.getByLabel(name, { exact: true });
+  const select = (name: string) =>
+    page.getByRole("combobox", { name, exact: true });
+  const heading = (name: string) =>
+    page.getByRole("heading", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  async function screen(name: string) {
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    if (process.env.CAPTURE)
+      await page.screenshot({
+        path: "public/guide/" + name + "-" + info.project.name + ".png",
+        animations: "disabled",
+      });
+  }
+  async function nav(name: string, locale: Messages = t) {
+    if (mobile) await button(locale.menu).click();
+    await button(name).click();
+  }
+
+  await page.goto("/");
+  await expect(label(t.email)).toBeVisible();
+  await screen("login");
+  await label(t.email).fill("operator@example.com");
+  await label(t.password).fill(password);
+  await button(t.connect).click();
+  await button(t.createOrg).click();
+  await label(t.orgName).fill("Atlas");
+  await label(t.ownerEmail).fill(owner);
+  if (process.env.CAPTURE)
+    await dialog.screenshot({
+      path: "public/guide/organization-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  await dialog.getByRole("button", { name: t.create, exact: true }).click();
+  await expect(label(t.link)).toBeVisible();
+  const primaryUrl = await label(t.link).inputValue();
+  await button(t.done).click();
+  const created = await data(await page.request.get(organizations));
+  const primary = created.find((row: { email: string }) => row.email === owner);
+  const path = organizations + "/" + primary.id;
+  const second = await data(
+    await page.request.post(organizations, {
+      headers: await auth(page.request),
+      data: { name: "Orion", email: owner },
+    }),
+  );
+  await nav(t.signOut);
+  await page.goto(primaryUrl);
+  await expect(label(t.name)).toBeVisible();
+  await screen("accept");
+  await label(t.name).fill("Camille Durand");
+  await label(t.password).fill(password);
+  await button(t.join).click();
+  await expect(heading(fr.structure)).toBeVisible();
+  await nav(fr.settings, fr);
+  if (english) {
+    await select(fr.defaultLang).selectOption("en");
+    await page
+      .locator("section")
+      .filter({ has: heading(fr.general) })
+      .getByRole("button", { name: fr.save })
+      .click();
+    await expect(heading(en.settings)).toBeVisible();
+    await nav(en.structure);
+    await nav(en.settings);
+  }
+  await select(t.provider).selectOption("Alpha");
+  await select(t.model).selectOption("alpha-mini");
+  await screen("settings");
+  const key = randomUUID();
+  await label(t.key).fill(key);
+  await page
+    .locator("section")
+    .filter({ has: heading(t.modelTitle) })
+    .getByRole("button", { name: t.save })
+    .click();
+  await expect(page.getByText(t.configured, { exact: true })).toBeVisible();
+  expect(await page.content()).not.toContain(key);
+  expect(
+    await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+  ).not.toContain(key);
+  await screen("configured");
+  await page.route(
+    "**/generation/test",
+    (route) => route.fulfill({ status: 424, json: { code: "key_refused" } }),
+    { times: 1 },
+  );
+  await button(t.test).click();
+  await expect(page.getByRole("alert")).toHaveText(t.key_refused);
+  await page.route(
+    "**/generation/test",
+    (route) => route.fulfill({ json: { ok: true } }),
+    { times: 1 },
+  );
+  await button(t.test).click();
+  await expect(page.getByText(t.success)).toBeVisible();
+  await button(t.replace).click();
+  await label(t.key).fill(randomUUID());
+  await page
+    .locator("section")
+    .filter({ has: heading(t.modelTitle) })
+    .getByRole("button", { name: t.save })
+    .click();
+  await expect(button(t.replace)).toBeVisible();
+  await button(t.replace).click();
+  await button(t.cancel).click();
+  await button(t.remove).click();
+  await dialog.getByRole("button", { name: t.remove }).click();
+  await expect(page.getByText(t.missing)).toBeVisible();
+  await nav(t.structure);
+  await button(t.addBranch).click();
+  await expect(label(t.branchName)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await button(t.addBranch).click();
+  await label(t.branchName).fill("Ingénierie");
+  await dialog.getByRole("button", { name: t.create, exact: true }).click();
+  await expect(button(t.addTeam)).toBeVisible();
+  const ownerHeaders = await auth(page.request);
+  async function directory() {
+    return data(await page.request.get(path + "/directory"));
+  }
+  const root = (await directory()).branches[0].id;
+  async function create(kind: string, name: string, parent_id: string | null) {
+    const result = await data(
+      await page.request.post(path + "/structure/" + kind, {
+        headers: ownerHeaders,
+        data: { name, parent_id },
+      }),
+    );
+    return String(result.id);
+  }
+  const platform = await create("branches", "Plateforme", root),
+    commerce = await create("branches", "Commerce", null);
+  const sales = await create("teams", "Ventes", commerce),
+    network = await create("teams", "Réseau", root);
+  await page.reload();
+  await button(t.addTeam).click();
+  await label(t.teamName).fill("API");
+  await dialog
+    .getByRole("combobox", { name: t.branch, exact: true })
+    .selectOption(platform);
+  await dialog.getByRole("button", { name: t.create, exact: true }).click();
+  await expect(button(t.editTeam + " · API")).toBeVisible();
+  const apiTeam = (await directory()).teams[0].id;
+  const guest = await playwright.request.newContext({
+    baseURL: process.env.BASE_URL,
+  });
+  for (const [name, role, teams] of [
+    ["Léa Bernard", "member", [apiTeam, sales]],
+    ["Alex Martin", "admin", [network]],
+    ["Hugo Petit", "member", [apiTeam]],
+    ["Sarah Lopez", "member", [sales]],
+  ] satisfies [string, string, string[]][]) {
+    const invitation = await data(
+      await page.request.post(path + "/invitations", {
+        headers: ownerHeaders,
+        data: { email: name.split(" ")[1]?.toLowerCase() + "@" + domain, role },
+      }),
+    );
+    const account = await data(
+      await guest.post(api + "/invitations/accept", {
+        data: { token: invitation.token, name, password },
+      }),
+    );
+    await data(
+      await page.request.put(path + "/members/" + account.id, {
+        headers: ownerHeaders,
+        data: { role, teams, active: true, grants: {} },
+      }),
+    );
+  }
+  expect((await guest.get(path + "/directory")).status()).toBe(403);
+  expect((await guest.get(path + "/generation")).status()).toBe(403);
+  await guest.dispose();
+  await page.reload();
+  await expect(button(t.editTeam + " · API")).toBeVisible();
+  await screen("structure");
+  if (mobile) await select(t.branch).selectOption(platform);
+  else await button("Plateforme").click();
+  await button(t.editBranch).click();
+  await select(t.parent).selectOption(commerce);
+  await button(t.preview).click();
+  await expect(heading(t.impact)).toBeVisible();
+  await screen("move");
+  await button(t.confirmMove).click();
+  await expect(dialog).toHaveCount(0);
+  await nav(t.members);
+  await expect(button(t.editMember + " · Léa Bernard")).toBeVisible();
+  await screen("members");
+  await button(t.editMember + " · Léa Bernard").click();
+  await expect(select(t.status)).toBeVisible();
+  await screen("permissions");
+  await select(t.status).selectOption("suspended");
+  await dialog.getByRole("button", { name: t.save }).click();
+  await expect(page.getByText(t.suspended, { exact: true })).toBeVisible();
+  await button(t.invite).click();
+  await label(t.email).fill("malik@" + domain);
+  await screen("invite");
+  await button(t.newLink).click();
+  await expect(label(t.link)).toBeVisible();
+  await button(t.done).click();
+  await nav(t.invitations);
+  await button(t.revoke).click();
+  await dialog.getByRole("button", { name: t.revoke }).click();
+  await expect(page.getByText(t.noInvitations)).toBeVisible();
+  await nav(t.structure);
+  const longName = "Long-" + "a".repeat(90);
+  const dense = [
+    longName,
+    ...Array.from({ length: 16 }, (_, i) => "Department " + i),
+  ];
+  for (const name of dense) await create("teams", name, platform);
+  await page.reload();
+  await expect(button(t.editTeam + " · " + longName)).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.getByRole("searchbox").fill(longName);
+  await expect(page.locator(".teamRow")).toHaveCount(1);
+  await nav(t.account);
+  await screen("account");
+  await select(t.preference).selectOption(english ? "fr" : "en");
+  await button(t.save).click();
+  const alt = english ? fr : en;
+  await expect(heading(alt.account)).toBeVisible();
+  await page.reload();
+  await expect(heading(alt.structure)).toBeVisible();
+
+  const other = await data(
+    await request.post(api + "/invitations/accept", {
+      data: { name: "Camille Durand", token: second.token, password },
+    }),
+  );
+  expect(other.organizations).toHaveLength(2);
+  await page.reload();
+  await expect(heading(alt.structure)).toBeVisible();
+  if (mobile) await button(alt.menu).click();
+  await select(alt.choose).selectOption(second.org_id);
+  await expect(heading(fr.structure)).toBeVisible();
+  await expect(button(fr.addBranch)).toBeVisible();
+  await expect(page.getByText("Ingénierie")).toHaveCount(0);
+  await nav(fr.signOut, fr);
+  await expect(label(t.email)).toBeVisible();
+  await label(t.email).fill("lopez@" + domain);
+  await label(t.password).fill(password);
+  await button(t.connect).click();
+  await expect(heading(t.access)).toBeVisible();
+  if (mobile) await button(t.menu).click();
+  await expect(button(t.settings)).toHaveCount(0);
+  await expect(button(t.members)).toHaveCount(0);
+  expect((await page.request.get(path + "/generation")).status()).toBe(403);
+});
