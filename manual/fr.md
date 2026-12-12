@@ -35,6 +35,10 @@ GENERATION_PROVIDERS est un objet JSON vide par défaut. Définir les adresses H
 <!-- ingestion -->
 ## Bibliothèque et indexation
 
+Chaque version conserve dans `versions.sha256` l’empreinte des octets reçus. Le navigateur calcule aussi la sienne avant l’encodage. Une différence à la réception produit `checksum_mismatch` (422) sans création de version. Les anciens clients restent compatibles. Ne jamais journaliser les empreintes des fichiers.
+
+Le worker contrôle la taille et l’empreinte avant extraction, puis vérifie la file sous verrou avant publication. Il synchronise le fichier temporaire privé, le relit et le renomme sur le même volume avant de valider la transaction. Un bail repris efface la copie partielle. La purge retire les deux chemins. En cas de `integrity_failed`, remplacer le fichier à partir d’une copie vérifiée. Une relance à l’identique est refusée (409). Le téléchargement autorisé vérifie à nouveau les octets et refuse toute différence (503). Comparer la base et le volume à la dernière sauvegarde fiable, sans recalculer la référence sur le fichier suspect.
+
 La migration 0003 ajoute documents, versions, passages et la file de purge. Les clés étrangères composées limitent les rattachements à une organisation. Une audience sans identifiant signifie organisation. Un seul identifiant de branche ou d’équipe peut être renseigné. La contribution exige une délégation sur cette audience et sa lecture effective, sauf pour la gestion des publications communes par les administrateurs.
 
 L’API accepte un fichier de 8 Mio maximum encodé en base64 par requête. Après validation initiale, la transaction conserve temporairement le contenu dans versions.pending. Le processus worker réclame une version par FOR UPDATE SKIP LOCKED et vérifie l’auteur. Un sous-processus extrait sans réseau la couche texte du PDF, les paragraphes DOCX ou le texte UTF-8. Il refuse les fichiers chiffrés, les XML avec DTD et les scans sans texte. Limites de 300 pages, 160 000 caractères, 400 passages, 12 s et 512 Mio sous Linux. Les passages de 550 caractères au maximum se recouvrent de 55 caractères à l’intérieur d’une page ou section.
@@ -78,6 +82,20 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour passer de 0004 à 0005, arrêter les écritures, sauvegarder et vérifier les sommes de contrôle comme indiqué au chapitre suivant. Garder l’API et le worker arrêtés pendant la migration. Monter le volume privé correspondant dans le conteneur de migration. La migration lit chaque original prêt, y compris les versions remplacées, et les contenus en attente. Prévoir le temps de lecture du volume entier. Elle établit la référence à cette date. Une modification antérieure de taille identique ne peut être détectée sans manifeste de confiance. Les travaux déjà écartés sans octets restent sans empreinte.
+
+Sur l’installation sauvegardée, avec l’image de la nouvelle révision et le montage habituel, lancer les commandes suivantes.
+
+```sh
+docker compose stop worker app
+docker compose build app worker
+docker compose run --rm --no-deps app alembic upgrade head
+docker compose up --wait
+docker compose exec -T app alembic current
+```
+
+Si un original manque ou que sa taille diffère, la migration est annulée. Vérifier le montage, restaurer la paire base et fichiers vérifiée puis relancer. Pour revenir à 0004 avant la reprise des écritures, exécuter `docker compose run --rm --no-deps app alembic downgrade 0004` avec l’image 0005, puis redémarrer les images 0004. Cette opération retire les empreintes. Après reprise, privilégier la restauration isolée et vérifier les écarts avant toute bascule.
 
 Sur un hôte Linux isolé avec Docker Compose, Make et OpenSSL, suivre le README. Réserver un port local libre, définir APP_PORT et PUBLIC_ORIGIN sans barre finale. Pour le HTTPS privé, utiliser Tailscale Serve et l’origine exacte, par exemple https://machine.example.ts.net:8417. Ne jamais activer Funnel. ENVIRONMENT=production exige une origine HTTPS. La terminaison TLS doit être assurée en amont. Utiliser uniquement le port local et ne pas publier PostgreSQL.
 

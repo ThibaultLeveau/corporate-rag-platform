@@ -56,6 +56,12 @@ export const fr = {
     "Fichier illisible ou format incorrect. Vérifiez le contenu et l’extension.",
   encrypted: "Fichier protégé. Importez une copie sans mot de passe.",
   parser_limit: "Document trop complexe. Divisez-le en fichiers plus petits.",
+  checksum_mismatch:
+    "Le fichier reçu diffère de l’original. Vérifiez votre copie et réessayez.",
+  received: "Reçu",
+  retryUploads: "Renvoyer",
+  integrity_failed:
+    "Ce fichier ne correspond plus à l’original. Demandez son remplacement à un contributeur.",
   superseded: "Version remplacée",
   interrupted: "Indexation interrompue. Réessayez.",
   not_failed: "L’état du document a changé. Actualisez la liste.",
@@ -353,6 +359,12 @@ export const en: typeof fr = {
     "Unreadable file or invalid format. Check the content and file extension.",
   encrypted: "Protected file. Upload a copy without a password.",
   parser_limit: "Document too complex. Split it into smaller files.",
+  checksum_mismatch:
+    "The received file differs from the original. Check your copy and try again.",
+  received: "Received",
+  retryUploads: "Retry uploads",
+  integrity_failed:
+    "This file no longer matches the original. Ask a contributor to replace it.",
   superseded: "Superseded version",
   interrupted: "Indexing interrupted. Try again.",
   not_failed: "The document status has changed. Refresh the list.",

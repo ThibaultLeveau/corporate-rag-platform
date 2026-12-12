@@ -9,6 +9,8 @@ import "./guide.css";
 
 const copy = {
   fr: {
+    integrity:
+      "À l’import ou au remplacement, sha256 est facultatif pour les clients V1. Calculez le SHA-256 des octets du fichier avant encodage, puis envoyez ses 64 chiffres hexadécimaux. Une réponse 422 invalid signale un format incorrect. Une réponse 422 checksum_mismatch rejette le transfert sans créer de version. Vérifiez le fichier avant de le renvoyer. Si latest.error vaut integrity_failed, envoyez une nouvelle version fiable. La relance de ces octets renvoie 409. Un téléchargement altéré renvoie 503 integrity_failed sans fichier. Seule la version publiée et autorisée est téléchargeable, sinon le serveur renvoie 404.",
     public: "Accès public",
     parameters: "Paramètres et corps",
     groups: {
@@ -51,6 +53,8 @@ const copy = {
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
   en: {
+    integrity:
+      "On upload or replacement, sha256 is optional for V1 clients. Compute SHA-256 over the file bytes before encoding and send its 64 hexadecimal digits. A 422 invalid response indicates a malformed value. A 422 checksum_mismatch rejects the transfer without creating a version. Verify the file before sending it again. If latest.error is integrity_failed, submit a trusted replacement. Retrying these bytes returns 409. A damaged download returns 503 integrity_failed without a file. Only an authorized, published version can be downloaded. Other versions return 404.",
     public: "Public access",
     parameters: "Parameters and body",
     groups: {
@@ -161,6 +165,7 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.lists}</p>
       <p>{c.resources}</p>
       <p>{c.async}</p>
+      <p>{c.integrity}</p>
       <p>{c.fail}</p>
       <p>{c.recovery}</p>
       <p>{c.python}</p>
@@ -294,6 +299,12 @@ function Book({ api }: { api: boolean }) {
                 </code>
                 <h3>{c.errors}</h3>
                 <p>{op.errors.join(", ")}</p>
+                {[
+                  "upload_document",
+                  "replace_document",
+                  "retry_index",
+                  "download",
+                ].includes(op.id) && <p>{c.integrity}</p>}
                 <a href="#setup">{c.setup}</a>
               </>
             ) : (
