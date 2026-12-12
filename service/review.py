@@ -1,0 +1,211 @@
+"""Human review is limited to the latest unpublished edition of an editable document."""
+
+import subprocess
+import sys
+from pathlib import Path
+from uuid import UUID
+
+from pydantic import TypeAdapter
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from service import library, originals
+from service import schemas as s
+from service.blocks import CaptureSettings, Chunk, Region
+from service.errors import Problem
+from service.segments import MAX_CHARS, clean
+from service.visibility import Visibility
+
+CHUNKS = TypeAdapter(list[Chunk])
+
+
+def settings(db: Session, org: UUID) -> CaptureSettings:
+    return CaptureSettings.model_validate(
+        db.scalar(
+            text("SELECT capture_settings FROM organizations WHERE id=:org"),
+            {"org": org},
+        )
+    )
+
+
+def configure(db: Session, org: UUID, value: CaptureSettings) -> CaptureSettings:
+    if db.scalar(
+        text(
+            "SELECT 1 FROM versions WHERE org_id=:org AND state IN ('pending','indexing') LIMIT 1"
+        ),
+        {"org": org},
+    ):
+        raise Problem("index_busy", 409)
+    db.execute(
+        text(
+            "UPDATE organizations SET capture_settings=CAST(:data AS jsonb) WHERE id=:org"
+        ),
+        {"org": org, "data": value.model_dump_json()},
+    )
+    return value
+
+
+def requires_review(policy: CaptureSettings, chunks: list[Chunk]) -> bool:
+    if policy.validation == "all":
+        return True
+    return any(
+        isinstance(c.location, Region)
+        and c.location.confidence is not None
+        and (policy.validation == "scans" or c.location.confidence < policy.threshold)
+        for c in chunks
+    )
+
+
+def summary(chunks: list[Chunk]) -> dict[str, int]:
+    ocr = [
+        c.location
+        for c in chunks
+        if isinstance(c.location, Region) and c.location.confidence is not None
+    ]
+    return {
+        "ocr_count": len(ocr),
+        "corrected_count": sum(region.corrected for region in ocr),
+    }
+
+
+def draft(
+    db: Session, rights: Visibility, doc: UUID, number: int
+) -> tuple[int, list[Chunk]]:
+    current = library.document(db, rights, doc, edit=True)
+    if current.latest.state != "review" or current.latest.number != number:
+        raise Problem()
+    row = db.execute(
+        text("""SELECT revision,working_copy FROM versions
+       WHERE org_id=:org AND document_id=:doc AND number=:number AND state='review'"""),
+        {"org": rights.org, "doc": doc, "number": number},
+    ).one()
+    return row.revision, CHUNKS.validate_python(row.working_copy, strict=True)
+
+
+def inspect(
+    db: Session, rights: Visibility, doc: UUID, number: int, offset: int, limit: int
+) -> s.ReviewPage:
+    revision, chunks = draft(db, rights, doc, number)
+    return s.ReviewPage(
+        revision=revision,
+        total=len(chunks),
+        items=[
+            s.ReviewPassage(position=i, chunk=c)
+            for i, c in enumerate(chunks[offset : offset + limit], offset + 1)
+        ],
+    )
+
+
+def decide(
+    db: Session, rights: Visibility, doc: UUID, number: int, action: s.ReviewAction
+) -> s.Document:
+    revision, chunks = draft(db, rights, doc, number)
+    if action.revision != revision:
+        raise Problem("review_conflict", 409)
+    state = "review"
+    reviewer = None
+    error = None
+    if action.action == "correct" and action.position and action.body:
+        if action.position > len(chunks):
+            raise Problem()
+        old = chunks[action.position - 1]
+        if not isinstance(old.location, Region) or old.location.confidence is None:
+            raise Problem("invalid", 422)
+        revised = old.location.model_copy(update={"corrected": True})
+        try:
+            body = clean(action.body).strip()
+            chunks[action.position - 1] = Chunk(
+                page=old.page, section=old.section, location=revised, body=body
+            )
+        except ValueError:
+            raise Problem("invalid", 422) from None
+        if sum(len(c.body) for c in chunks) > MAX_CHARS:
+            raise Problem("parser_limit", 422)
+    elif action.action == "reject":
+        state, error = "failed", "review_rejected"
+    elif action.action == "approve":
+        library.check_index(db, rights.org)
+        state, reviewer = "pending", rights.user
+    else:
+        raise Problem("invalid", 422)
+    changed = db.scalar(
+        text("""UPDATE versions SET revision=revision+1,working_copy=CAST(:copy AS jsonb),
+        state=:state,error=:error,available=now(),attempts=0,reviewer=:reviewer,ocr_count=:ocr_count,corrected_count=:corrected_count
+        WHERE org_id=:org AND document_id=:doc AND number=:number AND revision=:rev AND state='review'
+        RETURNING number"""),
+        {
+            "org": rights.org,
+            "doc": doc,
+            "number": number,
+            "rev": revision,
+            "copy": None if error else CHUNKS.dump_json(chunks).decode(),
+            "state": state,
+            "error": error,
+            "reviewer": reviewer,
+            **summary(chunks),
+        },
+    )
+    if not changed:
+        raise Problem("review_conflict", 409)
+    return library.document(db, rights, doc)
+
+
+def preview(
+    db: Session, rights: Visibility, doc: UUID, number: int, position: int
+) -> bytes:
+    item = library.document(db, rights, doc)
+    params = {"org": rights.org, "doc": doc, "number": number, "position": position - 1}
+    if item.published == number:
+        row = db.execute(
+            text("""SELECT v.format,v.size,v.storage,v.sha256,p.page,p.location
+            FROM versions v JOIN passages p ON (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)
+            WHERE v.org_id=:org AND v.document_id=:doc AND v.number=:number AND v.state='ready' AND p.position=:position"""),
+            params,
+        ).one_or_none()
+        if not row or not row.location or row.location["kind"] != "region":
+            raise Problem()
+        location, page = Region.model_validate(row.location), row.page
+        fmt = row.format
+        data = originals.read(library.FILES / str(row.storage), row.size, row.sha256)
+    else:
+        _, chunks = draft(db, rights, doc, number)
+        if position > len(chunks):
+            raise Problem()
+        chunk = chunks[position - 1]
+        if not isinstance(chunk.location, Region):
+            raise Problem()
+        location, page = chunk.location, chunk.page
+        copy = db.execute(
+            text("""SELECT format,pending,size,sha256 FROM versions WHERE
+           org_id=:org AND document_id=:doc AND number=:number AND state='review'"""),
+            params,
+        ).one()
+        data = bytes(copy.pending)
+        fmt = copy.format
+        originals.verify(data, copy.size, copy.sha256)
+    if not page:
+        raise Problem()
+    try:
+        # Arguments contain only validated coordinates and a page number.
+        job = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                str(Path(__file__).with_name("extract.py")),
+                fmt,
+                "preview",
+                str(page),
+                location.model_dump_json(),
+            ],
+            input=data,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env={"PYTHONDONTWRITEBYTECODE": "1"},
+            timeout=8,
+            check=True,
+        )
+    except subprocess.SubprocessError:
+        raise Problem("preview_failed", 503) from None
+    if not job.stdout.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise Problem("preview_failed", 503)
+    return job.stdout

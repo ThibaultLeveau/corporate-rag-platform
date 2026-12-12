@@ -159,6 +159,25 @@ def upgrade_originals(org: UUID) -> None:
             ),
             keys,
         )
+    command.upgrade(config, "0010")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text("SELECT capture_settings='{}' FROM organizations WHERE id=:org"), keys
+        )
+        assert not conn.scalar(
+            text("SELECT 1 FROM versions WHERE working_copy IS NOT NULL OR revision<>0")
+        )
+    command.downgrade(config, "0009")
+    command.upgrade(config, "0010")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE organizations SET capture_settings=jsonb_build_object('enabled',false) WHERE id=:org"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="OCR reviews"):
+        command.downgrade(config, "0009")
     command.upgrade(config, "head")
     with engine.begin() as conn:
         digests = conn.scalars(

@@ -19,10 +19,12 @@ from service import (
     library,
     providers,
     retrieval,
+    review,
     versioning,
 )
 from service import schemas as s
 from service.api import Db, User, org, router
+from service.blocks import CaptureSettings
 from service.errors import Problem
 from service.visibility import visibility
 
@@ -241,7 +243,7 @@ def list_versions(
     rows = db.execute(
         text("""SELECT number,created,format,size,state,error,
             CASE WHEN restored_from>=first_visible THEN restored_from END AS restored_from,
-            passage_count,reused_count FROM versions v JOIN documents d ON
+            passage_count,reused_count,ocr_count,corrected_count FROM versions v JOIN documents d ON
             (d.org_id,d.id)=(v.org_id,v.document_id)
        WHERE v.org_id=:org AND document_id=:doc AND number>=first_visible ORDER BY number DESC LIMIT :limit OFFSET :offset"""),
         {"org": org_id, "doc": document_id, "limit": limit, "offset": offset},
@@ -471,3 +473,72 @@ def cancel_index(org_id: UUID, db: Db, user: User) -> s.OrganizationIndex:
     identity.authorize(db, user, org_id, "settings", lock=True)
     index_changes.cancel(db, org_id)
     return index_changes.settings(db, org_id)
+
+
+@router.get(org + "/capture")
+def get_capture(org_id: UUID, db: Db, user: User) -> CaptureSettings:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    return review.settings(db, org_id)
+
+
+@router.put(org + "/capture")
+def set_capture(
+    org_id: UUID, data: CaptureSettings, db: Db, user: User
+) -> CaptureSettings:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    return review.configure(db, org_id, data)
+
+
+@router.get(doc + "/versions/{version}/review")
+def read_review(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    db: Db,
+    user: User,
+    offset: Offset = 0,
+    limit: Limit = 20,
+) -> s.ReviewPage:
+    return review.inspect(
+        db, visibility(db, org_id, user, lock=True), document_id, version, offset, limit
+    )
+
+
+@router.post(doc + "/versions/{version}/review")
+def submit_review(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    data: s.ReviewAction,
+    db: Db,
+    user: User,
+) -> s.Document:
+    identity.limit("review:" + str(user.id), 90)
+    return review.decide(
+        db, visibility(db, org_id, user, lock=True), document_id, version, data
+    )
+
+
+@router.get(
+    doc + "/versions/{version}/regions/{position}",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}
+        }
+    },
+)
+def show_region(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    position: Annotated[int, Path(ge=1, le=1200)],
+    db: Db,
+    user: User,
+) -> Response:
+    identity.limit("region:" + str(user.id), 60)
+    data = review.preview(
+        db, visibility(db, org_id, user, lock=True), document_id, version, position
+    )
+    visibility(db, org_id, user)
+    return Response(content=data, media_type="image/png")

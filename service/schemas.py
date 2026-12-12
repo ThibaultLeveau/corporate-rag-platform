@@ -12,7 +12,7 @@ from pydantic import (
     field_validator,
 )
 
-from service.blocks import FileType, Location
+from service.blocks import Chunk, FileType, Location
 
 Language = Literal["fr", "en"]
 Role = Literal["owner", "admin", "member"]
@@ -351,7 +351,7 @@ class Title(Payload):
     title: Name
 
 
-Stage = Literal["pending", "indexing", "ready", "failed"]
+Stage = Literal["pending", "indexing", "review", "ready", "failed"]
 
 
 class Upload(Payload):
@@ -380,6 +380,8 @@ class Version(BaseModel):
     restored_from: int | None = None
     passage_count: int | None = None
     reused_count: int | None = None
+    ocr_count: int | None = None
+    corrected_count: int | None = None
 
 
 class RestoreVersion(Payload):
@@ -429,6 +431,7 @@ class Library(BaseModel):
 
 
 class Passage(BaseModel):
+    position: int | None = None
     id: UUID
     document_id: UUID
     title: str
@@ -499,3 +502,33 @@ class Conversation(Selection):
 
 class Transcript(Conversation):
     turns: list[Turn]
+
+
+class ReviewPassage(BaseModel):
+    position: int
+    chunk: Chunk
+
+
+class ReviewPage(BaseModel):
+    revision: int
+    total: int
+    items: list[ReviewPassage]
+
+
+class ReviewAction(Payload):
+    revision: int = Field(strict=True, ge=1, le=2147483647)
+    action: Literal["correct", "approve", "reject"]
+    position: int | None = Field(default=None, ge=1, le=1200, strict=True)
+    body: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=550,
+        pattern=r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+$",
+    )
+
+    def model_post_init(self, context: object) -> None:
+        if self.action == "correct":
+            if self.position is None or not self.body or not self.body.strip():
+                raise ValueError("Choose a passage and enter text")
+        elif self.position is not None or self.body is not None:
+            raise ValueError("Save the correction before deciding")

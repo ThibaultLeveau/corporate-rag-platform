@@ -12,26 +12,25 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import get_args
 
-from pypdf import PdfReader
+import pypdfium2 as pdfium  # type: ignore[import-untyped]
 
 # -I omits the repository from sys.path. Add only this trusted module root.
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from service import markup, odf, ooxml
-from service.blocks import PACKAGES, Chunk, FileType
+from service.blocks import (
+    IMAGE_TYPES,
+    PACKAGES,
+    CaptureSettings,
+    Chunk,
+    FileType,
+    Region,
+)
 from service.packages import office_package
+from service.pdf_regions import read_pdf, render
+from service.scans import BINARY, LANGUAGES, frames, highlight, ocr_command, scan
 from service.segments import Block, Row, bounded, cells, clean, split
-
-
-def pdf(data: bytes) -> Iterator[Chunk]:
-    reader = PdfReader(io.BytesIO(data), strict=False)
-    if reader.is_encrypted:
-        raise ValueError("encrypted")
-    if len(reader.pages) > 300:
-        raise ValueError("parser_limit")
-    for number, page in enumerate(reader.pages, 1):
-        yield from split(Block(page.extract_text(), page=number))
 
 
 def delimited(text: str, fmt: str) -> Iterator[Row]:
@@ -72,11 +71,16 @@ def plain(text: str, fmt: str) -> Iterator[Chunk]:
     yield from split(Block(text, line=None if fmt == "txt" else 1))
 
 
-def chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
+def chunks(fmt: str, data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
     if fmt not in get_args(FileType) or not data or len(data) > 8388608:
         raise ValueError("invalid_file")
     if fmt == "pdf":
-        yield from pdf(data)
+        yield from read_pdf(data, settings)
+    elif fmt in IMAGE_TYPES:
+        if not settings.enabled:
+            raise ValueError("ocr_disabled")
+        for number, image in frames(fmt, data, settings.page_limit):
+            yield from scan(image, number, settings)
     elif fmt in PACKAGES:
         with office_package(data) as archive:
             if fmt in odf.MEDIA:
@@ -98,24 +102,76 @@ def chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
 
 
 def parse(fmt: str, data: bytes) -> list[Chunk]:
-    return bounded(chunks(fmt, data))
+    return bounded(chunks(fmt, data, CaptureSettings()))
+
+
+def image_preview(fmt: str, data: bytes, number: int, region: Region) -> bytes:
+    if fmt == "pdf":
+        with pdfium.PdfDocument(data) as document:
+            page = document[number - 1]
+            try:
+                image = render(page)
+            finally:
+                page.close()
+    else:
+        _, image = next(frames(fmt, data, 100, only=number))
+    return highlight(image, region)
 
 
 if __name__ == "__main__":
-    resource.setrlimit(resource.RLIMIT_CPU, (8, 9))
+    preview = sys.argv[2] == "preview"
+    visual = sys.argv[1] == "pdf" or sys.argv[1] in IMAGE_TYPES
+    budget = 8 if preview or not visual else 42
+    resource.setrlimit(resource.RLIMIT_CPU, (budget, budget + 1))
     if sys.platform == "linux":
-        resource.setrlimit(resource.RLIMIT_AS, (512 * 1024**2,) * 2)
+        resource.setrlimit(resource.RLIMIT_AS, (768 * 1024**2,) * 2)
 
     def restrict(event: str, args: tuple[object, ...]) -> None:
-        if event.startswith(("socket.", "subprocess.", "os.exec", "os.system")):
+        if (
+            event == "subprocess.Popen"
+            and not preview
+            and visual
+            and args[0] == BINARY
+            and args[1] in [ocr_command(lang) for lang in LANGUAGES]
+        ):
+            return
+        if event.startswith(
+            (
+                "socket.",
+                "subprocess.",
+                "os.exec",
+                "os.system",
+                "os.spawn",
+                "os.posix_spawn",
+            )
+        ):
             raise PermissionError
 
     sys.addaudithook(restrict)
     try:
-        result = parse(sys.argv[1], sys.stdin.buffer.read(8388609))
-        print(json.dumps([entry.model_dump(exclude_none=True) for entry in result]))
+        data = sys.stdin.buffer.read(8388609)
+        if preview:
+            sys.stdout.buffer.write(
+                image_preview(
+                    sys.argv[1],
+                    data,
+                    int(sys.argv[3]),
+                    Region.model_validate_json(sys.argv[4]),
+                )
+            )
+        else:
+            settings = CaptureSettings.model_validate_json(sys.argv[2])
+            result = bounded(chunks(sys.argv[1], data, settings))
+            print(json.dumps([entry.model_dump(exclude_none=True) for entry in result]))
     except Exception as exc:  # noqa: BLE001 - never disclose parser messages or untrusted strings
-        safe = {"encrypted", "no_text", "parser_limit"}
+        safe = {
+            "encrypted",
+            "no_text",
+            "parser_limit",
+            "ocr_missing",
+            "ocr_failed",
+            "ocr_disabled",
+        }
         print(
             json.dumps(
                 str(exc)

@@ -35,6 +35,8 @@ def seed() -> None:
                 "desktop.library",
                 "mobile.formats",
                 "desktop.formats",
+                "desktop.ocr",
+                "mobile.ocr",
             ):
                 project = f"{locale}-{device}"
                 domain = f"{project}.atlas.example.com"

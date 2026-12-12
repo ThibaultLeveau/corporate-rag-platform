@@ -34,10 +34,11 @@ stack up --build --wait || { stack logs --tail 20 app; exit 1; }
 COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$FILES_DIR" . |
   stack exec -T app tar --no-same-owner --no-overwrite-dir -xf - -C /private-files
 curl --fail --silent --max-time 10 "$BASE_URL/api/v1/health"
+python -m tests.corpus
+stack exec -T worker python - < tests/ocr_checks.py
 python scripts/check_examples.py
 EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python examples/administration.py
 python -m tests.seed
-python -m tests.corpus
 npm --prefix web run e2e
 python -m tests.recovery prepare
 # Stop both writers before capturing the database and matching private volume.

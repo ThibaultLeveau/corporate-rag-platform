@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from service import embeddings, folders, originals
 from service import schemas as s
-from service.blocks import PACKAGES, FileType
+from service.blocks import IMAGE_TYPES, PACKAGES, FileType
 from service.errors import Problem
 from service.visibility import VISIBLE, Visibility
 
@@ -17,13 +17,13 @@ FILES = Path(os.getenv("FILES_DIR", "/private-files"))
 FIELDS = """d.id,d.title,d.branch_id,d.team_id,d.published,d.folder_id,d.tags,d.archived,
  json_build_object('number',v.number,'created',v.created,'format',v.format,'size',v.size,
  'state',v.state,'error',v.error,'restored_from',CASE WHEN v.restored_from>=d.first_visible THEN v.restored_from END,
- 'passage_count',v.passage_count,'reused_count',v.reused_count) AS latest"""
+ 'passage_count',v.passage_count,'reused_count',v.reused_count,'ocr_count',v.ocr_count,'corrected_count',v.corrected_count) AS latest"""
 SOURCE = (
     """ FROM documents d JOIN versions v ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
  WHERE """
     + VISIBLE
 )
-PASSAGE = """p.id,p.document_id,d.title,p.version,p.page,p.section,p.location,p.body"""
+PASSAGE = """p.id,p.position+1 AS position,p.document_id,d.title,p.version,p.page,p.section,p.location,p.body"""
 ACTIVE = (
     """ FROM documents d JOIN passages p ON
     (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published) WHERE """
@@ -111,6 +111,20 @@ def document(
     return result
 
 
+def image_signature(data: bytes) -> str | None:
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "PNG"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "JPEG"
+    if data.startswith((b"II*\x00", b"MM\x00*")):
+        return "TIFF"
+    if data.startswith(b"BM") and b"\0" in data[:16]:
+        return "BMP"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "WEBP"
+    return None
+
+
 def decode(upload: s.Upload) -> tuple[bytes, bytes]:
     try:
         data = base64.b64decode(upload.content, validate=True)
@@ -122,7 +136,13 @@ def decode(upload: s.Upload) -> tuple[bytes, bytes]:
         not data
         or (upload.format == "pdf") != data.startswith(b"%PDF-")
         or (upload.format in PACKAGES) != data.startswith(b"PK\x03\x04")
-        or (upload.format not in PACKAGES and upload.format != "pdf" and b"\0" in data)
+        or IMAGE_TYPES.get(upload.format) != image_signature(data)
+        or (
+            upload.format not in IMAGE_TYPES
+            and upload.format not in PACKAGES
+            and upload.format != "pdf"
+            and b"\0" in data
+        )
     ):
         raise Problem("invalid_file", 422)
     digest = hashlib.sha256(data).digest()
@@ -186,7 +206,7 @@ def append_version(
     )
     # Superseded, unfinished versions must not be retried by an expired lease.
     db.execute(
-        text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL
+        text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL,working_copy=NULL,reviewer=NULL
                     WHERE org_id=:org AND document_id=:doc AND state<>'ready'"""),
         {"org": rights.org, "doc": doc},
     )
@@ -230,8 +250,8 @@ def retry(db: Session, rights: Visibility, doc: UUID) -> s.Document:
         raise Problem("integrity_failed", 409)
     check_index(db, rights.org)
     db.execute(
-        text("""UPDATE versions SET state='pending',attempts=0,error=NULL,
-                     available=now(),author=:actor WHERE org_id=:org AND document_id=:doc AND number=:number"""),
+        text("""UPDATE versions SET state=CASE WHEN working_copy IS NULL THEN 'pending' ELSE 'review' END,
+                     attempts=0,error=NULL,reviewer=NULL,revision=revision+1,available=now(),author=:actor WHERE org_id=:org AND document_id=:doc AND number=:number"""),
         {
             "org": rights.org,
             "doc": doc,

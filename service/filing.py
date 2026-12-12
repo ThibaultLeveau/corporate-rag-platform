@@ -119,7 +119,9 @@ def edit_tags(db: Session, rights: Visibility, data: s.TagEdit) -> None:
 
 
 def ensure_idle(db: Session, rights: Visibility, batch: Batch) -> None:
-    if any(d.latest.state in ("pending", "indexing") for d in batch.files) or db.scalar(
+    if any(
+        d.latest.state in ("pending", "indexing", "review") for d in batch.files
+    ) or db.scalar(
         text("SELECT 1 FROM embedding_jobs WHERE org_id=:org AND state<>'failed'"),
         {"org": rights.org},
     ):

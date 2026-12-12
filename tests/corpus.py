@@ -2,8 +2,21 @@
 
 from io import BytesIO
 
+from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfWriter
-from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+from pypdf.generic import ContentStream, DictionaryObject, NameObject
+
+
+def scan(fmt: str = "PNG", *, blank: bool = False) -> bytes:
+    image = Image.new("L", (1400, 320), "white")
+    if not blank:
+        draw = ImageDraw.Draw(image)
+        font = ImageFont.load_default(size=55)
+        draw.text((35, 40), "Intervention Atlas", font=font, fill=0)
+        draw.text((35, 140), "Incident P1 : 15 minutes", font=font, fill=0)
+    buffer = BytesIO()
+    image.save(buffer, format=fmt)
+    return buffer.getvalue()
 
 
 def pdf(text: str | None = "Incident P1 : 15 minutes.") -> bytes:
@@ -21,9 +34,9 @@ def pdf(text: str | None = "Incident P1 : 15 minutes.") -> bytes:
             page[NameObject("/Resources")] = DictionaryObject(
                 {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})}
             )
-            stream = DecodedStreamObject()
+            stream = ContentStream(None, writer)
             stream.set_data(f"BT /F1 14 Tf 50 780 Td ({line}) Tj ET".encode())
-            page[NameObject("/Contents")] = stream
+            page.replace_contents(stream)
     output = BytesIO()
     writer.write(output)
     return output.getvalue()
@@ -40,3 +53,4 @@ if __name__ == "__main__":
     (target / "guidance.pptx").write_bytes(deck())
     (target / "atlas.pdf").write_bytes(pdf())
     (target / "scan.pdf").write_bytes(pdf(None))
+    (target / "notice.png").write_bytes(scan())

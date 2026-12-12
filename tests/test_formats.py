@@ -7,11 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from service import embeddings, generation, ingestion
-from service.blocks import Cell, FileType, Lines, Slide
+from service.blocks import IMAGE_TYPES, Cell, FileType, Lines, Slide
 from service.errors import Problem
 from service.extract import parse
 from tests import fixtures
-from tests.corpus import pdf
+from tests.corpus import pdf, scan
 from tests.office import deck, odf, spreadsheet, word
 from tests.test_access import add, create, organization
 from tests.test_knowledge import QUESTION, assign, configured, drain, file, publish
@@ -66,6 +66,11 @@ SAMPLES = {
 
 @pytest.mark.parametrize("fmt", get_args(FileType))
 def test_supported_format(fmt: str) -> None:
+    if fmt in IMAGE_TYPES:
+        # Run real OCR of every format in the worker image, also on CI.
+        with pytest.raises(Problem, match="no_text"):
+            ingestion.extract(fmt, scan(IMAGE_TYPES[fmt], blank=True))
+        return
     chunks = ingestion.extract(fmt, SAMPLES[fmt])
     assert "Atlas" in str(chunks) and "MASKED" not in str(chunks)
     assert all(0 < len(c.body) <= 550 for c in chunks)

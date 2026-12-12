@@ -224,6 +224,36 @@ operations = {
         "Choose an approved model before first indexing",
         "{model:env.EMBEDDING_MODEL}",
     ),
+    "get_capture": (
+        "owner",
+        "Lire les règles de reconnaissance et de contrôle",
+        "Read recognition and review rules",
+        "",
+    ),
+    "set_capture": (
+        "owner",
+        "Définir l’OCR local et le contrôle avant publication",
+        "Set local OCR and pre-publication review",
+        '{enabled:true,languages:"fr+en",threshold:80,page_limit:30,validation:"scans"}',
+    ),
+    "read_review": (
+        "contributor",
+        "Examiner les passages en attente et obtenir la révision",
+        "Inspect pending passages and get the revision",
+        "",
+    ),
+    "submit_review": (
+        "contributor",
+        "Valider tous les passages de la révision relue",
+        "Approve every passage in the reviewed revision",
+        '{revision:(env.REVIEW_REVISION|tonumber),action:"approve"}',
+    ),
+    "show_region": (
+        "member",
+        "Ouvrir la zone publiée, ou en contrôle avec délégation",
+        "Open a published region, or a pending one with a contribution grant",
+        "",
+    ),
     "list_folders": (
         "member",
         "Lister les dossiers accessibles, par audience ou dans les archives",
@@ -288,9 +318,9 @@ operations = {
         "contributor",
         "Publier un fichier encodé en base64 dans une équipe",
         "Publish a base64-encoded file to a team",
-        '{title:"Incident P1",team_id:env.TEAM_ID,'
+        '{title:"Incident P1",team_id:env.TEAM_ID} + (if env.IMAGE_BASE64 then {format:"png",content:env.IMAGE_BASE64} else {'
         + example_file("txt", "Incident P1 : 15 minutes.")
-        + "}",
+        + "} end)",
     ),
     "get_document": (
         "member",
@@ -407,7 +437,9 @@ def generate() -> None:
         assert ("requestBody" in op) == bool(body)
         status = next(code for code in op["responses"] if code.startswith("2"))
         content = op["responses"][status]["content"]
-        if "application/octet-stream" in content:
+        if "image/png" in content:
+            output = "image/png"
+        elif "application/octet-stream" in content:
             output = "application/octet-stream"
         else:
             schema = content["application/json"]["schema"]
@@ -430,6 +462,8 @@ def generate() -> None:
             url += "?provider=$PROVIDER"
         if action == "list_documents":
             url += "?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&include_subfolders=true&tag=support"
+        if action == "read_review":
+            url += "?offset=0&limit=20"
         if action == "compare_versions":
             url += "?against=$AGAINST&changes_only=true&offset=0&limit=10"
         command = f'curl -sS --fail-with-body --max-time 35 -X {verb} "$BASE_URL{url}" -o "$OUT"'

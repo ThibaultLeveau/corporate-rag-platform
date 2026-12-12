@@ -12,8 +12,8 @@ from pydantic import BaseModel, TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import directory, embeddings, index_changes, originals
-from service.blocks import Chunk
+from service import directory, embeddings, index_changes, originals, review
+from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk
 from service.db import engine
 from service.errors import Problem
 from service.library import FILES
@@ -21,6 +21,7 @@ from service.schemas import Scope
 from service.visibility import Visibility
 
 log = logging.getLogger("worker")
+DEFAULT_POLICY = CaptureSettings()
 
 
 class Job(BaseModel):
@@ -66,7 +67,7 @@ def current(db: Session, job: Job, *, publish: bool = False) -> None:
     row = (
         db.execute(
             text(
-                """SELECT d.branch_id,d.team_id FROM documents d JOIN versions v
+                """SELECT d.branch_id,d.team_id,v.reviewer FROM documents d JOIN versions v
        ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
        WHERE d.org_id=:org AND NOT d.archived AND d.id=:doc AND v.number=:number AND v.lease=:lease"""
                 + (" FOR UPDATE" if publish else "")
@@ -78,20 +79,30 @@ def current(db: Session, job: Job, *, publish: bool = False) -> None:
     )
     if not row:
         raise Problem()
-    rights = Visibility(job.org, job.author, directory.access(db, job.org, job.author))
-    if not rights.can_edit(Scope.model_validate(row)):
-        raise Problem("forbidden", 403)
+    scope = Scope(branch_id=row["branch_id"], team_id=row["team_id"])
+    for actor in {job.author, row["reviewer"]} - {None}:
+        rights = Visibility(job.org, actor, directory.access(db, job.org, actor))
+        if not rights.can_edit(scope):
+            raise Problem("forbidden", 403)
 
 
-def extract(fmt: str, raw: bytes) -> list[Chunk]:
+def extract(
+    fmt: str, raw: bytes, policy: CaptureSettings = DEFAULT_POLICY
+) -> list[Chunk]:
     try:
         proc = subprocess.run(
-            [sys.executable, "-I", str(Path(__file__).with_name("extract.py")), fmt],
+            [
+                sys.executable,
+                "-I",
+                str(Path(__file__).with_name("extract.py")),
+                fmt,
+                policy.model_dump_json(),
+            ],
             input=raw,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             env={"PYTHONDONTWRITEBYTECODE": "1"},
-            timeout=12,
+            timeout=55 if fmt == "pdf" or fmt in IMAGE_TYPES else 12,
             check=True,
         )
         result = json.loads(proc.stdout)
@@ -146,13 +157,14 @@ def publish_version(
         originals.store(FILES / str(job.storage), raw, job.sha256)
         db.execute(
             text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL,
-            passage_count=:count,reused_count=:reused
+            working_copy=NULL,passage_count=:count,reused_count=:reused,ocr_count=:ocr_count,corrected_count=:corrected_count
             WHERE org_id=:org AND document_id=:doc AND number=:number"""),
             {
                 **job.model_dump(),
                 "profile": model.fingerprint(),
                 "count": len(chunks),
                 "reused": reused,
+                **review.summary(chunks),
             },
         )
         db.execute(
@@ -225,7 +237,52 @@ def original_bytes(db: Session, job: Job) -> bytes:
     return raw
 
 
-def ingest_version(job: Job) -> None:
+def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool]:
+    row = db.execute(
+        text("""SELECT working_copy,reviewer,restored_from FROM versions
+      WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
+        job.model_dump(),
+    ).one()
+    if row.working_copy is not None and row.reviewer is not None:
+        return review.CHUNKS.validate_python(row.working_copy, strict=True), True
+    if row.restored_from is not None:
+        rows = (
+            db.execute(
+                text("""SELECT p.page,p.section,p.body,p.location
+            FROM passages p JOIN documents d ON (d.org_id,d.id)=(p.org_id,p.document_id)
+            JOIN versions v ON (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)
+            WHERE p.org_id=:org AND p.document_id=:doc AND p.version=:source AND v.sha256=:sha256
+            AND p.version>=d.first_visible AND v.state='ready' AND v.corrected_count>0
+            ORDER BY p.position"""),
+                {**job.model_dump(), "source": row.restored_from},
+            )
+            .mappings()
+            .all()
+        )
+        if rows:
+            return [Chunk.model_validate(dict(r)) for r in rows], False
+    return None, False
+
+
+def stage(job: Job, chunks: list[Chunk]) -> None:
+    with Session(engine) as db, db.begin():
+        current(db, job, publish=True)
+        changed = db.scalar(
+            text("""UPDATE versions SET state='review',lease=NULL,reviewer=NULL,
+              revision=revision+1,working_copy=CAST(:data AS jsonb),ocr_count=:ocr_count,corrected_count=:corrected_count
+              WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease
+              AND sha256(pending)=:sha256 AND sha256=:sha256 RETURNING number"""),
+            {
+                **job.model_dump(),
+                "data": review.CHUNKS.dump_json(chunks).decode(),
+                **review.summary(chunks),
+            },
+        )
+        if not changed:
+            raise Problem("integrity_failed", 503)
+
+
+def ingest_version(job: Job) -> str:
     if job.attempts > 3:
         raise Problem("interrupted", 409)
     start = time.monotonic()
@@ -233,10 +290,16 @@ def ingest_version(job: Job) -> None:
         current(db, job)
         model = embeddings.configured(db, job.org)
         raw = original_bytes(db, job)
+        policy = review.settings(db, job.org)
+        saved, approved = prepared(db, job)
     originals.verify(raw, job.size, job.sha256)
-    chunks = extract(job.format, raw)
+    chunks = saved or extract(job.format, raw, policy)
+    if not approved and review.requires_review(policy, chunks):
+        stage(job, chunks)
+        return "review"
     vectors, reused = incremental_vectors(job, model, chunks, start)
     publish_version(job, model, raw, chunks, vectors, reused=reused)
+    return "ready"
 
 
 def purge() -> bool:
@@ -261,8 +324,7 @@ def process() -> bool:
     if not job:
         return False
     try:
-        ingest_version(job)
-        outcome = "ready"
+        outcome = ingest_version(job)
     except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary
         # Keep payloads, provider responses and parser diagnostics out of logs.
         outcome = exc.code if isinstance(exc, Problem) else "interrupted"
