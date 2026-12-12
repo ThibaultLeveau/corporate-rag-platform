@@ -153,6 +153,34 @@ export const fr: Task[] = [
     fix: "Vérifiez le format, la taille et la couche texte. Si le service d’embeddings est indisponible, contactez l’opérateur.",
   },
   {
+    id: "compare",
+    role: "contributor",
+    title: "Comparer deux versions",
+    first:
+      "Dans Documents, ouvrez Actions sur Astreinte. Dans Versions, repérez les éditions prêtes. Vecteurs réutilisés indique combien de passages ont évité un nouveau calcul lors de l’import.",
+    second:
+      "Choisissez Comparer v1. Vérifiez la référence v2 en haut, puis les passages modifiés. Cliquez sur v2 pour choisir une autre référence. Décochez Afficher uniquement les différences pour inclure les passages inchangés.",
+    caption:
+      "Comparaison du planning hebdomadaire et du planning mensuel, avec les passages ajoutés et inchangés comptabilisés",
+    result:
+      "La comparaison porte sur les passages indexés, leurs pages et leurs sections. Une modification de mise en forme seule peut rester invisible.",
+    fix: "Si Comparer manque, vérifiez votre droit de contribution et attendez la publication d’une deuxième version. Une édition en échec ne peut pas servir de référence.",
+  },
+  {
+    id: "restore",
+    role: "contributor",
+    title: "Restaurer un original",
+    first:
+      "Dans Actions, choisissez Comparer v1. Vérifiez le contenu de v1 et le numéro de la version publiée, puis choisissez Restaurer v1.",
+    second:
+      "Contrôlez le titre et le futur numéro v3. Choisissez Confirmer la restauration. Suivez l’indexation dans Documents, puis rouvrez Actions pour vérifier la mention Restaurée depuis v1.",
+    caption:
+      "Confirmation de la création de v3 à partir de l’original v1 du document Astreinte",
+    result:
+      "La v2 reste accessible pendant le traitement. Une fois la v3 publiée, elle possède ses propres passages. Les anciennes citations restent masquées.",
+    fix: "En cas de conflit, attendez la fin de l’indexation et rouvrez Actions. Si le contrôle d’intégrité échoue, utilisez Remplacer le fichier avec une copie vérifiée.",
+  },
+  {
     id: "delete",
     role: "contributor",
     title: "Supprimer un document",
@@ -489,6 +517,33 @@ export const en: Task[] = [
     result:
       "Replacement preserves the audience. The new version becomes available only after successful indexing.",
     fix: "Check format, size and the text layer. If the embedding service is unavailable, contact the operator.",
+  },
+  {
+    id: "compare",
+    role: "contributor",
+    title: "Compare two versions",
+    first:
+      "In Documents, open Actions for Astreinte. Under Versions, locate ready editions. Reused vectors shows how many passages required no new computation during import.",
+    second:
+      "Choose Compare v1. Check the v2 reference at the top and review the changed passages. Click v2 to select another reference. Uncheck Show changes only to include unchanged passages.",
+    caption:
+      "Weekly and monthly schedules compared, with counts for added and unchanged passages",
+    result:
+      "The comparison covers indexed passages, pages and sections. Formatting changes alone may be invisible.",
+    fix: "If Compare is missing, check your contribution rights and wait for a second version to be published. A failed version cannot be a reference.",
+  },
+  {
+    id: "restore",
+    role: "contributor",
+    title: "Restore an original",
+    first:
+      "In Actions, choose Compare v1. Check the contents of v1 and the published version number, then choose Restore v1.",
+    second:
+      "Verify the title and upcoming version number v3. Choose Confirm restoration. Track indexing in Documents, then reopen Actions and check for Restored from v1.",
+    caption: "Confirmation of v3 creation from the v1 original of Astreinte",
+    result:
+      "Version 2 remains available during processing. Once published, v3 has its own passages. Old citations stay hidden.",
+    fix: "If there is a conflict, wait for indexing to finish and reopen Actions. If the integrity check fails, use Replace file with a verified copy.",
   },
   {
     id: "delete",

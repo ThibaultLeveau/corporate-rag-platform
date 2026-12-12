@@ -123,7 +123,9 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
     {
       name: "Astreinte.md",
       mimeType: "text/markdown",
-      buffer: Buffer.from("# Planning\nLe roulement est hebdomadaire."),
+      buffer: Buffer.from(
+        "# Planning\nLe roulement est hebdomadaire.\n# Contact\nÉquipe API",
+      ),
     },
   ]);
   await screen("upload");
@@ -179,6 +181,59 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   await expect(dialog).toHaveCount(0);
   await label(t.searchDocs).fill("");
   await button(t.more + " · Astreinte").click();
+  await button(t.replaceFile).click();
+  await input.setInputFiles({
+    name: "Astreinte.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from(
+      "# Planning\nLe roulement est mensuel.\n# Contact\nÉquipe API\n# Relève\nLe lundi à 9 h.",
+    ),
+  });
+  await button(t.replaceFile).click();
+  await expect(dialog).toHaveCount(0);
+  const duty = page.locator(".docRow").filter({ hasText: "Astreinte" });
+  await expect(duty).toContainText("v2");
+  await expect(duty.locator(".green")).toBeVisible({ timeout: 15000 });
+  await button(t.more + " · Astreinte").click();
+  await expect(dialog).toContainText(t.reused + " 1 / 3");
+  await button(t.compare + " v1").press("Enter");
+  await expect(dialog.locator(".diffRow")).toHaveCount(2);
+  await expect(dialog.locator(".diffRow mark")).toHaveText([
+    "hebdomadaire.",
+    "mensuel.",
+  ]);
+  await expect(dialog).not.toContainText("Équipe API");
+  expect(
+    await dialog.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+    ),
+  ).toBe(true);
+  expect(
+    await dialog
+      .locator(".diffRows")
+      .evaluate((el) => el.scrollHeight <= el.clientHeight),
+  ).toBe(true);
+  await screen("compare");
+  await label(t.onlyChanges).uncheck();
+  await expect(dialog.locator(".diffRow")).toHaveCount(3);
+  await expect(dialog).toContainText("Équipe API");
+  await button(t.chooseTarget).click();
+  await button(t.chooseVersion + " v2").click();
+  await button(t.restore + " v1").click();
+  await expect(dialog).toContainText("v3");
+  await expect(button(t.confirmRestore)).toHaveClass("primary");
+  await screen("restore");
+  await button(t.confirmRestore).press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(duty).toContainText("v3");
+  await expect(duty.locator(".green")).toBeVisible({ timeout: 15000 });
+  await button(t.more + " · Astreinte").click();
+  await expect(dialog).toContainText(t.restoredFrom + " v1");
+  await expect(dialog).toContainText(t.reused + " 2 / 2");
+  await button(t.compare + " v1").click();
+  await expect(dialog).toContainText(t.noDifferences);
+  await page.keyboard.press("Escape");
   await button(t.rename).click();
   await label(t.title).fill("Planning");
   await button(t.save).click();
