@@ -281,6 +281,13 @@ def remove_key(org_id: UUID, db: Db, user: User) -> s.Settings:
     return generation.remove_key(db, org_id)
 
 
+@router.post(org + "/generation/models")
+def discover_models(org_id: UUID, db: Db, user: User) -> s.AvailableModels:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    identity.limit("models:" + str(org_id), 12)
+    return generation.discover_models(db, org_id)
+
+
 @router.post(org + "/generation/test")
 def test_connection(org_id: UUID, db: Db, user: User) -> s.Done:
     identity.authorize(db, user, org_id, "settings", lock=True)

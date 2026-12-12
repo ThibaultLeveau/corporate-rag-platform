@@ -107,6 +107,12 @@ test("organization administration and access boundaries", async ({
   await select(t.provider).selectOption("Alpha");
   await select(t.model).selectOption("alpha-mini");
   await screen("settings");
+  let visible = ["alpha-mini"];
+  await page.route("**/generation/models", (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postData()).toBeNull();
+    return route.fulfill({ json: { provider: "Alpha", models: visible } });
+  });
   const key = randomUUID();
   await label(t.key).fill(key);
   await page
@@ -119,7 +125,36 @@ test("organization administration and access boundaries", async ({
   expect(
     await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
   ).not.toContain(key);
+  await expect(page.getByText(t.detectedOne)).toBeVisible();
+  await expect(select(t.model).locator("option:enabled")).toHaveCount(1);
   await screen("configured");
+  visible = [];
+  await button(t.refreshModels).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(t.noModels)).toBeVisible();
+  await expect(select(t.model)).toBeDisabled();
+  await expect(select(t.model)).toHaveValue("alpha-mini");
+  visible = ["alpha"];
+  await button(t.refreshModels).click();
+  await expect(page.getByText(t.missingModel)).toBeVisible();
+  await expect(select(t.model)).toHaveValue("alpha-mini");
+  await page.route(
+    "**/generation/models",
+    (route) => route.fulfill({ status: 424, json: { code: "listing_denied" } }),
+    { times: 1 },
+  );
+  await button(t.refreshModels).click();
+  await expect(
+    page.getByText(t.listing_denied, { exact: false }),
+  ).toBeVisible();
+  await expect(select(t.model).locator("option:enabled")).toHaveCount(2);
+  await page.route(
+    "**/generation/models",
+    (route) => route.fulfill({ status: 424, json: { code: "key_refused" } }),
+    { times: 1 },
+  );
+  await button(t.refreshModels).click();
+  await expect(page.getByText(t.key_refused, { exact: false })).toBeVisible();
   await page.route(
     "**/generation/test",
     (route) => route.fulfill({ status: 424, json: { code: "key_refused" } }),
@@ -142,6 +177,18 @@ test("organization administration and access boundaries", async ({
     .getByRole("button", { name: t.save })
     .click();
   await expect(button(t.replace)).toBeVisible();
+  await expect(page.getByText(t.missingModel)).toBeVisible();
+  await select(t.model).selectOption("alpha");
+  await page
+    .locator("section")
+    .filter({ has: heading(t.modelTitle) })
+    .getByRole("button", { name: t.save })
+    .click();
+  await expect(page.getByText(t.detectedOne)).toBeVisible();
+  await nav(t.structure);
+  await nav(t.settings);
+  await expect(page.getByText(t.detectedOne)).toBeVisible();
+  await expect(select(t.model)).toHaveValue("alpha");
   await button(t.replace).click();
   await button(t.cancel).click();
   await button(t.remove).click();

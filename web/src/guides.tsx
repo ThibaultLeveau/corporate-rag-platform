@@ -28,10 +28,10 @@ const copy = {
     params:
       "Exportez les variables indiquées dans chaque commande. Les identifiants sont des UUID renvoyés par le serveur. ORG_ID doit correspondre à la sélection active, sauf pour la sélection et les opérations de plateforme. KIND vaut branches ou teams. Pour une branche racine, omettez PARENT_ID. Récupérez CONFIRMATION depuis .confirmation après la prévisualisation. TOKEN provient d’une invitation et ne doit pas être journalisé.",
     settings:
-      "Choisissez PROVIDER et MODEL dans .providers. Utilisez une clé factice uniquement sur une instance isolée. Pour la remplacer, modifiez DEMO_KEY puis répétez la même commande. Pour la retirer, utilisez la suppression dédiée. Le test exige une clé valide. Aucun document n’est transmis.",
+      "Choisissez PROVIDER et MODEL dans .providers. Utilisez une clé factice uniquement sur une instance isolée. Pour la remplacer, modifiez DEMO_KEY puis répétez la même commande. Pour la retirer, utilisez la suppression dédiée. Après enregistrement, POST generation/models sans corps renvoie le fournisseur et les modèles approuvés visibles avec cette clé. Une liste vide conserve votre réglage. Le test exige une clé valide et des droits de génération. Aucun document n’est transmis.",
     lists:
       "Les listes sont complètes pour le périmètre autorisé, sans pagination. La recherche et les filtres sont locaux. Les opérations sont synchrones. Les champs et les statuts sont détaillés dans le contrat.",
-    fail: "Les erreurs renvoient un champ code et un identifiant X-Request-ID. 400 invitation invalide, 401 session ou identifiants, 403 droits ou CSRF, 404 ressource indisponible, 409 conflit, 413 taille, 422 données, 424 clé refusée, 429 fréquence, 502 fournisseur, 503 service. La santé répond par status.",
+    fail: "Les erreurs renvoient un champ code et un identifiant X-Request-ID. 400 invitation invalide, 401 session ou identifiants, 403 droits ou CSRF, 404 ressource indisponible, 409 conflit, 413 taille, 422 données, 424 refus du fournisseur (key_refused, listing_denied, generation_denied, provider_region, model_unavailable, provider_quota ou provider_limit), 429 fréquence, 502 fournisseur, 503 service. La santé répond par status.",
     python:
       "Le parcours Python crée une organisation fictive et une équipe, affecte un membre et vérifie deux refus. Depuis le dépôt et une instance locale isolée avec un opérateur, exportez EMAIL et PASSWORD puis lancez",
   },
@@ -55,10 +55,10 @@ const copy = {
     params:
       "Export the variables in each command. Identifiers are UUIDs returned by the server. ORG_ID must match the active selection except for selection and platform operations. KIND is branches or teams. Omit PARENT_ID for a root branch. Obtain CONFIRMATION from .confirmation after previewing a move. TOKEN comes from an invitation and must never be logged.",
     settings:
-      "Choose PROVIDER and MODEL from .providers. Use a dummy key only on an isolated instance. To replace it, change DEMO_KEY and repeat the same command. To remove it, use the dedicated deletion request. The test requires a valid key. No documents are transmitted.",
+      "Choose PROVIDER and MODEL from .providers. Use a dummy key only on an isolated instance. To replace it, change DEMO_KEY and repeat the same command. To remove it, use the dedicated deletion request. After saving, POST generation/models without a body returns the provider and approved models visible to this key. An empty list preserves your setting. The test requires a valid key and generation permissions. No documents are transmitted.",
     lists:
       "Lists contain the full authorized scope without pagination. Searching and filtering happen locally. Operations are synchronous. The contract details fields and statuses.",
-    fail: "Errors return a code field and an X-Request-ID. 400 invalid invitation, 401 session or credentials, 403 permission or CSRF, 404 unavailable resource, 409 conflict, 413 size, 422 data, 424 key rejected, 429 rate, 502 provider, 503 service. Health returns status.",
+    fail: "Errors return a code field and an X-Request-ID. 400 invalid invitation, 401 session or credentials, 403 permission or CSRF, 404 unavailable resource, 409 conflict, 413 size, 422 data, 424 provider refusal (key_refused, listing_denied, generation_denied, provider_region, model_unavailable, provider_quota or provider_limit), 429 rate, 502 provider, 503 service. Health returns status.",
     python:
       "The Python walkthrough creates a sample organization and team, assigns a member and verifies two denials. From the repository with an isolated local instance and an operator, export EMAIL and PASSWORD and run",
   },

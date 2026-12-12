@@ -1,5 +1,6 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
+  RefreshCw,
   KeyRound,
   Globe2,
   ShieldCheck,
@@ -13,6 +14,7 @@ import {
 import {
   api,
   params,
+  reason,
   read,
   useLoad,
   useWork,
@@ -31,7 +33,7 @@ import {
   Submit,
   Avatar,
 } from "./shared";
-import { useText } from "./i18n";
+import { message, useText } from "./i18n";
 
 function Names() {
   return (
@@ -135,6 +137,45 @@ export function Settings({
   );
 }
 
+function useDiscovery(orgId: string, saved: Model["Settings"]) {
+  const [version, bump] = useState(0);
+  const [result, setResult] = useState<{
+    saved: Model["Settings"];
+    models?: string[];
+    error?: string;
+  }>();
+  useEffect(() => {
+    if (!saved.configured) return;
+    let active = true;
+    read(
+      api.POST("/api/v1/organizations/{org_id}/generation/models", {
+        params: params(orgId),
+      }),
+    )
+      .then(({ provider, models }) => {
+        if (active)
+          setResult(
+            provider === saved.provider
+              ? { saved, models }
+              : { saved, error: "unavailable" },
+          );
+      })
+      .catch((e) => {
+        if (active) setResult({ saved, error: reason(e) });
+      });
+    return () => {
+      active = false;
+    };
+  }, [orgId, saved, version]);
+  return {
+    result: result?.saved === saved ? result : undefined,
+    reload: () => {
+      setResult(undefined);
+      bump((n) => n + 1);
+    },
+  };
+}
+
 function Generation({
   org,
   saved,
@@ -144,16 +185,35 @@ function Generation({
   saved: Model["Settings"];
   refresh: (s: Model["Settings"]) => void;
 }) {
-  const { t } = useText(),
+  const { t, number } = useText(),
     work = useWork();
   const [provider, choose] = useState(saved.provider ?? ""),
     [model, select] = useState(saved.model ?? ""),
     [replace, setReplace] = useState(false),
     [remove, setRemove] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const models = saved.providers[provider] ?? [];
+  const discovery = useDiscovery(org.id, saved);
+  const approved = saved.providers[provider] ?? [];
   const needsKey = replace || !saved.configured || saved.provider !== provider;
-  const changed = needsKey || model !== saved.model || !models.includes(model);
+  const detected = needsKey ? undefined : discovery.result;
+  const models = detected?.models ?? approved;
+  const loading = !needsKey && !detected;
+  const changed =
+    needsKey || model !== saved.model || !approved.includes(model);
+  const missing = model && !models.includes(model);
+  function discoveryStatus() {
+    if (!detected) return t.detecting;
+    if (detected.error) {
+      if (work.error === detected.error) return t.manualModels;
+      return message(t, detected.error) + " " + t.manualModels;
+    }
+    if (!models.length) return t.noModels;
+    if (missing) return t.missingModel;
+    return models.length === 1
+      ? t.detectedOne
+      : [number(models.length), t.detected].join(" ");
+  }
+
   function submit(data: FormData) {
     void work.run(async () => {
       const success = await read(
@@ -219,7 +279,7 @@ function Generation({
             <label>
               {t.model}
               <select
-                disabled={!models.length || work.busy}
+                disabled={!models.length || work.busy || loading}
                 required
                 value={model}
                 onChange={(e) => {
@@ -230,12 +290,42 @@ function Generation({
                 <option value="" disabled>
                   {t.selectModel}
                 </option>
+                {missing && (
+                  <option value={model} disabled>
+                    {model}
+                  </option>
+                )}
                 {models.map((k) => (
                   <option key={k}>{k}</option>
                 ))}
               </select>
             </label>
           </div>
+          {!needsKey && (
+            <div className="row split discovery">
+              <p
+                className={
+                  detected?.error || missing || !models.length
+                    ? "error"
+                    : "hint"
+                }
+                aria-live="polite"
+              >
+                {discoveryStatus()}
+              </p>
+              <button
+                type="button"
+                disabled={loading || work.busy}
+                onClick={() => {
+                  work.clear();
+                  discovery.reload();
+                }}
+              >
+                <RefreshCw className={loading ? "spin" : ""} />
+                {t.refreshModels}
+              </button>
+            </div>
+          )}
           {needsKey ? (
             <div className="stack">
               <label>
@@ -291,7 +381,10 @@ function Generation({
                   {t.cancel}
                 </button>
               )}
-              <Submit busy={work.busy} disabled={!models.includes(model)}>
+              <Submit
+                busy={work.busy}
+                disabled={loading || !models.includes(model)}
+              >
                 {t.save}
               </Submit>
             </div>

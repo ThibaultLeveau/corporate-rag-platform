@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import secrets
+from typing import Any
 from uuid import UUID
 
 import httpx2
@@ -12,7 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service.errors import Problem
-from service.schemas import Generation, Name, Settings
+from service.schemas import AvailableModels, Generation, Name, Settings
 
 
 class Destination(BaseModel, extra="forbid"):
@@ -104,12 +105,45 @@ def remove_key(db: Session, org: UUID) -> Settings:
     return settings(db, org)
 
 
-async def probe(dest: Destination, model: str, key: str) -> None:
-    payload = {
-        "model": model,
-        "messages": [{"role": "user", "content": "Reply with OK."}],
-        dest.token_field: 32,
-    }
+def provider_error(status: int, body: bytearray, listing: bool) -> Problem:
+    # Never surface arbitrary provider messages, which can include credentials.
+    try:
+        error = json.loads(body)["error"]["code"]
+    except (ValueError, KeyError, TypeError, RecursionError):
+        error = None
+    if status in (401, 403):
+        if error == "unsupported_country_region_territory":
+            return Problem("provider_region", 424)
+        if status == 401 and error not in ("insufficient_permissions", "missing_scope"):
+            return Problem("key_refused", 424)
+        return Problem("listing_denied" if listing else "generation_denied", 424)
+    if status == 404 and not listing:
+        return Problem("model_unavailable", 424)
+    if status == 429:
+        if error in (
+            "insufficient_quota",
+            "billing_hard_limit_reached",
+            "credit_balance_exhausted",
+            "organization_spend_limit_exceeded",
+            "organization_usage_limit_exceeded",
+            "project_spend_limit_exceeded",
+            "api_key_spend_limit_exceeded",
+        ):
+            return Problem("provider_quota", 424)
+        return Problem("provider_limit", 424)
+    return Problem("provider_failed", 502)
+
+
+async def request_provider(
+    dest: Destination, key: str, payload: dict[str, object] | None = None
+) -> dict[str, Any]:
+    listing = payload is None
+    url = str(dest.endpoint)
+    if listing:
+        suffix = "/chat/completions"
+        if not url.endswith(suffix):
+            raise Problem("provider_failed", 502)
+        url = url.removesuffix(suffix) + "/models"
     headers = {"Authorization": "Bearer " + key, "Accept-Encoding": "identity"}
     try:
         async with (
@@ -118,37 +152,67 @@ async def probe(dest: Destination, model: str, key: str) -> None:
                 timeout=8, trust_env=False, follow_redirects=False
             ) as client,
             client.stream(
-                "POST", str(dest.endpoint), json=payload, headers=headers
+                "GET" if listing else "POST", url, json=payload, headers=headers
             ) as response,
         ):
-            if response.status_code in {401, 403}:
-                raise Problem("key_refused", 424)
-            if (
-                response.status_code != 200
-                or response.headers.get("content-encoding", "identity") != "identity"
-            ):
-                raise Problem("provider_failed", 502)
+            status = response.status_code
             body = bytearray()
+            if status not in (200, 401, 403, 429):
+                raise provider_error(status, body, listing)
+            if response.headers.get("content-encoding", "identity") != "identity":
+                raise Problem("provider_failed", 502)
+            limit = 1048576 if listing and status == 200 else 65536
             async for part in response.aiter_bytes():
                 body.extend(part)
-                if len(body) > 65536:
+                if len(body) > limit:
                     raise Problem("provider_failed", 502)
-            message = json.loads(body)["choices"][0]["message"]["content"]
-            if not isinstance(message, str) or not message.strip():
+            if status != 200:
+                raise provider_error(status, body, listing)
+            document = json.loads(body)
+            if not isinstance(document, dict):
                 raise Problem("provider_failed", 502)
-    except (
-        httpx2.HTTPError,
-        TimeoutError,
-        KeyError,
-        IndexError,
-        TypeError,
-        ValueError,
-        RecursionError,
-    ):
+            return document
+    except (httpx2.HTTPError, TimeoutError, ValueError, RecursionError):
         raise Problem("provider_failed", 502) from None
 
 
-def test_connection(db: Session, org: UUID) -> None:
+async def probe(dest: Destination, model: str, key: str) -> None:
+    document = await request_provider(
+        dest,
+        key,
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": "Reply with OK."}],
+            dest.token_field: 32,
+        },
+    )
+    try:
+        message = document["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        raise Problem("provider_failed", 502) from None
+    if not isinstance(message, str) or not message.strip():
+        raise Problem("provider_failed", 502)
+
+
+async def list_models(dest: Destination, key: str) -> list[str]:
+    data = (await request_provider(dest, key)).get("data")
+    if not isinstance(data, list):
+        raise Problem("provider_failed", 502)
+    visible: set[str] = set()
+    for entry in data:
+        if not isinstance(entry, dict) or not isinstance(entry.get("id"), str):
+            raise Problem("provider_failed", 502)
+        capabilities = entry.get("capabilities")
+        if (
+            isinstance(capabilities, dict)
+            and capabilities.get("completion_chat") is False
+        ):
+            continue
+        visible.add(entry["id"])
+    return [model for model in dict.fromkeys(dest.models) if model in visible]
+
+
+def credentials(db: Session, org: UUID) -> tuple[str, str, Destination, str]:
     row = db.execute(
         text("SELECT provider,model,sealed_key FROM organizations WHERE id=:org"),
         {"org": org},
@@ -156,7 +220,7 @@ def test_connection(db: Session, org: UUID) -> None:
     dest = catalog().get(row.provider)
     if not row.sealed_key:
         raise Problem("key_required", 422)
-    if not dest or row.model not in dest.models:
+    if not dest:
         raise Problem("unapproved", 422)
     sealed = bytes(row.sealed_key)
     try:
@@ -165,4 +229,18 @@ def test_connection(db: Session, org: UUID) -> None:
         )
     except (InvalidTag, ValueError):
         raise Problem("encryption", 503) from None
-    asyncio.run(probe(dest, row.model, raw.decode()))
+    return row.provider, row.model, dest, raw.decode()
+
+
+def discover_models(db: Session, org: UUID) -> AvailableModels:
+    provider, _, dest, key = credentials(db, org)
+    return AvailableModels(
+        provider=provider, models=asyncio.run(list_models(dest, key))
+    )
+
+
+def test_connection(db: Session, org: UUID) -> None:
+    _, model, dest, key = credentials(db, org)
+    if model not in dest.models:
+        raise Problem("unapproved", 422)
+    asyncio.run(probe(dest, model, key))

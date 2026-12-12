@@ -26,6 +26,8 @@ Run `make init` once. Protect .env with mode 600. DB_PASSWORD protects the dedic
 
 GENERATION_PROVIDERS is an empty JSON object by default. Set full HTTPS endpoints and model identifiers accepted by each Chat Completions compatible provider. token_field is max_tokens or max_completion_tokens. Redirects and environment proxies are disabled. The probe has a 12-second total deadline. No fallback. See .env.example for a fictional example.
 
+Opening settings or saving as the owner triggers POST generation/models, limited to 12 requests per minute per organization. The server replaces the /chat/completions suffix with /models on the same HTTPS destination and issues a GET using the bound key. Limits are 12 s and 1 MiB. It keeps approved identifiers present in data unless chat support is explicitly false. If listing fails, the local catalog remains available with a warning. Discovery never changes settings. The separate generation test is limited to 6 requests per minute. For a 424, check the internal reason code in the audit log to distinguish authentication, permissions, region, model, quota and rate failures. Never collect raw responses.
+
 <!-- deployment -->
 ## Linux installation and migrations
 
