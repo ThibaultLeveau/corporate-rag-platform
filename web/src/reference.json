@@ -7,8 +7,9 @@
     "route": "GET /api/v1/health",
     "status": "200",
     "output": "Health · status",
+    "arguments": [],
     "errors": ["503"],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X GET \"$BASE_URL/api/v1/health\" -o \"$OUT\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/health\" -o \"$OUT\""
   },
   {
     "id": "login",
@@ -18,6 +19,7 @@
     "route": "POST /api/v1/session",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
+    "arguments": ["email", "password"],
     "errors": [
       "400",
       "401",
@@ -31,7 +33,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{email:env.EMAIL,password:env.PASSWORD}' | curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/session\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" --json @-"
+    "curl": "jq -nc '{email:env.EMAIL,password:env.PASSWORD}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/session\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" --json @-"
   },
   {
     "id": "session",
@@ -41,6 +43,7 @@
     "route": "GET /api/v1/session",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -54,7 +57,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X GET \"$BASE_URL/api/v1/session\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/session\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "logout",
@@ -64,6 +67,7 @@
     "route": "DELETE /api/v1/session",
     "status": "200",
     "output": "Done · ok",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -77,7 +81,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X DELETE \"$BASE_URL/api/v1/session\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/session\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "password",
@@ -87,6 +91,7 @@
     "route": "PUT /api/v1/password",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
+    "arguments": ["current", "password"],
     "errors": [
       "400",
       "401",
@@ -100,7 +105,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{current:env.PASSWORD,password:env.NEXT_PASSWORD}' | curl -sS --fail-with-body --max-time 20 -X PUT \"$BASE_URL/api/v1/password\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{current:env.PASSWORD,password:env.NEXT_PASSWORD}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/password\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "organizations",
@@ -110,6 +115,7 @@
     "route": "GET /api/v1/organizations",
     "status": "200",
     "output": "PlatformOrg[] · email, id, name, pending",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -123,7 +129,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X GET \"$BASE_URL/api/v1/organizations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "create_organization",
@@ -133,6 +139,7 @@
     "route": "POST /api/v1/organizations",
     "status": "201",
     "output": "Link · expires, org_id, token",
+    "arguments": ["email", "name"],
     "errors": [
       "400",
       "401",
@@ -146,7 +153,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{name:\"Atlas\",email:env.OWNER_EMAIL}' | curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/organizations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{name:\"Atlas\",email:env.OWNER_EMAIL}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "renew_owner_invitation",
@@ -156,6 +163,7 @@
     "route": "POST /api/v1/organizations/{org_id}/owner-invitation",
     "status": "200",
     "output": "Link · expires, org_id, token",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -169,7 +177,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/owner-invitation\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/owner-invitation\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "preview_invitation",
@@ -179,6 +187,7 @@
     "route": "POST /api/v1/invitations/preview",
     "status": "200",
     "output": "Organization · email, name",
+    "arguments": ["token"],
     "errors": [
       "400",
       "401",
@@ -192,7 +201,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{token:env.TOKEN}' | curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/invitations/preview\" -o \"$OUT\" --json @-"
+    "curl": "jq -nc '{token:env.TOKEN}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/invitations/preview\" -o \"$OUT\" --json @-"
   },
   {
     "id": "accept",
@@ -202,6 +211,7 @@
     "route": "POST /api/v1/invitations/accept",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
+    "arguments": ["name", "password", "token"],
     "errors": [
       "400",
       "401",
@@ -215,7 +225,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{token:env.TOKEN,name:\"Camille Durand\",password:env.PASSWORD}' | curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/invitations/accept\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" --json @-"
+    "curl": "jq -nc '{token:env.TOKEN,name:\"Camille Durand\",password:env.PASSWORD}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/invitations/accept\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" --json @-"
   },
   {
     "id": "choose",
@@ -225,6 +235,7 @@
     "route": "POST /api/v1/organizations/{org_id}/select",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -238,7 +249,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/select\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/select\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "preference",
@@ -248,6 +259,7 @@
     "route": "PUT /api/v1/organizations/{org_id}/preference",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
+    "arguments": ["language"],
     "errors": [
       "400",
       "401",
@@ -261,7 +273,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{language:\"en\"}' | curl -sS --fail-with-body --max-time 20 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/preference\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{language:\"en\"}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/preference\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "access",
@@ -271,6 +283,7 @@
     "route": "GET /api/v1/organizations/{org_id}/access",
     "status": "200",
     "output": "Access · branches, grants, teams",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -284,7 +297,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/access\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/access\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "read_directory",
@@ -294,6 +307,7 @@
     "route": "GET /api/v1/organizations/{org_id}/directory",
     "status": "200",
     "output": "Directory · branches, invitations, members, teams",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -307,7 +321,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/directory\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/directory\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "create_node",
@@ -317,6 +331,7 @@
     "route": "POST /api/v1/organizations/{org_id}/structure/{kind}",
     "status": "201",
     "output": "NodeInfo · id, name, parent_id",
+    "arguments": ["name", "parent_id"],
     "errors": [
       "400",
       "401",
@@ -330,7 +345,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{name:env.NAME,parent_id:(env.PARENT_ID // null)}' | curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/structure/$KIND\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{name:env.NAME,parent_id:(env.PARENT_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/structure/$KIND\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "preview_move",
@@ -340,6 +355,7 @@
     "route": "POST /api/v1/organizations/{org_id}/structure/{kind}/{node_id}/preview",
     "status": "200",
     "output": "Preview · changes, confirmation",
+    "arguments": ["name", "parent_id"],
     "errors": [
       "400",
       "401",
@@ -353,7 +369,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{name:env.NAME,parent_id:(env.PARENT_ID // null)}' | curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/structure/$KIND/$NODE_ID/preview\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{name:env.NAME,parent_id:(env.PARENT_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/structure/$KIND/$NODE_ID/preview\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "update_node",
@@ -363,6 +379,7 @@
     "route": "PUT /api/v1/organizations/{org_id}/structure/{kind}/{node_id}",
     "status": "200",
     "output": "Done · ok",
+    "arguments": ["confirmation", "name", "parent_id"],
     "errors": [
       "400",
       "401",
@@ -376,7 +393,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{name:env.NAME,parent_id:(env.PARENT_ID // null),confirmation:env.CONFIRMATION}' | curl -sS --fail-with-body --max-time 20 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/structure/$KIND/$NODE_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{name:env.NAME,parent_id:(env.PARENT_ID // null),confirmation:env.CONFIRMATION}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/structure/$KIND/$NODE_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "delete_node",
@@ -386,6 +403,7 @@
     "route": "DELETE /api/v1/organizations/{org_id}/structure/{kind}/{node_id}",
     "status": "200",
     "output": "Done · ok",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -399,7 +417,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/structure/$KIND/$NODE_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/structure/$KIND/$NODE_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "invite",
@@ -409,6 +427,7 @@
     "route": "POST /api/v1/organizations/{org_id}/invitations",
     "status": "201",
     "output": "Link · expires, org_id, token",
+    "arguments": ["email", "role"],
     "errors": [
       "400",
       "401",
@@ -422,7 +441,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{email:env.MEMBER_EMAIL,role:\"member\"}' | curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/invitations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{email:env.MEMBER_EMAIL,role:\"member\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/invitations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "revoke",
@@ -432,6 +451,7 @@
     "route": "DELETE /api/v1/organizations/{org_id}/invitations/{invitation_id}",
     "status": "200",
     "output": "Done · ok",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -445,7 +465,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/invitations/$INVITATION_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/invitations/$INVITATION_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "update_member",
@@ -455,6 +475,7 @@
     "route": "PUT /api/v1/organizations/{org_id}/members/{user_id}",
     "status": "200",
     "output": "Done · ok",
+    "arguments": ["active", "grants", "role", "teams"],
     "errors": [
       "400",
       "401",
@@ -468,7 +489,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{role:\"member\",active:true,teams:[env.TEAM_ID],grants:{common:false,branches:[],teams:[env.TEAM_ID]}}' | curl -sS --fail-with-body --max-time 20 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/members/$USER_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{role:\"member\",active:true,teams:[env.TEAM_ID],grants:{common:false,branches:[],teams:[env.TEAM_ID]}}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/members/$USER_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "defaults",
@@ -478,6 +499,7 @@
     "route": "PUT /api/v1/organizations/{org_id}/defaults",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
+    "arguments": ["language", "name"],
     "errors": [
       "400",
       "401",
@@ -491,7 +513,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{name:\"Atlas\",language:\"fr\"}' | curl -sS --fail-with-body --max-time 20 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/defaults\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{name:\"Atlas\",language:\"fr\"}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/defaults\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "generation_settings",
@@ -501,6 +523,7 @@
     "route": "GET /api/v1/organizations/{org_id}/generation",
     "status": "200",
     "output": "Settings · configured, model, provider, providers",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -514,7 +537,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/generation\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/generation\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "configure",
@@ -524,6 +547,7 @@
     "route": "PUT /api/v1/organizations/{org_id}/generation",
     "status": "200",
     "output": "Settings · configured, model, provider, providers",
+    "arguments": ["key", "model", "provider"],
     "errors": [
       "400",
       "401",
@@ -537,7 +561,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{provider:env.PROVIDER,model:env.MODEL,key:env.DEMO_KEY}' | curl -sS --fail-with-body --max-time 20 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/generation\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{provider:env.PROVIDER,model:env.MODEL,key:env.DEMO_KEY}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/generation\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "discover_models",
@@ -547,6 +571,7 @@
     "route": "POST /api/v1/organizations/{org_id}/generation/models",
     "status": "200",
     "output": "AvailableModels · models, provider",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -560,7 +585,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/generation/models\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/generation/models\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "test_connection",
@@ -570,6 +595,7 @@
     "route": "POST /api/v1/organizations/{org_id}/generation/test",
     "status": "200",
     "output": "Done · ok",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -583,7 +609,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/generation/test\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/generation/test\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "remove_key",
@@ -593,6 +619,7 @@
     "route": "DELETE /api/v1/organizations/{org_id}/generation/key",
     "status": "200",
     "output": "Settings · configured, model, provider, providers",
+    "arguments": [],
     "errors": [
       "400",
       "401",
@@ -606,6 +633,438 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 20 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/generation/key\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/generation/key\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
+    "id": "embedding_options",
+    "role": "operator",
+    "fr": "Lister les modèles d’embedding et l’état de l’index",
+    "en": "List embedding models and index status",
+    "route": "GET /api/v1/embeddings",
+    "status": "200",
+    "output": "EmbeddingOptions · indexed, model, models",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/embeddings\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "choose_embedding",
+    "role": "operator",
+    "fr": "Choisir un modèle approuvé avant la première indexation",
+    "en": "Choose an approved model before first indexing",
+    "route": "PUT /api/v1/embeddings",
+    "status": "200",
+    "output": "EmbeddingOptions · indexed, model, models",
+    "arguments": ["model"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{model:env.EMBEDDING_MODEL}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/embeddings\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "list_documents",
+    "role": "member",
+    "fr": "Filtrer les documents accessibles par titre, périmètre et état",
+    "en": "Filter readable documents by title, scope and status",
+    "route": "GET /api/v1/organizations/{org_id}/documents",
+    "status": "200",
+    "output": "Library · items, total",
+    "arguments": ["title", "branch_id", "team_id", "state", "offset", "limit"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "upload_document",
+    "role": "contributor",
+    "fr": "Publier un fichier encodé en base64 dans une équipe",
+    "en": "Publish a base64-encoded file to a team",
+    "route": "POST /api/v1/organizations/{org_id}/documents",
+    "status": "202",
+    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "arguments": ["branch_id", "content", "format", "team_id", "title"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{title:\"Incident P1\",team_id:env.TEAM_ID,format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "get_document",
+    "role": "member",
+    "fr": "Suivre l’indexation et identifier la version publiée",
+    "en": "Track indexing and find the published version",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}",
+    "status": "200",
+    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "rename_document",
+    "role": "contributor",
+    "fr": "Renommer le document sans changer son audience",
+    "en": "Rename the document without changing its audience",
+    "route": "PUT /api/v1/organizations/{org_id}/documents/{document_id}",
+    "status": "200",
+    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "arguments": ["title"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{title:\"Support P1\"}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "list_versions",
+    "role": "member",
+    "fr": "Consulter les états et les causes d’échec des versions",
+    "en": "Read version status and failure details",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions",
+    "status": "200",
+    "output": "Version[] · created, error, format, number, size, state",
+    "arguments": ["offset", "limit"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "replace_document",
+    "role": "contributor",
+    "fr": "Indexer une nouvelle version avant publication",
+    "en": "Index a replacement before publishing",
+    "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions",
+    "status": "202",
+    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "arguments": ["content", "format"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{format:\"md\",content:(\"# Support\\nIncident P1 : 15 minutes.\"|@base64)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "retry_index",
+    "role": "contributor",
+    "fr": "Relancer la dernière version en échec",
+    "en": "Retry the last failed version",
+    "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/retry",
+    "status": "202",
+    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/retry\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
+    "id": "preview_document",
+    "role": "member",
+    "fr": "Lire les passages de la version publiée",
+    "en": "Read passages in the published version",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/passages",
+    "status": "200",
+    "output": "Passage[] · body, document_id, id, page, section, title, version",
+    "arguments": ["offset"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/passages\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "download",
+    "role": "member",
+    "fr": "Télécharger le fichier publié dans OUT",
+    "en": "Download published file into OUT",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/file",
+    "status": "200",
+    "output": "application/octet-stream",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/file\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "search",
+    "role": "member",
+    "fr": "Chercher des passages par recherche hybride",
+    "en": "Find passages with hybrid search",
+    "route": "POST /api/v1/organizations/{org_id}/search",
+    "status": "200",
+    "output": "Passage[] · body, document_id, id, page, section, title, version",
+    "arguments": ["branch_id", "question", "team_id"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{question:\"Incident P1\",team_id:env.TEAM_ID}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/search\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "ask",
+    "role": "member",
+    "fr": "Poser une question ou continuer une conversation dans son périmètre",
+    "en": "Ask a question or continue a conversation in its scope",
+    "route": "POST /api/v1/organizations/{org_id}/answers",
+    "status": "200",
+    "output": "Transcript · branch_id, id, preview, team_id, turns, updated",
+    "arguments": ["branch_id", "conversation_id", "question", "team_id"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{question:\"Quel délai pour un incident P1 ?\",team_id:env.TEAM_ID,conversation_id:(env.CONVERSATION_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/answers\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "get_citation",
+    "role": "member",
+    "fr": "Vérifier le passage exact d’une citation",
+    "en": "Verify the exact passage for a citation",
+    "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}",
+    "status": "200",
+    "output": "Passage · body, document_id, id, page, section, title, version",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/citations/$PASSAGE_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "list_conversations",
+    "role": "member",
+    "fr": "Lister ses conversations privées encore lisibles",
+    "en": "List private conversations still readable",
+    "route": "GET /api/v1/organizations/{org_id}/conversations",
+    "status": "200",
+    "output": "Conversation[] · branch_id, id, preview, team_id, updated",
+    "arguments": ["offset", "limit"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/conversations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "get_conversation",
+    "role": "member",
+    "fr": "Relire les tours encore accessibles",
+    "en": "Read turns that are still accessible",
+    "route": "GET /api/v1/organizations/{org_id}/conversations/{conversation_id}",
+    "status": "200",
+    "output": "Transcript · branch_id, id, preview, team_id, turns, updated",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/conversations/$CONVERSATION_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "delete_conversation",
+    "role": "member",
+    "fr": "Effacer sa conversation et les réponses",
+    "en": "Delete your conversation and answers",
+    "route": "DELETE /api/v1/organizations/{org_id}/conversations/{conversation_id}",
+    "status": "200",
+    "output": "Done · ok",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/conversations/$CONVERSATION_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
+    "id": "delete_document",
+    "role": "contributor",
+    "fr": "Supprimer le document, les versions et les réponses dépendantes",
+    "en": "Delete document, versions and dependent answers",
+    "route": "DELETE /api/v1/organizations/{org_id}/documents/{document_id}",
+    "status": "200",
+    "output": "Done · ok",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   }
 ]

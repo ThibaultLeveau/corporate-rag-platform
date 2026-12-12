@@ -29,3 +29,8 @@ audit:
 test:
 	bash scripts/test.sh
 check: lint audit test
+
+.PHONY: local-model
+local-model:
+	bash scripts/local-model.sh
+	docker compose -f compose.yaml -f compose.local-model.yaml up --wait --build

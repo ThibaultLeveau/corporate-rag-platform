@@ -1,0 +1,231 @@
+"""Lease one version, release the transaction, then publish only if still current."""
+
+import json
+import logging
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from uuid import UUID
+
+from pydantic import BaseModel, TypeAdapter
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from service import directory, embeddings
+from service.db import engine
+from service.errors import Problem
+from service.library import FILES
+from service.schemas import Scope
+from service.visibility import Visibility
+
+log = logging.getLogger("worker")
+type Chunk = tuple[int | None, str | None, str]
+
+
+class Job(BaseModel):
+    org: UUID
+    doc: UUID
+    number: int
+    lease: UUID
+    format: str
+    storage: UUID
+    author: UUID
+    attempts: int
+
+
+def claim() -> Job | None:
+    with engine.begin() as conn:
+        row = (
+            conn.execute(
+                text("""
+        WITH next AS (SELECT org_id,document_id,number FROM versions
+          WHERE state IN ('pending','indexing') AND available<=now()
+          ORDER BY available FOR UPDATE SKIP LOCKED LIMIT 1)
+        UPDATE versions v SET lease=gen_random_uuid(),state='indexing',
+          attempts=attempts+1,available=now()+interval '3 minutes' FROM next
+        WHERE (v.org_id,v.document_id,v.number)=(next.org_id,next.document_id,next.number)
+        RETURNING v.org_id AS org,v.document_id AS doc,v.number,v.lease,v.format,v.storage,v.author,v.attempts
+        """)
+            )
+            .mappings()
+            .one_or_none()
+        )
+        return Job.model_validate(row) if row else None
+
+
+def current(db: Session, job: Job, *, publish: bool = False) -> None:
+    if publish:
+        db.execute(
+            text("SELECT id FROM organizations WHERE id=:org FOR UPDATE"),
+            job.model_dump(),
+        )
+    row = (
+        db.execute(
+            text(
+                """SELECT d.branch_id,d.team_id FROM documents d JOIN versions v
+       ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
+       WHERE d.org_id=:org AND d.id=:doc AND v.number=:number AND v.lease=:lease"""
+                + (" FOR UPDATE" if publish else "")
+            ),
+            job.model_dump(),
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if not row:
+        raise Problem()
+    rights = Visibility(job.org, job.author, directory.access(db, job.org, job.author))
+    if not rights.can_edit(Scope.model_validate(row)):
+        raise Problem("forbidden", 403)
+
+
+def extract(fmt: str, raw: bytes) -> list[Chunk]:
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", str(Path(__file__).with_name("extract.py")), fmt],
+            input=raw,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env={"PYTHONDONTWRITEBYTECODE": "1"},
+            timeout=12,
+            check=True,
+        )
+        result = json.loads(proc.stdout)
+        if isinstance(result, str):
+            raise Problem(result, 422)
+        return TypeAdapter(list[tuple[int | None, str | None, str]]).validate_python(
+            result
+        )
+    except (subprocess.SubprocessError, ValueError):
+        raise Problem("parser_limit", 422) from None
+
+
+def publish_version(
+    job: Job, model: str, raw: bytes, chunks: list[Chunk], vectors: embeddings.Vectors
+) -> None:
+    with Session(engine) as db, db.begin():
+        current(db, job, publish=True)
+        if model != embeddings.configured(db) or len({len(v) for v in vectors}) != 1:
+            raise Problem("reindex_required", 409)
+        db.execute(
+            text("""INSERT INTO passages(org_id,document_id,version,position,page,section,body,embedding)
+          VALUES (:org,:doc,:number,:pos,:page,:section,:body,CAST(:vector AS vector))"""),
+            [
+                {
+                    **job.model_dump(),
+                    "pos": i,
+                    "page": page,
+                    "section": section,
+                    "body": body,
+                    "vector": json.dumps(vectors[i]),
+                }
+                for i, (page, section, body) in enumerate(chunks)
+            ],
+        )
+        # Only the lease holder under the publication lock can touch this path.
+        with (FILES / str(job.storage)).open("wb") as target:
+            target.write(raw)
+            target.flush()
+            os.fsync(target.fileno())
+        db.execute(
+            text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL
+            WHERE org_id=:org AND document_id=:doc AND number=:number"""),
+            {**job.model_dump(), "profile": embeddings.profile(model)},
+        )
+        db.execute(
+            text("""UPDATE documents SET published=:number,updated=now()
+               WHERE org_id=:org AND id=:doc"""),
+            job.model_dump(),
+        )
+
+
+def ingest_version(job: Job) -> None:
+    if job.attempts > 3:
+        raise Problem("interrupted", 409)
+    start = time.monotonic()
+    with Session(engine) as db:
+        current(db, job)
+        model = embeddings.configured(db)
+        raw = bytes(
+            db.execute(
+                text("""SELECT pending FROM versions WHERE
+         org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
+                job.model_dump(),
+            ).scalar_one()
+        )
+    chunks = extract(job.format, raw)
+    vectors: embeddings.Vectors = []
+    for i in range(0, len(chunks), 16):
+        if time.monotonic() - start > 120:
+            raise Problem("parser_limit", 422)
+        with Session(engine) as db:
+            current(db, job)
+        vectors.extend(embeddings.embed(model, [c[2] for c in chunks[i : i + 16]]))
+    publish_version(job, model, raw, chunks, vectors)
+
+
+def purge() -> bool:
+    with engine.begin() as conn:
+        keys = conn.scalars(
+            text(
+                "SELECT storage FROM file_purges ORDER BY created LIMIT 50 FOR UPDATE SKIP LOCKED"
+            )
+        ).all()
+        for key in keys:
+            (FILES / str(key)).unlink(missing_ok=True)
+            conn.execute(
+                text("DELETE FROM file_purges WHERE storage=:key"), {"key": key}
+            )
+        return bool(keys)
+
+
+def process() -> bool:
+    job = claim()
+    if not job:
+        return False
+    try:
+        ingest_version(job)
+        outcome = "ready"
+    except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary
+        # Keep payloads, provider responses and parser diagnostics out of logs.
+        outcome = exc.code if isinstance(exc, Problem) else "interrupted"
+        transient = outcome in ("interrupted", "embedding_failed") and job.attempts < 3
+        with engine.begin() as conn:
+            conn.execute(
+                text("""UPDATE versions SET state=:state,error=:error,
+               lease=NULL,available=now()+interval '5 seconds'
+               WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
+                {
+                    **job.model_dump(),
+                    "state": "pending" if transient else "failed",
+                    "error": None if transient else outcome,
+                },
+            )
+    log.info(
+        "job=%s org=%s document=%s version=%s outcome=%s",
+        job.lease,
+        job.org,
+        job.doc,
+        job.number,
+        outcome,
+    )
+    return True
+
+
+def run() -> None:
+    logging.basicConfig(level=logging.INFO)
+    while True:
+        try:
+            purge()
+            if not process():
+                time.sleep(0.5)
+            Path("/tmp/heartbeat").touch()
+        except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary
+            log.error("worker failure=%s", type(exc).__name__)
+            time.sleep(2)
+
+
+if __name__ == "__main__":
+    run()

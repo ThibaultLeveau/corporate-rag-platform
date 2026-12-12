@@ -1,7 +1,9 @@
 """Run with fictitious accounts on an isolated local instance. No external calls."""
 
+import base64
 import os
 import secrets
+import time
 from uuid import uuid4
 
 import httpx2
@@ -9,7 +11,7 @@ import httpx2
 
 def main() -> None:
     base = os.environ["BASE_URL"] + "/api/v1"
-    if not base.startswith("http://127.0.0.1:"):
+    if base != "http://127.0.0.1:18417/api/v1":
         raise SystemExit("Use an isolated loopback instance")
     password = secrets.token_urlsafe(24)
     with (
@@ -86,13 +88,62 @@ def main() -> None:
                 "active": True,
                 "role": "member",
                 "teams": [team["id"]],
-                "grants": {},
+                "grants": {"teams": [team["id"]]},
             },
         ).raise_for_status()
         assert member.get(org + "/access").raise_for_status().json()["teams"] == [team]
         assert member.get(org + "/generation").status_code == 403
         assert operator.get(org + "/directory").status_code == 404
-        print("Team membership and denials verified.")
+        owner.put(
+            org + "/generation",
+            json={"provider": "Alpha", "model": "alpha", "key": "fictional-value"},
+        ).raise_for_status()
+        member.headers["X-CSRF-Token"] = user["csrf"]
+        document = (
+            member.post(
+                org + "/documents",
+                json={
+                    "title": "Incident P1",
+                    "team_id": team["id"],
+                    "format": "txt",
+                    "content": base64.b64encode(b"Incident P1 : 15 minutes.").decode(),
+                },
+            )
+            .raise_for_status()
+            .json()
+        )
+        path = org + "/documents/" + document["id"]
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            state = member.get(path).raise_for_status().json()["latest"]["state"]
+            if state == "ready":
+                break
+            if state == "failed":
+                raise RuntimeError("Indexing failed")
+            time.sleep(0.5)
+        else:
+            raise TimeoutError("Indexing deadline exceeded")
+        answer = (
+            member.post(
+                org + "/answers",
+                json={
+                    "question": "What is the response time for a P1 incident?",
+                    "team_id": team["id"],
+                },
+            )
+            .raise_for_status()
+            .json()["turns"][0]
+        )
+        assert "15 minutes" in answer["answer"]
+        citation = org + "/citations/" + answer["citations"][0]
+        source = member.get(citation).raise_for_status().json()
+        assert "15 minutes" in source["body"]
+        file = path + "/versions/" + str(source["version"]) + "/file"
+        assert b"15 minutes" in member.get(file).raise_for_status().content
+        assert owner.get(file).status_code == owner.get(citation).status_code == 404
+        for client in (member, owner, operator):
+            client.delete("session").raise_for_status()
+        print("Team, answer, citation, file and access denials verified.")
 
 
 if __name__ == "__main__":

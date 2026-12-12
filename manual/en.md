@@ -3,7 +3,7 @@
 <!-- architecture -->
 ## Architecture and flows
 
-The browser loads React from FastAPI. JSON requests use /api/v1. SQLAlchemy opens one transaction per request on PostgreSQL 17 with pgvector. The image serves the compiled client and keeps the manual outside the static directory. The /private-files volume is private. The only inference call is an explicit synthetic probe. Import, background processing, indexing, search and chat are outside this release. Generation keys are never used for embeddings.
+The browser loads React from FastAPI. JSON requests use /api/v1. SQLAlchemy opens one transaction per request on PostgreSQL 17 with pgvector. The image serves the compiled client and keeps the manual outside the static directory. The /private-files volume is private. The worker shares code, database and volume with the API. Generation keys are never used for embeddings.
 
 <!-- data -->
 ## Data and concurrency
@@ -27,6 +27,46 @@ Run `make init` once. Protect .env with mode 600. DB_PASSWORD protects the dedic
 GENERATION_PROVIDERS is an empty JSON object by default. Set full HTTPS endpoints and model identifiers accepted by each Chat Completions compatible provider. token_field is max_tokens or max_completion_tokens. Redirects and environment proxies are disabled. The probe has a 12-second total deadline. No fallback. See .env.example for a fictional example.
 
 Opening settings or saving as the owner triggers POST generation/models, limited to 12 requests per minute per organization. The server replaces the /chat/completions suffix with /models on the same HTTPS destination and issues a GET using the bound key. Limits are 12 s and 1 MiB. It keeps approved identifiers present in data unless chat support is explicitly false. If listing fails, the local catalog remains available with a warning. Discovery never changes settings. The separate generation test is limited to 6 requests per minute. For a 424, check the internal reason code in the audit log to distinguish authentication, permissions, region, model, quota and rate failures. Never collect raw responses.
+
+<!-- ingestion -->
+## Library and indexing
+
+Migration 0003 adds documents, versions, passages and the purge queue. Composite foreign keys keep relationships within an organization. No audience identifier means organization. Only one branch or team identifier can be set. Contribution requires both an explicit grant on that audience and effective read access, except for administrators managing common publications.
+
+The API accepts a single base64-encoded file of up to 8 MiB per request. After initial validation, the transaction temporarily stores content in versions.pending. The worker claims a version using FOR UPDATE SKIP LOCKED and checks its author. A subprocess extracts PDF text layers, DOCX paragraphs or UTF-8 text without network access. It rejects encrypted files, XML with a DTD and image-only scans. Limits are 300 pages, 160,000 characters, 400 passages, 12 seconds and 512 MiB on Linux. Passages of up to 550 characters overlap by 55 characters within a page or section.
+
+The lease expires after three minutes. Processing verifies access before every batch, limits automatic attempts to three and rejects stale leases. Under lock, it writes the file using an opaque UUID, inserts passages and publishes the version number in a transaction. Failures leave the previous version available. Deletion removes derived rows and dependent turns within the transaction and populates file_purges. The worker deletes files before acknowledging purges. Check the queue and volume after an incident.
+
+<!-- retrieval -->
+## Retrieval, generation and privacy
+
+Global is confined to the organization. Branches include accessible descendants, teams only their publications. The server verifies selection, session and memberships, then materializes only readable, published passages before ranking. The first 30 simple full-text results and the first 30 neighbors at cosine distance below 0.79 are merged by summing 1/(60 + rank). At most eight distinct passages and three prior private turns reach the model. Untrusted data stays separate from instructions. References are reconstructed from exact excerpts. Insufficient evidence leads to abstention. A malformed provider response raises an error.
+
+conversations binds account and scope. dependencies retains all versions used for context, including inherited turns. Rights are recalculated before generation, before returning results and on every read. Replaced, removed or newly inaccessible versions hide affected turns and previews. No shared answer cache. Per account per minute, allow up to 30 uploads or retries, 30 searches, 15 questions and 60 downloads. Never log document or query content.
+
+<!-- embeddings -->
+## Embedding model and reindexing
+
+No external service by default. With `make local-model`, the script checks SHA-256 digests of the tokenizer and quantized ONNX weights for paraphrase-multilingual-MiniLM-L12-v2, mounted read-only. Local encoding uses 384 dimensions. For subsequent Compose commands add `-f compose.yaml -f compose.local-model.yaml` immediately after `docker compose` or set COMPOSE_FILE to both paths separated by a colon.
+
+For an approved remote service, set EMBEDDING_ENDPOINT (full HTTPS /v1/embeddings URL), EMBEDDING_MODELS (JSON array), EMBEDDING_KEY (dedicated secret) and optionally EMBEDDING_MODEL (initial selection). Protect these variables outside source control. The service receives questions and passages in batches of at most 16 and must return data with index and embedding of a stable size between 1 and 4,096. There is no generation key fallback. Before the first document, operators choose the model under Embedding model. This saved choice takes priority over the initial value. Endpoint or model changes require reindexing.
+
+To change vector spaces, drain jobs, block writes, back up and keep both configurations available. Run on the intended instance, replacing the fictional model. The command processes only published passages, isolates organizations and rolls back on error. If it fails, restore previous settings before restarting.
+
+```sh
+docker compose stop worker app
+docker compose run --rm --no-deps app python -m service.reindex private-embed
+docker compose up --wait
+```
+
+Check job counts, oldest lease age and the purge queue. Monitor restarts and failures by code. For stuck jobs check the worker, volume and model availability before retrying transient failures in Documents. Scans require a text version.
+
+```sh
+docker compose ps
+docker compose logs --tail 30 worker
+docker compose exec db psql -U corporate -c "SELECT state,count(*),min(available) FROM versions GROUP BY state"
+docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM file_purges"
+```
 
 <!-- deployment -->
 ## Linux installation and migrations

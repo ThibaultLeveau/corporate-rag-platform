@@ -135,7 +135,11 @@ def provider_error(status: int, body: bytearray, listing: bool) -> Problem:
 
 
 async def request_provider(
-    dest: Destination, key: str, payload: dict[str, object] | None = None
+    dest: Destination,
+    key: str,
+    payload: dict[str, object] | None = None,
+    *,
+    limit_bytes: int = 65536,
 ) -> dict[str, Any]:
     listing = payload is None
     url = str(dest.endpoint)
@@ -161,7 +165,7 @@ async def request_provider(
                 raise provider_error(status, body, listing)
             if response.headers.get("content-encoding", "identity") != "identity":
                 raise Problem("provider_failed", 502)
-            limit = 1048576 if listing and status == 200 else 65536
+            limit = 1048576 if listing and status == 200 else limit_bytes
             async for part in response.aiter_bytes():
                 body.extend(part)
                 if len(body) > limit:
@@ -244,3 +248,30 @@ def test_connection(db: Session, org: UUID) -> None:
     if model not in dest.models:
         raise Problem("unapproved", 422)
     asyncio.run(probe(dest, model, key))
+
+
+def complete(db: Session, org: UUID, system: str, prompt: str) -> str:
+    _, model, dest, key = credentials(db, org)
+    if model not in dest.models:
+        raise Problem("unapproved", 422)
+    document = asyncio.run(
+        request_provider(
+            dest,
+            key,
+            {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": prompt},
+                ],
+                dest.token_field: 1200,
+            },
+        )
+    )
+    try:
+        answer = document["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        raise Problem("provider_failed", 502) from None
+    if not isinstance(answer, str) or not answer.strip():
+        raise Problem("provider_failed", 502)
+    return answer

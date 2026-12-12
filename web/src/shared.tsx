@@ -16,12 +16,14 @@ export function Modal({
   children,
   busy = false,
   drawer = false,
+  panel = false,
 }: {
   title: string;
   close: Close;
   children: ReactNode;
   busy?: boolean;
   drawer?: boolean;
+  panel?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     id = useId();
@@ -41,7 +43,7 @@ export function Modal({
   return (
     <dialog
       aria-labelledby={id}
-      className={drawer ? "drawer" : ""}
+      className={drawer ? "drawer" : panel ? "sidePanel" : ""}
       ref={ref}
       onCancel={(e) => {
         e.preventDefault();

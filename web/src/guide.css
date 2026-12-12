@@ -157,3 +157,12 @@
     padding: 12px;
   }
 }
+.bookGroup {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  margin: 12px 9px 5px;
+}
+.book aside nav a {
+  display: block;
+}

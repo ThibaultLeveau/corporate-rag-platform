@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
 import "./workspace.css";
+import "./knowledge.css";
+import { Assistant } from "./assistant";
+import { Documents } from "./documents";
+import { EmbeddingSettings } from "./knowledge";
 import { Status, Brand, browserLocale } from "./status";
 import { Language, type Lang, useText } from "./i18n";
 import {
@@ -24,6 +28,9 @@ import {
   Building2,
   CircleHelp,
   FolderTree,
+  MessageSquare,
+  Files,
+  Layers,
   Users,
   Mail,
   SlidersHorizontal,
@@ -38,7 +45,15 @@ import {
 const token =
   location.pathname === "/invitation" ? location.hash.slice(1) : null;
 if (token !== null) history.replaceState(null, "", "/invitation");
-type Page = Section | "organizations" | "settings" | "account" | "access";
+type Page =
+  | Section
+  | "assistant"
+  | "documents"
+  | "embeddings"
+  | "organizations"
+  | "settings"
+  | "account"
+  | "access";
 
 function Workspace({
   profile,
@@ -53,15 +68,16 @@ function Workspace({
     work = useWork();
   const manage = org && org.role !== "member";
   const start = org
-    ? manage
-      ? "structure"
-      : "access"
+    ? "assistant"
     : profile.operator
       ? "organizations"
       : "access";
   const [page, navigate] = useState<Page>(start),
     [drawer, open] = useState(false);
+  const [background, keep] = useState<Page>(start);
   function go(target: Page) {
+    if (target !== "account") keep(target);
+
     open(false);
     navigate(target);
     window.scrollTo(0, 0);
@@ -113,7 +129,10 @@ function Workspace({
         </label>
       )}
       <nav aria-label={t.organization}>
+        {org && item("assistant", MessageSquare)}
+        {org && item("documents", Files)}
         {profile.operator && item("organizations", Building2)}
+        {profile.operator && item("embeddings", Layers)}
         {org && <div className="navTitle">{t.organization}</div>}
         {manage && (
           <>
@@ -196,13 +215,29 @@ function Workspace({
                 : t.account}
           </span>
         </div>
-        <main className="content">
+        <main
+          className={
+            "content" + (page === "assistant" ? " assistantContent" : "")
+          }
+        >
+          {org && background === "assistant" && (
+            <div className="chatHolder" hidden={page !== "assistant"}>
+              <Assistant org={org} settings={() => go("settings")} />
+            </div>
+          )}
+          {org && background === "documents" && (
+            <div className="docHolder" hidden={page !== "documents"}>
+              <Documents org={org} />
+            </div>
+          )}
           <Feedback work={work} />
           {page === "account" ? (
             <Account profile={profile} org={org} update={update} />
           ) : page === "organizations" && profile.operator ? (
             <Platform />
-          ) : !org ? (
+          ) : profile.operator && page === "embeddings" ? (
+            <EmbeddingSettings />
+          ) : page === "assistant" || page === "documents" ? null : !org ? (
             <p className="info">{t.noAccess}</p>
           ) : page === "settings" && org.role === "owner" ? (
             <Settings profile={profile} org={org} update={update} />

@@ -15,7 +15,7 @@ export function session(p: Profile | null) {
 }
 export const api = createClient<paths>({
   fetch: (request) =>
-    fetch(request, { signal: AbortSignal.timeout(18000), cache: "no-store" }),
+    fetch(request, { signal: AbortSignal.timeout(35000), cache: "no-store" }),
 });
 api.use({
   onRequest({ request }) {

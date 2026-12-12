@@ -1,0 +1,74 @@
+"""Only bind-mounted in the disposable Compose project. No test switch in the product."""
+
+import json
+import re
+from typing import Any
+
+from service import embeddings, generation, ingestion
+from service.main import app
+
+__all__ = ["app"]
+
+
+def vectors(model: str, inputs: list[str]) -> list[list[float]]:
+    assert model == "fixture"
+    concepts = (
+        "p1|urgent|priority|critique",
+        "escalade|escalation",
+        "annuaire|directory|contacts",
+        "vente|commercial|sales",
+        "vacances|holiday",
+        "contrat|contract",
+        "orbit",
+    )
+    return [
+        [float(bool(re.search(pattern, value.lower()))) for pattern in concepts]
+        + [0.05]
+        for value in inputs
+    ]
+
+
+async def reply(
+    dest: generation.Destination,
+    key: str,
+    payload: dict[str, Any] | None = None,
+    *,
+    limit_bytes: int = 65536,
+) -> dict[str, Any]:
+    if not payload:
+        return {"data": [{"id": m} for m in dest.models]}
+    messages = payload["messages"]
+    content = "OK"
+    if len(messages) == 2:
+        prompt = json.loads(messages[1]["content"])
+        english = "in English" in messages[0]["content"]
+        claims = []
+        if re.search(
+            r"p1|urgent|délai|delay|priority", prompt["question"], re.IGNORECASE
+        ):
+            for source in prompt["passages"]:
+                match = re.search(r"\d+ minutes", source["text"])
+                if match:
+                    prefix = (
+                        "P1 response time is "
+                        if english
+                        else "Le délai de prise en charge d’un incident P1 est de "
+                    )
+                    claims.append(
+                        {
+                            "source": source["source"],
+                            "text": prefix + match[0] + ".",
+                            "quote": match[0],
+                        }
+                    )
+        content = json.dumps({"claims": claims})
+    return {"choices": [{"message": {"content": content}}]}
+
+
+if __name__ in ("fixtures", "__main__"):
+    from unittest.mock import patch
+
+    patch.object(embeddings, "remote", vectors).start()
+    patch.object(generation, "request_provider", reply).start()
+    if __name__ == "__main__":
+        ingestion.run()

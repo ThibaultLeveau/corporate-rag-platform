@@ -186,3 +186,106 @@ class Settings(BaseModel):
     provider: str | None
     model: str | None
     configured: bool
+
+
+class EmbeddingChoice(Payload):
+    model: Name
+
+
+class EmbeddingOptions(BaseModel):
+    models: list[str]
+    model: str | None
+    indexed: bool
+
+
+class Scope(Payload):
+    branch_id: UUID | None = None
+    team_id: UUID | None = None
+
+    def model_post_init(self, context: object) -> None:
+        if self.branch_id and self.team_id:
+            raise ValueError("Only one audience")
+
+
+class Title(Payload):
+    title: Name
+
+
+FileType = Literal["pdf", "docx", "md", "txt"]
+Stage = Literal["pending", "indexing", "ready", "failed"]
+
+
+class Upload(Payload):
+    format: FileType
+    content: str = Field(
+        min_length=4, max_length=11184812, json_schema_extra={"format": "byte"}
+    )
+
+
+class Publication(Upload, Scope, Title):
+    pass
+
+
+class Version(BaseModel):
+    number: int
+    created: datetime
+    format: FileType
+    size: int
+    state: Stage
+    error: str | None
+
+
+class Document(Scope, Title):
+    id: UUID
+    latest: Version
+    published: int | None
+    editable: bool
+
+
+class Library(BaseModel):
+    items: list[Document]
+    total: int
+
+
+class Passage(BaseModel):
+    id: UUID
+    document_id: UUID
+    title: str
+    version: int
+    page: int | None
+    section: str | None
+    body: str
+
+
+Question = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=1500, pattern=r"^[^\x00]+$"
+    ),
+]
+
+
+class Search(Scope):
+    question: Question
+
+
+class Ask(Search):
+    conversation_id: UUID | None = None
+
+
+class Turn(BaseModel):
+    id: UUID
+    question: str
+    answer: str
+    abstained: bool
+    citations: list[UUID]
+
+
+class Conversation(Scope):
+    id: UUID
+    preview: str
+    updated: datetime
+
+
+class Transcript(Conversation):
+    turns: list[Turn]

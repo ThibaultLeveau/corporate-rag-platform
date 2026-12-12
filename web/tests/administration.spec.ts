@@ -63,6 +63,11 @@ test("organization administration and access boundaries", async ({
   await label(t.email).fill("operator@example.com");
   await label(t.password).fill(password);
   await button(t.connect).click();
+  await nav(t.embeddings);
+  await expect(select(t.embeddings)).toHaveValue("fixture");
+  await expect(select(t.embeddings)).toBeDisabled();
+  await screen("embeddings");
+  await nav(t.organizations);
   await button(t.createOrg).click();
   await label(t.orgName).fill("Atlas");
   await label(t.ownerEmail).fill(owner);
@@ -91,7 +96,7 @@ test("organization administration and access boundaries", async ({
   await label(t.name).fill("Camille Durand");
   await label(t.password).fill(password);
   await button(t.join).click();
-  await expect(heading(fr.structure)).toBeVisible();
+  await expect(heading(fr.assistant)).toBeVisible();
   await nav(fr.settings, fr);
   if (english) {
     await select(fr.defaultLang).selectOption("en");
@@ -222,6 +227,7 @@ test("organization administration and access boundaries", async ({
   const sales = await create("teams", "Ventes", commerce),
     network = await create("teams", "Réseau", root);
   await page.reload();
+  await nav(t.structure);
   await button(t.addTeam).click();
   await label(t.teamName).fill("API");
   await dialog
@@ -261,6 +267,7 @@ test("organization administration and access boundaries", async ({
   expect((await guest.get(path + "/generation")).status()).toBe(403);
   await guest.dispose();
   await page.reload();
+  await nav(t.structure);
   await expect(button(t.editTeam + " · API")).toBeVisible();
   await screen("structure");
   if (mobile) await select(t.branch).selectOption(platform);
@@ -299,6 +306,7 @@ test("organization administration and access boundaries", async ({
   ];
   for (const name of dense) await create("teams", name, platform);
   await page.reload();
+  await nav(t.structure);
   await expect(button(t.editTeam + " · " + longName)).toBeVisible();
   expect(
     await page.evaluate(
@@ -314,7 +322,7 @@ test("organization administration and access boundaries", async ({
   const alt = english ? fr : en;
   await expect(heading(alt.account)).toBeVisible();
   await page.reload();
-  await expect(heading(alt.structure)).toBeVisible();
+  await expect(heading(alt.assistant)).toBeVisible();
 
   const other = await data(
     await request.post(api + "/invitations/accept", {
@@ -323,10 +331,11 @@ test("organization administration and access boundaries", async ({
   );
   expect(other.organizations).toHaveLength(2);
   await page.reload();
-  await expect(heading(alt.structure)).toBeVisible();
+  await expect(heading(alt.assistant)).toBeVisible();
   if (mobile) await button(alt.menu).click();
   await select(alt.choose).selectOption(second.org_id);
-  await expect(heading(fr.structure)).toBeVisible();
+  await expect(heading(fr.assistant)).toBeVisible();
+  await nav(fr.structure, fr);
   await expect(button(fr.addBranch)).toBeVisible();
   await expect(page.getByText("Ingénierie")).toHaveCount(0);
   await nav(fr.signOut, fr);
@@ -334,7 +343,7 @@ test("organization administration and access boundaries", async ({
   await label(t.email).fill("lopez@" + domain);
   await label(t.password).fill(password);
   await button(t.connect).click();
-  await expect(heading(t.access)).toBeVisible();
+  await expect(heading(t.assistant)).toBeVisible();
   if (mobile) await button(t.menu).click();
   await expect(button(t.settings)).toHaveCount(0);
   await expect(button(t.members)).toHaveCount(0);
