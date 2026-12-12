@@ -5,6 +5,8 @@ import "@fontsource-variable/inter/index.css";
 import "./style.css";
 import "./workspace.css";
 import "./knowledge.css";
+import "./library.css";
+import type { Focus } from "./folders";
 import { Assistant } from "./assistant";
 import { Documents } from "./documents";
 import { EmbeddingSettings } from "./knowledge";
@@ -75,7 +77,9 @@ function Workspace({
   const [page, navigate] = useState<Page>(start),
     [drawer, open] = useState(false);
   const [background, keep] = useState<Page>(start);
+  const [focus, requestFocus] = useState<Focus>();
   function go(target: Page) {
+    if (target !== "account") requestFocus(undefined);
     if (target !== "account") keep(target);
 
     open(false);
@@ -222,12 +226,22 @@ function Workspace({
         >
           {org && background === "assistant" && (
             <div className="chatHolder" hidden={page !== "assistant"}>
-              <Assistant org={org} settings={() => go("settings")} />
+              <Assistant
+                org={org}
+                initial={focus}
+                settings={() => go("settings")}
+              />
             </div>
           )}
           {org && background === "documents" && (
             <div className="docHolder" hidden={page !== "documents"}>
-              <Documents org={org} />
+              <Documents
+                org={org}
+                ask={(choice) => {
+                  go("assistant");
+                  requestFocus(choice);
+                }}
+              />
             </div>
           )}
           <Feedback work={work} />

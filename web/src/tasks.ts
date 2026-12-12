@@ -153,6 +153,87 @@ export const fr: Task[] = [
     fix: "Vérifiez le format, la taille et la couche texte. Si le service d’embeddings est indisponible, contactez l’opérateur.",
   },
   {
+    id: "folders",
+    role: "contributor",
+    title: "Créer et organiser les dossiers",
+    first:
+      "Dans Documents, choisissez Nouveau dossier. Saisissez Opérations et sélectionnez Équipe · API comme audience.",
+    second:
+      "Vérifiez la destination et choisissez Enregistrer. Ouvrez Opérations et créez Astreinte de la même façon. Sur mobile, ouvrez d’abord Parcourir les dossiers.",
+    caption: "Création d’Opérations à la racine des documents de l’équipe API",
+    result:
+      "Le dossier sélectionné apparaît dans le chemin. Les sous-dossiers et les fichiers que vous y importez conservent cette audience.",
+    fix: "Choisissez un nom unique dans le dossier, sans barre oblique. Ouvrez les actions du dossier pour le renommer ou le supprimer. La suppression exige un dossier vide et efface les conversations limitées à celui-ci.",
+  },
+  {
+    id: "tags",
+    role: "contributor",
+    title: "Étiqueter plusieurs documents",
+    first:
+      "Dans Documents, ouvrez Astreinte. Importez les fichiers Procédure P1 et Téléphones de garde, puis cochez les deux lignes.",
+    second:
+      "Choisissez Étiquettes. Indiquez support, procédure dans Étiquettes à ajouter, puis Enregistrer.",
+    caption: "Ajout de deux étiquettes à deux fichiers de la même sélection",
+    result:
+      "Les libellés apparaissent sous les titres. Choisissez une étiquette dans les filtres pour ne voir que les documents correspondants.",
+    fix: "Pour retirer un libellé, saisissez-le dans Étiquettes à retirer. Chaque document accepte 20 étiquettes de 32 caractères maximum.",
+  },
+  {
+    id: "filter-library",
+    role: "member",
+    title: "Retrouver une publication",
+    first:
+      "Dans Documents, choisissez Opérations. Sur mobile, ouvrez Parcourir les dossiers. Cochez Inclure les sous-dossiers pour voir aussi Astreinte.",
+    second:
+      "Filtrez par l’étiquette support. Cochez Procédure P1. Utilisez Interroger pour ouvrir l’assistant avec la sélection.",
+    caption:
+      "Recherche dans Opérations et ses sous-dossiers avec le filtre support et une ligne cochée",
+    result:
+      "L’assistant affiche le dossier et le nombre de publications retenues. Le filtre de la liste reste distinct des restrictions de la question.",
+    fix: "Si le fichier manque, vérifiez l’état de publication et choisissez Tous les documents pour revenir à la vue d’ensemble. Une version en cours de traitement ne remplace la précédente qu’une fois prête.",
+  },
+  {
+    id: "folder-scope",
+    role: "member",
+    title: "Interroger un dossier",
+    first:
+      "Dans Assistant, choisissez un périmètre, puis Documents sous la question. Choisissez le dossier Opérations et cochez Inclure les sous-dossiers.",
+    second:
+      "Vérifiez les fichiers disponibles. Laissez les lignes décochées pour interroger tout le dossier et choisissez Appliquer.",
+    caption: "Périmètre du dossier Opérations étendu à Astreinte",
+    result:
+      "Le nom du dossier et le choix d’inclure ses sous-dossiers restent visibles au-dessus de la question. Historique reprend les mêmes restrictions.",
+    fix: "Changer de dossier réinitialise les cases cochées. Pour quitter une restriction devenue inaccessible, choisissez Documents puis Tout le périmètre et vérifiez le nouveau choix.",
+  },
+  {
+    id: "transfer",
+    role: "contributor",
+    title: "Vérifier les accès avant un déplacement",
+    first:
+      "Dans les actions du dossier Opérations, choisissez Déplacer. Sélectionnez Branche · Ingénierie et À la racine. Pour des fichiers, cochez les lignes ou faites-les glisser sur le dossier cible.",
+    second:
+      "Choisissez Vérifier les accès. Contrôlez le nombre de lecteurs qui gagnent ou perdent l’accès, puis choisissez Confirmer le déplacement.",
+    caption:
+      "Simulation pour deux dossiers et deux documents avec un nouveau lecteur",
+    result:
+      "Le dossier, ses descendants et les documents changent d’audience ensemble. Seule la version publiée reste consultable après un changement d’audience.",
+    fix: "Si les droits ont changé, relancez la simulation. Si des fichiers sont en échec, corrigez-les avant le transfert.",
+  },
+  {
+    id: "archive",
+    role: "contributor",
+    title: "Archiver et rétablir",
+    first:
+      "Ouvrez les actions du dossier Opérations ou cochez des documents dans la liste. Choisissez Archiver.",
+    second:
+      "Vérifiez le nom du dossier ou les titres sélectionnés et confirmez avec Archiver.",
+    caption:
+      "Confirmation du retrait du dossier Opérations et de ses documents",
+    result:
+      "Les sources, les réponses associées et les liens directs deviennent indisponibles. Dans Archives, choisissez le dossier ou la commande Désarchiver du document, puis confirmez pour rétablir l’accès.",
+    fix: "Terminez l’indexation et désarchivez les éléments déjà archivés dans le dossier avant de l’archiver. Si le modèle a changé, choisissez Désarchiver et réindexer après vérification.",
+  },
+  {
     id: "compare",
     role: "contributor",
     title: "Comparer deux versions",
@@ -517,6 +598,87 @@ export const en: Task[] = [
     result:
       "Replacement preserves the audience. The new version becomes available only after successful indexing.",
     fix: "Check format, size and the text layer. If the embedding service is unavailable, contact the operator.",
+  },
+  {
+    id: "folders",
+    role: "contributor",
+    title: "Create and organize folders",
+    first:
+      "In Documents, choose New folder. Enter Opérations and select Team · API as the audience.",
+    second:
+      "Check the destination and choose Save. Open Opérations and create Astreinte the same way. On mobile, open Browse folders first.",
+    caption: "Creating Opérations at the root of the API team’s documents",
+    result:
+      "The selected folder appears in the path. Its subfolders and any files you upload there keep this audience.",
+    fix: "Use a unique name in this folder without slashes. Open Folder actions to rename or delete a folder. Only empty folders can be deleted. Deleting one erases the conversations restricted to it.",
+  },
+  {
+    id: "tags",
+    role: "contributor",
+    title: "Tag multiple documents",
+    first:
+      "In Documents, open Astreinte. Upload Procédure P1 and Téléphones de garde, then check both rows.",
+    second:
+      "Choose Tags. Enter support, procédure in Tags to add and choose Save.",
+    caption: "Adding two tags to both files in the selection",
+    result:
+      "Tags appear below the titles. Select one in the filters to see matching documents only.",
+    fix: "To remove a tag, enter it in Tags to remove. Each document accepts up to 20 tags of 32 characters each.",
+  },
+  {
+    id: "filter-library",
+    role: "member",
+    title: "Find a publication",
+    first:
+      "In Documents, choose Opérations. On mobile, open Browse folders. Check Include subfolders to include Astreinte.",
+    second:
+      "Filter by the support tag. Check Procédure P1. Choose Ask to open the assistant with the selection.",
+    caption:
+      "Opérations and its subfolders filtered by support with one row checked",
+    result:
+      "The assistant shows the folder and the number of selected publications. List filters are separate from the restrictions on a question.",
+    fix: "If a file is missing, check its publication status and choose All documents to return to all folders. A version being indexed replaces the previous one only when ready.",
+  },
+  {
+    id: "folder-scope",
+    role: "member",
+    title: "Ask about a folder",
+    first:
+      "In Assistant, choose a scope, then Documents below your question. Choose Opérations and check Include subfolders.",
+    second:
+      "Check the available files. Leave rows unchecked to ask about the entire folder and choose Apply.",
+    caption: "Opérations scope including the Astreinte subfolder",
+    result:
+      "The folder name and subfolder setting stay visible above the question. History resumes the same restrictions.",
+    fix: "Changing folders clears the checked rows. To leave a restriction that has become unavailable, choose Documents then Entire scope and check the new selection.",
+  },
+  {
+    id: "transfer",
+    role: "contributor",
+    title: "Review access before a move",
+    first:
+      "Open Folder actions for Opérations and choose Move. Select Branch · Ingénierie and At the root. For files, check the rows or drag them to the destination folder.",
+    second:
+      "Choose Review access. Check how many readers will gain or lose access, then choose Confirm move.",
+    caption:
+      "Preview for two folders and two documents with one additional reader",
+    result:
+      "The folder, its descendants and their documents change audience together. Only the published version remains visible when the audience changes.",
+    fix: "If permissions have changed, run the preview again. Resolve any failed uploads before transferring files.",
+  },
+  {
+    id: "archive",
+    role: "contributor",
+    title: "Archive and reinstate",
+    first:
+      "Open Folder actions for Opérations or check documents in the list. Choose Archive items.",
+    second:
+      "Review the folder name or selected titles and confirm with Archive items.",
+    caption:
+      "Confirming the removal of Opérations and its documents from the library",
+    result:
+      "Sources, dependent answers and direct links become unavailable. In Archive, choose the folder or the document’s Unarchive action, then confirm to restore access.",
+    fix: "Wait for indexing and unarchive any previously archived items in the folder before archiving it. If the model has changed, review and choose Unarchive and reindex.",
   },
   {
     id: "compare",

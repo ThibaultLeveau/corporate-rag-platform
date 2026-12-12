@@ -134,6 +134,18 @@ def exercise(folder: Path) -> None:
 
     env["DOCUMENT_ID"] = run("upload_document")["id"]
     ready()
+    env["FOLDER_ID"] = run("create_folder")["id"]
+    assert run("rename_folder")["name"] == "Operations"
+    assert run("list_folders")["total"] == 1
+    assert run("update_tags")["ok"]
+    assert run("list_tags")["items"] == ["support"]
+    env["MOVE_CONFIRMATION"] = run("preview_transfer")["confirmation"]
+    assert run("move_resources")["documents"] == 1
+    env["ARCHIVED"] = "true"
+    assert run("update_archive")["ok"]
+    run("get_document", 404)
+    env["ARCHIVED"] = "false"
+    assert run("update_archive")["ok"]
     listing = run("list_documents")
     assert listing["total"] == 1 and listing["items"][0]["id"] == env["DOCUMENT_ID"]
     run("rename_document")
@@ -161,6 +173,7 @@ def exercise(folder: Path) -> None:
     assert run("list_versions")[0]["reused_count"] == 1
     assert run("restore_version", 409)["code"] == "version_conflict"
     run("delete_document")
+    run("delete_folder")
     run("logout")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, EMAIL=env["OWNER_EMAIL"])
     assert run("session")["id"] == owner_id

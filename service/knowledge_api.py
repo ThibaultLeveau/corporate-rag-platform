@@ -11,6 +11,8 @@ from service import (
     assistant,
     conversations,
     embeddings,
+    filing,
+    folders,
     generation,
     identity,
     index_changes,
@@ -46,6 +48,102 @@ def choose_embedding(data: s.EmbeddingChoice, db: Db, user: User) -> s.Embedding
     return embeddings.options(db, data.model)
 
 
+@router.get(org + "/folders")
+def list_folders(
+    org_id: UUID,
+    db: Db,
+    user: User,
+    branch_id: UUID | None = None,
+    team_id: UUID | None = None,
+    archived: bool = False,
+    offset: Offset = 0,
+    limit: Limit = 25,
+) -> s.FolderPage:
+    if team_id and branch_id:
+        raise Problem("invalid", 422)
+    return folders.folders(
+        db,
+        visibility(db, org_id, user, lock=True),
+        s.Scope(branch_id=branch_id, team_id=team_id),
+        archived,
+        offset,
+        limit,
+    )
+
+
+@router.post(org + "/folders", status_code=201)
+def create_folder(org_id: UUID, data: s.FolderInput, db: Db, user: User) -> s.Folder:
+    return folders.create(db, visibility(db, org_id, user, lock=True), data)
+
+
+@router.put(org + "/folders/{folder_id}")
+def rename_folder(
+    org_id: UUID, folder_id: UUID, data: s.FolderName, db: Db, user: User
+) -> s.Folder:
+    return folders.rename(
+        db, visibility(db, org_id, user, lock=True), folder_id, data.name
+    )
+
+
+@router.delete(org + "/folders/{folder_id}")
+def delete_folder(org_id: UUID, folder_id: UUID, db: Db, user: User) -> s.Done:
+    folders.delete(db, visibility(db, org_id, user, lock=True), folder_id)
+    return s.Done()
+
+
+@router.get(org + "/library/tags")
+def list_tags(
+    org_id: UUID,
+    db: Db,
+    user: User,
+    branch_id: UUID | None = None,
+    team_id: UUID | None = None,
+    folder_id: UUID | None = None,
+    include_subfolders: bool = False,
+    offset: Offset = 0,
+    limit: Limit = 25,
+) -> s.TagPage:
+    try:
+        scope = s.Selection(
+            branch_id=branch_id,
+            team_id=team_id,
+            folder_id=folder_id,
+            include_subfolders=include_subfolders,
+        )
+    except ValidationError:
+        raise Problem("invalid", 422) from None
+    return library.tags(
+        db, visibility(db, org_id, user, lock=True), scope, offset, limit
+    )
+
+
+@router.put(org + "/library/tags")
+def update_tags(org_id: UUID, data: s.TagEdit, db: Db, user: User) -> s.Done:
+    filing.edit_tags(db, visibility(db, org_id, user, lock=True), data)
+    return s.Done()
+
+
+@router.post(org + "/library/moves/preview")
+def preview_transfer(org_id: UUID, data: s.Move, db: Db, user: User) -> s.MoveImpact:
+    identity.limit("move:" + str(user.id), 60)
+    return filing.transfer(db, visibility(db, org_id, user, lock=True), data)
+
+
+@router.post(org + "/library/moves")
+def move_resources(
+    org_id: UUID, data: s.ConfirmMove, db: Db, user: User
+) -> s.MoveImpact:
+    identity.limit("move:" + str(user.id), 60)
+    return filing.transfer(db, visibility(db, org_id, user, lock=True), data)
+
+
+@router.put(org + "/library/archive")
+def update_archive(org_id: UUID, data: s.ArchiveChange, db: Db, user: User) -> s.Done:
+    identity.limit("archive:" + str(user.id), 30)
+    filing.archive(db, visibility(db, org_id, user, lock=True), data)
+    return s.Done()
+
+
 @router.get(docs)
 def list_documents(
     org_id: UUID,
@@ -58,13 +156,21 @@ def list_documents(
         list[UUID] | None, Query(min_length=1, max_length=s.MAX_SELECTION)
     ] = None,
     published_only: bool = False,
+    folder_id: UUID | None = None,
+    include_subfolders: bool = False,
+    archived: bool = False,
+    tag: s.Tag | None = None,
     state: s.Stage | None = None,
     offset: Offset = 0,
     limit: Limit = 25,
 ) -> s.Library:
     try:
         selected = s.Selection(
-            branch_id=branch_id, team_id=team_id, document_ids=document_ids
+            branch_id=branch_id,
+            team_id=team_id,
+            document_ids=document_ids,
+            folder_id=folder_id,
+            include_subfolders=include_subfolders,
         )
     except ValidationError:
         raise Problem("invalid", 422) from None
@@ -77,6 +183,8 @@ def list_documents(
         offset,
         limit,
         published_only=published_only,
+        tag=tag,
+        archived=archived,
     )
 
 
@@ -131,8 +239,11 @@ def list_versions(
 ) -> list[s.Version]:
     library.document(db, visibility(db, org_id, user, lock=True), document_id)
     rows = db.execute(
-        text("""SELECT number,created,format,size,state,error,restored_from,passage_count,reused_count FROM versions
-       WHERE org_id=:org AND document_id=:doc ORDER BY number DESC LIMIT :limit OFFSET :offset"""),
+        text("""SELECT number,created,format,size,state,error,
+            CASE WHEN restored_from>=first_visible THEN restored_from END AS restored_from,
+            passage_count,reused_count FROM versions v JOIN documents d ON
+            (d.org_id,d.id)=(v.org_id,v.document_id)
+       WHERE v.org_id=:org AND document_id=:doc AND number>=first_visible ORDER BY number DESC LIMIT :limit OFFSET :offset"""),
         {"org": org_id, "doc": document_id, "limit": limit, "offset": offset},
     )
     return [s.Version.model_validate(row) for row in rows.mappings()]

@@ -1,0 +1,170 @@
+import { test, expect } from "@playwright/test";
+import { fr, en } from "../src/i18n";
+
+test("Folder permissions, drag and keyboard moves, archive and assistant", async ({
+  page,
+}, info) => {
+  test.setTimeout(70000);
+  const mobile = info.project.name.endsWith("mobile");
+  const t = info.project.name.startsWith("fr") ? fr : en;
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const label = (name: string) => page.getByLabel(name, { exact: true });
+  const dialog = page.getByRole("dialog");
+  const rail = page.getByRole("navigation", { name: t.folders, exact: true });
+  const treeButton = (name: string) =>
+    rail.getByRole("button", { name, exact: true });
+  async function nav(name: string) {
+    if (mobile) await button(t.menu).click();
+    await button(name).click();
+  }
+  async function tree(name: string) {
+    if (mobile && !(await treeButton(name).isVisible()))
+      await button(t.browseFolders).click();
+    await treeButton(name).press("Enter");
+  }
+  async function screen(name: string) {
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    if (await dialog.count())
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+    if (process.env.CAPTURE)
+      await page.screenshot({
+        path: "public/guide/" + name + "-" + info.project.name + ".png",
+        animations: "disabled",
+      });
+  }
+  await page.goto("/");
+  await label(t.email).fill(
+    "lea@" + info.project.name + ".library.atlas.example.com",
+  );
+  await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
+  await button(t.connect).click();
+  await nav(t.documents);
+  await button(t.newFolder).press("Enter");
+  await expect(label(t.folderName)).toBeFocused();
+  await label(t.folderName).fill("Opérations");
+  await label(t.audience).selectOption({ label: t.team + " · API" });
+  await screen("folders");
+  await button(t.save).press("Enter");
+  await expect(page.locator(".pathTrail")).toHaveText("Opérations");
+  await button(t.newFolder).click();
+  await expect(label(t.audience)).toBeDisabled();
+  await label(t.folderName).fill("Astreinte");
+  await button(t.save).click();
+  await expect(page.locator(".pathTrail")).toContainText("Astreinte");
+  await button(t.import).click();
+  await expect(label(t.audience)).toBeDisabled();
+  await label(t.files).setInputFiles([
+    {
+      name: "Procédure P1.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Incident P1 : 15 minutes."),
+    },
+    {
+      name: "Téléphones de garde.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Équipe de garde"),
+    },
+  ]);
+  await dialog.getByRole("button", { name: t.import, exact: true }).click();
+  await expect(page.locator(".docRow .green")).toHaveCount(2, {
+    timeout: 15000,
+  });
+  const pick = (title: string) => label(t.pickFile + " · " + title);
+  await pick("Procédure P1").press("Space");
+  await pick("Téléphones de garde").check();
+  await button(t.tags).click();
+  await label(t.addTags).fill("support, procédure");
+  await screen("tags");
+  await button(t.save).click();
+  await expect(page.locator(".fileTags")).toHaveCount(2);
+  await tree("Opérations");
+  await expect(page.locator(".fileButton")).toHaveCount(0);
+  await label(t.subfolders).check();
+  await expect(page.locator(".fileButton")).toHaveCount(2);
+  await label(t.tags).selectOption("support");
+  await pick("Procédure P1").check();
+  await expect(page.locator(".selectedRow")).toHaveCount(1);
+  await screen("filter-library");
+  if (!mobile) {
+    await page.locator(".selectedRow").dragTo(treeButton("Opérations"));
+    await expect(dialog).toContainText(t.destination);
+    await button(t.previewAccess).click();
+    await expect(dialog).toContainText(t.scopeUnchanged);
+    await button(t.confirmMove).click();
+    await expect(dialog).toHaveCount(0);
+    await tree("Opérations");
+    await expect(page.locator(".fileButton")).toHaveCount(1);
+    await label(t.subfolders).check();
+  } else await button(t.clearSelection).click();
+  await expect(page.locator(".fileButton")).toHaveCount(2);
+  await button(t.askFrom).click();
+  await expect(page.locator(".folderSummary")).toContainText("Opérations");
+  await label(t.question).fill(
+    t === fr
+      ? "Quel est le délai pour un incident P1 ?"
+      : "What is the response time for a P1 incident?",
+  );
+  await button(t.chooseDocuments).click();
+  await expect(label(t.subfolders)).toBeChecked();
+  await expect(dialog.locator(".selectionRow")).toHaveCount(2);
+  await screen("folder-scope");
+  await button(t.applySelection).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(button(t.send)).toBeEnabled();
+  await label(t.question).press("Enter");
+  await expect(page.locator(".answer")).toContainText("15 minutes");
+  await button(t.newChat).click();
+  await button(t.past).click();
+  await dialog.locator(".historyItem button").first().click();
+  await expect(page.locator(".folderSummary")).toContainText(t.withChildren);
+  await nav(t.documents);
+  await tree(t.folderOptions + " · Opérations");
+  await button(t.transfer).press("Enter");
+  await label(t.audience).selectOption({ label: t.branch + " · Ingénierie" });
+  await button(t.previewAccess).press("Enter");
+  await expect(dialog.locator("dd")).toHaveText(["1", "0"]);
+  await screen("transfer");
+  await button(t.confirmMove).press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".docRow .audience")).toHaveText([
+    "Ingénierie",
+    "Ingénierie",
+  ]);
+  await tree(t.folderOptions + " · Opérations");
+  await button(t.archiveItems).click();
+  await screen("archive");
+  await button(t.archiveItems).click();
+  await expect(page.locator(".fileButton")).toHaveCount(0);
+  await tree(t.archives);
+  await tree(t.releaseItems + " · Opérations");
+  await button(t.releaseItems).click();
+  await expect(dialog).toHaveCount(0);
+  await tree(t.allDocs);
+  await expect(page.locator(".fileButton")).toHaveCount(2);
+  await tree(t.folderOptions + " · Opérations");
+  await button(t.renameFolder).press("Enter");
+  await label(t.folderName).fill("Opérations " + "A".repeat(80));
+  await button(t.save).click();
+  await expect(dialog).toHaveCount(0);
+  if (mobile) await button(t.browseFolders).click();
+  await expect(rail).toContainText("A".repeat(80));
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await tree(t.folderOptions + " · Astreinte");
+  await button(t.delete).click();
+  await button(t.delete).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+});

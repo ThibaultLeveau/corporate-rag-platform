@@ -7,15 +7,15 @@ from uuid import UUID, uuid4
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import embeddings, originals
+from service import embeddings, folders, originals
 from service import schemas as s
 from service.errors import Problem
 from service.visibility import VISIBLE, Visibility
 
 FILES = Path(os.getenv("FILES_DIR", "/private-files"))
-FIELDS = """d.id,d.title,d.branch_id,d.team_id,d.published,
+FIELDS = """d.id,d.title,d.branch_id,d.team_id,d.published,d.folder_id,d.tags,d.archived,
  json_build_object('number',v.number,'created',v.created,'format',v.format,'size',v.size,
- 'state',v.state,'error',v.error,'restored_from',v.restored_from,
+ 'state',v.state,'error',v.error,'restored_from',CASE WHEN v.restored_from>=d.first_visible THEN v.restored_from END,
  'passage_count',v.passage_count,'reused_count',v.reused_count) AS latest"""
 SOURCE = (
     """ FROM documents d JOIN versions v ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
@@ -45,9 +45,12 @@ def documents(
     limit: int,
     *,
     published_only: bool = False,
+    archived: bool = False,
+    tag: str | None = None,
 ) -> s.Library:
     params = {
-        **rights.filter(db, scope),
+        **rights.filter(db, scope, archived=archived),
+        "tag": tag.lower() if tag else None,
         "published_only": published_only,
         "query": title,
         "state": state,
@@ -57,6 +60,7 @@ def documents(
     source = (
         SOURCE
         + """ AND (NOT :published_only OR d.published IS NOT NULL)
+                AND (CAST(:tag AS text) IS NULL OR d.tags @> ARRAY[CAST(:tag AS text)])
                 AND strpos(lower(d.title),lower(:query))>0
                 AND (CAST(:state AS text) IS NULL OR v.state=:state)"""
     )
@@ -66,13 +70,25 @@ def documents(
             "SELECT "
             + FIELDS
             + source
-            + " ORDER BY d.updated DESC,d.id LIMIT :limit OFFSET :offset"
+            + " ORDER BY d.updated DESC,d.title,d.id LIMIT :limit OFFSET :offset"
         ),
         params,
     ).mappings()
     return s.Library(
         items=[as_document(dict(row), rights) for row in rows], total=total
     )
+
+
+def tags(
+    db: Session, rights: Visibility, scope: s.Selection, offset: int, limit: int
+) -> s.TagPage:
+    params = {**rights.filter(db, scope), "offset": offset, "limit": limit}
+    labels = "SELECT DISTINCT unnest(d.tags) AS tag FROM documents d WHERE " + VISIBLE
+    total = db.scalar(text("SELECT count(*) FROM (" + labels + ") AS labels"), params)
+    items = list(
+        db.scalars(text(labels + " ORDER BY tag LIMIT :limit OFFSET :offset"), params)
+    )
+    return s.TagPage(total=total, items=items)
 
 
 def document(
@@ -129,20 +145,19 @@ def enqueue(
     if doc is None:
         if not isinstance(data, s.Publication):
             raise Problem("invalid", 422)
-        rights.filter(db, data)
-        if not rights.can_edit(data):
-            raise Problem("forbidden", 403)
+        folders.destination(db, rights, data, data.folder_id)
         raw, digest = decode(data)
         doc = uuid4()
         db.execute(
-            text("""INSERT INTO documents(org_id,id,title,branch_id,team_id)
-                     VALUES (:org,:doc,:title,:branch_id,:team_id)"""),
+            text("""INSERT INTO documents(org_id,id,title,branch_id,team_id,folder_id)
+                     VALUES (:org,:doc,:title,:branch_id,:team_id,:folder)"""),
             {
                 "org": rights.org,
                 "doc": doc,
                 "title": data.title,
                 "branch_id": data.branch_id,
                 "team_id": data.team_id,
+                "folder": data.folder_id,
             },
         )
         return insert_version(db, rights, doc, 1, data.format, raw, digest, None)

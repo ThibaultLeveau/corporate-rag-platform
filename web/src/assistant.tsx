@@ -22,13 +22,27 @@ import {
   useScopes,
 } from "./knowledge";
 import { useText } from "./i18n";
+import { useFolders, type Focus } from "./folders";
 import { DocumentScope } from "./document-scope";
 
-export function Assistant({ org, settings }: { org: Org; settings: Close }) {
+export function Assistant({
+  org,
+  settings,
+  initial,
+}: {
+  org: Org;
+  settings: Close;
+  initial?: Focus;
+}) {
   const { t, number } = useText();
   const { access, options } = useScopes(org);
-  const [scope, choose] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
+  const [scope, choose] = useState(initial?.scope ?? "");
+  const [selected, setSelected] = useState<string[]>(initial?.selected ?? []);
+  const [folder, chooseFolder] = useState(initial?.folder ?? "");
+  const [recursive, include] = useState(initial?.recursive ?? false);
+  const folders = useFolders(org, scope);
+  const currentFolder = folders.value?.find((n) => n.id === folder);
+  const restricted = !!(selected.length || folder);
   const [selecting, select] = useState(false);
   const [chat, setChat] = useState<Model["Transcript"]>();
   const [draft, write] = useState("");
@@ -38,7 +52,8 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
   const log = useRef<HTMLDivElement>(null);
   const work = useWork();
   const id = chat?.id;
-  const allowed = options.some((o) => o.key === scope);
+  const allowed =
+    options.some((o) => o.key === scope) && (!folder || !!currentFolder);
   const current = useRef("");
   const revision = useRef(0);
 
@@ -57,18 +72,23 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
     setChat(data);
     choose(scopeKey(data));
     setSelected(data.document_ids ?? []);
+    chooseFolder(data.folder_id ?? "");
+    include(data.include_subfolders);
   }
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [id, chat?.turns.length, work.busy]);
   useEffect(() => {
-    if (!allowed || access.error) {
+    if (
+      (!allowed && (!folder || folders.value || folders.error)) ||
+      access.error
+    ) {
       revision.current++;
       current.current = "";
       setChat(undefined);
       open("");
     }
-  }, [allowed, access.error]);
+  }, [allowed, access.error, folder, folders.value, folders.error]);
   useRefresh(() => {
     if (!id || work.busy) return;
     const version = revision.current;
@@ -101,6 +121,8 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
           params: { path: { org_id: org.id } },
           body: {
             ...scopeOf(scope),
+            folder_id: folder || undefined,
+            include_subfolders: !!folder && recursive,
             document_ids: selected.length ? selected : undefined,
             conversation_id: id,
             question: draft.trim(),
@@ -181,7 +203,8 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
           ) : (
             <p className="info">{t.missingMember}</p>
           ))}
-        {selected.length > 0 && (work.error === "not_found" || !allowed) ? (
+        {restricted &&
+        (work.error === "not_found" || (!allowed && !!folders.value)) ? (
           <p className="error" role="alert">
             {t.invalidSelection}
           </p>
@@ -195,6 +218,21 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
             ask();
           }}
         >
+          {folder && (
+            <button
+              type="button"
+              className="folderSummary"
+              disabled={work.busy}
+              onClick={() => select(true)}
+            >
+              <Files />
+              <span>
+                {currentFolder?.name ??
+                  (folders.value ? t.not_found : t.loading)}
+              </span>
+              <small>{recursive ? t.withChildren : t.directOnly}</small>
+            </button>
+          )}
           <textarea
             aria-label={t.question}
             placeholder={chat ? t.followup : t.prompt}
@@ -220,7 +258,7 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
             <ScopeSelect
               items={options}
               value={scope}
-              disabled={work.busy || !!selected.length}
+              disabled={work.busy || restricted}
               change={(key) => {
                 const text = draft;
                 reset(key);
@@ -236,8 +274,8 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
               }
               title={t.chooseDocuments}
               aria-haspopup="dialog"
-              data-active={!!selected.length}
-              disabled={work.busy || (!allowed && !selected.length)}
+              data-active={restricted}
+              disabled={work.busy || (!allowed && !restricted)}
               onClick={() => select(true)}
             >
               <Files />
@@ -262,16 +300,23 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
           scope={scope}
           options={options}
           selected={selected}
+          folders={folders}
+          initialFolder={folder}
+          initialRecursive={recursive}
           close={() => select(false)}
-          apply={(ids) => {
+          apply={(ids, next, descendants) => {
             select(false);
             if (
+              folder !== next ||
+              recursive !== descendants ||
               ids.length !== selected.length ||
               ids.some((id, i) => id !== selected[i])
             ) {
               reset(scope);
               write(draft);
               setSelected(ids);
+              chooseFolder(next);
+              include(descendants);
             }
           }}
         />
@@ -391,6 +436,7 @@ function ChatHistory({
                     {chat.preview}
                     <small>
                       {date(chat.updated)}
+                      {chat.folder_id && " · " + t.folderLabel}
                       {chat.document_ids &&
                         " · " +
                           t.selection +

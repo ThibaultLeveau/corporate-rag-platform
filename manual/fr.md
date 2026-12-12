@@ -54,6 +54,15 @@ La restauration verrouille l’organisation, vérifie l’accès, la préconditi
 
 Pour un même profil d’embedding, seuls les textes identiques de la publication courante ou de la source de restauration du même document et de la même organisation peuvent fournir des vecteurs. Le worker déduplique aussi les textes du lot puis rétablit l’ordre complet. Vérifier les dimensions et le profil en cas d’échec. `passage_count - reused_count` donne le nombre de nouveaux textes encodés lors de l’import réussi. Les versions antérieures à la mesure gardent des compteurs nuls au sens SQL. Un changement de modèle reconstruit l’index actif séparément.
 
+<!-- folders -->
+## Dossiers, classement et archives
+
+En 0008, `folders` utilise une clé composite d’organisation, d’identifiant et d’audience. L’audience calculée distingue organisation, branche et équipe sans colonne nulle. Les clés étrangères différées imposent la même audience à tous les descendants et aux documents, y compris au terme d’un transfert. À la racine, `folder_id` est nul. Les documents existants restent visibles avec des étiquettes vides. Les fils existants n’incluent aucune restriction de dossier. Le filtre récursif débute sur une racine accessible dans le périmètre, avant les deux classements. Les tags sont issus des seules lignes autorisées. Les fils vérifient à nouveau le dossier, les descendants, la sélection et chaque dépendance avant toute réutilisation.
+
+Le verrou sur l’organisation sérialise la simulation finale avec les changements de l’annuaire. Seuls les comptes actifs comptent. Les gains et pertes dénombrent des personnes distinctes concernées par au moins un élément. L’empreinte couvre l’acteur, la source, la cible, les versions et les lecteurs, y compris à effectif constant. Ne jamais journaliser ces listes ni les étiquettes. Un transfert d’audience relève `first_visible` à la version publiée, qui doit aussi être la dernière. Vérifier ce seuil si une ancienne comparaison disparaît. Les versions précédentes restent privées jusqu’à suppression. Contrôler les erreurs 409 de simulation, de doublon et de traitement en cours. Les limites sont 12 niveaux, 50 fichiers sélectionnés directement ou un arbre de 1 000 dossiers et 1 000 fichiers.
+
+L’archivage déplace le pointeur `published` vers `archived_version` et le met à null en une transaction. Les lots d’indexation en cours bloquent la mutation. Le contenu archivé ne participe ni à la génération ni aux reconstructions en ligne ou hors ligne. Seules les métadonnées des racines archivées sont listées pour les contributeurs. Un groupe se rétablit par sa racine. Désarchiver les éléments déjà archivés avant de regrouper leur parent. En cas de modèle incompatible, `archive_reindex` impose une confirmation. Le worker copie alors chaque original vérifié à la prise de son bail, contrôle la délégation et publie une nouvelle version. Sur échec, vérifier `latest.error` et l’intégrité du volume avant de réessayer.
+
 <!-- retrieval -->
 ## Recherche, génération et confidentialité
 
@@ -93,6 +102,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour 0007 vers 0008, sauvegarder les deux volumes, geler les écritures et suivre la séquence ci-dessous. Contrôler la révision 0008, les documents à la racine, les restrictions de conversations et les refus interéquipes. Avant toute utilisation des dossiers, `docker compose run --rm --no-deps app alembic downgrade 0007` avec l’image 0008 permet de rétablir les images 0007. En présence de dossiers, d’étiquettes, de restrictions de versions, d’archives ou de travaux différés, le retour est bloqué. Restaurer les deux volumes et images antérieurs dans un projet isolé et réconcilier les changements.
 
 Pour 0006 vers 0007, suivre la même séquence de sauvegarde et d’arrêt des écritures, puis contrôler la révision 0007, les publications et les liens de sélection. Avant restauration d’un document, utiliser `docker compose run --rm --no-deps app alembic downgrade 0006` avec l’image 0007 pour revenir aux images 0006. Les compteurs sont alors perdus. Une référence de restauration bloque le retour. Restaurer dans ce cas la sauvegarde vérifiée et les images précédentes sur une instance isolée et contrôler les écarts.
 

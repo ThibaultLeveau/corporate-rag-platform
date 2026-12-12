@@ -852,6 +852,229 @@
     "curl": "jq -nc '{model:env.EMBEDDING_MODEL}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/embeddings\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "list_folders",
+    "role": "member",
+    "fr": "Lister les dossiers accessibles, par audience ou dans les archives",
+    "en": "List readable folders by audience or in the archive",
+    "route": "GET /api/v1/organizations/{org_id}/folders",
+    "status": "200",
+    "output": "FolderPage · items, total",
+    "arguments": ["branch_id", "team_id", "archived", "offset", "limit"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/folders\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "create_folder",
+    "role": "contributor",
+    "fr": "Créer un dossier de la même audience que son parent",
+    "en": "Create a folder with the same audience as its parent",
+    "route": "POST /api/v1/organizations/{org_id}/folders",
+    "status": "201",
+    "output": "Folder · archived, branch_id, editable, id, name, parent_id, team_id",
+    "arguments": ["branch_id", "name", "parent_id", "team_id"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{name:\"Support\",team_id:env.TEAM_ID,parent_id:(env.PARENT_FOLDER_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/folders\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "rename_folder",
+    "role": "contributor",
+    "fr": "Renommer le dossier sans changer son emplacement",
+    "en": "Rename a folder in place",
+    "route": "PUT /api/v1/organizations/{org_id}/folders/{folder_id}",
+    "status": "200",
+    "output": "Folder · archived, branch_id, editable, id, name, parent_id, team_id",
+    "arguments": ["name"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{name:\"Operations\"}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/folders/$FOLDER_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "delete_folder",
+    "role": "contributor",
+    "fr": "Supprimer un dossier vide et ses conversations restreintes",
+    "en": "Delete an empty folder and its restricted conversations",
+    "route": "DELETE /api/v1/organizations/{org_id}/folders/{folder_id}",
+    "status": "200",
+    "output": "Done · ok",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/folders/$FOLDER_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
+    "id": "list_tags",
+    "role": "member",
+    "fr": "Lister les étiquettes des documents lisibles",
+    "en": "List tags on readable documents",
+    "route": "GET /api/v1/organizations/{org_id}/library/tags",
+    "status": "200",
+    "output": "TagPage · items, total",
+    "arguments": [
+      "branch_id",
+      "team_id",
+      "folder_id",
+      "include_subfolders",
+      "offset",
+      "limit"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/library/tags\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "update_tags",
+    "role": "contributor",
+    "fr": "Ajouter et retirer des étiquettes sur plusieurs documents",
+    "en": "Add and remove tags on multiple documents",
+    "route": "PUT /api/v1/organizations/{org_id}/library/tags",
+    "status": "200",
+    "output": "Done · ok",
+    "arguments": ["add", "document_ids", "remove"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{document_ids:[env.DOCUMENT_ID],add:[\"support\"],remove:[\"draft\"]}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/library/tags\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "preview_transfer",
+    "role": "contributor",
+    "fr": "Simuler les changements d’accès avant un déplacement",
+    "en": "Preview access changes before moving items",
+    "route": "POST /api/v1/organizations/{org_id}/library/moves/preview",
+    "status": "200",
+    "output": "MoveImpact · changes_audience, confirmation, documents, folders, gained, lost",
+    "arguments": ["destination", "source"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID}}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/library/moves/preview\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "move_resources",
+    "role": "contributor",
+    "fr": "Déplacer le dossier ou la sélection après simulation",
+    "en": "Move a folder or document selection after preview",
+    "route": "POST /api/v1/organizations/{org_id}/library/moves",
+    "status": "200",
+    "output": "MoveImpact · changes_audience, confirmation, documents, folders, gained, lost",
+    "arguments": ["confirmation", "destination", "source"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID},confirmation:env.MOVE_CONFIRMATION}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/library/moves\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "update_archive",
+    "role": "contributor",
+    "fr": "Archiver ou rétablir un dossier ou des documents",
+    "en": "Archive or reinstate a folder or documents",
+    "route": "PUT /api/v1/organizations/{org_id}/library/archive",
+    "status": "200",
+    "output": "Done · ok",
+    "arguments": ["archived", "document_ids", "folder_id", "reindex"],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{folder_id:env.FOLDER_ID,archived:(env.ARCHIVED|fromjson)}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/library/archive\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
     "id": "list_documents",
     "role": "member",
     "fr": "Filtrer les documents accessibles par titre, périmètre et état",
@@ -865,6 +1088,10 @@
       "team_id",
       "document_ids",
       "published_only",
+      "folder_id",
+      "include_subfolders",
+      "archived",
+      "tag",
       "state",
       "offset",
       "limit"
@@ -882,7 +1109,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents?published_only=true&document_ids=$DOCUMENT_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&include_subfolders=true&tag=support\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "upload_document",
@@ -891,10 +1118,11 @@
     "en": "Publish a base64-encoded file to a team",
     "route": "POST /api/v1/organizations/{org_id}/documents",
     "status": "202",
-    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "output": "Document · archived, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
     "arguments": [
       "branch_id",
       "content",
+      "folder_id",
       "format",
       "sha256",
       "team_id",
@@ -922,7 +1150,7 @@
     "en": "Track indexing and find the published version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}",
     "status": "200",
-    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "output": "Document · archived, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
     "arguments": [],
     "errors": [
       "400",
@@ -946,7 +1174,7 @@
     "en": "Rename the document without changing its audience",
     "route": "PUT /api/v1/organizations/{org_id}/documents/{document_id}",
     "status": "200",
-    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "output": "Document · archived, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
     "arguments": ["title"],
     "errors": [
       "400",
@@ -1018,7 +1246,7 @@
     "en": "Restore a previous original as a new version",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/restore",
     "status": "202",
-    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "output": "Document · archived, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
     "arguments": ["expected_latest"],
     "errors": [
       "400",
@@ -1042,7 +1270,7 @@
     "en": "Index a replacement before publishing",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "202",
-    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "output": "Document · archived, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
     "arguments": ["content", "format", "sha256"],
     "errors": [
       "400",
@@ -1066,7 +1294,7 @@
     "en": "Retry the last failed version",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/retry",
     "status": "202",
-    "output": "Document · branch_id, editable, id, latest, published, team_id, title",
+    "output": "Document · archived, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
     "arguments": [],
     "errors": [
       "400",
@@ -1139,34 +1367,11 @@
     "route": "POST /api/v1/organizations/{org_id}/search",
     "status": "200",
     "output": "Passage[] · body, document_id, id, page, section, title, version",
-    "arguments": ["branch_id", "document_ids", "question", "team_id"],
-    "errors": [
-      "400",
-      "401",
-      "403",
-      "404",
-      "409",
-      "413",
-      "422",
-      "424",
-      "429",
-      "502",
-      "503"
-    ],
-    "curl": "jq -nc '{question:\"Incident P1\",team_id:env.TEAM_ID,document_ids:[env.DOCUMENT_ID]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/search\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
-  },
-  {
-    "id": "ask",
-    "role": "member",
-    "fr": "Poser une question ou continuer une conversation dans son périmètre",
-    "en": "Ask a question or continue a conversation in its scope",
-    "route": "POST /api/v1/organizations/{org_id}/answers",
-    "status": "200",
-    "output": "Transcript · branch_id, document_ids, id, preview, team_id, turns, updated",
     "arguments": [
       "branch_id",
-      "conversation_id",
       "document_ids",
+      "folder_id",
+      "include_subfolders",
       "question",
       "team_id"
     ],
@@ -1183,7 +1388,39 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{question:\"Quel délai pour un incident P1 ?\",team_id:env.TEAM_ID,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/answers\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{question:\"Incident P1\",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/search\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "ask",
+    "role": "member",
+    "fr": "Poser une question ou continuer une conversation dans son périmètre",
+    "en": "Ask a question or continue a conversation in its scope",
+    "route": "POST /api/v1/organizations/{org_id}/answers",
+    "status": "200",
+    "output": "Transcript · branch_id, document_ids, folder_id, id, include_subfolders, preview, team_id, turns, updated",
+    "arguments": [
+      "branch_id",
+      "conversation_id",
+      "document_ids",
+      "folder_id",
+      "include_subfolders",
+      "question",
+      "team_id"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{question:\"Quel délai pour un incident P1 ?\",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/answers\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "get_citation",
@@ -1216,7 +1453,7 @@
     "en": "List private conversations still readable",
     "route": "GET /api/v1/organizations/{org_id}/conversations",
     "status": "200",
-    "output": "Conversation[] · branch_id, document_ids, id, preview, team_id, updated",
+    "output": "Conversation[] · branch_id, document_ids, folder_id, id, include_subfolders, preview, team_id, updated",
     "arguments": ["offset", "limit"],
     "errors": [
       "400",
@@ -1240,7 +1477,7 @@
     "en": "Read turns that are still accessible",
     "route": "GET /api/v1/organizations/{org_id}/conversations/{conversation_id}",
     "status": "200",
-    "output": "Transcript · branch_id, document_ids, id, preview, team_id, turns, updated",
+    "output": "Transcript · branch_id, document_ids, folder_id, id, include_subfolders, preview, team_id, turns, updated",
     "arguments": [],
     "errors": [
       "400",

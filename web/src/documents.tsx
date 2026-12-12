@@ -1,5 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, type DragEvent } from "react";
 import {
+  FolderPlus,
+  FolderInput,
+  Tags,
+  Archive,
+  X,
+  MessageSquare,
   CheckCircle2,
   Ellipsis,
   FileText,
@@ -47,6 +53,16 @@ import {
   useScopes,
 } from "./knowledge";
 import { message, useText } from "./i18n";
+import {
+  FolderRail,
+  Recursive,
+  folderTrail,
+  useFolders,
+  useTags,
+  type Directory,
+  type Focus,
+} from "./folders";
+import { FilingDialog, type Batch, type Filing } from "./filing";
 import { Comparison } from "./versions";
 
 type Doc = Model["Document"];
@@ -60,7 +76,13 @@ function path(org: Org, doc: Doc) {
   return { path: { org_id: org.id, document_id: doc.id } };
 }
 
-export function Documents({ org }: { org: Org }) {
+export function Documents({
+  org,
+  ask,
+}: {
+  org: Org;
+  ask: (focus: Focus) => void;
+}) {
   const { t, date, number } = useText();
   const { access, options, editors } = useScopes(org);
   const [filter, search] = useState("");
@@ -68,18 +90,40 @@ export function Documents({ org }: { org: Org }) {
   const [scope, choose] = useState("");
   const [status, setStatus] = useState<Stage>();
   const [page, move] = useState(0);
-  const [dialog, open] = useState<{ mode: Mode; id?: string }>();
+  const [dialog, open] = useState<{
+    mode: Mode;
+    id?: string;
+    files?: File[];
+    target?: Directory;
+  }>();
+  const [action, file] = useState<Filing>();
+  const [folder, selectFolder] = useState("");
+  const [recursive, include] = useState(false);
+  const [tag, filterTag] = useState("");
+  const [archived, archive] = useState(false);
+  const [picked, pick] = useState<string[]>([]);
+  const dragging = useRef<Batch | undefined>(undefined);
+  const [dropping, showDrop] = useState(false);
+  const folders = useFolders(org, scope, archived);
+  const tags = useTags(org, scope, folder, recursive, archived);
+  const current = folders.value?.find((n) => n.id === folder);
+  const canEdit = folder ? current?.editable : editors.length > 0;
   const work = useWork();
   useEffect(() => {
     const timer = setTimeout(() => {
       apply(filter.trim());
       move(0);
+      pick([]);
     }, 225);
     return () => clearTimeout(timer);
   }, [filter]);
   const query = {
     ...scopeOf(scope),
+    folder_id: folder || undefined,
+    include_subfolders: !!folder && recursive,
     title,
+    tag: tag || undefined,
+    archived,
     state: status,
     offset: page * 20,
     limit: 20,
@@ -94,142 +138,477 @@ export function Documents({ org }: { org: Org }) {
   );
   useRefresh(listing.reload, active ? 1200 : 6000);
   const doc = rows?.find((d) => d.id === dialog?.id);
+  const selection = rows?.filter((d) => picked.includes(d.id)) ?? [];
+  const valid = !!picked.length && selection.length === picked.length;
+  const editable = valid && selection.every((d) => d.editable);
   const close = () => open(undefined);
   const finish = () => {
     close();
+    pick([]);
     listing.reload();
+    tags.reload();
   };
+  function navigate(id: string, showArchive = false) {
+    selectFolder(id);
+    archive(showArchive);
+    filterTag("");
+    setStatus(undefined);
+    include(false);
+    search("");
+    apply("");
+    pick([]);
+    move(0);
+    work.clear();
+  }
+  function drag(e: DragEvent, batch: Batch) {
+    dragging.current = batch;
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("application/x-corporate-library", "move");
+  }
+  function drop(e: DragEvent, target?: Directory) {
+    e.preventDefault();
+    showDrop(false);
+    if (
+      e.dataTransfer.files.length &&
+      (target ? target.editable : canEdit) &&
+      !archived
+    ) {
+      open({
+        mode: "import",
+        files: Array.from(e.dataTransfer.files),
+        target: target ?? current,
+      });
+    } else if (
+      target &&
+      dragging.current &&
+      e.dataTransfer.types.includes("application/x-corporate-library")
+    ) {
+      file({ action: "move", batch: dragging.current, target });
+    }
+    dragging.current = undefined;
+  }
+  function askLibrary(ids: string[]) {
+    ask({
+      scope,
+      folder,
+      recursive: !!folder && recursive,
+      selected: [...ids].sort(),
+    });
+  }
   if (!access.value) return <Loading state={access} />;
   return (
     <>
       <Header title={t.documents}>
-        {editors.length > 0 && (
-          <button className="primary" onClick={() => open({ mode: "import" })}>
-            <Upload />
-            {t.import}
-          </button>
+        {canEdit && !archived && (
+          <div className="row libraryActions">
+            <button onClick={() => file({ action: "new", parent: current })}>
+              <FolderPlus />
+              {t.newFolder}
+            </button>
+            <button
+              className="primary"
+              onClick={() => open({ mode: "import", target: current })}
+            >
+              <Upload />
+              {t.import}
+            </button>
+          </div>
         )}
       </Header>
-      <div className="docFilters">
-        <SearchBox value={filter} change={search} label={t.searchDocs} />
-        <ScopeSelect
-          items={options}
-          value={scope}
-          change={(k) => {
-            choose(k);
-            move(0);
-          }}
+      <div
+        className="libraryLayout"
+        onDragEnd={() => {
+          dragging.current = undefined;
+          showDrop(false);
+        }}
+      >
+        <FolderRail
+          state={folders}
+          options={options}
+          folder={folder}
+          archived={archived}
+          editing={!!editors.length}
+          choose={navigate}
+          actions={(node) =>
+            file(
+              archived
+                ? { action: "release", batch: { folder: node } }
+                : { action: "folder", node },
+            )
+          }
+          drag={(e, node) => drag(e, { folder: node })}
+          drop={drop}
         />
-        <select
-          value={status ?? ""}
-          aria-label={t.status}
-          onChange={(e) => {
-            setStatus(stages.find((stage) => stage === e.target.value));
-            move(0);
+        <div
+          className="libraryContent"
+          onDragOver={(e) => {
+            if (
+              e.dataTransfer.types.includes("Files") &&
+              canEdit &&
+              !archived
+            ) {
+              e.preventDefault();
+              showDrop(true);
+            }
           }}
+          onDragLeave={(e) => {
+            if (
+              !e.currentTarget.contains(
+                e.relatedTarget instanceof Node ? e.relatedTarget : null,
+              )
+            )
+              showDrop(false);
+          }}
+          onDrop={(e) => drop(e)}
         >
-          <option value="">{t.allStages}</option>
-          {stages.map((stage) => (
-            <option key={stage} value={stage}>
-              {t[stage]}
-            </option>
-          ))}
-        </select>
-      </div>
-      <Feedback work={work} />
-      {!rows ? (
-        <Loading state={listing} />
-      ) : (
-        <section className="box">
-          {rows.length ? (
-            <>
-              <div className="docRow docHeading">
-                <span>
-                  {t.title} · {number(listing.value?.total ?? 0)}
-                </span>
-                <span>{t.audience}</span>
-                <span>{t.status}</span>
-                <span>{t.version}</span>
-              </div>
-              {rows.map((d) => {
-                const key = scopeKey(d);
-                const audience = options.find((o) => o.key === key);
-                const Icon = d.team_id
-                  ? Users
-                  : d.branch_id
-                    ? Network
-                    : Building2;
-                return (
-                  <div key={d.id} className="docRow">
-                    <div className="docName">
-                      <FileText />
-                      <div className="grow">
-                        <button
-                          className="fileButton"
-                          onClick={() =>
-                            open({
-                              mode: d.published ? "preview" : "more",
-                              id: d.id,
-                            })
-                          }
-                        >
-                          {d.title}
-                        </button>
-                        <small>
-                          {d.latest.format.toUpperCase()} ·{" "}
-                          {date(d.latest.created)}
-                        </small>
-                      </div>
-                    </div>
-                    <div className="audience" title={audience?.label}>
-                      <Icon size={15} />
-                      <span>{key ? audience?.title : t.common}</span>
-                    </div>
-                    <StageLabel version={d.latest} />
-                    <div className="version">
-                      v{number(d.latest.number)}
-                      {d.published && d.published !== d.latest.number ? (
-                        <small>
-                          {t.activeVersion} · v{number(d.published)}
-                        </small>
-                      ) : null}
-                    </div>
-                    <button
-                      className="icon"
-                      aria-label={t.more + " · " + d.title}
-                      onClick={() => open({ mode: "more", id: d.id })}
-                    >
-                      <Ellipsis />
-                    </button>
-                  </div>
-                );
-              })}
-            </>
-          ) : (
-            <div className="empty">
-              <FolderOpen />
-              {title || status
-                ? t.noMatch
-                : scope.startsWith("t")
-                  ? t.noTeamDocs
-                  : t.noDocs}
+          {dropping && (
+            <div className="dropSheet">
+              <Upload />
+              {t.dropFiles}
             </div>
           )}
-          <Pager
-            page={page}
-            move={move}
-            more={(page + 1) * 20 < (listing.value?.total ?? 0)}
-          />
-        </section>
+          {current && (
+            <div className="libraryPath">
+              <div className="pathTrail">
+                {folderTrail(folders.value ?? [], folder).map((n) => (
+                  <button
+                    key={n.id}
+                    className="link"
+                    onClick={() => navigate(n.id)}
+                    disabled={n.id === folder}
+                  >
+                    {n.name}
+                  </button>
+                ))}
+              </div>
+              <Recursive
+                checked={recursive}
+                change={(v) => {
+                  include(v);
+                  pick([]);
+                  filterTag("");
+                  move(0);
+                }}
+              />
+              {!archived && org.ready && !!rows?.length && !picked.length && (
+                <button className="link" onClick={() => askLibrary([])}>
+                  <MessageSquare />
+                  {t.askFrom}
+                </button>
+              )}
+            </div>
+          )}
+          <div
+            className={
+              "docFilters" + (tags.value?.length || tag ? " hasTags" : "")
+            }
+          >
+            <SearchBox
+              value={filter}
+              change={search}
+              label={t.searchDocs}
+              maxLength={96}
+            />
+            <ScopeSelect
+              items={options}
+              value={scope}
+              change={(key) => {
+                choose(key);
+                navigate("", archived);
+              }}
+            />
+            <select
+              value={status ?? ""}
+              aria-label={t.status}
+              onChange={(e) => {
+                setStatus(stages.find((stage) => stage === e.target.value));
+                pick([]);
+                move(0);
+              }}
+            >
+              <option value="">{t.allStages}</option>
+              {stages.map((stage) => (
+                <option key={stage} value={stage}>
+                  {t[stage]}
+                </option>
+              ))}
+            </select>
+            {(!!tags.value?.length || !!tag) && (
+              <select
+                aria-label={t.tags}
+                value={tag}
+                onChange={(e) => {
+                  filterTag(e.target.value);
+                  pick([]);
+                  move(0);
+                }}
+              >
+                <option value="">{t.allTags}</option>
+                {tags.value?.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+                {!!tag && !tags.value?.includes(tag) && (
+                  <option disabled value={tag}>
+                    {t.not_found}
+                  </option>
+                )}
+              </select>
+            )}
+          </div>
+          {tags.error && <Loading state={tags} />}
+          <Feedback work={work} />
+          {!!picked.length && (
+            <div className="selectionBar" role="group" aria-label={t.selection}>
+              <strong>
+                {t.selection} · {number(picked.length)}
+              </strong>
+              <button
+                className="icon"
+                aria-label={t.clearSelection}
+                onClick={() => pick([])}
+              >
+                <X />
+              </button>
+              {!valid && rows && <span role="alert">{t.invalidSelection}</span>}
+              {valid &&
+                !archived &&
+                selection.every((d) => d.published) &&
+                org.ready && (
+                  <button onClick={() => askLibrary(picked)}>
+                    <MessageSquare />
+                    {t.askFrom}
+                  </button>
+                )}
+              {editable && !archived && (
+                <>
+                  <button
+                    onClick={() => file({ action: "tags", docs: selection })}
+                  >
+                    <Tags />
+                    {t.tags}
+                  </button>
+                  <button
+                    onClick={() =>
+                      file({ action: "move", batch: { docs: selection } })
+                    }
+                  >
+                    <FolderInput />
+                    {t.transfer}
+                  </button>
+                </>
+              )}
+              {editable && (
+                <button
+                  onClick={() =>
+                    file({
+                      action: archived ? "release" : "archive",
+                      batch: { docs: selection },
+                    })
+                  }
+                >
+                  <Archive />
+                  {archived ? t.releaseItems : t.archiveItems}
+                </button>
+              )}
+            </div>
+          )}
+          {!rows ? (
+            <Loading state={listing} />
+          ) : (
+            <section className="box">
+              {rows.length ? (
+                <>
+                  <div className="docRow docHeading">
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        aria-label={t.selectPage}
+                        checked={valid && picked.length === rows.length}
+                        onChange={(e) =>
+                          pick(e.target.checked ? rows.map((d) => d.id) : [])
+                        }
+                      />
+                      {t.title} · {number(listing.value?.total ?? 0)}
+                    </label>
+                    <span>{t.audience}</span>
+                    <span>{t.status}</span>
+                    <span>{t.version}</span>
+                  </div>
+                  {rows.map((d) => {
+                    const key = scopeKey(d),
+                      audience = options.find((o) => o.key === key);
+                    const Icon = d.team_id
+                      ? Users
+                      : d.branch_id
+                        ? Network
+                        : Building2;
+                    const checked = picked.includes(d.id);
+                    const location = folders.value?.find(
+                      (n) => n.id === d.folder_id,
+                    );
+                    const draggable =
+                      d.editable && !archived && (!checked || editable);
+                    return (
+                      <div
+                        key={d.id}
+                        className={"docRow" + (checked ? " selectedRow" : "")}
+                        draggable={draggable}
+                        onDragStart={(e) => {
+                          if (draggable)
+                            drag(e, { docs: checked ? selection : [d] });
+                        }}
+                      >
+                        <div className="docName">
+                          <label className="check">
+                            <input
+                              type="checkbox"
+                              aria-label={t.pickFile + " · " + d.title}
+                              checked={checked}
+                              onChange={(e) =>
+                                pick(
+                                  e.target.checked
+                                    ? [...picked, d.id]
+                                    : picked.filter((id) => id !== d.id),
+                                )
+                              }
+                            />
+                          </label>
+                          <FileText />
+                          <div className="grow">
+                            {archived ? (
+                              <strong>{d.title}</strong>
+                            ) : (
+                              <button
+                                className="fileButton"
+                                onClick={() =>
+                                  open({
+                                    mode: d.published ? "preview" : "more",
+                                    id: d.id,
+                                  })
+                                }
+                              >
+                                {d.title}
+                              </button>
+                            )}
+                            <small>
+                              {d.latest.format.toUpperCase()} ·{" "}
+                              {date(d.latest.created)}
+                              {location && location.id !== folder
+                                ? " · " + location.name
+                                : ""}
+                            </small>
+                            {!!d.tags.length && (
+                              <div className="fileTags">
+                                {d.tags.map((label) => (
+                                  <span key={label}>{label}</span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="audience" title={audience?.label}>
+                          <Icon size={15} />
+                          <span>{key ? audience?.title : t.common}</span>
+                        </div>
+                        {archived ? (
+                          <span className="pill">
+                            <Archive />
+                            {t.archives}
+                          </span>
+                        ) : (
+                          <StageLabel version={d.latest} />
+                        )}
+                        <div className="version">
+                          v{number(d.latest.number)}
+                          {d.published && d.published !== d.latest.number ? (
+                            <small>
+                              {t.activeVersion} · v{number(d.published)}
+                            </small>
+                          ) : null}
+                        </div>
+                        {archived ? (
+                          <button
+                            className="icon"
+                            aria-label={t.releaseItems + " · " + d.title}
+                            onClick={() =>
+                              file({ action: "release", batch: { docs: [d] } })
+                            }
+                          >
+                            <RotateCcw />
+                          </button>
+                        ) : (
+                          <button
+                            className="icon"
+                            aria-label={t.more + " · " + d.title}
+                            onClick={() => open({ mode: "more", id: d.id })}
+                          >
+                            <Ellipsis />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </>
+              ) : (
+                <div className="empty">
+                  <FolderOpen />
+                  {title || status || tag
+                    ? t.noMatch
+                    : archived
+                      ? t.emptyArchive
+                      : folder
+                        ? t.noFolderDocs
+                        : scope.startsWith("t")
+                          ? t.noTeamDocs
+                          : t.noDocs}
+                </div>
+              )}
+              <Pager
+                page={page}
+                move={(n) => {
+                  pick([]);
+                  move(n);
+                }}
+                more={(page + 1) * 20 < (listing.value?.total ?? 0)}
+              />
+            </section>
+          )}
+        </div>
+      </div>
+      {action && (
+        <FilingDialog
+          key={action.action}
+          org={org}
+          editors={editors}
+          scope={scope}
+          value={action}
+          set={file}
+          close={() => file(undefined)}
+          finish={(notice, id) => {
+            file(undefined);
+            finish();
+            if (id !== undefined) {
+              if (id) choose("");
+              navigate(id, notice === "archiveSaved" ? false : archived);
+            }
+            folders.reload();
+            work.setNotice(notice);
+          }}
+        />
       )}
       {dialog?.mode === "import" && (
         <UploadDialog
           org={org}
           editors={editors}
-          scope={scope}
+          scope={dialog.target ? scopeKey(dialog.target) : scope}
+          folder={dialog.target}
+          dropped={dialog.files}
           close={close}
           finish={() => {
             search("");
+            filterTag("");
             setStatus(undefined);
             move(0);
             finish();
@@ -587,12 +966,16 @@ function UploadDialog({
   org,
   doc,
   scope,
+  folder,
+  dropped,
   editors,
   finish,
   close,
 }: {
   org: Org;
   doc?: Doc;
+  folder?: Directory;
+  dropped?: File[];
   scope: string;
   editors: { key: string; label: string }[];
   finish: Close;
@@ -602,7 +985,7 @@ function UploadDialog({
   const [audience, choose] = useState(
     editors.some((e) => e.key === scope) ? scope : (editors[0]?.key ?? ""),
   );
-  const [files, select] = useState<File[]>([]);
+  const [files, select] = useState<File[]>(dropped ?? []);
   const [outcomes, update] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const rejected = Object.values(outcomes).filter(
@@ -631,6 +1014,7 @@ function UploadDialog({
               body: {
                 ...body,
                 ...scopeOf(audience),
+                folder_id: folder?.id,
                 title: file.name.replace(/\.[^.]+$/, "").slice(0, 96),
               },
             }),
@@ -664,10 +1048,18 @@ function UploadDialog({
             change={choose}
             publishing
             disabled={
-              !!doc || busy || Object.values(outcomes).includes("pending")
+              !!doc ||
+              !!folder ||
+              busy ||
+              Object.values(outcomes).includes("pending")
             }
           />
         </div>
+        {folder && (
+          <p>
+            {t.folderLabel} · {folder.name}
+          </p>
+        )}
         {doc && (
           <p>
             {doc.title} · {t.publishedHint}
@@ -681,7 +1073,7 @@ function UploadDialog({
           <input
             aria-label={t.files}
             type="file"
-            required
+            required={!files.length}
             disabled={busy}
             multiple={!doc}
             accept=".pdf,.md,.txt,.docx"

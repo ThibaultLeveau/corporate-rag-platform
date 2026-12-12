@@ -100,12 +100,20 @@ def main() -> None:
             json={"provider": "Alpha", "model": "alpha", "key": "fictional-value"},
         ).raise_for_status()
         member.headers["X-CSRF-Token"] = user["csrf"]
+        folder = (
+            member.post(
+                org + "/folders", json={"name": "Support", "team_id": team["id"]}
+            )
+            .raise_for_status()
+            .json()
+        )
         original = b"Incident P1 : 15 minutes."
         document = (
             member.post(
                 org + "/documents",
                 json={
                     "title": "Incident P1",
+                    "folder_id": folder["id"],
                     "team_id": team["id"],
                     "format": "txt",
                     "content": base64.b64encode(original).decode(),
@@ -129,7 +137,13 @@ def main() -> None:
             raise TimeoutError("Indexing deadline exceeded")
 
         wait_until_ready(1)
+        member.put(
+            org + "/library/tags",
+            json={"document_ids": [document["id"]], "add": ["support"]},
+        ).raise_for_status()
         query = {
+            "folder_id": folder["id"],
+            "include_subfolders": True,
             "question": "What is the response time for a P1 incident?",
             "team_id": team["id"],
             "document_ids": [document["id"]],
@@ -165,6 +179,27 @@ def main() -> None:
         wait_until_ready(3)
         assert member.get(versions + "/3/file").raise_for_status().content == original
         assert member.get(citation).status_code == 404
+        move = {
+            "source": {"document_ids": [document["id"]]},
+            "destination": {"folder_id": None, "team_id": team["id"]},
+        }
+        preview = (
+            member.post(org + "/library/moves/preview", json=move)
+            .raise_for_status()
+            .json()
+        )
+        assert preview["gained"] == preview["lost"] == 0
+        member.post(
+            org + "/library/moves",
+            json={**move, "confirmation": preview["confirmation"]},
+        ).raise_for_status()
+        assert member.post(org + "/search", json=query).status_code == 404
+        for archived in (True, False):
+            member.put(
+                org + "/library/archive",
+                json={"document_ids": [document["id"]], "archived": archived},
+            ).raise_for_status()
+            assert member.get(path).status_code == (404 if archived else 200)
         for client in (member, owner, operator):
             client.delete("session").raise_for_status()
         print("Team, answer, citation, comparison, restoration and denials verified.")
