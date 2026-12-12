@@ -1,0 +1,144 @@
+"""Stable, disposable browser accounts. Run after the API tests, before Playwright."""
+
+import os
+from uuid import uuid4
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from service import generation, identity
+from service.db import engine
+from service.schemas import Accept, Generation, Invite, Organization
+
+
+def seed() -> None:
+    assert (
+        os.environ["DB_PORT"] in ("55483", "55484")
+        and os.environ["DB_HOST"] == "127.0.0.1"
+    )
+    with Session(engine) as db, db.begin():
+        db.execute(
+            text(
+                "ALTER TABLE versions ALTER COLUMN created SET DEFAULT '2026-03-17 09:00:00+00'"
+            )
+        )
+        db.execute(
+            text(
+                "ALTER TABLE conversations ALTER COLUMN updated SET DEFAULT '2026-03-17 09:15:00+00'"
+            )
+        )
+        for locale in ("fr", "en"):
+            for device in ("mobile", "desktop"):
+                project = f"{locale}-{device}"
+                domain = f"{project}.atlas.example.com"
+                address = f"camille@{domain}"
+                password = os.environ["TEST_PASSWORD"]
+                link = identity.create_organization(
+                    db, Organization.model_validate({"name": "Atlas", "email": address})
+                )
+                owner, org = identity.accept(
+                    db,
+                    Accept.model_validate(
+                        {
+                            "name": "Camille Durand",
+                            "token": link.token,
+                            "password": password,
+                        }
+                    ),
+                )
+                db.execute(
+                    text("UPDATE organizations SET language=:lang WHERE id=:org"),
+                    {"lang": locale, "org": org},
+                )
+                generation.configure(
+                    db,
+                    org,
+                    Generation.model_validate(
+                        {"provider": "Alpha", "model": "alpha", "key": str(uuid4())}
+                    ),
+                )
+                invite = identity.invite(
+                    db,
+                    org,
+                    Invite.model_validate({"email": "lea@" + domain, "role": "member"}),
+                )
+                lea, _ = identity.accept(
+                    db,
+                    Accept.model_validate(
+                        {
+                            "name": "Léa Bernard",
+                            "token": invite.token,
+                            "password": password,
+                        }
+                    ),
+                )
+                root, platform, commerce, api, sales, network = [
+                    uuid4() for _ in range(6)
+                ]
+                for branch, name, parent in [
+                    (root, "Ingénierie", None),
+                    (platform, "Plateforme", root),
+                    (commerce, "Commerce", None),
+                ]:
+                    db.execute(
+                        text(
+                            "INSERT INTO branches(org_id,id,name,parent_id) VALUES (:org,:id,:name,:parent)"
+                        ),
+                        {"org": org, "id": branch, "name": name, "parent": parent},
+                    )
+                for team, name, parent in [
+                    (api, "API", platform),
+                    (sales, "Ventes", commerce),
+                    (network, "Réseau", root),
+                ]:
+                    db.execute(
+                        text(
+                            "INSERT INTO teams(org_id,id,name,parent_id) VALUES (:org,:id,:name,:parent)"
+                        ),
+                        {"org": org, "id": team, "name": name, "parent": parent},
+                    )
+                    params = {
+                        "org": org,
+                        "user": owner if team == network else lea,
+                        "team": team,
+                    }
+                    db.execute(
+                        text("INSERT INTO assignments VALUES (:org,:user,:team)"),
+                        params,
+                    )
+                    db.execute(
+                        text(
+                            "INSERT INTO grants(org_id,user_id,team_id) VALUES (:org,:user,:team)"
+                        ),
+                        params,
+                    )
+                db.execute(
+                    text(
+                        "INSERT INTO grants(org_id,user_id,branch_id) VALUES (:org,:user,:branch)"
+                    ),
+                    {"org": org, "user": lea, "branch": root},
+                )
+                other = identity.create_organization(
+                    db,
+                    Organization.model_validate(
+                        {"name": "Orion", "email": "lea@" + domain}
+                    ),
+                )
+                identity.accept(
+                    db,
+                    Accept.model_validate(
+                        {
+                            "name": "Léa Bernard",
+                            "token": other.token,
+                            "password": password,
+                        }
+                    ),
+                )
+                db.execute(
+                    text("UPDATE organizations SET language=:lang WHERE id=:org"),
+                    {"lang": "fr" if locale == "en" else "en", "org": other.org_id},
+                )
+
+
+if __name__ == "__main__":
+    seed()

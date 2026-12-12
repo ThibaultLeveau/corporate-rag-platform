@@ -1,0 +1,5 @@
+# Serve newly captured images immediately, even when adding a chapter.
+services:
+  app:
+    volumes:
+      - ./web/public/guide:/app/web/dist/guide:ro

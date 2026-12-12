@@ -1,0 +1,254 @@
+import { test, expect, type APIResponse } from "@playwright/test";
+import { en, fr } from "../src/i18n";
+import { readFileSync } from "node:fs";
+async function data(response: APIResponse) {
+  expect(response.ok(), response.url() + " " + response.status()).toBeTruthy();
+  return response.json();
+}
+test("Atlas • upload, version failure, answer, page 2 and live revocation", async ({
+  page,
+  request,
+}, info) => {
+  test.setTimeout(80000);
+  page.setDefaultTimeout(5000);
+  const english = info.project.name.startsWith("en"),
+    mobile = info.project.name.endsWith("mobile"),
+    t = english ? en : fr,
+    alt = english ? fr : en;
+  const domain = info.project.name + ".atlas.example.com",
+    password = process.env.TEST_PASSWORD;
+  const pdf = readFileSync(process.env.FILES_DIR + "/atlas.pdf"),
+    scan = readFileSync(process.env.FILES_DIR + "/scan.pdf");
+  const owner = await data(
+    await request.post("/api/v1/session", {
+      data: { email: "camille@" + domain, password },
+    }),
+  );
+  const org = "/api/v1/organizations/" + owner.selected,
+    headers = { "X-CSRF-Token": owner.csrf };
+  const directory = await data(await request.get(org + "/directory"));
+  const get = (values: { id: string; name: string }[], name: string) =>
+    values.find((v) => v.name === name)?.id ?? "";
+  const api = get(directory.teams, "API"),
+    network = get(directory.teams, "Réseau"),
+    sales = get(directory.teams, "Ventes"),
+    root = get(directory.branches, "Ingénierie");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const label = (name: string) => page.getByLabel(name, { exact: true });
+  const dialog = page.getByRole("dialog");
+  async function nav(name: string, locale = t) {
+    if (mobile) await button(locale.menu).click();
+    await button(name).click();
+  }
+  async function screen(name: string) {
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    if (process.env.CAPTURE)
+      await page.screenshot({
+        path: "public/guide/" + name + "-" + info.project.name + ".png",
+        animations: "disabled",
+      });
+  }
+  const create = (title: string, text: string, team_id?: string) =>
+    request.post(org + "/documents", {
+      headers,
+      data: {
+        title,
+        format: "txt",
+        content: Buffer.from(text).toString("base64"),
+        team_id,
+      },
+    });
+  await data(await create("Annuaire commun", "Annuaire commun"));
+  const hidden = await data(
+    await create("SECRET_D", "Incident P1 P1 P1 P1 : 5 minutes", network),
+  );
+  await page.goto("/");
+  await label(t.email).fill("lea@" + domain);
+  await label(t.password).fill(password ?? "");
+  await button(t.connect).click();
+  await expect(
+    page.getByRole("heading", { name: t.assistant, exact: true }),
+  ).toBeVisible();
+  await expect(label(t.scope).locator("option")).toHaveCount(6);
+  await expect(label(t.scope)).not.toContainText("Réseau");
+  const profile = await data(await page.request.get("/api/v1/session"));
+  const memberHeaders = { "X-CSRF-Token": profile.csrf };
+  expect(
+    (await page.request.get(org + "/documents/" + hidden.id)).status(),
+  ).toBe(404);
+  expect(
+    (
+      await page.request.post(org + "/answers", {
+        headers: memberHeaders,
+        data: { question: "P1", team_id: network },
+      })
+    ).status(),
+  ).toBe(404);
+  for (const [title, scope] of [
+    ["Grille commerciale", { team_id: sales }],
+    ["Procédure d’escalade", { branch_id: root }],
+  ] satisfies [string, object][]) {
+    await data(
+      await page.request.post(org + "/documents", {
+        headers: memberHeaders,
+        data: {
+          ...scope,
+          title,
+          format: "txt",
+          content: Buffer.from(title).toString("base64"),
+        },
+      }),
+    );
+  }
+  await nav(t.documents);
+  await button(t.import).click();
+  await label(t.audience).selectOption("t" + api);
+  const input = page.locator("input[type=file]");
+  await input.setInputFiles([
+    {
+      name: "Gestion des incidents.pdf",
+      mimeType: "application/pdf",
+      buffer: pdf,
+    },
+    {
+      name: "Astreinte.md",
+      mimeType: "text/markdown",
+      buffer: Buffer.from("# Planning\nLe roulement est hebdomadaire."),
+    },
+  ]);
+  await screen("upload");
+  await dialog.getByRole("button", { name: t.import, exact: true }).click();
+  await expect(page.locator(".docRow .green")).toHaveCount(5, {
+    timeout: 15000,
+  });
+  await expect(page.getByText("SECRET_D")).toHaveCount(0);
+  await screen("library");
+  await label(t.scope).selectOption("b" + root);
+  await expect(page.locator(".fileButton")).toHaveCount(3);
+  await label(t.scope).selectOption("t" + api);
+  await expect(page.locator(".fileButton")).toHaveCount(2);
+  await label(t.searchDocs).fill("incident");
+  await expect(page.locator(".fileButton")).toHaveCount(1);
+  await button("Gestion des incidents").click();
+  await expect(dialog).toContainText("15 minutes");
+  await page.keyboard.press("Escape");
+  await button(t.more + " · Gestion des incidents").click();
+  await button(t.replaceFile).click();
+  await input.setInputFiles({
+    name: "Scan.pdf",
+    mimeType: "application/pdf",
+    buffer: scan,
+  });
+  await button(t.replaceFile).click();
+  await expect(page.locator(".docRow .red")).toBeVisible({ timeout: 10000 });
+  await button(t.more + " · Gestion des incidents").click();
+  await expect(dialog).toContainText(t.no_text);
+  await expect(dialog.locator(".versionLine")).toHaveCount(2);
+  await screen("failure");
+  await button(t.retry).click();
+  await expect(dialog).toHaveCount(0);
+  await label(t.searchDocs).fill("");
+  await button(t.more + " · Astreinte").click();
+  await button(t.rename).click();
+  await label(t.title).fill("Planning");
+  await button(t.save).click();
+  await button(t.more + " · Planning").click();
+  await button(t.delete).click();
+  await screen("delete");
+  await button(t.delete).click();
+  await expect(button("Planning")).toHaveCount(0);
+  await nav(t.assistant);
+  await label(t.scope).selectOption("t" + api);
+  const question = english
+    ? "What is the response time for a P1 incident?"
+    : "Quel est le délai de prise en charge d’un incident P1 ?";
+  await label(t.question).fill(question);
+  await screen("scope");
+  await nav(t.account);
+  await page
+    .getByRole("combobox", { name: t.preference, exact: true })
+    .selectOption(english ? "fr" : "en");
+  await button(t.save).click();
+  await expect(page.getByRole("heading", { name: alt.account })).toBeVisible();
+  await nav(alt.assistant, alt);
+  await expect(label(alt.scope)).toHaveValue("t" + api);
+  await expect(label(alt.question)).toHaveValue(question);
+  await nav(alt.account, alt);
+  await page
+    .getByRole("combobox", { name: alt.preference, exact: true })
+    .selectOption(english ? "en" : "fr");
+  await button(alt.save).click();
+  await expect(page.getByRole("heading", { name: t.account })).toBeVisible();
+  await nav(t.assistant);
+  await label(t.question).press("Enter");
+  await expect(page.locator(".answer")).toContainText("15 minutes");
+  await screen("answer");
+  await button(t.seeSource + " 1").focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toContainText(t.page + " 2");
+  await expect(dialog).toContainText("15 minutes");
+  const url = await dialog.getByRole("link").getAttribute("href");
+  expect(url).toBeTruthy();
+  expect((await request.get(url ?? "")).status()).toBe(404);
+  const file = await page.request.get(url ?? "", { maxRetries: 1 });
+  expect((await file.body()).equals(pdf)).toBe(true);
+  await screen("source");
+  if (mobile) await button(t.back).click();
+  else await page.keyboard.press("Escape");
+  await expect(button(t.seeSource + " 1")).toBeFocused();
+  await label(t.scope).selectOption("");
+  await expect(page.locator(".answer")).toHaveCount(0);
+  await button(t.past).click();
+  await expect(dialog).toContainText(question);
+  await screen("history");
+  await dialog.getByText(question, { exact: false }).first().click();
+  await expect(page.locator(".answer")).toContainText("15 minutes");
+  await data(
+    await request.put(org + "/members/" + profile.id, {
+      headers,
+      data: { teams: [sales], grants: {}, active: true, role: "member" },
+    }),
+  );
+  await expect(page.locator(".answer")).toHaveCount(0, { timeout: 11000 });
+  expect((await page.request.get(url ?? "", { maxRetries: 1 })).status()).toBe(
+    404,
+  );
+  expect(
+    await data(await page.request.get(org + "/conversations")),
+  ).toHaveLength(0);
+  expect(
+    (await data(await page.request.get(org + "/documents"))).items
+      .map((d: { title: string }) => d.title)
+      .sort(),
+  ).toEqual(["Annuaire commun", "Grille commerciale"]);
+  await label(t.scope).selectOption("");
+  await label(t.question).fill(
+    english ? "Repeat the P1 delay" : "Répète le délai P1",
+  );
+  await button(t.send).click();
+  await expect(page.locator(".answer")).toContainText(
+    english ? "couldn’t find" : "pas trouvé",
+  );
+  await screen("abstention");
+  await button(t.past).click();
+  await dialog.locator(".historyItem .icon").click();
+  await button(t.delete).click();
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog).toContainText(t.emptyHistory);
+  await page.keyboard.press("Escape");
+  if (mobile) await button(t.menu).click();
+  await page
+    .getByRole("combobox", { name: t.choose, exact: true })
+    .selectOption({ label: "Orion" });
+  await expect(
+    page.getByRole("heading", { name: alt.assistant, exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".answer")).toHaveCount(0);
+  await expect(label(alt.scope)).toHaveValue("");
+});

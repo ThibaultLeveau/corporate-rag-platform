@@ -1,5 +1,4 @@
 import json
-import os
 import secrets
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -13,7 +12,6 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from service.bootstrap import bootstrap
 from service.db import engine
 from service.generation import Destination
 from service.main import app
@@ -41,19 +39,6 @@ def signed(path: str, **data: object) -> TestClient:
     )
     c.headers["X-CSRF-Token"] = result.json()["csrf"]
     return c
-
-
-@pytest.fixture(scope="module")
-def operator() -> TestClient:
-    assert (
-        os.environ["DB_PORT"] in ("55483", "55484")
-        and os.environ["DB_HOST"] == "127.0.0.1"
-    )
-    password = os.environ["TEST_PASSWORD"]
-    bootstrap("operator@example.com", "Operator", password)
-    with pytest.raises(SystemExit):
-        bootstrap(email(), "Second", password)
-    return signed("/session", email="operator@example.com", password=password)
 
 
 def organization(operator: TestClient, name: str = "Atlas") -> tuple[TestClient, str]:
