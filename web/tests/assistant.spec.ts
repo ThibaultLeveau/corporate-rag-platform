@@ -367,6 +367,14 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   expect((await request.get(url ?? "")).status()).toBe(404);
   const file = await page.request.get(url ?? "", { maxRetries: 1 });
   expect((await file.body()).equals(pdf)).toBe(true);
+  const region = dialog.getByAltText(t.reviewVisual);
+  await expect
+    .poll(() =>
+      region.evaluate(
+        (el) => el instanceof HTMLImageElement && el.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
   await screen("source");
   const link = dialog.getByRole("link");
   await page.route(

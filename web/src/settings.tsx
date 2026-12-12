@@ -1,3 +1,4 @@
+import { CapturePolicy } from "./review";
 import { useState, useRef, useEffect } from "react";
 import {
   RefreshCw,
@@ -185,6 +186,7 @@ export function Settings({
             </div>
           </Form>
         </section>
+        {org.role === "owner" && <CapturePolicy key={org.id} org={org} />}
       </div>
     </>
   );

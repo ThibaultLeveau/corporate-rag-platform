@@ -131,7 +131,7 @@ export const fr: Task[] = [
     role: "member",
     title: "Suivre l’indexation et consulter un document",
     first:
-      "Dans Documents, recherchez un titre et filtrez par périmètre ou état. Patientez jusqu’à Prêt.",
+      "Dans Documents, recherchez un titre et filtrez par périmètre ou état. Attendez l’état Prêt. Si À vérifier apparaît, un contributeur doit d’abord valider la version.",
     second:
       "Sélectionnez un titre pour lire les passages et Télécharger le fichier. Ouvrez Actions pour voir les versions. Un contributeur peut choisir Renommer puis Enregistrer.",
     caption: "Bibliothèque Atlas avec audiences, états et versions",
@@ -146,11 +146,52 @@ export const fr: Task[] = [
     first:
       "Dans Documents, ouvrez Actions sur la ligne en échec. Pour une panne temporaire, rétablissez le service puis choisissez Réessayer.",
     second:
-      "Pour un scan sans texte, choisissez Remplacer le fichier, sélectionnez une version avec texte, puis confirmez par Remplacer le fichier. La V1 ne propose pas d’OCR.",
+      "Si aucun texte n’a été détecté, vérifiez l’activation de l’OCR auprès du responsable. Sélectionnez Remplacer le fichier, choisissez un scan net ou un fichier avec texte, puis confirmez par Remplacer le fichier.",
     caption: "Échec de la version 2 et maintien de la version 1",
     result:
       "Le remplacement conserve l’audience. La nouvelle version devient consultable uniquement après indexation réussie.",
     fix: "Vérifiez le format, la taille et la couche texte. Si le service d’embeddings est indisponible, contactez l’opérateur.",
+  },
+  {
+    id: "capture-policy",
+    role: "owner",
+    title: "Choisir quand relire les scans",
+    first:
+      "Dans Paramètres, ouvrez OCR et validation. Cochez Activer la reconnaissance locale. Choisissez Français, English ou les deux, puis le nombre de pages à traiter par fichier.",
+    second:
+      "Dans Validation avant publication, choisissez Toutes les versions avec OCR et cliquez sur Enregistrer les règles. Pour limiter la relecture aux cas incertains, choisissez Sous le seuil de confiance et saisissez le seuil souhaité.",
+    caption:
+      "Règles de reconnaissance locale et de validation enregistrées pour Atlas",
+    result:
+      "La règle s’applique aux prochaines extractions de l’organisation. Le seuil par défaut est 80 %. Toutes les versions inclut les fichiers sans OCR.",
+    fix: "Si une indexation est en cours, attendez sa fin. Pour les gros scans, répartissez les pages entre plusieurs fichiers.",
+  },
+  {
+    id: "scan-review",
+    role: "contributor",
+    title: "Relire et corriger un scan",
+    first:
+      "Dans Documents, choisissez l’état À vérifier et ouvrez À vérifier sur la ligne du document. Passez d’une zone à l’autre avec Suivant ou Aller au passage. Comparez les chiffres et les noms avec la Zone d’origine.",
+    second:
+      "Modifiez uniquement le Texte reconnu qui diffère du scan, puis cliquez sur Enregistrer la correction. Répétez pour les autres zones et choisissez Valider la version après relecture de tous les passages. Confirmez la décision.",
+    caption:
+      "Relecture du deuxième passage et enregistrement de la correction avant validation",
+    result:
+      "Seules les corrections enregistrées passent dans l’index. L’original reste intact. L’ancienne publication reste disponible jusqu’à la fin de l’indexation.",
+    fix: "Si la page est illisible, choisissez Refuser et confirmez, puis remplacez le fichier. En cas de conflit, copiez votre texte, puis choisissez Annuler la modification et comparez la dernière révision.",
+  },
+  {
+    id: "scan-source",
+    role: "member",
+    title: "Vérifier une réponse sur le scan",
+    first:
+      "Dans Documents, cochez Intervention Atlas, choisissez Interroger et demandez le délai pour un incident P1. Ouvrez la citation [1].",
+    second:
+      "Comparez le passage et le texte encadré dans la zone d’origine. Choisissez Agrandir la zone pour vérifier les chiffres.",
+    caption: "Citation corrigée, version et repère visuel de la page d’origine",
+    result:
+      "Le numéro de page et la zone correspondent à la version publiée. La mention Texte corrigé indique une intervention humaine.",
+    fix: "En cas de doute, utilisez Télécharger le fichier pour vérifier le contexte. Si la citation a disparu, vérifiez l’organisation et les droits, puis interrogez à nouveau la version active.",
   },
   {
     id: "file-formats",
@@ -619,7 +660,7 @@ export const en: Task[] = [
     role: "member",
     title: "Track indexing and open a document",
     first:
-      "In Documents, search by title and filter by scope or status. Wait for Ready.",
+      "In Documents, search by title and filter by scope or status. Wait for Ready. If In review appears, a contributor must approve the version first.",
     second:
       "Select a title to read passages and Download file. Open Actions for versions. Contributors can choose Rename and Save.",
     caption: "Atlas library with audiences, statuses and versions",
@@ -634,11 +675,51 @@ export const en: Task[] = [
     first:
       "In Documents, open Actions on the failed row. For a temporary incident, restore the service and select Retry.",
     second:
-      "For an image-only scan, choose Replace file, select a text version and confirm with Replace file. V1 does not include OCR.",
+      "If no text was detected, ask the owner to check OCR settings. Choose Replace file, select a clear scan or a file with text and confirm with Replace file.",
     caption: "Version 2 failed and version 1 is still published",
     result:
       "Replacement preserves the audience. The new version becomes available only after successful indexing.",
     fix: "Check format, size and the text layer. If the embedding service is unavailable, contact the operator.",
+  },
+  {
+    id: "capture-policy",
+    role: "owner",
+    title: "Choose when to review scans",
+    first:
+      "In Settings, open OCR and review. Select Enable local recognition. Choose Français, English or both, then set the number of pages per file.",
+    second:
+      "Under Review before publication, select All versions with OCR and choose Save rules. To review only uncertain scans, select Below the confidence threshold and enter a percentage.",
+    caption: "Local recognition and review rules saved for Atlas",
+    result:
+      "The rule applies to future extractions for this organization. The default threshold is 80%. All versions includes files with no OCR.",
+    fix: "If indexing is in progress, wait for it to finish. Split large scans into smaller files.",
+  },
+  {
+    id: "scan-review",
+    role: "contributor",
+    title: "Review and correct a scan",
+    first:
+      "In Documents, filter by In review and select In review on the document row. Browse regions using Next or Go to passage. Check numbers and names against the Original region.",
+    second:
+      "Edit only Recognized text that differs from the scan, then select Save correction. Repeat for other regions and choose Approve version after reviewing all passages. Confirm your choice.",
+    caption: "Reviewing passage two and saving the correction before approval",
+    result:
+      "Only saved changes go into the index. The original stays intact. The previous publication stays available until indexing finishes.",
+    fix: "If the page is illegible, choose Reject and confirm, then replace the file. If there is a conflict, copy your text, choose Discard edit and compare with the latest revision.",
+  },
+  {
+    id: "scan-source",
+    role: "member",
+    title: "Check an answer against a scan",
+    first:
+      "In Documents, select Intervention Atlas, choose Ask and request the response time for a P1 incident. Open citation [1].",
+    second:
+      "Compare the passage and the outlined text in the original region. Choose Enlarge region to check the numbers.",
+    caption:
+      "Corrected citation, version and highlighted region on the original page",
+    result:
+      "The page number and region match the published version. Corrected text marks a human edit.",
+    fix: "If in doubt, choose Download file to read the context. If the citation disappears, check your organization and access, then ask again about the current version.",
   },
   {
     id: "file-formats",

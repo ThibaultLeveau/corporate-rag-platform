@@ -12,6 +12,7 @@ import {
   FileText,
   FolderOpen,
   Hourglass,
+  ScanText,
   LoaderCircle,
   PenLine,
   Replace,
@@ -64,14 +65,22 @@ import {
   type Focus,
 } from "./folders";
 import { FilingDialog, type Batch, type Filing } from "./filing";
+import { Review } from "./review";
 import { Comparison } from "./versions";
 
 type Doc = Model["Document"];
 type Stage = Model["Version"]["state"];
-type Mode = "preview" | "more" | "rename" | "delete" | "replaceFile" | "import";
+type Mode =
+  | "review"
+  | "preview"
+  | "more"
+  | "rename"
+  | "delete"
+  | "replaceFile"
+  | "import";
 const site = "/api/v1/organizations/{org_id}/documents";
 const resource = "/api/v1/organizations/{org_id}/documents/{document_id}";
-const stages: Stage[] = ["pending", "indexing", "ready", "failed"];
+const stages: Stage[] = ["pending", "indexing", "review", "ready", "failed"];
 type Props = { org: Org; doc: Doc };
 function path(org: Org, doc: Doc) {
   return { path: { org_id: org.id, document_id: doc.id } };
@@ -94,6 +103,7 @@ export function Documents({
   const [dialog, open] = useState<{
     mode: Mode;
     id?: string;
+    version?: number;
     files?: File[];
     target?: Directory;
   }>();
@@ -518,6 +528,21 @@ export function Documents({
                             <Archive />
                             {t.archives}
                           </span>
+                        ) : d.editable && d.latest.state === "review" ? (
+                          <button
+                            className="reviewPrompt"
+                            aria-label={t.reviewOpen + " · " + d.title}
+                            onClick={() =>
+                              open({
+                                mode: "review",
+                                id: d.id,
+                                version: d.latest.number,
+                              })
+                            }
+                          >
+                            <ScanText />
+                            {t.review}
+                          </button>
                         ) : (
                           <StageLabel version={d.latest} />
                         )}
@@ -633,9 +658,25 @@ export function Documents({
           doc={doc}
           close={close}
           finish={finish}
-          change={(mode) => open({ mode, id: doc.id })}
+          change={(mode) =>
+            open({ mode, id: doc.id, version: doc.latest.number })
+          }
         />
       )}
+      {doc?.editable &&
+        dialog?.mode === "review" &&
+        doc.latest.state === "review" &&
+        doc.latest.number === dialog.version && (
+          <Review
+            org={org}
+            doc={doc}
+            close={close}
+            finish={(approved) => {
+              finish();
+              work.setNotice(approved ? "reviewApproved" : "reviewRejected");
+            }}
+          />
+        )}
       {doc && dialog?.mode === "preview" && (
         <Preview org={org} doc={doc} close={close} />
       )}
@@ -670,6 +711,7 @@ function StageLabel({ version }: { version: Model["Version"] }) {
   const Icon = {
     pending: Hourglass,
     indexing: LoaderCircle,
+    review: ScanText,
     ready: CheckCircle2,
     failed: TriangleAlert,
   }[stage];
@@ -752,6 +794,12 @@ function Details({
           )}
           {doc.editable && (
             <div className="docActions">
+              {doc.latest.state === "review" && (
+                <button className="primary" onClick={() => change("review")}>
+                  <ScanText />
+                  {t.reviewOpen}
+                </button>
+              )}
               {doc.latest.state === "failed" &&
                 doc.latest.error !== "integrity_failed" && (
                   <button
@@ -806,6 +854,12 @@ function Details({
                 </strong>
                 {v.number === doc.published ? " · " + t.activeVersion : ""}
                 <small>{date(v.created)}</small>
+                {!!v.ocr_count && (
+                  <small>
+                    {t.reviewCount} · {number(v.ocr_count)} ·{" "}
+                    {t.correctionCount} · {number(v.corrected_count ?? 0)}
+                  </small>
+                )}
                 {v.restored_from && (
                   <small>
                     {t.restoredFrom} v{number(v.restored_from)}
@@ -889,7 +943,7 @@ function Preview({ doc, org, close }: Props & { close: Close }) {
             <FileLink org={org} id={doc.id} version={doc.published} />
           </div>
           {state.value.map((value) => (
-            <Passage value={value} key={value.id} />
+            <Passage value={value} key={value.id} orgId={org.id} />
           ))}
           <Pager page={page} move={move} more={state.value.length === 20} />
         </>

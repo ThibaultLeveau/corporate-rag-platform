@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ZoomIn, ZoomOut } from "lucide-react";
 import type { Model } from "./client";
 import { useText, type Messages } from "./i18n";
 import "./formats.css";
@@ -5,11 +7,13 @@ import "./formats.css";
 type Format = Model["Upload"]["format"];
 const categories = [
   "officeFormat",
+  "imageFormat",
   "webFormat",
   "textFormat",
   "codeFormat",
 ] as const satisfies readonly (keyof Messages)[];
 const groups = {
+  imageFormat: ["png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp"],
   officeFormat: [
     "pdf",
     "docx",
@@ -93,7 +97,11 @@ export function sourceLabel(
     return loc.start === loc.end
       ? t.line + " " + number(loc.start)
       : t.lines + " " + number(loc.start) + "–" + number(loc.end);
-  return value.page ? t.page + " " + number(value.page) : null;
+  if (!value.page) return null;
+  const page = t.page + " " + number(value.page);
+  return loc?.kind === "region" && loc.corrected
+    ? page + " · " + t.reviewCorrected
+    : page;
 }
 
 export function CellEvidence({ value }: { value: Model["Cell"] }) {
@@ -113,5 +121,57 @@ export function CellEvidence({ value }: { value: Model["Cell"] }) {
         </tr>
       </tbody>
     </table>
+  );
+}
+
+export function RegionImage({
+  orgId,
+  doc,
+  version,
+  position,
+}: {
+  orgId: string;
+  doc: string;
+  version: number;
+  position: number;
+}) {
+  const { t } = useText();
+  const [zoom, expand] = useState(false);
+  const [failed, error] = useState(false);
+  const src =
+    "/api/v1/organizations/" +
+    encodeURIComponent(orgId) +
+    "/documents/" +
+    encodeURIComponent(doc) +
+    "/versions/" +
+    version +
+    "/regions/" +
+    position;
+  if (failed)
+    return (
+      <div className="regionError">
+        <p role="alert">{t.preview_failed}</p>
+        <button onClick={() => error(false)}>{t.retry}</button>
+      </div>
+    );
+  return (
+    <div className="regionImage">
+      <div
+        className={"regionViewport" + (zoom ? " enlarged" : "")}
+        tabIndex={zoom ? 0 : undefined}
+        role="group"
+        aria-label={t.reviewOriginal}
+      >
+        <img src={src} alt={t.reviewVisual} onError={() => error(true)} />
+      </div>
+      <button
+        className="link"
+        onClick={() => expand(!zoom)}
+        aria-pressed={zoom}
+      >
+        {zoom ? <ZoomOut /> : <ZoomIn />}
+        {zoom ? t.reviewReduce : t.reviewExpand}
+      </button>
+    </div>
   );
 }

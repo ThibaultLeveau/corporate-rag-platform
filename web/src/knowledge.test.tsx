@@ -85,3 +85,39 @@ test("accepted files follow OpenAPI and structured evidence stays inert", () => 
   expect(markup).toContain("Slide 3");
   expect(markup).not.toMatch(/<(script|img|svg)>/);
 });
+
+test("a region uses a private versioned image and escapes the recognized text", () => {
+  const value = {
+    id: "p",
+    document_id: "x",
+    version: 2,
+    position: 7,
+    section: null,
+    page: 3,
+    body: "<script>blocked</script>",
+    title: "Scan",
+    location: {
+      kind: "region",
+      left: 0.1,
+      top: 0.2,
+      right: 0.8,
+      bottom: 0.6,
+      confidence: 65,
+      rotation: 90,
+      corrected: true,
+    },
+  } satisfies import("./client").Model["Passage"];
+  const display = (illustrated: boolean) =>
+    renderToStaticMarkup(
+      <Language.Provider value="en">
+        <Passage orgId="org" value={value} illustrated={illustrated} />
+      </Language.Provider>,
+    );
+  expect(display(true)).toContain(
+    "/api/v1/organizations/org/documents/x/versions/2/regions/7",
+  );
+  expect(display(true)).toContain("Page 3 · Corrected text");
+  expect(display(true)).not.toContain("<script>");
+  expect(display(false)).not.toContain("<img");
+  expect(display(false)).toContain("Show region");
+});

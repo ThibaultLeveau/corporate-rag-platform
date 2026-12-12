@@ -19,7 +19,7 @@ import {
   type Model,
   type Org,
 } from "./client";
-import { CellEvidence, sourceLabel } from "./formats";
+import { CellEvidence, RegionImage, sourceLabel } from "./formats";
 import { useText } from "./i18n";
 import { Feedback, Loading, Modal, type Close } from "./shared";
 
@@ -278,7 +278,7 @@ export function Source({
               </small>
             </div>
           </div>
-          <Passage value={source} />
+          <Passage value={source} orgId={org.id} illustrated />
           <FileLink
             org={org}
             id={source.document_id}
@@ -296,7 +296,16 @@ export function Source({
   );
 }
 
-export function Passage({ value }: { value: Model["Passage"] }) {
+export function Passage({
+  value,
+  orgId,
+  illustrated = false,
+}: {
+  value: Model["Passage"];
+  orgId?: string;
+  illustrated?: boolean;
+}) {
+  const [shown, show] = useState(illustrated);
   const copy = useText();
   const { t } = copy;
   const label = sourceLabel(value, copy);
@@ -311,6 +320,22 @@ export function Passage({ value }: { value: Model["Passage"] }) {
       ) : (
         <blockquote>{value.body}</blockquote>
       )}
+      {orgId &&
+        value.position &&
+        value.location?.kind === "region" &&
+        (shown ? (
+          <RegionImage
+            key={value.id}
+            orgId={orgId}
+            doc={value.document_id}
+            version={value.version}
+            position={value.position}
+          />
+        ) : (
+          <button className="link" onClick={() => show(true)}>
+            {t.captureZoom}
+          </button>
+        ))}
     </div>
   );
 }
