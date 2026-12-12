@@ -256,6 +256,11 @@ Stage = Literal["pending", "indexing", "ready", "failed"]
 
 class Upload(Payload):
     format: FileType
+    sha256: str | None = Field(
+        default=None,
+        pattern=r"^[a-fA-F0-9]{64}$",
+        description="SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.",
+    )
     content: str = Field(
         min_length=4, max_length=11184812, json_schema_extra={"format": "byte"}
     )

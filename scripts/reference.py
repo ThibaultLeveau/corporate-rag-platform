@@ -1,8 +1,15 @@
 """Build the bilingual API reference and executable cURL snippets from OpenAPI."""
 
+import hashlib
 import json
 import re
 from pathlib import Path
+
+
+def example_file(fmt: str, content: str) -> str:
+    digest = hashlib.sha256(content.encode()).hexdigest()
+    return f'format:"{fmt}",content:({json.dumps(content)}|@base64),sha256:"{digest}"'
+
 
 # Access level, French task, English task, jq expression for a fictitious payload.
 operations = {
@@ -227,7 +234,9 @@ operations = {
         "contributor",
         "Publier un fichier encodé en base64 dans une équipe",
         "Publish a base64-encoded file to a team",
-        '{title:"Incident P1",team_id:env.TEAM_ID,format:"txt",content:("Incident P1 : 15 minutes."|@base64)}',
+        '{title:"Incident P1",team_id:env.TEAM_ID,'
+        + example_file("txt", "Incident P1 : 15 minutes.")
+        + "}",
     ),
     "get_document": (
         "member",
@@ -251,7 +260,7 @@ operations = {
         "contributor",
         "Indexer une nouvelle version avant publication",
         "Index a replacement before publishing",
-        '{format:"md",content:("# Support\\nIncident P1 : 15 minutes."|@base64)}',
+        "{" + example_file("md", "# Support\nIncident P1 : 15 minutes.") + "}",
     ),
     "retry_index": (
         "contributor",

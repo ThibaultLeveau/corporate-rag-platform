@@ -1422,6 +1422,19 @@
             "title": "Format",
             "type": "string"
           },
+          "sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[a-fA-F0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.",
+            "title": "Sha256"
+          },
           "team_id": {
             "anyOf": [
               {
@@ -1679,6 +1692,19 @@
             ],
             "title": "Format",
             "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[a-fA-F0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.",
+            "title": "Sha256"
           }
         },
         "required": [
