@@ -55,12 +55,14 @@ export function DocumentScope({
   const work = useWork();
   const audience = options.find((option) => option.key === scope);
   useEffect(() => {
+    // Opening the picker must not rewind a page selected during the debounce.
+    if (query.trim() === title) return;
     const timer = setTimeout(() => {
       filter(query.trim());
       move(0);
     }, 200);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, title]);
   const params = {
     path: { org_id: org.id },
     query: {

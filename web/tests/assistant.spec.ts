@@ -69,6 +69,7 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   const hidden = await data(
     await create("SECRET_D", "Incident P1 P1 P1 P1 : 5 minutes", network),
   );
+  await page.clock.install();
   await page.goto("/");
   await label(t.email).fill("lea@" + domain);
   await label(t.password).fill(password ?? "");
@@ -261,6 +262,8 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
       { timeout: 15000 },
     )
     .toBe(7);
+  // Navigate during the initial search debounce, even on a slow runner.
+  await page.clock.pauseAt(new Date(Date.now() + 2000));
   await button(t.chooseDocuments).click();
   const boxes = dialog.getByRole("checkbox");
   await expect(boxes).toHaveCount(6);
@@ -269,6 +272,10 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   );
   await boxes.first().check();
   await button(t.next).click();
+  await expect(boxes).toHaveCount(1);
+  await page.clock.fastForward(250);
+  await page.clock.resume();
+  await expect(dialog.locator(".pager")).toContainText(`${t.page} 2`);
   await expect(boxes).toHaveCount(1);
   await boxes.check();
   await button(t.selection + " (2)").click();
