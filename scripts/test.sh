@@ -15,7 +15,10 @@ fi
 stack() {
   docker compose --env-file /dev/null -p "rag-check-$$" "${compose_files[@]}" "$@"
 }
-trap 'stack down --volumes; rm -rf "$FILES_DIR"' EXIT
+recovery() {
+  docker compose --env-file /dev/null -p "rag-restore-$$" "${compose_files[@]}" "$@"
+}
+trap 'recovery down --volumes; stack down --volumes; rm -rf "$FILES_DIR"' EXIT
 stack up --wait db
 alembic upgrade head
 alembic downgrade base
@@ -24,19 +27,50 @@ alembic upgrade 0002
 alembic upgrade head
 pytest -q
 stack up --build --wait || { stack logs --tail 20 app; exit 1; }
-curl --fail --silent "$BASE_URL/api/v1/health"
+# Pytest published into the host sandbox. Transfer its files to the matching
+# database's private volume before introducing the browser fixtures.
+COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$FILES_DIR" . |
+  stack exec -T app tar --no-same-owner --no-overwrite-dir -xf - -C /private-files
+curl --fail --silent --max-time 10 "$BASE_URL/api/v1/health"
 python scripts/check_examples.py
 EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python examples/administration.py
 python -m tests.seed
 python -m tests.corpus
 npm --prefix web run e2e
-# Verify both archives on disposable resources only. No writes during backup.
-stack exec -T db createdb -U corporate recovery
-stack exec -T db pg_dump -U corporate -Fc corporate | stack exec -T db pg_restore -U corporate -d recovery --exit-on-error --no-owner
-counts="SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM memberships), (SELECT count(*) FROM teams)"
+python -m tests.recovery prepare
+# Stop both writers before capturing the database and matching private volume.
+umask 077
+stack stop worker app
+counts="SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM memberships),
+  (SELECT count(*) FROM teams), (SELECT count(*) FROM documents),
+  (SELECT count(*) FROM versions), (SELECT count(*) FROM passages),
+  (SELECT count(*) FROM turns), (SELECT count(*) FROM dependencies)"
 original=$(stack exec -T db psql -U corporate -d corporate -Atc "$counts")
-restored=$(stack exec -T db psql -U corporate -d recovery -Atc "$counts")
+stack exec -T db pg_dump -U corporate -Fc corporate > "$FILES_DIR/data.dump"
+stack run --rm --no-deps -T app tar -czf - -C /private-files . > "$FILES_DIR/files.tgz"
+stack run --rm --no-deps -T app sh -c 'cd /private-files && find . -type f -exec sha256sum {} +' > "$FILES_DIR/documents.sha256"
+(cd "$FILES_DIR" && shasum -a 256 data.dump files.tgz documents.sha256 > SHA256SUMS)
+stack stop db
+
+# Reuse only the released loopback ports. Both destination volumes are new.
+(cd "$FILES_DIR" && shasum -a 256 -c SHA256SUMS)
+recovery up --wait db
+recovery exec -T db pg_restore -U corporate -d corporate --exit-on-error --no-owner < "$FILES_DIR/data.dump"
+restored=$(recovery exec -T db psql -U corporate -d corporate -Atc "$counts")
 test -n "$original" && test "$original" = "$restored" || exit 1
-stack exec -T app sh -c 'printf "atlas" > /private-files/check && tar -czf - -C /private-files .' |
-  stack exec -T app sh -c 'mkdir /tmp/recovery && tar -xzf - -C /tmp/recovery && test "$(cat /tmp/recovery/check)" = atlas'
-echo "Database and private file restore verified"
+recovery exec -T db psql -U corporate -d corporate -v ON_ERROR_STOP=1 \
+  -c 'DELETE FROM sessions; DELETE FROM invitations;'
+test "$(recovery exec -T db psql -U corporate -d corporate -Atc \
+  'SELECT (SELECT count(*) FROM sessions) + (SELECT count(*) FROM invitations)')" = 0
+recovery build app worker
+recovery run --rm --no-deps -T app tar -xzf - -C /private-files < "$FILES_DIR/files.tgz"
+recovery run --rm --no-deps -T app sh -c 'cd /private-files && sha256sum --quiet -c -' < "$FILES_DIR/documents.sha256"
+recovery exec -T db psql -U corporate -d corporate -Atc \
+  "SELECT storage, size FROM versions WHERE state='ready' ORDER BY storage" > "$FILES_DIR/expected"
+recovery run --rm --no-deps -T app sh -c \
+  'cd /private-files && for file in *; do stat -c "%n|%s" "$file"; done' | LC_ALL=C sort > "$FILES_DIR/actual"
+diff -u "$FILES_DIR/expected" "$FILES_DIR/actual"
+recovery up --wait
+curl --fail --silent --max-time 10 "$BASE_URL/api/v1/health"
+python -m tests.recovery verify
+echo "Database, file checksums and access controls verified on new volumes"

@@ -47,7 +47,7 @@ conversations lie le compte et le périmètre. dependencies conserve toutes les 
 <!-- embeddings -->
 ## Modèle d’embedding et réindexation
 
-Aucun service externe par défaut. Avec `make local-model`, le script vérifie les SHA-256 du tokenizer et des poids ONNX quantifiés de paraphrase-multilingual-MiniLM-L12-v2, montés en lecture seule. L’encodage local utilise 384 dimensions. Pour les commandes Compose suivantes, ajouter `-f compose.yaml -f compose.local-model.yaml` juste après `docker compose` ou définir COMPOSE_FILE avec ces deux chemins séparés par un deux-points.
+Aucun service externe par défaut. Avec `make local-model`, le script vérifie les SHA-256 du tokenizer et des poids ONNX quantifiés de paraphrase-multilingual-MiniLM-L12-v2, montés en lecture seule. Le démarrage calcule un vecteur de 384 dimensions sur un texte fictif dans chacun des deux conteneurs. Si /models est vide, placer le projet dans un dossier partagé avec le moteur Docker et relancer la commande. Un contrôle HTTP réussi vérifie la base et la migration, sans garantir que ces fichiers sont visibles. Pour les commandes Compose suivantes, ajouter `-f compose.yaml -f compose.local-model.yaml` juste après `docker compose` ou définir COMPOSE_FILE avec ces deux chemins séparés par un deux-points.
 
 Pour un service distant autorisé, définir EMBEDDING_ENDPOINT (URL HTTPS complète /v1/embeddings), EMBEDDING_MODELS (tableau JSON), EMBEDDING_KEY (secret dédié) et éventuellement EMBEDDING_MODEL (sélection initiale). Protéger ces variables hors dépôt. Le service reçoit les questions et passages par lots de 16 maximum et doit renvoyer data avec index et embedding, de taille stable entre 1 et 4 096. Aucun repli sur la génération. Avant le premier document, l’opérateur choisit le modèle dans Modèle d’embedding. Ce choix enregistré prime sur la valeur initiale. Un changement d’adresse ou de modèle impose une réindexation.
 
@@ -73,29 +73,47 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 Sur un hôte Linux isolé avec Docker Compose, Make et OpenSSL, suivre le README. Réserver un port local libre, définir APP_PORT et PUBLIC_ORIGIN sans barre finale. Pour le HTTPS privé, utiliser Tailscale Serve et l’origine exacte, par exemple https://machine.example.ts.net:8417. Ne jamais activer Funnel. ENVIRONMENT=production exige une origine HTTPS. La terminaison TLS doit être assurée en amont. Utiliser uniquement le port local et ne pas publier PostgreSQL.
 
-`make up` construit l’image, attend PostgreSQL, applique Alembic et vérifie /api/v1/health. 0001 active vector et 0002 crée les comptes et les accès. Vérifier `docker compose exec app alembic current`. En cas de retour arrière sur une base peuplée, restaurer la sauvegarde et l’image précédente dans un projet distinct. Sur la base jetable uniquement, `alembic downgrade 0001` détruit toutes les données d’administration. `alembic downgrade base` retire aussi vector sans cascade.
+`make up` construit l’image, attend PostgreSQL, applique Alembic et vérifie /api/v1/health. 0001 active vector, 0002 crée les comptes et les accès, 0003 installe la bibliothèque, l’index et les conversations. Sur une installation existante, sauvegarder avant cette migration additive et vérifier que les deux services utilisent la même révision. Vérifier `docker compose exec app alembic current`. En cas de retour arrière sur une base peuplée, restaurer la sauvegarde et l’image précédente dans un projet distinct. Sur la base jetable uniquement, `alembic downgrade 0001` détruit toutes les données d’administration. `alembic downgrade base` retire aussi vector sans cascade.
 
 <!-- backup -->
 ## Sauvegarde et restauration
 
-Geler les écritures pendant la copie des deux volumes logiques. Exécuter depuis un répertoire privé hors dépôt avec COMPOSE_FILE pointant vers le fichier Compose absolu. Chiffrer les archives et conserver la clé de chiffrement applicative séparément. Utiliser uniquement une sauvegarde de confiance. Pour restaurer, affecter le nom de projet de récupération ci-dessous à une installation neuve, avec le même secret de chiffrement et un autre port local. Vérifier les sommes avant restauration.
+Prévenir les utilisateurs, bloquer les nouveaux imports et vérifier la fin des traitements et des purges. Depuis un répertoire privé hors dépôt, définir COMPOSE_FILE avec les chemins absolus, charger la configuration privée de l’installation et contrôler le projet avec `docker compose ps`. Arrêter les deux services qui écrivent avant la copie. Si une commande échoue, écarter la sauvegarde incomplète et rétablir les services d’origine.
+
+Chiffrer les archives et conserver le manifeste de confiance, la révision applicative, le modèle et la clé de chiffrement applicative séparément. Pour la restauration, ouvrir une session distincte sur une installation isolée de même révision. Préparer des volumes neufs, un autre port local et le même secret de chiffrement. Désactiver les destinations réelles dans un exercice. Vérifier les sommes avant la restauration. Les commandes de suppression des sessions et invitations visent exclusivement la copie.
 
 ```sh
+set -eu
 umask 077
+docker compose stop worker app
 docker compose exec -T db pg_dump -U corporate -Fc corporate > data.dump
-docker compose exec -T app tar -czf - -C /private-files . > files.tgz
-sha256sum data.dump files.tgz > SHA256SUMS
+docker compose run --rm --no-deps -T app tar -czf - -C /private-files . > files.tgz
+docker compose run --rm --no-deps -T app sh -c 'cd /private-files && find . -type f -exec sha256sum {} +' > documents.sha256
+sha256sum data.dump files.tgz documents.sha256 > SHA256SUMS
+docker compose start app worker
+```
 
+Sur l’hôte de récupération, contrôler le nom de projet avant de poursuivre.
+
+```sh
+set -eu
 sha256sum -c SHA256SUMS
 export COMPOSE_PROJECT_NAME=corporate-recovery APP_PORT=18427
 export PUBLIC_ORIGIN=http://127.0.0.1:18427 ENVIRONMENT=local
+docker compose ps -a
 docker compose up --wait db
 docker compose exec -T db pg_restore -U corporate -d corporate --exit-on-error --no-owner < data.dump
-docker compose build app
+docker compose exec -T db psql -U corporate -d corporate -v ON_ERROR_STOP=1 -c 'DELETE FROM sessions; DELETE FROM invitations;'
+docker compose build app worker
 docker compose run --rm --no-deps -T app tar -xzf - -C /private-files < files.tgz
+if test -s documents.sha256; then
+  docker compose run --rm --no-deps -T app sh -c 'cd /private-files && sha256sum -c -' < documents.sha256
+fi
 docker compose up --wait
-curl -fsS http://127.0.0.1:18427/api/v1/health
+curl -fsS --max-time 10 http://127.0.0.1:18427/api/v1/health
 ```
+
+Après restauration, contrôler la révision, le nombre de comptes, les appartenances, les documents et les passages. Comparer les tailles et empreintes des fichiers. Reconnecter un compte autorisé, ouvrir sa conversation, sa citation puis le fichier. Avec un autre compte exclu de l’équipe, vérifier l’absence de titre et le refus 404 sur les mêmes URL. `make test` reproduit cet exercice avec deux projets jetables et des modèles déterministes. Si un contrôle échoue, garder la copie isolée et reprendre depuis une sauvegarde vérifiée.
 
 <!-- incident -->
 ## Contrôles et incidents

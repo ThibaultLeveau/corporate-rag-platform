@@ -21,8 +21,10 @@ const copy = {
     },
     resources:
       "Publier exige l’appartenance à l’audience et sa délégation, sauf administration des documents communs. Omettez team_id et branch_id pour l’organisation, utilisez un seul identifiant pour une publication restreinte. Les mêmes champs définissent Global, Branche ou Équipe en recherche. Un changement de périmètre impose une nouvelle conversation. Sans réponse, abstained vaut true. Les repères [1] et suivants correspondent à citations[0] et suivants. Utilisez PASSAGE_ID pour la citation, DOCUMENT_ID et VERSION pour le fichier, CONVERSATION_ID pour reprendre le fil.",
+    recovery:
+      "Après une interruption, ouvrez une nouvelle session en cas de code 401. Vérifiez l’organisation active et les équipes avec GET access, puis relisez la conversation et sa citation. Un code 404 ne précise pas si la source existe. Effacez les aperçus locaux et évitez tout élargissement automatique du périmètre. En cas de conflit reindex_required, contactez l’opérateur.",
     async:
-      "Envoyez un fichier en base64 par requête (pdf, docx, md ou txt, 8 Mo maximum). Après 202, lisez latest.state toutes les deux secondes pendant 60 secondes maximum. pending et indexing indiquent le travail en cours. ready publie la version. failed conserve la précédente et expose latest.error. Corrigez un fichier invalide par remplacement et réessayez un échec temporaire. Supprimer retire immédiatement les accès. La purge physique est asynchrone.",
+      "Envoyez un fichier en base64 par requête (pdf, docx, md ou txt, 8 Mio maximum). Après 202, lisez latest.state toutes les deux secondes pendant 60 secondes maximum. pending et indexing indiquent le travail en cours. ready publie la version. failed conserve la précédente et expose latest.error. Corrigez un fichier invalide par remplacement et réessayez un échec temporaire. Supprimer retire immédiatement les accès. La purge physique est asynchrone.",
     signed: "Compte connecté",
     previous: "Précédent",
     next: "Suivant",
@@ -43,7 +45,7 @@ const copy = {
     settings:
       "Choisissez PROVIDER et MODEL dans .providers. Utilisez une clé factice uniquement sur une instance isolée. Pour la remplacer, modifiez DEMO_KEY puis répétez la même commande. Pour la retirer, utilisez la suppression dédiée. Après enregistrement, POST generation/models sans corps renvoie le fournisseur et les modèles approuvés visibles avec cette clé. Une liste vide conserve votre réglage. Le test exige une clé valide et des droits de génération. Aucun document n’est transmis.",
     lists:
-      "Documents, versions et conversations acceptent offset (0) et limit (25 par défaut, 100 maximum). Filtrez les documents par title, state, branch_id ou team_id. Les passages sont paginés par 20 avec offset. La recherche hybride renvoie jusqu’à huit passages. Les autres listes sont complètes.",
+      "Documents, versions et conversations acceptent offset (0) et limit (25 par défaut, 100 maximum). Filtrez les documents par title, state, branch_id ou team_id. Les passages sont paginés par 20 avec offset. La recherche hybride renvoie jusqu’à huit passages. Une conversation renvoie les 100 derniers échanges encore autorisés.",
     fail: "Les erreurs renvoient un champ code et un identifiant X-Request-ID. 400 invitation invalide, 401 session ou identifiants, 403 droits ou CSRF, 404 ressource indisponible, 409 conflit, 413 taille, 422 données, 424 refus du fournisseur (key_refused, listing_denied, generation_denied, provider_region, model_unavailable, provider_quota ou provider_limit), 429 fréquence, 502 fournisseur, 503 service. La santé répond par status.",
     python:
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
@@ -61,8 +63,10 @@ const copy = {
     },
     resources:
       "Publishing requires audience membership and a matching grant, except for administrators managing common documents. Omit team_id and branch_id for the organization or supply one identifier for a restricted publication. The same fields select Global, Branch or Team for retrieval. A different scope requires a new conversation. For abstentions, abstained is true. Markers [1] and up match citations[0] and up. Use PASSAGE_ID for the citation, DOCUMENT_ID and VERSION for the file, CONVERSATION_ID to resume the conversation.",
+    recovery:
+      "After an interruption, sign in again if you receive 401. Verify the active organization and teams with GET access, then fetch the conversation and citation again. A 404 does not reveal whether the source exists. Clear local previews and never widen the scope automatically. For a reindex_required conflict, contact the operator.",
     async:
-      "Send one base64 file per request (pdf, docx, md or txt, up to 8 MB). After 202, poll latest.state every two seconds for at most 60 seconds. pending and indexing indicate ongoing work. ready publishes the version. failed preserves the previous version and exposes latest.error. Replace an invalid file or retry a temporary failure. Deletion revokes access immediately. Physical purging is asynchronous.",
+      "Send one base64 file per request (pdf, docx, md or txt, up to 8 MiB). After 202, poll latest.state every two seconds for at most 60 seconds. pending and indexing indicate ongoing work. ready publishes the version. failed preserves the previous version and exposes latest.error. Replace an invalid file or retry a temporary failure. Deletion revokes access immediately. Physical purging is asynchronous.",
     signed: "Signed-in account",
     previous: "Previous",
     next: "Next",
@@ -83,7 +87,7 @@ const copy = {
     settings:
       "Choose PROVIDER and MODEL from .providers. Use a dummy key only on an isolated instance. To replace it, change DEMO_KEY and repeat the same command. To remove it, use the dedicated deletion request. After saving, POST generation/models without a body returns the provider and approved models visible to this key. An empty list preserves your setting. The test requires a valid key and generation permissions. No documents are transmitted.",
     lists:
-      "Documents, versions and conversations accept offset (0) and limit (25 by default, at most 100). Filter documents by title, state, branch_id or team_id. Passages use offset with pages of 20. Hybrid search returns up to eight passages. Other lists are complete.",
+      "Documents, versions and conversations accept offset (0) and limit (25 by default, at most 100). Filter documents by title, state, branch_id or team_id. Passages use offset with pages of 20. Hybrid search returns up to eight passages. A conversation returns the last 100 exchanges the member can still access.",
     fail: "Errors return a code field and an X-Request-ID. 400 invalid invitation, 401 session or credentials, 403 permission or CSRF, 404 unavailable resource, 409 conflict, 413 size, 422 data, 424 provider refusal (key_refused, listing_denied, generation_denied, provider_region, model_unavailable, provider_quota or provider_limit), 429 rate, 502 provider, 503 service. Health returns status.",
     python:
       "The Python walkthrough creates a sample organization and team, uploads, waits for indexing, asks a question and opens the cited file. It also checks denial for the owner outside the team. make test starts the disposable instance and runs the example. To repeat on that instance with its operator EMAIL and PASSWORD, run",
@@ -94,6 +98,7 @@ function Procedure({ task }: { task: Task }) {
     c = copy[lang];
   const mobile = "/guide/" + task.id + "-" + lang + "-mobile.png",
     desktop = "/guide/" + task.id + "-" + lang + "-desktop.png";
+  const [fullSize, enlarge] = useState(desktop);
   return (
     <>
       <ol>
@@ -104,15 +109,21 @@ function Procedure({ task }: { task: Task }) {
         <li>{task.second}</li>
       </ol>
       <figure>
-        <a href={desktop} target="_blank" rel="noreferrer">
+        <a href={fullSize} target="_blank" rel="noreferrer">
           <picture>
             <source media="(max-width:640px)" srcSet={mobile} />
-            <img src={desktop} alt={task.caption} />
+            <img
+              src={desktop}
+              alt={task.caption}
+              onLoad={(event) =>
+                enlarge(new URL(event.currentTarget.currentSrc).pathname)
+              }
+            />
           </picture>
         </a>
         <figcaption>
           {task.caption}{" "}
-          <a href={desktop} target="_blank" rel="noreferrer">
+          <a href={fullSize} target="_blank" rel="noreferrer">
             <ZoomIn />
             {c.zoom}
           </a>
@@ -148,6 +159,7 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.resources}</p>
       <p>{c.async}</p>
       <p>{c.fail}</p>
+      <p>{c.recovery}</p>
       <p>{c.python}</p>
       <pre>
         BASE_URL=http://127.0.0.1:18417 uv run --frozen python

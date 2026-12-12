@@ -67,11 +67,11 @@ export const fr: Task[] = [
     first:
       "Dans la réponse, repérez la référence à côté du chiffre à vérifier.",
     second:
-      "Sélectionnez [1]. Comparez le titre, la version, la page ou section et le texte du passage. Utilisez Télécharger le fichier pour obtenir l’original.",
+      "Sélectionnez [1] ou placez le focus sur la référence avec Tab puis appuyez sur Entrée. Comparez le titre, la version, la page ou section et le texte du passage. Utilisez Télécharger le fichier pour obtenir l’original.",
     caption: "Passage exact de la page 2 du PDF Gestion des incidents",
     result:
       "La page 2 confirme le délai. Utilisez Retour sur mobile ou Échap pour revenir à la réponse.",
-    fix: "Si la source est indisponible, vérifiez vos accès et la version publiée dans Documents. Reposez la question sur la version actuelle.",
+    fix: "Si la source est indisponible, vérifiez l’organisation et vos équipes dans Mes accès. Dans Documents, vérifiez la version publiée et reposez la question. Un accès retiré masque les réponses qui utilisaient cette source.",
   },
   {
     id: "history",
@@ -176,7 +176,7 @@ export const fr: Task[] = [
     caption: "Modèle d’embedding verrouillé après la première indexation",
     result:
       "L’index et les questions utilisent le même modèle. Les clés des modèles de langage restent séparées.",
-    fix: "Si le choix est verrouillé, planifiez la réindexation. Si la liste est vide, configurez le modèle local ou le service dédié.",
+    fix: "Si le choix est verrouillé, planifiez la réindexation. Si la liste est vide, vérifiez que le modèle local est chargé dans les deux services ou configurez le service dédié.",
   },
   {
     id: "structure",
@@ -351,11 +351,11 @@ export const en: Task[] = [
     title: "Verify a citation",
     first: "Find the numbered reference beside the value you want to check.",
     second:
-      "Select [1]. Compare the title, version, page or section and passage text. Choose Download file for the original.",
+      "Select [1] or move to the reference with Tab and press Enter. Compare the title, version, page or section and passage text. Choose Download file for the original.",
     caption: "Exact passage on page 2 of the Gestion des incidents PDF",
     result:
       "Page 2 confirms the response time. Use Back on mobile or Escape to return to the answer.",
-    fix: "If the source is unavailable, check your access and the published version in Documents. Ask again using the current version.",
+    fix: "If the source is unavailable, check your organization and teams in My access. In Documents, check the published version and ask again. Losing access hides answers that relied on this source.",
   },
   {
     id: "history",
@@ -459,7 +459,7 @@ export const en: Task[] = [
     caption: "Embedding model locked after initial indexing",
     result:
       "The index and questions use the same model. Language model keys stay separate.",
-    fix: "If the choice is locked, schedule reindexing. For an empty list, configure the local model or a dedicated service.",
+    fix: "If the choice is locked, schedule reindexing. If the list is empty, check that both services have loaded the local model or configure the dedicated service.",
   },
   {
     id: "structure",

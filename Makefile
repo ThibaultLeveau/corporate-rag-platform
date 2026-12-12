@@ -30,7 +30,10 @@ test:
 	bash scripts/test.sh
 check: lint audit test
 
+LOCAL_COMPOSE := docker compose -f compose.yaml -f compose.local-model.yaml
 .PHONY: local-model
 local-model:
 	bash scripts/local-model.sh
-	docker compose -f compose.yaml -f compose.local-model.yaml up --wait --build
+	$(LOCAL_COMPOSE) up --wait --build
+	$(LOCAL_COMPOSE) exec -T app python -m service.embeddings
+	$(LOCAL_COMPOSE) exec -T worker python -m service.embeddings

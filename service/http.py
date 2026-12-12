@@ -1,5 +1,6 @@
 import logging
 import re
+from html import escape
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
@@ -15,6 +16,35 @@ from service import api, identity
 from service.errors import Problem
 
 audit = logging.getLogger("uvicorn.error")
+
+
+def render_manual(lang: str) -> HTMLResponse:
+    source = Path(f"manual/{lang}.md").read_text()
+    md = MarkdownIt("commonmark", {"html": False})
+    # Keep raw HTML disabled. Only the fixed chapter ID syntax becomes markup.
+    parts = re.split(r"^<!-- ([a-z-]+) -->\n## (.+)\n", source, flags=re.MULTILINE)
+    links = []
+    chapters = []
+    for anchor, title, content in zip(
+        parts[1::3], parts[2::3], parts[3::3], strict=True
+    ):
+        links.append(f'<li><a href="#{anchor}">{escape(title)}</a></li>')
+        chapters.append(f'<h2 id="{anchor}">{escape(title)}</h2>{md.render(content)}')
+    label = "Sommaire" if lang == "fr" else "Contents"
+    return HTMLResponse(f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="robots" content="noindex,nofollow"><title>Corporate RAG</title>
+      <style>
+      body{{font:16px/1.65 system-ui;color:#172734;max-width:780px;margin:2rem auto;padding:0 20px;overflow-wrap:anywhere}}
+      header{{display:flex;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid #d5e0e0;padding-bottom:1rem}}
+      a{{color:#03675d;text-underline-offset:3px}}a:focus-visible{{outline:3px solid #156bc4}}
+      h1,h2{{line-height:1.25}}h2{{scroll-margin-top:1rem;margin-top:2rem}}
+      nav,code,pre{{background:#edf5f5;border-radius:6px;white-space:pre-wrap}}
+      nav,pre{{padding:16px}}ol{{margin:0;padding-left:1.5rem}}li+li{{margin-top:.4rem}}
+      </style></head><body>
+      <header><strong>Corporate RAG</strong><span><a lang="fr" href="?lang=fr">Français</a> · <a lang="en" href="?lang=en">English</a></span></header>
+      <main>{md.render(parts[0])}<nav aria-label="{label}"><strong>{label}</strong><ol>{"".join(links)}</ol></nav>
+      {"".join(chapters)}</main></body></html>""")
 
 
 def failure(code: str, status: int) -> JSONResponse:
@@ -123,12 +153,4 @@ def install(app: FastAPI) -> None:
             raise Problem() from None
         if lang not in {"fr", "en"}:
             raise Problem()
-        body = MarkdownIt("commonmark", {"html": False}).render(
-            Path(f"manual/{lang}.md").read_text()
-        )
-        return HTMLResponse(f"""<!doctype html><html lang="{lang}"><meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <meta name="robots" content="noindex,nofollow"><title>Corporate RAG</title>
-            <style>body{{font:16px/1.65 system-ui;color:#172734;max-width:780px;margin:3rem auto;padding:0 20px;overflow-wrap:anywhere}}
-            code,pre{{background:#edf5f5;white-space:pre-wrap}}pre{{padding:14px}}a{{color:#03675d}}</style>
-            <a href="?lang=fr">Français</a> · <a href="?lang=en">English</a>{body}</html>""")
+        return render_manual(lang)

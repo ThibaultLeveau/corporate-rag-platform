@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from unittest.mock import patch
 
 import httpx2
@@ -6,6 +7,24 @@ import pytest
 
 from service import embeddings
 from service.errors import Problem
+
+
+def test_local_startup_probes_the_mounted_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(embeddings, "DIRECTORY", tmp_path)
+    with patch.object(embeddings, "remote") as remote:
+        with pytest.raises(SystemExit, match="/models"):
+            embeddings.check_local()
+        for name in ("model_quantized.onnx", "tokenizer.json"):
+            (tmp_path / name).touch()
+        with patch.object(embeddings, "local_encoder") as encoder:
+            encoder.return_value.return_value = [[1.0] * 16]
+            with pytest.raises(SystemExit, match="384"):
+                embeddings.check_local()
+            encoder.return_value.return_value = [[1.0] * 384]
+            embeddings.check_local()
+        remote.assert_not_called()
 
 
 def test_independent_credentials_and_order(monkeypatch: pytest.MonkeyPatch) -> None:

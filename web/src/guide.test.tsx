@@ -31,6 +31,12 @@ test("bilingual catalogues, guide anchors, images and API operations", () => {
     );
   expect(sections("en")?.length).toBeGreaterThan(5);
   expect(sections("fr")).toEqual(sections("en"));
+  const commands = (lang: string) =>
+    readFileSync("../manual/" + lang + ".md", "utf8").match(
+      /```sh\n[\s\S]*?\n```/g,
+    );
+  expect(commands("fr")?.length).toBeGreaterThanOrEqual(4);
+  expect(commands("fr")).toEqual(commands("en"));
 });
 test("owner state cannot be changed and member text is escaped", () => {
   const org = {
