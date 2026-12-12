@@ -186,10 +186,29 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   await button(alt.save).click();
   await expect(page.getByRole("heading", { name: t.account })).toBeVisible();
   await nav(t.assistant);
+  // Move to the first citation as soon as it appears, before the next paint.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const citation = document.querySelector<HTMLButtonElement>(".cite");
+      if (citation) {
+        observer.disconnect();
+        citation.focus();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
   await label(t.question).press("Enter");
   await expect(page.locator(".answer")).toContainText("15 minutes");
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+  await expect(button(t.seeSource + " 1")).toBeFocused();
+  if (process.env.CAPTURE) await label(t.question).focus();
   await screen("answer");
-  await button(t.seeSource + " 1").focus();
+  if (process.env.CAPTURE) await button(t.seeSource + " 1").focus();
   await page.keyboard.press("Enter");
   await expect(dialog).toContainText(t.page + " 2");
   await expect(dialog).toContainText("15 minutes");

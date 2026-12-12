@@ -87,6 +87,8 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
   }, 5000);
   function ask() {
     if (!allowed || !org.ready || !draft.trim() || work.busy) return;
+    // Keep focus while waiting, without pulling it back from a new citation.
+    input.current?.focus();
     const version = ++revision.current;
     void work.run(async () => {
       const result = await read(
@@ -102,7 +104,6 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
       if (version !== revision.current) return;
       display(result);
       write("");
-      requestAnimationFrame(() => input.current?.focus());
     });
   }
   if (!access.value) return <Loading state={access} />;
@@ -189,7 +190,8 @@ export function Assistant({ org, settings }: { org: Org; settings: Close }) {
             maxLength={1500}
             value={draft}
             ref={input}
-            disabled={work.busy || !org.ready}
+            disabled={!org.ready}
+            readOnly={work.busy}
             onChange={(e) => write(e.target.value)}
             onKeyDown={(e) => {
               if (
