@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { acceptFiles, extension } from "./formats";
 import { test, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { CheckResult } from "./probes";
 import { Answer } from "./assistant";
 import { scopeOf, scopeKey, Passage } from "./knowledge";
 import { Language } from "./i18n";
@@ -120,4 +121,41 @@ test("a region uses a private versioned image and escapes the recognized text", 
   expect(display(true)).not.toContain("<script>");
   expect(display(false)).not.toContain("<img");
   expect(display(false)).toContain("Show region");
+});
+
+test("each completed check shows only its current result in the active language", () => {
+  const check = {
+    id: "test",
+    include_subfolders: false,
+    question: "private",
+    document_id: "doc",
+    title: "Manual",
+    version: 2,
+    passage_id: "p",
+    position: 1,
+    checked: null,
+  };
+  for (const lang of ["fr", "en"] as const) {
+    const result = renderToStaticMarkup(
+      <Language.Provider value={lang}>
+        <CheckResult item={{ ...check, rank: 3, state: "hit" }} />
+        <CheckResult
+          item={{ ...check, rank: null, state: "changed", passage_id: null }}
+        />
+        <CheckResult item={{ ...check, rank: null, state: "miss" }} />
+        <CheckResult item={{ ...check, rank: null, state: "failed" }} />
+      </Language.Provider>,
+    );
+    expect(result).toContain(lang === "fr" ? "Rang 3 / 5" : "Rank 3 / 5");
+    expect(result).toContain(
+      lang === "fr" ? "Passage modifié" : "Passage changed",
+    );
+    expect(result).toContain(
+      lang === "fr" ? "Hors des 5 premiers" : "Outside the top 5",
+    );
+    expect(result).toContain(
+      lang === "fr" ? "Échec du contrôle" : "Check failed",
+    );
+    expect(result).not.toContain("private");
+  }
 });

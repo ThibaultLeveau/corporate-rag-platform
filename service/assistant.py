@@ -151,7 +151,7 @@ def answer_question(
     lang = language(db, org, actor, query.question)
     if not generation.settings(db, org).configured:
         raise Problem("generation_missing", 409)
-    passages = retrieval.search(db, rights, query)
+    passages = retrieval.interactive(db, rights, actor, query)
     used = inherited | {(p.document_id, p.version) for p in passages}
 
     def recheck(*, lock: bool = False) -> None:

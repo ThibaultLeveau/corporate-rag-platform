@@ -27,6 +27,15 @@ def seed() -> None:
                 "ALTER TABLE conversations ALTER COLUMN updated SET DEFAULT '2026-03-17 09:15:00+00'"
             )
         )
+        db.execute(
+            text("""CREATE FUNCTION fixture_check_time() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            NEW.checked='2026-03-17 09:30:00+00';
+            RETURN NEW;
+          END $$;
+          CREATE TRIGGER stable_check_time BEFORE UPDATE ON search_checks
+          FOR EACH ROW WHEN (NEW.checked IS NOT NULL) EXECUTE FUNCTION fixture_check_time()""")
+        )
         for locale in ("fr", "en"):
             for device in (
                 "mobile",
@@ -37,6 +46,8 @@ def seed() -> None:
                 "desktop.formats",
                 "desktop.ocr",
                 "mobile.ocr",
+                "desktop.checks",
+                "mobile.checks",
             ):
                 project = f"{locale}-{device}"
                 domain = f"{project}.atlas.example.com"

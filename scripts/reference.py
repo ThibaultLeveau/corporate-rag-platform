@@ -384,6 +384,30 @@ operations = {
         "Find passages with hybrid search",
         '{question:"Incident P1",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}',
     ),
+    "create_search_check": (
+        "contributor",
+        "Enregistrer une question témoin personnelle pour un passage publié",
+        "Save a private test question for a published passage",
+        '{question:"Incident P1",passage_id:env.PASSAGE_ID,team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}',
+    ),
+    "list_search_checks": (
+        "contributor",
+        "Suivre ses contrôles dans les périmètres toujours accessibles",
+        "Track personal checks in scopes that are still accessible",
+        "",
+    ),
+    "run_search_check": (
+        "contributor",
+        "Relancer son contrôle sans changer le périmètre",
+        "Run a personal check again with the same scope",
+        "",
+    ),
+    "delete_search_check": (
+        "contributor",
+        "Supprimer sa question et arrêter le contrôle",
+        "Delete a personal test question and stop its check",
+        "",
+    ),
     "ask": (
         "member",
         "Poser une question ou continuer une conversation dans son périmètre",
@@ -462,6 +486,8 @@ def generate() -> None:
             url += "?provider=$PROVIDER"
         if action == "list_documents":
             url += "?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&include_subfolders=true&tag=support"
+        if action == "list_search_checks":
+            url += "?document_id=$DOCUMENT_ID&offset=0&limit=20"
         if action == "read_review":
             url += "?offset=0&limit=20"
         if action == "compare_versions":

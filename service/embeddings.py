@@ -118,7 +118,7 @@ def local_encoder() -> Callable[[list[str]], Vectors]:
 
     rt.disable_telemetry_events()
     tokenizer = Tokenizer.from_file(str(DIRECTORY / "tokenizer.json"))
-    tokenizer.enable_truncation(max_length=128)
+    tokenizer.no_truncation()
     tokenizer.enable_padding(pad_id=1, pad_token="<pad>")
     settings = rt.SessionOptions()
     settings.intra_op_num_threads = 2
@@ -130,6 +130,8 @@ def local_encoder() -> Callable[[list[str]], Vectors]:
 
     def encode(inputs: list[str]) -> Vectors:
         batch = tokenizer.encode_batch(inputs)
+        if any(len(item.ids) > 128 for item in batch):
+            raise ValueError("Embedding window exceeds model capacity")
         ids = np.asarray([item.ids for item in batch], dtype=np.int64)
         mask = np.asarray([item.attention_mask for item in batch], dtype=np.int64)
         hidden = session.run(

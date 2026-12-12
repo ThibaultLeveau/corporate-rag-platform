@@ -1,6 +1,37 @@
 import { createContext, useContext } from "react";
 export type Lang = "fr" | "en";
 export const fr = {
+  testSearch: "Tester la recherche",
+  probeSelectionHint:
+    "Choisissez un périmètre qui contient le passage attendu. Ce choix s’applique uniquement à la nouvelle question.",
+  probeQuestion: "Question témoin",
+  probeHint: "Quelle information les lecteurs recherchent-ils ?",
+  probeConsent:
+    "Question privée. Le service d’indexation la reçoit à chaque contrôle, y compris après publication ou réindexation. Des frais peuvent s’appliquer.",
+  probeSave: "Enregistrer et tester",
+  probeList: "Mes questions témoins",
+  probeEmpty: "Aucun contrôle enregistré pour ce document.",
+  expectedSource: "Passage attendu",
+  probeScope: "Périmètre du contrôle",
+  probeHelp:
+    "Le contrôle vérifie si le passage figure parmi les cinq premiers résultats.",
+  probeHit: "Rang",
+  probeMiss: "Hors des 5 premiers",
+  probeChanged: "Passage modifié",
+  probeFailed: "Échec du contrôle",
+  probeRunning: "Contrôle en cours",
+  probeRetry: "Relancer le contrôle",
+  probeDelete: "Supprimer la question",
+  probeStored: "Question enregistrée",
+  probeRestarted: "Contrôle demandé",
+  probeRemoved: "Question supprimée",
+  probeInspect: "Ouvrir le passage",
+  probeChangeHint:
+    "Sélectionnez le passage de la nouvelle version et enregistrez une nouvelle question.",
+  probeInvalid:
+    "La sélection exclut ce document. Modifiez le périmètre avant d’enregistrer.",
+  check_limit:
+    "Limite de 50 questions par personne dans cette organisation. Supprimez une question pour continuer.",
   assistant: "Assistant",
   documents: "Documents",
   folders: "Dossiers",
@@ -477,6 +508,36 @@ export const fr = {
   unavailable: "Service indisponible. Réessayez dans un instant.",
 };
 export const en: typeof fr = {
+  testSearch: "Test search",
+  probeSelectionHint:
+    "Choose a scope that includes the expected passage. This applies only to the new question.",
+  probeQuestion: "Test question",
+  probeHint: "What information are readers looking for?",
+  probeConsent:
+    "Private question. Your indexing service receives it on every check, including after publication or reindexing. Charges may apply.",
+  probeSave: "Save and test",
+  probeList: "My test questions",
+  probeEmpty: "No checks saved for this document.",
+  expectedSource: "Expected passage",
+  probeScope: "Check scope",
+  probeHelp: "The check looks for this passage in the first five results.",
+  probeHit: "Rank",
+  probeMiss: "Outside the top 5",
+  probeChanged: "Passage changed",
+  probeFailed: "Check failed",
+  probeRunning: "Checking",
+  probeRetry: "Rerun check",
+  probeDelete: "Delete question",
+  probeStored: "Question saved",
+  probeRestarted: "Check requested",
+  probeRemoved: "Question deleted",
+  probeInspect: "Open passage",
+  probeChangeHint:
+    "Choose a passage from the new version and save a new question.",
+  probeInvalid:
+    "This document is outside your selection. Change the scope before saving.",
+  check_limit:
+    "You can save 50 questions per organization. Delete a question to continue.",
   assistant: "Assistant",
   documents: "Documents",
   folders: "Folders",

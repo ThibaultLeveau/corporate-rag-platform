@@ -48,6 +48,7 @@ counts="SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM memberships),
   (SELECT count(*) FROM teams), (SELECT count(*) FROM documents),
   (SELECT count(*) FROM versions), (SELECT count(*) FROM passages),
   (SELECT count(*) FROM turns), (SELECT count(*) FROM dependencies),
+  (SELECT count(*) FROM passage_parts), (SELECT count(*) FROM search_checks), (SELECT count(*) FROM check_documents),
   (SELECT count(*) FROM conversation_documents), (SELECT count(*) FROM folders),
   (SELECT count(*) FROM documents WHERE folder_id IS NOT NULL OR archived OR cardinality(tags)>0)"
 original=$(stack exec -T db psql -U corporate -d corporate -Atc "$counts")

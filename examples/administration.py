@@ -156,6 +156,27 @@ def main() -> None:
         citation = org + "/citations/" + answer["citations"][0]
         source = member.get(citation).raise_for_status().json()
         assert "15 minutes" in source["body"]
+        checks = org + "/search-checks"
+        witness = {**query, "passage_id": source["id"]}
+        assert owner.post(checks, json=witness).status_code == 404
+        key = member.post(checks, json=witness).raise_for_status().json()["id"]
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            page = (
+                member.get(checks, params={"document_id": document["id"]})
+                .raise_for_status()
+                .json()
+            )
+            check = next(c for c in page["items"] if c["id"] == key)
+            if check["state"] not in ("pending", "running"):
+                assert check["state"] == "hit" and check["rank"] in range(1, 6)
+                break
+            time.sleep(0.5)
+        else:
+            raise TimeoutError("Retrieval check deadline exceeded")
+        member.post(checks + "/" + key + "/runs").raise_for_status()
+        member.delete(checks + "/" + key).raise_for_status()
+
         assert (
             source["location"]["address"] == "B2"
             and source["location"]["value"] == "15 minutes"

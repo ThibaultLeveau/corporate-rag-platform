@@ -6,13 +6,21 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import directory, embeddings, index_changes, originals, review
+from service import (
+    directory,
+    embeddings,
+    index_changes,
+    originals,
+    probes,
+    review,
+    windows,
+)
 from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk
 from service.db import engine
 from service.errors import Problem
@@ -118,7 +126,8 @@ def publish_version(
     model: embeddings.Space,
     raw: bytes,
     chunks: list[Chunk],
-    vectors: embeddings.Vectors,
+    groups: windows.Groups,
+    inputs: list[list[str]],
     *,
     reused: int = 0,
 ) -> None:
@@ -133,15 +142,22 @@ def publish_version(
             raise Problem("integrity_failed", 503)
         if (
             model != embeddings.configured(db, job.org)
-            or len({len(v) for v in vectors}) != 1
+            or len({len(v) for group in groups for v in group}) != 1
+            or len(groups) != len(chunks)
+            or any(
+                len(group) != len(parts)
+                for group, parts in zip(groups, inputs, strict=True)
+            )
         ):
             raise Problem("reindex_required", 409)
+        ids = [uuid4() for _ in chunks]
         db.execute(
-            text("""INSERT INTO passages(org_id,document_id,version,position,page,section,location,body,embedding)
-          VALUES (:org,:doc,:number,:pos,:page,:section,CAST(:location AS jsonb),:body,CAST(:vector AS vector))"""),
+            text("""INSERT INTO passages(id,org_id,document_id,version,position,page,section,location,body,embedding)
+          VALUES (:id,:org,:doc,:number,:pos,:page,:section,CAST(:location AS jsonb),:body,CAST(:vector AS vector))"""),
             [
                 {
                     **job.model_dump(),
+                    "id": ids[i],
                     "pos": i,
                     "page": chunk.page,
                     "section": chunk.section,
@@ -149,11 +165,12 @@ def publish_version(
                     if chunk.location
                     else None,
                     "body": chunk.body,
-                    "vector": json.dumps(vectors[i]),
+                    "vector": json.dumps(groups[i][0]),
                 }
                 for i, chunk in enumerate(chunks)
             ],
         )
+        windows.additional(db, job.org, ids, inputs, groups)
         originals.store(FILES / str(job.storage), raw, job.sha256)
         db.execute(
             text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL,
@@ -176,16 +193,19 @@ def publish_version(
 
 def incremental_vectors(
     job: Job, model: embeddings.Space, chunks: list[Chunk], start: float
-) -> tuple[embeddings.Vectors, int]:
-    # Only exact encoder inputs from this document and model can be reused.
-    # Limit the lookup to the active publication and the explicit restore source.
+) -> tuple[list[list[str]], windows.Groups, int]:
+    # Reuse an entire group only if the document, space, and every window
+    # are identical. A legacy single vector cannot cover a longer body.
     bodies = list(dict.fromkeys(chunk.body for chunk in chunks))
-    existing: dict[str, list[float]] = {}
+    inputs = {body: windows.split(model, body) for body in bodies}
+    existing: dict[str, embeddings.Vectors] = {}
+    invalid: set[str] = set()
     adapter = TypeAdapter(list[float])
     with Session(engine) as db:
         current(db, job)
         rows = db.execute(
-            text("""SELECT DISTINCT ON (p.body) p.body,CAST(p.embedding AS text) AS vector
+            text("""WITH previous AS (
+             SELECT DISTINCT ON (p.body) p.org_id,p.id,p.body,p.embedding
              FROM documents d JOIN versions queued
                ON (queued.org_id,queued.document_id,queued.number)=(d.org_id,d.id,d.latest)
              JOIN versions source ON (source.org_id,source.document_id)=(d.org_id,d.id)
@@ -194,24 +214,45 @@ def incremental_vectors(
              WHERE d.org_id=:org AND d.id=:doc AND queued.lease=:lease
                AND source.state='ready' AND source.profile=:profile
                AND p.body=ANY(CAST(:bodies AS text[]))
-             ORDER BY p.body,source.number DESC"""),
+             ORDER BY p.body,source.number DESC,p.position
+        )
+        SELECT p.body,0 AS part,CAST(p.embedding AS text) AS vector,NULL AS input_hash FROM previous p
+        UNION ALL
+        SELECT p.body,x.part,CAST(x.embedding AS text),x.input_hash FROM previous p JOIN passage_parts x
+         ON (p.org_id,p.id)=(x.org_id,x.passage_id)
+        ORDER BY body,part"""),
             {**job.model_dump(), "profile": model.fingerprint(), "bodies": bodies},
         )
         for row in rows:
-            existing[row.body] = adapter.validate_json(row.vector, strict=True)
-    missing = [body for body in bodies if body not in existing]
-    for i in range(0, len(missing), 16):
+            group = existing.setdefault(row.body, [])
+            if row.part == len(group) and (
+                row.part == 0 or row.input_hash == windows.digest(inputs[row.body])
+            ):
+                group.append(adapter.validate_json(row.vector, strict=True))
+            else:
+                invalid.add(row.body)
+    missing = [
+        body
+        for body in bodies
+        if body in invalid or len(existing.get(body, [])) != len(inputs[body])
+    ]
+
+    def encode(batch: list[str]) -> embeddings.Vectors:
         if time.monotonic() - start > 120:
             raise Problem("parser_limit", 422)
-        batch = missing[i : i + 16]
         with Session(engine) as db:
             current(db, job)
-            vectors = embeddings.encode(db, job.org, model, batch)
-            existing.update(zip(batch, vectors, strict=True))
-    ordered = embeddings.validated(
-        lambda: [existing[chunk.body] for chunk in chunks], len(chunks)
+            if embeddings.configured(db, job.org) != model:
+                raise Problem("reindex_required", 409)
+            return embeddings.encode(db, job.org, model, batch)
+
+    computed = windows.encode([inputs[body] for body in missing], encode)
+    existing.update(zip(missing, computed, strict=True))
+    return (
+        [inputs[chunk.body] for chunk in chunks],
+        [existing[chunk.body] for chunk in chunks],
+        len(chunks) - len(missing),
     )
-    return ordered, len(chunks) - len(missing)
 
 
 def original_bytes(db: Session, job: Job) -> bytes:
@@ -297,8 +338,8 @@ def ingest_version(job: Job) -> str:
     if not approved and review.requires_review(policy, chunks):
         stage(job, chunks)
         return "review"
-    vectors, reused = incremental_vectors(job, model, chunks, start)
-    publish_version(job, model, raw, chunks, vectors, reused=reused)
+    inputs, groups, reused = incremental_vectors(job, model, chunks, start)
+    publish_version(job, model, raw, chunks, groups, inputs, reused=reused)
     return "ready"
 
 
@@ -357,7 +398,8 @@ def run() -> None:
         try:
             purge()
             migrating = index_changes.process()
-            if not process() and not migrating:
+            checked = probes.process()
+            if not process() and not migrating and not checked:
                 time.sleep(0.5)
             Path("/tmp/heartbeat").touch()
         except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary

@@ -235,6 +235,47 @@ export const fr: Task[] = [
     fix: "Vérifiez que le texte est visible sur la diapositive. Les images seules et les notes n’apportent pas de preuve textuelle dans une présentation.",
   },
   {
+    id: "probe-create",
+    role: "contributor",
+    title: "Tester la recherche avec une question témoin",
+    first:
+      "Dans Documents, choisissez l’audience et ouvrez le titre d’un document publié. Sélectionnez Tester la recherche, puis le Passage attendu. Relisez le texte.",
+    second:
+      "Vérifiez le Périmètre du contrôle. Avec Choisir les documents, précisez le dossier, ses sous-dossiers ou les documents à retenir. Saisissez une Question témoin puis cliquez sur Enregistrer et tester.",
+    caption:
+      "Question sur la référence REF-7421 et passage attendu avant enregistrement",
+    result:
+      "Vous seul voyez ce contrôle. Chaque publication de la source ou réindexation relance la recherche. Le service d’indexation peut facturer les vérifications.",
+    fix: "Si le document est exclu, corrigez votre sélection. Vérifiez le droit de contribution et la limite de 50 questions par organisation.",
+  },
+  {
+    id: "probe-result",
+    role: "contributor",
+    title: "Vérifier le rang d’un passage",
+    first:
+      "Dans Documents, ouvrez le titre de la publication puis Tester la recherche. Sous Mes questions témoins, repérez la question et son périmètre.",
+    second:
+      "Lisez le rang puis choisissez Ouvrir le passage. Comparez l’extrait avec la réponse attendue. Revenez et utilisez Relancer le contrôle ou Supprimer la question.",
+    caption: "Le passage attendu apparaît au premier rang pour REF-7421",
+    result:
+      "Un rang entre 1 et 5 indique que le passage a été retrouvé. Hors des 5 premiers invite à vérifier l’extraction et le vocabulaire. Une suppression annule les prochaines vérifications.",
+    fix: "Si le passage a changé, choisissez le nouvel extrait et enregistrez une nouvelle question. En cas d’échec, vérifiez l’index avec le responsable et relancez.",
+  },
+  {
+    id: "probe-reindex",
+    role: "owner",
+    title: "Reconstruire l’index et vérifier ses sources",
+    first:
+      "Dans Paramètres, vérifiez le modèle d’indexation et la connexion de l’organisation. Prévenez les contributeurs que les imports seront suspendus.",
+    second:
+      "Sélectionnez Réindexer les documents et vérifiez la destination. Confirmez avec Réindexer les documents puis suivez le traitement dans Paramètres.",
+    caption:
+      "Confirmation de la reconstruction de l’index avec le modèle actif",
+    result:
+      "L’index actuel répond jusqu’à la bascule. Les anciennes citations des documents publiés restent valides. Vérifiez vos questions dans Documents, puis Tester la recherche.",
+    fix: "Si le traitement échoue, vérifiez les droits, la clé et le modèle avant de recommencer. Annuler la réindexation conserve l’ancien index.",
+  },
+  {
     id: "folders",
     role: "contributor",
     title: "Créer et organiser les dossiers",
@@ -760,6 +801,46 @@ export const en: Task[] = [
     result:
       "Numbers follow presentation order. Speaker notes are excluded. For code and log files, the location gives the line numbers.",
     fix: "Check that the text is visible on the slide. Images alone and presenter notes do not supply text evidence in a presentation.",
+  },
+  {
+    id: "probe-create",
+    role: "contributor",
+    title: "Test search with a saved question",
+    first:
+      "In Documents, choose the audience and open a published document by title. Select Test search, then Expected passage. Read the text.",
+    second:
+      "Review the scope shown. Use Choose documents to specify a folder, its subfolders or selected documents. Enter a Test question and choose Save and test.",
+    caption:
+      "Question about reference REF-7421 and expected passage before saving",
+    result:
+      "Only you can see this check. Each source publication or reindexing runs the search again. Your indexing service may charge for checks.",
+    fix: "If the document is excluded, correct your selection. Check your contribution rights and the limit of 50 questions per organization.",
+  },
+  {
+    id: "probe-result",
+    role: "contributor",
+    title: "Check the rank of a passage",
+    first:
+      "In Documents, open the publication by title and choose Test search. Under My test questions, find the question and its scope.",
+    second:
+      "Read the rank and choose Open passage. Compare the excerpt with the expected answer. Go back and choose Rerun check or Delete question.",
+    caption: "The expected passage ranks first for REF-7421",
+    result:
+      "Ranks 1 to 5 mean the passage was found. For Outside the top 5, review extraction and wording. Deletion cancels future checks.",
+    fix: "If the passage changed, choose a new excerpt and save a new question. If the check failed, verify the index with the owner and retry.",
+  },
+  {
+    id: "probe-reindex",
+    role: "owner",
+    title: "Rebuild the index and verify sources",
+    first:
+      "In Settings, check the indexing model and organization connection. Warn contributors that uploads will pause.",
+    second:
+      "Choose Reindex documents and verify the destination. Confirm with Reindex documents and track progress in Settings.",
+    caption: "Confirming the index rebuild with the current model",
+    result:
+      "The current index stays available until cutover. Existing citations of published documents remain valid. Review your checks in Documents, then Test search.",
+    fix: "If processing fails, verify permissions, key and model before retrying. Cancel reindexing keeps the old index.",
   },
   {
     id: "folders",

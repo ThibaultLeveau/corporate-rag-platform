@@ -46,6 +46,8 @@ export function Modal({
       className={drawer ? "drawer" : panel ? "sidePanel" : ""}
       ref={ref}
       onCancel={(e) => {
+        // Escape dismisses only the topmost dialog, including nested evidence.
+        e.stopPropagation();
         e.preventDefault();
         if (!busy) close();
       }}

@@ -174,6 +174,19 @@ def exercise(folder: Path) -> None:
         citation["location"]["address"] == "B2"
         and citation["location"]["label"] == "Incident P1"
     )
+    env["CHECK_ID"] = run("create_search_check")["id"]
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        check = run("list_search_checks")["items"][0]
+        if check["state"] not in ("pending", "running"):
+            assert check["state"] == "hit" and 1 <= check["rank"] <= 5
+            break
+        time.sleep(0.25)
+    else:
+        raise TimeoutError("retrieval check")
+    assert run("run_search_check")["id"] == env["CHECK_ID"]
+    assert run("delete_search_check")["ok"]
+    run("run_search_check", 404)
     assert run("list_conversations")[0]["id"] == result["id"]
     assert run("get_conversation")["turns"] == result["turns"]
     run("delete_conversation")

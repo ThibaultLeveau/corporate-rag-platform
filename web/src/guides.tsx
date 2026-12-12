@@ -9,6 +9,8 @@ import "./guide.css";
 
 const copy = {
   fr: {
+    checks:
+      "POST search-checks enregistre une question privée de 1 à 1 500 caractères et le passage_id d’une publication modifiable. Utilisez le même périmètre que pour search. Dans GET passages, choisissez l’id du passage et exportez PASSAGE_ID, puis exportez CHECK_ID depuis .id de la réponse 202. GET search-checks accepte document_id, offset et limit. Parcourez items avec total. pending et running indiquent une attente, hit fournit rank de 1 à 5, miss signifie absent des cinq premiers, changed indique que le passage attendu a changé et failed une erreur de contrôle. Consultez la citation courante avec passage_id si disponible. checked est la date du dernier contrôle terminé. POST search-checks/{check_id}/runs sans corps relance ce contrôle. DELETE search-checks/{check_id} le supprime. Seul l’auteur peut y accéder. Un lecteur sans délégation reçoit 403 à la création, une source, une sélection ou un contrôle indisponible renvoie 404. Données invalides 422, limite de 50 questions par personne et organisation 409 check_limit, 15 créations et relances par minute 429. Les contrôles se répètent après publication de la source ou bascule de l’index. Ils utilisent l’embedding configuré, potentiellement facturable, sans génération.",
     capture:
       "Le responsable lit et remplace les réglages GET et PUT capture. Le champ enabled active l’OCR local avec languages parmi fr, en ou fr+en. page_limit vaut de 1 à 100 pages à reconnaître (30 par défaut). Choisissez validation=uncertain pour les scores inférieurs à threshold, de 1 à 100 (80 par défaut), scans pour toute version avec texte reconnu, all pour chaque version. Un changement pendant un travail actif renvoie 409 index_busy. Pour essayer l’exemple avec un scan, exportez IMAGE_BASE64 depuis un petit PNG encodé en base64 sur une ligne avant upload_document, puis supprimez la variable. L’exemple utilise sinon du texte. Vérifiez ocr_disabled, ocr_missing et ocr_failed dans latest.error.",
     review:
@@ -69,6 +71,8 @@ const copy = {
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
   en: {
+    checks:
+      "POST search-checks saves a private question of 1–1,500 characters and the passage_id of a published document the caller can edit. Use the same scope as search. Select the passage id from GET passages and export PASSAGE_ID, then export CHECK_ID from .id of the 202 response. GET search-checks accepts document_id, offset and limit. Page through items using total. pending and running indicate progress, hit gives rank 1–5, miss means outside the top five, changed means the expected passage changed and failed indicates a check error. Open the current citation using passage_id when available. checked is the timestamp of the last completed run. POST search-checks/{check_id}/runs without a body reruns the check. DELETE search-checks/{check_id} removes it. Only the author can access it. Readers without a grant get 403 on creation. An unavailable source, selection or check gives 404. Invalid data gives 422, the limit of 50 questions per person and organization gives 409 check_limit, and exceeding 15 creates and reruns per minute gives 429. Checks run again after the source is published or the index switches. They use configured embeddings, which can incur charges, with no generation.",
     capture:
       "The owner reads and replaces rules with GET and PUT capture. Set enabled for local OCR and use fr, en or fr+en for languages. page_limit allows 1 to 100 pages for recognition (default 30). Select validation=uncertain for scores below threshold, 1 to 100 (default 80), scans for every version with recognized text, or all for every version. A change during an active job returns 409 index_busy. To try the example with a scan, export IMAGE_BASE64 from a small PNG encoded as one line of base64 before upload_document, then unset it. Otherwise the example uses text. Check ocr_disabled, ocr_missing and ocr_failed in latest.error.",
     review:
@@ -197,6 +201,7 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.lists}</p>
       <p>{c.resources}</p>
       <p>{c.selection}</p>
+      <p>{c.checks}</p>
       <p>{c.library}</p>
       <p>{c.filing}</p>
       <p>{c.async}</p>
@@ -396,6 +401,9 @@ function Book({ api }: { api: boolean }) {
                   "list_versions",
                   "set_capture",
                 ].includes(op.id) && <p>{c.review}</p>}
+                {(op.route.includes("/search-checks") ||
+                  op.id === "search" ||
+                  op.id === "change_index") && <p>{c.checks}</p>}
                 <a href="#setup">{c.setup}</a>
               </>
             ) : (

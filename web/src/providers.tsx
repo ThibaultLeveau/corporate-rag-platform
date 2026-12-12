@@ -543,6 +543,19 @@ export function IndexSettings({
           )}
         </div>
       )}
+      {!changed && !running && saved.indexed && saved.model && (
+        <div className="actions">
+          <button
+            disabled={
+              disabled || !!needsKey || !!loading || !models.includes(model)
+            }
+            onClick={() => setConfirm(true)}
+          >
+            <RefreshCw />
+            {t.rebuildIndex}
+          </button>
+        </div>
+      )}
       {changed && !running && (
         <div className="actions">
           <button disabled={disabled} onClick={reset}>

@@ -92,6 +92,17 @@ Le périmètre Global reste interne à l’organisation. Les branches comprennen
 
 conversations lie le compte et le périmètre. dependencies conserve toutes les versions du contexte et des tours hérités. Les droits sont recalculés avant génération, avant restitution et à chaque lecture. Une version remplacée, retirée ou devenue inaccessible masque les tours concernés et leurs aperçus. Aucun cache de réponse partagé. Par minute et par compte, jusqu’à 30 imports ou relances, 30 recherches, 15 questions et 60 téléchargements. Ne jamais journaliser de contenu documentaire ou de requête.
 
+<!-- retrieval-checks -->
+## Questions témoins et découpage
+
+La migration 0011 conserve l’UUID du passage. Sa première représentation reste dans `passages`, les suivantes dans `passage_parts`. Une question ou un passage dense produit jusqu’à 32 segments. MiniLM les compte avec son tokenizer sans troncature, à 128 tokens maximum, jetons spéciaux compris. Pour les modèles distants, renseigner `EMBEDDING_WINDOW_BYTES='{"private-embed":512}'` dans l’environnement commun à l’API et au worker. La limite vaut 1 024 octets UTF-8 par défaut, de 256 à 4 096 par nom de modèle. Il s’agit d’un budget en octets. Vérifier la capacité du service et diminuer la limite en cas de rejet. Une réponse invalide ne doit jamais provoquer de troncature ni de changement de fournisseur.
+
+Chaque segment reste dans sa page, section, cellule, diapositive ou zone. Le découpage privilégie les fins de phrase et les sauts de ligne. Les coupures forcées reprennent quelques mots. La réutilisation exige le même document, le même texte et le même espace vectoriel. Pour les groupes, le nombre de vecteurs et l’empreinte des entrées doivent correspondre. La distance d’un passage est la plus petite distance entre ses segments et ceux de la question. Un passage n’obtient qu’un seul rang par méthode. Une référence technique complète telle que REF-7421 ajoute un point par identifiant distinct avant la limite finale. Elle contient au moins quatre caractères, une lettre et un chiffre. Les séparateurs internes point, tiret, barre oblique et soulignement font partie de la référence. Seule la casse est ignorée. Contrôler le Recall@5 avec `tests/test_probes.py` et le corpus de référence.
+
+`search_checks` garde la question et la référence d’origine du contributeur. Les documents sélectionnés figurent dans `check_documents`. Le serveur vérifie leur nombre, les versions publiées, les droits et le périmètre avant affichage, avant appel et à la restitution. Une publication du document témoin ou une bascule d’index invalide le bail et reprogramme la vérification. La suppression d’un document sélectionné supprime le contrôle. Le nouveau passage doit conserver texte, section, type et adresse de cellule. Le worker privilégie le même repère puis la position la plus proche. Seul le rang de 1 à 5 est enregistré. Ne jamais journaliser la question, le texte ni les documents concurrents.
+
+Surveiller `SELECT state,count(*) FROM search_checks GROUP BY state`. Le bail dure 90 secondes. Une interruption ou erreur d’embedding permet trois tentatives au total, espacées de cinq secondes. En cas de failed, vérifier la connexion, les droits et les limites, puis relancer le contrôle dans Documents. Un état changed demande de choisir un nouveau passage. Un état miss invite à contrôler l’extraction et le périmètre. Chaque vérification peut entraîner un coût d’embedding, sans appel de génération.
+
 <!-- embeddings -->
 ## Modèle d’embedding et réindexation
 
@@ -122,6 +133,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour 0010 vers 0011, terminer ou annuler les réindexations, arrêter les écritures et sauvegarder base et fichiers. Prévoir le temps de calcul et l’espace pour la colonne générée des identifiants. Appliquer Alembic, vérifier 0011 et l’accès à une citation existante. Les vecteurs antérieurs restent actifs. Dans Paramètres, demander Réindexer les documents pour couvrir aussi la fin des anciens passages denses. Vérifier la même citation et une question témoin. En l’absence de contrôles, de vecteurs supplémentaires et de réindexation active, utiliser `docker compose run --rm --no-deps app alembic downgrade 0010` et les images 0010. Sinon, restaurer les deux volumes et images antérieurs dans un projet isolé.
 
 Pour 0009 vers 0010, arrêter les écritures et sauvegarder les deux volumes. Reconstruire les deux images et vérifier la révision 0010, l’ouverture des anciennes citations et l’absence de copies de travail avant les nouveaux imports. Avant le premier changement de réglage, contrôle ou repère de zone, revenir avec `docker compose run --rm --no-deps app alembic downgrade 0009` puis les images 0009. Les réglages, images, copies, validations et zones persistées bloquent ce retour. Restaurer alors ensemble les volumes et images antérieurs sur une instance isolée et réconcilier les changements.
 
