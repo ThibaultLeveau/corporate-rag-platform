@@ -9,6 +9,12 @@ import "./guide.css";
 
 const copy = {
   fr: {
+    imports: [
+      "Les lots sont personnels. Choisissez une seule audience modifiable et éventuellement folder_id. GET imports accepte offset, limit (1 à 100), status (receiving, processing, attention, completed). items et total excluent les données inaccessibles. Le responsable consulte et modifie file_mib (1 à 8), batch_files (1 à 500), batch_mib (1 à 1 024) et storage_mib (1 à 1 048 576) via import-limits. used_bytes inclut staged_bytes. Les versions et les archives comptent pour le quota.",
+      "Préparez chaque lot avec un REQUEST_ID unique (UUID). POST imports accepte files, une liste de path relatifs, size en octets et sha256 en hexadécimal minuscule. POST imports/zip accepte les octets du ZIP encodés en base64 et leur empreinte. Exportez BATCH_ID depuis .id de la réponse 201, puis POSITION depuis .items[0].position. En cas de coupure, réutilisez exactement la même requête et le même identifiant. Un contenu différent sous ce numéro entraîne 409. GET imports/{batch_id} fournit les chemins, états, collisions, document_id et version de chaque ligne.",
+      "Pour chaque position, PUT avec action publish et content en base64 si waiting, sans content si staged. Un renvoi retrouve la version reçue. Une collision impose skip, copy ou replace si replaceable vaut true. Pour replace, envoyez expected_document et expected_latest copiés de existing_document et existing_version. Relisez le lot en cas de 409 import_changed. Avec failed, essayez action retry sans content. Consultez le lot toutes les deux secondes pendant 60 secondes maximum pour pending et indexing. review demande une validation, ready signale une publication, skipped et superseded une ligne ignorée ou remplacée, rejected un refus détaillé par error. POST cancel sans corps abandonne uniquement les fichiers restants. DELETE retire le suivi. Expiration des envois après 24 h et du suivi après 30 jours.",
+      "Erreurs possibles selon l’action, 403 sans délégation ou privilège, 404 hors périmètre, 409 storage_limit ou import_history_full (100 lots personnels hors dépôts unitaires), 413 file_limit ou import_limit, 422 invalid, path_conflict, checksum_mismatch, encrypted ou parser_limit. Limites par minute et utilisateur, 20 préparations de fichiers, 6 ZIP, 600 décisions et 30 relances partagées avec les dépôts unitaires. Après 429, attendez une minute puis consultez le lot. Pour l’exemple ZIP, utilisez une petite archive fictive, 8 Mio au plus et 32 Mio après décompression.",
+    ],
     checks:
       "POST search-checks enregistre une question privée de 1 à 1 500 caractères et le passage_id d’une publication modifiable. Utilisez le même périmètre que pour search. Dans GET passages, choisissez l’id du passage et exportez PASSAGE_ID, puis exportez CHECK_ID depuis .id de la réponse 202. GET search-checks accepte document_id, offset et limit. Parcourez items avec total. pending et running indiquent une attente, hit fournit rank de 1 à 5, miss signifie absent des cinq premiers, changed indique que le passage attendu a changé et failed une erreur de contrôle. Consultez la citation courante avec passage_id si disponible. checked est la date du dernier contrôle terminé. POST search-checks/{check_id}/runs sans corps relance ce contrôle. DELETE search-checks/{check_id} le supprime. Seul l’auteur peut y accéder. Un lecteur sans délégation reçoit 403 à la création, une source, une sélection ou un contrôle indisponible renvoie 404. Données invalides 422, limite de 50 questions par personne et organisation 409 check_limit, 15 créations et relances par minute 429. Les contrôles se répètent après publication de la source ou bascule de l’index. Ils utilisent l’embedding configuré, potentiellement facturable, sans génération.",
     capture:
@@ -71,6 +77,12 @@ const copy = {
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
   en: {
+    imports: [
+      "Batches are private. Select one writable audience and optionally folder_id. GET imports accepts offset, limit (1–100), status (receiving, processing, attention, completed). items and total exclude inaccessible data. The owner reads and sets file_mib (1–8), batch_files (1–500), batch_mib (1–1,024) and storage_mib (1–1,048,576) using import-limits. used_bytes includes staged_bytes. Versions and archived files count towards storage.",
+      "Use a unique REQUEST_ID (UUID) for each batch. POST imports takes files, a list of relative path values with size in bytes and lowercase hexadecimal sha256. POST imports/zip takes the base64-encoded ZIP bytes and checksum. Export BATCH_ID from .id of the 201 response, then POSITION from .items[0].position. After an interruption repeat the exact request with the same ID. Changing the content under that ID gives 409. GET imports/{batch_id} gives paths, states, collisions, document_id and version for each row.",
+      "PUT each position with action publish and base64 content for waiting, omitting content for staged. Repeating a submission retrieves the received version. A collision requires skip, copy or replace if replaceable is true. For replace, send expected_document and expected_latest from existing_document and existing_version. On 409 import_changed, read the batch again. For failed, try action retry without content. Poll the batch every two seconds for at most 60 seconds during pending and indexing. review requires approval, ready indicates publication, skipped and superseded indicate skipped or replaced items and rejected provides a reason in error. POST cancel without a body abandons remaining files. DELETE clears history. Pending submissions expire after 24 hours and receipts after 30 days.",
+      "Depending on the action, errors include 403 for missing grants or privileges, 404 outside scope, 409 storage_limit or import_history_full (100 personal batches excluding individual uploads), 413 file_limit or import_limit, 422 invalid, path_conflict, checksum_mismatch, encrypted or parser_limit. Per user per minute, 20 manifests, 6 ZIPs, 600 decisions and 30 retries shared with individual uploads. After 429, wait a minute and reload the batch. Use a small fictional archive in the ZIP example, up to 8 MiB compressed and 32 MiB expanded.",
+    ],
     checks:
       "POST search-checks saves a private question of 1–1,500 characters and the passage_id of a published document the caller can edit. Use the same scope as search. Select the passage id from GET passages and export PASSAGE_ID, then export CHECK_ID from .id of the 202 response. GET search-checks accepts document_id, offset and limit. Page through items using total. pending and running indicate progress, hit gives rank 1–5, miss means outside the top five, changed means the expected passage changed and failed indicates a check error. Open the current citation using passage_id when available. checked is the timestamp of the last completed run. POST search-checks/{check_id}/runs without a body reruns the check. DELETE search-checks/{check_id} removes it. Only the author can access it. Readers without a grant get 403 on creation. An unavailable source, selection or check gives 404. Invalid data gives 422, the limit of 50 questions per person and organization gives 409 check_limit, and exceeding 15 creates and reruns per minute gives 429. Checks run again after the source is published or the index switches. They use configured embeddings, which can incur charges, with no generation.",
     capture:
@@ -202,6 +214,12 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.resources}</p>
       <p>{c.selection}</p>
       <p>{c.checks}</p>
+      {c.imports.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+      <pre>{`export REQUEST_ID=$(python3 -c 'from uuid import uuid4; print(uuid4())')
+export ZIP_BASE64=$(openssl base64 -A -in Support.zip)
+export ZIP_SHA256=$(openssl dgst -sha256 -r Support.zip | cut -d ' ' -f1)`}</pre>
       <p>{c.library}</p>
       <p>{c.filing}</p>
       <p>{c.async}</p>
@@ -401,6 +419,8 @@ function Book({ api }: { api: boolean }) {
                   "list_versions",
                   "set_capture",
                 ].includes(op.id) && <p>{c.review}</p>}
+                {op.route.includes("/import") &&
+                  c.imports.map((p) => <p key={p}>{p}</p>)}
                 {(op.route.includes("/search-checks") ||
                   op.id === "search" ||
                   op.id === "change_index") && <p>{c.checks}</p>}

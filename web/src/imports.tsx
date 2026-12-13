@@ -1,0 +1,984 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  Files,
+  FileArchive,
+  Pause,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Upload,
+  X,
+  CloudUpload,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
+import {
+  api,
+  params,
+  read,
+  Failure,
+  useLoad,
+  useWork,
+  reason,
+  type Model,
+  type Org,
+} from "./client";
+import {
+  Confirm,
+  Feedback,
+  Form,
+  Header,
+  Loading,
+  Submit,
+  type Close,
+} from "./shared";
+import { useText, message, type Messages } from "./i18n";
+import { Pager, ScopeSelect, scopeKey, scopeOf, useRefresh } from "./knowledge";
+import {
+  folderTrail,
+  useFolders,
+  type Option,
+  type Directory,
+} from "./folders";
+import { Review } from "./review";
+import {
+  manifest,
+  contents,
+  payload,
+  dropped,
+  reconnect,
+  type LocalSet,
+} from "./import-files";
+import { PickFiles } from "./import-controls";
+
+type Info = Model["BatchInfo"];
+type Item = Model["ImportItem"];
+type Choice = Model["Choice"];
+type State = Info["status"];
+const statuses = ["receiving", "processing", "attention", "completed"] as const;
+const stateNames = {
+  receiving: "batchReceiving",
+  processing: "batchProcessing",
+  attention: "batchAttention",
+  completed: "batchCompleted",
+} as const satisfies Record<State, keyof Messages>;
+const stageNames = {
+  waiting: "batchWaiting",
+  staged: "batchStaged",
+  skipped: "skippedItem",
+  rejected: "batchRejected",
+  superseded: "superseded",
+  pending: "pending",
+  indexing: "indexing",
+  failed: "failed",
+  review: "review",
+  ready: "ready",
+} as const satisfies Record<Item["state"], keyof Messages>;
+const collisionNames = {
+  duplicate: "sameContent",
+  title: "sameName",
+  ambiguous: "severalTitles",
+  batch: "sameBatch",
+} as const satisfies Record<NonNullable<Item["collision"]>, keyof Messages>;
+const endpoint = "/api/v1/organizations/{org_id}/imports";
+const detail = "/api/v1/organizations/{org_id}/imports/{batch_id}";
+const submit =
+  "/api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}";
+type Target = {
+  org: Org;
+  editors: Option[];
+  scope: string;
+  folder?: Directory;
+};
+export type Initial = {
+  selection?: LocalSet;
+  start?: boolean;
+  folder?: Directory;
+};
+
+function Destination({
+  info,
+  editors,
+  folders,
+}: {
+  info: Info;
+  editors: Option[];
+  folders: Directory[];
+}) {
+  const { t } = useText();
+  const scope = editors.find((e) => e.key === scopeKey(info));
+  const trail = folderTrail(folders, info.folder_id ?? "");
+  return (
+    <small className="importTarget">
+      {[scope?.label ?? t.not_found, ...trail.map((n) => n.name)].join(" / ")}
+    </small>
+  );
+}
+
+export function ImportCenter({
+  org,
+  editors,
+  scope,
+  initial,
+  close,
+}: {
+  org: Org;
+  editors: Option[];
+  scope: string;
+  initial: Initial;
+  close: Close;
+}) {
+  const { t, number, date } = useText();
+  const [page, move] = useState(0);
+  const [filter, choose] = useState<State>();
+  const [creating, create] = useState(!!initial.start);
+  const [selection, select] = useState(initial.selection);
+  const [id, open] = useState("");
+  const [busy, lock] = useState(false);
+  const handle = useRef<HTMLButtonElement>(null);
+  const scopes = useFolders(org);
+  const history = useLoad(
+    () =>
+      read(
+        api.GET(endpoint, {
+          params: {
+            ...params(org.id),
+            query: { offset: page * 20, limit: 20, status: filter },
+          },
+        }),
+      ),
+    JSON.stringify([org.id, page, filter]),
+  );
+  useRefresh(() => {
+    if (!creating && !id) history.reload();
+  }, 5000);
+  useEffect(() => {
+    handle.current?.focus();
+  }, [id, creating]);
+  const back = () => {
+    if (!creating && !id) {
+      close();
+      return;
+    }
+    create(false);
+    select(undefined);
+    open("");
+    history.reload();
+  };
+  const rows = history.value;
+  return (
+    <section className="importCenter">
+      <button className="batchBack" disabled={busy} ref={handle} onClick={back}>
+        <ArrowLeft />
+        {creating || id ? t.importCenter : t.documents}
+      </button>
+      <Header
+        title={creating ? t.batchNew : id ? t.batchDetail : t.importCenter}
+      >
+        {!creating && !id && (
+          <button className="primary" onClick={() => create(true)}>
+            <Plus />
+            {t.batchNew}
+          </button>
+        )}
+      </Header>
+      {id ? (
+        <BatchPage
+          key={id}
+          id={id}
+          org={org}
+          editors={editors}
+          folders={scopes.value ?? []}
+          selection={selection}
+          lock={lock}
+          close={back}
+        />
+      ) : !rows ? (
+        <Loading state={history} />
+      ) : creating ? (
+        <CreateBatch
+          org={org}
+          editors={editors}
+          scope={scope}
+          folder={initial.folder}
+          initial={selection}
+          limits={rows.limits}
+          lock={lock}
+          done={(batch, files) => {
+            select(files);
+            create(false);
+            open(batch);
+            move(0);
+            choose(undefined);
+          }}
+        />
+      ) : (
+        <>
+          <div className="row split importFilter">
+            <p>{t.batchHistory}</p>
+            <select
+              aria-label={t.batchFilter}
+              value={filter ?? ""}
+              onChange={(e) => {
+                choose(statuses.find((s) => s === e.target.value));
+                move(0);
+              }}
+            >
+              <option value="">{t.allStages}</option>
+              {statuses.map((status) => (
+                <option key={status} value={status}>
+                  {t[stateNames[status]]}
+                </option>
+              ))}
+            </select>
+          </div>
+          {!rows.items.length ? (
+            <div className="box empty">
+              <p>{filter ? t.batchNoResults : t.batchEmpty}</p>
+            </div>
+          ) : (
+            <div className="box batchRows">
+              {rows.items.map((item) => {
+                const Icon =
+                  item.source === "zip"
+                    ? FileArchive
+                    : item.source === "direct"
+                      ? Upload
+                      : Files;
+                return (
+                  <button
+                    key={item.id}
+                    className="batchLine"
+                    onClick={() => open(item.id)}
+                  >
+                    <Icon />
+                    <span className="batchName">
+                      <strong>
+                        {item.first_path}
+                        {item.total > 1 ? " +" + number(item.total - 1) : ""}
+                      </strong>
+                      <Destination
+                        info={item}
+                        editors={editors}
+                        folders={scopes.value ?? []}
+                      />
+                    </span>
+                    <span className="batchCounts">
+                      <strong>
+                        {number(item.ready)} / {number(item.total)}{" "}
+                        {t.batchPublished}
+                      </strong>
+                      <small>
+                        {item.failed + item.review > 0
+                          ? number(item.failed + item.review) +
+                            " " +
+                            t.batchIssues
+                          : date(item.created)}
+                      </small>
+                    </span>
+                    <span className={"batchBadge " + item.status}>
+                      {t[stateNames[item.status]]}
+                    </span>
+                    <ChevronRight />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <Pager page={page} move={move} more={rows.total > (page + 1) * 20} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function CreateBatch({
+  org,
+  scope,
+  folder,
+  editors,
+  initial,
+  limits,
+  lock,
+  done,
+}: Target & {
+  initial?: LocalSet;
+  limits: Model["BatchLimits"];
+  lock: (busy: boolean) => void;
+  done: (id: string, files?: LocalSet) => void;
+}) {
+  const { t, number, fileSize } = useText();
+  const [audience, choose] = useState(
+    folder
+      ? scopeKey(folder)
+      : editors.some((e) => e.key === scope)
+        ? scope
+        : "-",
+  );
+  const [parent, select] = useState(folder?.id ?? "");
+  const [chosen, pick] = useState(initial);
+  const [dragging, drag] = useState(false);
+  const work = useWork();
+  const folders = useFolders(org);
+  const list = folders.value?.filter(
+    (f) => f.editable && scopeKey(f) === audience,
+  );
+  const [requestId, renew] = useState(() => crypto.randomUUID());
+  function reset() {
+    renew(crypto.randomUUID());
+    work.clear();
+  }
+  function picked(value: LocalSet) {
+    pick(value);
+    reset();
+  }
+  const usable =
+    editors.some((e) => e.key === audience) &&
+    (!parent || list?.some((f) => f.id === parent));
+  const size = chosen?.files.reduce((total, x) => total + x.file.size, 0) ?? 0;
+  async function prepare() {
+    if (!chosen || !usable) return;
+    lock(true);
+    try {
+      const body = {
+        request_id: requestId,
+        ...scopeOf(audience),
+        folder_id: parent || undefined,
+      };
+      const first = chosen.files[0];
+      const batch =
+        chosen.zip && first
+          ? await read(
+              api.POST("/api/v1/organizations/{org_id}/imports/zip", {
+                params: params(org.id),
+                body: { ...body, ...(await payload(first.file)) },
+              }),
+            )
+          : await read(
+              api.POST(endpoint, {
+                params: params(org.id),
+                body: { ...body, files: await manifest(chosen.files, limits) },
+              }),
+            );
+      done(batch.id, chosen.zip ? undefined : chosen);
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <div className="box padded createBatch">
+      <Form submit={() => void work.run(prepare)}>
+        <div className="two">
+          <div className="stack">
+            <strong>{t.audience}</strong>
+            <ScopeSelect
+              items={
+                audience === "-"
+                  ? [{ key: "-", label: t.chooseImportAudience }, ...editors]
+                  : editors
+              }
+              value={audience}
+              disabled={work.busy}
+              change={(key) => {
+                choose(key);
+                select("");
+                reset();
+              }}
+              publishing
+            />
+          </div>
+          <label>
+            {t.folderLabel}
+            <select
+              value={parent}
+              disabled={work.busy || !list}
+              onChange={(e) => {
+                select(e.target.value);
+                reset();
+              }}
+            >
+              <option value="">{t.rootFolder}</option>
+              {parent && !list?.some((f) => f.id === parent) && (
+                <option value={parent} disabled>
+                  {t.not_found}
+                </option>
+              )}
+              {list?.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {folderTrail(list, f.id)
+                    .map((n) => n.name)
+                    .join(" / ")}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {folders.error && <Loading state={folders} />}
+        <div
+          className={"batchDrop" + (dragging ? " selected" : "")}
+          onDragOver={(e) => {
+            e.preventDefault();
+            drag(true);
+          }}
+          onDragLeave={() => drag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            drag(false);
+            if (!work.busy)
+              void work.run(async () => picked(await dropped(e.dataTransfer)));
+          }}
+        >
+          <CloudUpload size={30} />
+          <strong>{t.batchDrop}</strong>
+          <PickFiles onPick={picked} disabled={work.busy} />
+          <small>
+            {number(limits.batch_files)}{" "}
+            {limits.batch_files === 1 ? t.batchFile : t.batchFiles} ·{" "}
+            {number(limits.batch_mib)} {t.mib} {t.perBatch} ·{" "}
+            {number(limits.file_mib)} {t.mib} {t.perFile}
+          </small>
+          <small>{t.zipHint}</small>
+        </div>
+        {chosen && (
+          <div className="batchSelection">
+            <div className="row split">
+              <strong>
+                {number(chosen.files.length)}{" "}
+                {chosen.files.length === 1 ? t.batchFile : t.batchFiles}
+              </strong>
+              <span>{fileSize(size)}</span>
+            </div>
+            <ul>
+              {chosen.files.map(({ path }, index) => (
+                <li key={index}>{path}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p>{t.batchNotice}</p>
+        <div className="row split batchActions">
+          <Feedback work={work} />
+          <div className="end">
+            <Submit disabled={!chosen || !usable} busy={work.busy}>
+              {t.prepareBatch}
+            </Submit>
+          </div>
+        </div>
+      </Form>
+    </div>
+  );
+}
+const filters = [
+  "allStages",
+  "batchReceiving",
+  "batchAttention",
+  "batchPublished",
+  "batchSkipped",
+] as const;
+function waiting(item: Item) {
+  return item.state === "waiting" || item.state === "staged";
+}
+function problem(item: Item) {
+  return ["rejected", "failed", "review"].includes(item.state);
+}
+function defaultChoice(item: Item): Choice {
+  return { action: item.collision ? "skip" : "publish" };
+}
+
+function BatchPage({
+  org,
+  id,
+  editors,
+  folders,
+  selection,
+  lock,
+  close,
+}: {
+  org: Org;
+  id: string;
+  editors: Option[];
+  folders: Directory[];
+  selection?: LocalSet;
+  lock: (value: boolean) => void;
+  close: Close;
+}) {
+  const { t, number, fileSize } = useText();
+  const [files, attach] = useState(
+    () => new Map(selection?.files.map((i) => [i.path, i.file])),
+  );
+  const [actions, set] = useState(new Map<number, Choice>());
+  const [filter, choose] = useState<(typeof filters)[number]>("allStages");
+  const [confirm, ask] = useState<"cancel" | "forget" | "replace">();
+  const [current, processing] = useState<number>();
+  const [review, edit] = useState<Model["Document"]>();
+  const [errors, report] = useState(new Map<number, string>());
+  const [page, move] = useState(0);
+  const pause = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      pause.current = true;
+    };
+  }, []);
+  const work = useWork();
+  const path = { org_id: org.id, batch_id: id };
+  const batch = useLoad(
+    () => read(api.GET(detail, { params: { path } })),
+    org.id + id,
+  );
+  const data = batch.value;
+  useRefresh(
+    () => {
+      if (!work.busy && !confirm && !review) batch.reload();
+    },
+    data?.processing ? 1550 : 7500,
+  );
+  const items = data?.items ?? [];
+  const missing = items.filter(
+    (i) => i.state === "waiting" && !files.has(i.path),
+  ).length;
+  const choice = (item: Item): Choice => {
+    const action = actions.get(item.position);
+    if (!action) return defaultChoice(item);
+    if (
+      action.action === "replace" &&
+      (!item.replaceable ||
+        item.existing_document !== action.expected_document ||
+        item.existing_version !== action.expected_latest)
+    )
+      return defaultChoice(item);
+    if (!item.collision && action.action === "copy")
+      return { action: "publish" };
+    return action;
+  };
+  const targets = items.filter(
+    (i) =>
+      waiting(i) &&
+      (i.state === "staged" ||
+        files.has(i.path) ||
+        actions.get(i.position)?.action === "skip"),
+  );
+  const sendCount = targets.filter((i) => choice(i).action !== "skip").length;
+  const replace = targets.filter((i) => choice(i).action === "replace");
+  const matched = items.filter(
+    (i) =>
+      filter === "allStages" ||
+      (filter === "batchReceiving" && waiting(i)) ||
+      (filter === "batchAttention" && (problem(i) || errors.has(i.position))) ||
+      (filter === "batchSkipped" &&
+        ["skipped", "superseded"].includes(i.state)) ||
+      (filter === "batchPublished" && i.state === "ready"),
+  );
+  const activePage = Math.min(
+    page,
+    Math.max(0, Math.ceil(matched.length / 20) - 1),
+  );
+  const area = useRef<HTMLDivElement>(null);
+  async function send() {
+    pause.current = false;
+    lock(true);
+    const issues = new Map<number, string>();
+    report(issues);
+    let completed = 0;
+    try {
+      for (const item of targets) {
+        if (pause.current || !mounted.current) break;
+        const position = item.position;
+        processing(position);
+        const body = { ...choice(item) };
+        try {
+          const file = files.get(item.path);
+          if (body.action !== "skip" && item.state === "waiting") {
+            if (!file) throw new Failure("resume_mismatch");
+            body.content = await contents(await file.arrayBuffer());
+          }
+          if (pause.current || !mounted.current) break;
+          const update = await read(
+            api.PUT(submit, { params: { path: { ...path, position } }, body }),
+          );
+          completed++;
+          batch.setValue((prior) =>
+            prior
+              ? {
+                  ...prior,
+                  remaining: Math.max(0, prior.remaining - 1),
+                  items: prior.items.map((i) =>
+                    i.position === position ? update : i,
+                  ),
+                }
+              : prior,
+          );
+        } catch (e) {
+          const code = reason(e);
+          issues.set(position, code);
+          report(new Map(issues));
+          if (
+            ![
+              "checksum_mismatch",
+              "import_changed",
+              "invalid_file",
+              "file_limit",
+            ].includes(code)
+          )
+            throw e;
+        }
+      }
+      if (pause.current) work.setNotice("batchPaused");
+      else if (issues.size) throw new Failure("batchPartial");
+      else if (completed) work.setNotice("batchSent");
+    } finally {
+      processing(undefined);
+      lock(false);
+      if (mounted.current) batch.reload();
+    }
+  }
+  function submitBatch() {
+    if (replace.length) ask("replace");
+    else void work.run(send);
+  }
+  async function reviewFile(item: Item) {
+    if (!item.document_id) return;
+    const doc = await read(
+      api.GET("/api/v1/organizations/{org_id}/documents/{document_id}", {
+        params: { path: { org_id: org.id, document_id: item.document_id } },
+      }),
+    );
+    batch.reload();
+    if (doc.latest.state !== "review" || doc.latest.number !== item.version)
+      throw new Failure("review_conflict");
+    edit(doc);
+  }
+  if (!data) return <Loading state={batch} />;
+  const finished = data.total - data.remaining;
+  return (
+    <>
+      <div className="box padded batchSummary">
+        <div className="row split">
+          <div>
+            <h2>
+              {number(data.total)}{" "}
+              {data.total === 1 ? t.batchFile : t.batchFiles}
+            </h2>
+            <Destination info={data} folders={folders} editors={editors} />
+          </div>
+          <span className={"batchBadge " + data.status}>
+            {t[stateNames[data.status]]}
+          </span>
+        </div>
+        <progress
+          aria-label={t.batchProgress}
+          max={data.total}
+          value={finished}
+        />
+        <div className="batchStats">
+          <span>
+            {t.batchRemaining} <b>{number(data.remaining)}</b>
+          </span>
+          <span>
+            {t.indexing} <b>{number(data.processing)}</b>
+          </span>
+          <span>
+            {t.ready} <b>{number(data.ready)}</b>
+          </span>
+          <span>
+            {t.review} <b>{number(data.review)}</b>
+          </span>
+          <span>
+            {t.failed} <b>{number(data.failed)}</b>
+          </span>
+          <span>
+            {t.batchSkipped} <b>{number(data.skipped)}</b>
+          </span>
+        </div>
+        {missing > 0 && (
+          <div className="resumeArea">
+            <p>
+              {t.resumeHint} ({number(missing)})
+            </p>
+            <PickFiles
+              disabled={work.busy}
+              resume
+              onPick={({ files: local }) =>
+                void work.run(async () => {
+                  if (local.length > 500) throw new Failure("import_limit");
+                  const additions = await reconnect(items, local);
+                  attach((prior) => new Map([...prior, ...additions]));
+                  work.setNotice("resumeReady");
+                })
+              }
+            />
+          </div>
+        )}
+      </div>
+      <div className="batchToolbar" ref={area}>
+        <select
+          aria-label={t.batchFilter}
+          value={filter}
+          disabled={work.busy}
+          onChange={(event) => {
+            choose(
+              filters.find((f) => f === event.target.value) ?? "allStages",
+            );
+            move(0);
+          }}
+        >
+          {filters.map((f) => (
+            <option key={f} value={f}>
+              {t[f]}
+            </option>
+          ))}
+        </select>
+        <div className="batchActions row">
+          {current !== undefined ? (
+            <button
+              onClick={() => {
+                pause.current = true;
+              }}
+            >
+              <Pause />
+              {t.pauseBatch}
+            </button>
+          ) : (
+            <>
+              <button
+                className="icon"
+                aria-label={t.batchRefresh}
+                title={t.batchRefresh}
+                disabled={work.busy}
+                onClick={batch.reload}
+              >
+                <RefreshCw />
+              </button>
+              {data.remaining > 0 ? (
+                <>
+                  <button
+                    aria-label={t.cancelBatch}
+                    title={t.cancelBatch}
+                    className="icon textDanger"
+                    disabled={work.busy}
+                    onClick={() => ask("cancel")}
+                  >
+                    <X />
+                  </button>
+                  {!!targets.length && (
+                    <button
+                      disabled={work.busy}
+                      className="primary"
+                      onClick={submitBatch}
+                    >
+                      <Upload />
+                      {sendCount ? t.sendBatch : t.skipBatch} (
+                      {number(sendCount || targets.length)})
+                    </button>
+                  )}
+                </>
+              ) : (
+                <button
+                  className="icon textDanger"
+                  aria-label={t.forgetBatch}
+                  title={t.forgetBatch}
+                  disabled={work.busy}
+                  onClick={() => ask("forget")}
+                >
+                  <Trash2 />
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      {data.remaining > 0 && items.some((i) => i.collision) && (
+        <p className="batchAdvice">{t.batchConflictHint}</p>
+      )}
+      <Feedback work={work} />
+      <div className="box batchRows">
+        {!matched.length && <p className="empty">{t.batchNoResults}</p>}
+        {matched.slice(activePage * 20, activePage * 20 + 20).map((item) => {
+          const { position, state } = item;
+          const error = errors.get(position);
+          const detailText = item.error ?? error;
+          const value = choice(item);
+          return (
+            <div key={position} className="importEntry">
+              <div className="batchName">
+                <strong id={"entry-" + position}>{item.path}</strong>
+                {item.collision ? (
+                  <small className="collision">
+                    {t[collisionNames[item.collision]]}
+                    {item.existing_title
+                      ? " · " +
+                        item.existing_title +
+                        " · v" +
+                        number(item.existing_version ?? 0)
+                      : item.related_path
+                        ? " · " + item.related_path
+                        : ""}
+                  </small>
+                ) : (
+                  <small>
+                    {fileSize(item.size)}
+                    {item.version ? " · v" + number(item.version) : ""}
+                  </small>
+                )}
+                {detailText && (
+                  <small className="batchIssue">{message(t, detailText)}</small>
+                )}
+              </div>
+              <span className={"entryStatus " + state}>
+                {state === "ready" ? (
+                  <CheckCircle2 size={15} />
+                ) : problem(item) ? (
+                  <AlertCircle size={15} />
+                ) : null}
+                {current === position
+                  ? t.queued
+                  : state === "waiting" && files.has(item.path)
+                    ? t.batchAttached
+                    : t[stageNames[state]]}
+              </span>
+              {waiting(item) ? (
+                <select
+                  aria-label={t.batchAction + " · " + item.path}
+                  value={value.action}
+                  disabled={work.busy}
+                  onChange={(event) => {
+                    const action = event.target.value;
+                    const decision: Choice =
+                      action === "replace"
+                        ? {
+                            action,
+                            expected_document: item.existing_document,
+                            expected_latest: item.existing_version,
+                          }
+                        : {
+                            action:
+                              action === "skip" || action === "copy"
+                                ? action
+                                : "publish",
+                          };
+                    set((prior) => new Map(prior).set(position, decision));
+                    work.clear();
+                  }}
+                >
+                  {item.collision ? (
+                    <option value="copy">{t.batchCopy}</option>
+                  ) : (
+                    <option value="publish">{t.import}</option>
+                  )}
+                  {item.replaceable && (
+                    <option value="replace">{t.batchReplace}</option>
+                  )}
+                  <option value="skip">{t.skipBatch}</option>
+                </select>
+              ) : state === "failed" && item.error !== "integrity_failed" ? (
+                <button
+                  aria-describedby={"entry-" + position}
+                  disabled={work.busy}
+                  onClick={() =>
+                    void work.run(async () => {
+                      await read(
+                        api.PUT(submit, {
+                          params: { path: { ...path, position } },
+                          body: { action: "retry" },
+                        }),
+                      );
+                      batch.reload();
+                      work.setNotice("batchRetried");
+                    })
+                  }
+                >
+                  <RefreshCw />
+                  {t.retry}
+                </button>
+              ) : state === "review" ? (
+                <button
+                  aria-describedby={"entry-" + position}
+                  disabled={work.busy}
+                  onClick={() => void work.run(() => reviewFile(item))}
+                >
+                  {t.reviewOpen}
+                </button>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <Pager
+        page={activePage}
+        move={(n) => {
+          move(n);
+          area.current?.scrollIntoView({ block: "start" });
+        }}
+        more={matched.length > (activePage + 1) * 20}
+      />
+      {confirm && (
+        <Confirm
+          title={
+            confirm === "cancel"
+              ? t.cancelBatch
+              : confirm === "forget"
+                ? t.forgetBatch
+                : t.batchReplace
+          }
+          label={
+            confirm === "cancel"
+              ? t.confirmBatchCancel
+              : confirm === "forget"
+                ? t.forgetBatch
+                : t.batchReplace
+          }
+          close={() => ask(undefined)}
+          description={
+            confirm === "cancel"
+              ? t.cancelBatchHint
+              : confirm === "forget"
+                ? t.forgetBatchHint
+                : t.confirmReplace +
+                  " " +
+                  replace
+                    .map(
+                      (i) =>
+                        i.path + " (v" + number(i.existing_version ?? 0) + ")",
+                    )
+                    .join(", ")
+          }
+          submit={async () => {
+            if (confirm === "cancel") {
+              batch.setValue(
+                await read(
+                  api.POST(
+                    "/api/v1/organizations/{org_id}/imports/{batch_id}/cancel",
+                    { params: { path } },
+                  ),
+                ),
+              );
+              work.clear();
+              ask(undefined);
+            } else if (confirm === "forget") {
+              await read(api.DELETE(detail, { params: { path } }));
+              close();
+            } else {
+              ask(undefined);
+              void work.run(send);
+            }
+          }}
+        />
+      )}
+      {review && (
+        <Review
+          org={org}
+          doc={review}
+          close={() => edit(undefined)}
+          finish={() => {
+            edit(undefined);
+            batch.reload();
+          }}
+        />
+      )}
+    </>
+  );
+}

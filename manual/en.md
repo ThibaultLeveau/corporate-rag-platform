@@ -45,6 +45,26 @@ The API accepts a single base64-encoded file of up to 8 MiB per request. After i
 
 The lease expires after three minutes. Processing verifies access before every batch, limits automatic attempts to three and rejects stale leases. Under lock, it writes the file using an opaque UUID, inserts passages and publishes the version number in a transaction. Failures leave the previous version available. Deletion removes derived rows and dependent turns within the transaction and populates file_purges. The worker deletes files before acknowledging purges. Check the queue and volume after an incident.
 
+<!-- imports -->
+## Import center, archive safety and quotas
+
+A batch belongs to a member, organization and audience. On every read and change the API checks the session, selected organization, read and publication rights, folder and ancestors. Lists apply the same filters before counting. Only the author sees the history. Granting another account the same role does not grant access to the author’s receipts. Removing a version removes its receipt. Audience transfers purge linked rows and batches anchored to a transferred folder. Archived folders and their batches remain hidden while archived.
+
+`import_batches` binds request_id to a request fingerprint per author and organization. Direct V1 uploads produce a private receipt too. `import_items` links each position to an NFC path, size and SHA-256. A position can create only one version. The organization lock serializes quota checks, folder selection and version creation. Collisions are checked in the exact destination folder and audience. Replacements require a matching document ID and current version number. A quota failure rolls back subfolder creation too.
+
+`unpack.py` reads only the supplied bytes in isolated Python mode, without expanding an archive on disk. At most two processes per API instance, 4 CPU seconds, 8 seconds elapsed and 256 MiB of virtual address space on Linux. Unencrypted ZIP with Deflate or stored entries, 8 MiB received, 32 MiB expanded, 1,500 entries including at most 500 files. Above 64 KiB, reject entries expanding beyond 200 times their compressed size. Reject path traversal, links, ambiguous names and paths beyond twelve folder levels. Reading checks the CRC. Ordinary nested ZIP archives cannot become documents. Office packages undergo their own isolated parsing. Keep parser protections during upgrades.
+
+Only the active owner sets `organizations.import_limits`. Defaults are 8 MiB per file, 250 files and 256 MiB per batch, 5,120 MiB per organization. Logical usage sums verified declared version sizes, including superseded, failed and archived versions, plus valid staged ZIP entries. Local files waiting for upload have no reservation. ZIP reservations are released within the transaction creating a version. Allow extra physical capacity for PostgreSQL, vectors, write-ahead logs, temporary files and backups. Reducing the quota below current usage blocks new uploads and restores that create a version. It deletes nothing.
+
+The worker skips locked batches and retries cleanup on its next pass. Pending items expire after 24 hours and history after 30 days. The API prevents resuming expired entries even when the worker is down. The contributor decides which files to submit. Submitted documents keep their independent jobs. For capacity incidents, check these aggregates on the authorized instance, verify the worker heartbeat and correlate request IDs. Never copy names, paths, content or checksums to logs.
+
+```sql
+SELECT state, count(*), sum(size) FROM import_items GROUP BY state;
+SELECT count(*) FROM import_batches WHERE created < now() - interval '30 days';
+```
+
+On 409, check quotas and refresh conflicting destinations. After an interruption read the batch positions before resending. After recovery verify both aggregates, checksums on resumed entries, author access and denial from a sibling team.
+
 <!-- structured -->
 ## Structured extraction
 
@@ -133,6 +153,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0011 to 0012, freeze writes, back up database and files together, apply the migration and rebuild API and worker. Test upload, resumption and history removal on an isolated copy. Roll back with `alembic downgrade 0011` only when there are no receipts or customized limits. Otherwise restore both backup volumes with matching images. A database restore can bring back unexpired reservations. Backups contain private bytes and need the same protection as the originals.
 
 For 0010 to 0011, finish or cancel reindexing, stop writes and back up the database and files. Allow time and disk space to compute the generated identifiers column. Apply Alembic and verify 0011 and access to an existing citation. Previous vectors stay active. In Settings, choose Reindex documents to cover the ends of earlier dense passages. Verify the same citation and a test question. Without saved checks, additional vectors or active reindexing, use `docker compose run --rm --no-deps app alembic downgrade 0010` and the 0010 images. Otherwise restore both prior volumes and images in an isolated project.
 

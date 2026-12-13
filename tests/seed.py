@@ -48,6 +48,8 @@ def seed() -> None:
                 "mobile.ocr",
                 "desktop.checks",
                 "mobile.checks",
+                "desktop.imports",
+                "mobile.imports",
             ):
                 project = f"{locale}-{device}"
                 domain = f"{project}.atlas.example.com"

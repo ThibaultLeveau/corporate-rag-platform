@@ -1,3 +1,4 @@
+import { ImportPolicy } from "./import-controls";
 import { CapturePolicy } from "./review";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -187,6 +188,9 @@ export function Settings({
           </Form>
         </section>
         {org.role === "owner" && <CapturePolicy key={org.id} org={org} />}
+        {org.role === "owner" && (
+          <ImportPolicy key={"imports-" + org.id} org={org} />
+        )}
       </div>
     </>
   );
