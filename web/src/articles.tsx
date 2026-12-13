@@ -859,7 +859,7 @@ export function ArticleLink({
   citation,
 }: {
   citation?: Model["Passage"];
-  org: Org;
+  org: Pick<Org, "id">;
   id: string;
   version: number;
 }) {
@@ -892,7 +892,7 @@ function Reader({
   close,
 }: {
   citation?: Model["Passage"];
-  org: Org;
+  org: Pick<Org, "id">;
   id: string;
   version: number;
   close: Close;

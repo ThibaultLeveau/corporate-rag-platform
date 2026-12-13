@@ -615,6 +615,18 @@ operations = {
         "Restore a previous original as a new version",
         "{expected_latest:(env.LATEST_VERSION|tonumber)}",
     ),
+    "document_reference": (
+        "contributor",
+        "Obtenir le lien interne opaque d’une publication accessible",
+        "Get an opaque internal link to a readable publication",
+        "",
+    ),
+    "resolve_reference": (
+        "member",
+        "Ouvrir les passages actuels du document lié",
+        "Open current passages from the linked document",
+        "",
+    ),
     "parse_article_paste": (
         "contributor",
         "Nettoyer le HTML du presse-papiers sans créer de brouillon",
@@ -905,6 +917,8 @@ def generate() -> None:
             url += "?view=mine&offset=0&limit=20"
         if action == "list_contributors":
             url += "?offset=0&limit=20"
+        if action == "resolve_reference":
+            url += "?offset=0&limit=10"
         if action == "list_article_templates":
             url += "?language=$LANGUAGE"
         if action == "list_drafts":

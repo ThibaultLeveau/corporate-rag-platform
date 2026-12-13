@@ -217,7 +217,7 @@ export function FileLink({
   id,
   version,
 }: {
-  org: Org;
+  org: Pick<Org, "id">;
   id: string;
   version: number;
 }) {

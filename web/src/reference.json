@@ -4919,6 +4919,92 @@
     "curl": "jq -nc '{expected_latest:(env.LATEST_VERSION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/restore\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "document_reference",
+    "role": "contributor",
+    "fr": "Obtenir le lien interne opaque d’une publication accessible",
+    "en": "Get an opaque internal link to a readable publication",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/article-link",
+    "status": "200",
+    "output": "ArticleReference · markdown, reference",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/article-link\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "resolve_reference",
+    "role": "member",
+    "fr": "Ouvrir les passages actuels du document lié",
+    "en": "Open current passages from the linked document",
+    "route": "GET /api/v1/organizations/{org_id}/article-links/{reference}",
+    "status": "200",
+    "output": "LinkedPassages · items, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "reference",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/article-links/$REFERENCE?offset=0&limit=10\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "parse_article_paste",
     "role": "contributor",
     "fr": "Nettoyer le HTML du presse-papiers sans créer de brouillon",

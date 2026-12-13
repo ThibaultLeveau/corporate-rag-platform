@@ -802,6 +802,21 @@ def upgrade_originals(org: UUID) -> None:
             VALUES(:org,:user,:receipt)"""),
             keys,
         )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0044")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text("SELECT link_ref<>id FROM documents WHERE id=:doc"), keys
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(text("UPDATE documents SET link_ref=id WHERE id=:doc"), keys)
+        conn.execute(text("UPDATE documents SET article=true WHERE id=:doc"), keys)
+    with pytest.raises(DBAPIError, match="document link references"):
+        command.downgrade(config, "0043")
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE documents SET article=false WHERE id=:doc"), keys)
+    command.downgrade(config, "0043")
     with pytest.raises(DBAPIError, match="article publication receipts"):
         command.downgrade(config, "0042")
     with engine.begin() as conn:

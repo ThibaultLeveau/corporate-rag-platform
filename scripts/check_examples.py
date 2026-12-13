@@ -700,6 +700,13 @@ def exercise(folder: Path) -> None:
     env["REVISION"] = saved_revision
     run("draft_illustration", 404)
     ready()
+    link = run("document_reference")
+    env["REFERENCE"] = link["reference"]
+    assert link["markdown"] == "[↗](internal/" + env["REFERENCE"] + ")"
+    linked = run("resolve_reference")
+    assert (
+        linked["total"] > 0 and linked["items"][0]["document_id"] == env["DOCUMENT_ID"]
+    )
     edition = run("read_article")
     assert env["DIGEST"] in edition["markdown"] and edition["structure"] == blocks
     assert (
