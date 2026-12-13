@@ -3013,6 +3013,8 @@ export interface components {
       number: number;
       /** Passages */
       passages: number;
+      /** Reading Rotation */
+      reading_rotation: number | null;
       /** Reused */
       reused: boolean;
       /** Scanned */

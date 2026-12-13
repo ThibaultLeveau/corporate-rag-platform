@@ -6,8 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from service import embeddings, ingestion, library
-from service.blocks import Chunk, Region
+from service import embeddings, ingestion, library, page_jobs
+from service.blocks import Chunk, ExtractedPage, Region
 from service.db import engine
 from service.errors import Problem
 from tests import fixtures
@@ -111,7 +111,10 @@ def test_review_signals_and_rejection(operator: TestClient) -> None:
     review = path + "/1/review"
     diag = path + "/1/diagnostic"
     chunks = [Chunk(page=1, body="Wrong�", location=region)] * 2
-    with patch.object(ingestion, "extract", return_value=chunks):
+    result_page = ExtractedPage(
+        number=1, total=1, status="ocr", scanned=True, chunks=chunks
+    )
+    with patch.object(page_jobs, "parse_image", return_value=result_page):
         drain()
     staged = owner.get(diag).json()
     assert staged["state"] == "review" and staged["timings_ms"]["embedding"] is None
@@ -140,7 +143,7 @@ def test_review_signals_and_rejection(operator: TestClient) -> None:
     assert result["timings_ms"]["extraction"] == staged["timings_ms"]["extraction"]
     assert result["timings_ms"]["publication"] is not None
     assert owner.post(path, json=file(scan(), "png")).is_success
-    with patch.object(ingestion, "extract", return_value=chunks):
+    with patch.object(page_jobs, "parse_image", return_value=result_page):
         drain()
     assert owner.post(
         path + "/2/review", json={"action": "reject", "revision": 1}

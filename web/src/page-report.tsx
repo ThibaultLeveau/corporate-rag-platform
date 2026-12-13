@@ -54,6 +54,11 @@ function Result({ item }: { item: Model["PageResult"] }) {
             .join(" · ")}
         </small>
       )}
+      {item.reading_rotation != null && item.reading_rotation !== 0 && (
+        <small>
+          {t.pageRotation} · {number(item.reading_rotation)}°
+        </small>
+      )}
       {item.reused && <small>{t.pageResumed}</small>}
     </li>
   );

@@ -652,6 +652,34 @@ def upgrade_originals(org: UUID) -> None:
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM ocr_corrections WHERE document_id=:doc"), keys)
     command.downgrade(config, "0030")
+    command.upgrade(config, "0031")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO pdf_pages(org_id,document_id,version,number,total,status,
+            scanned,passages,characters,low_confidence,elapsed_ms,profile,layer_warning)
+            VALUES(:org,:doc,3,1,1,'blank',false,0,0,false,1,sha256('input'),'hidden')"""),
+            keys,
+        )
+    command.upgrade(config, "0032")
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(
+                text(
+                    "SELECT layer_warning FROM extraction_pages WHERE document_id=:doc"
+                ),
+                keys,
+            )
+            == "hidden"
+        )
+    with pytest.raises(DBAPIError, match="image page reports"):
+        command.downgrade(config, "0031")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM extraction_pages WHERE document_id=:doc"), keys)
+    command.downgrade(config, "0031")
+    with engine.begin() as conn:
+        assert not conn.scalar(text("SELECT 1 FROM pdf_pages"))
     command.upgrade(config, "head")
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200

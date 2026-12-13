@@ -18,14 +18,14 @@ from service import (
     embeddings,
     index_changes,
     originals,
+    page_jobs,
     parsers,
-    pdf_jobs,
     probes,
     provenance,
     review,
     windows,
 )
-from service.blocks import CaptureSettings, Chunk
+from service.blocks import LARGE_FORMATS, CaptureSettings, Chunk
 from service.checkpoints import Job
 from service.db import engine
 from service.errors import Problem
@@ -413,7 +413,7 @@ def read_pages(
     start = time.monotonic()
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
-        pages = pdf_jobs.restore(db, job, policy)
+        pages = page_jobs.restore(db, job, policy)
     total = next((p.total for p in pages.values()), None)
     used = sum(p.scanned for p in pages.values())
     count = sum(len(p.chunks) for p in pages.values())
@@ -425,16 +425,20 @@ def read_pages(
             number += 1
             continue
         if completed and (
-            completed >= pdf_jobs.PAGES_PER_TURN
-            or time.monotonic() - start >= pdf_jobs.TURN_SECONDS
+            completed >= page_jobs.PAGES_PER_TURN
+            or time.monotonic() - start >= page_jobs.TURN_SECONDS
         ):
             with Session(engine) as db, db.begin():
                 current(db, job, publish=True)
-                pdf_jobs.pause(db, job)
+                page_jobs.pause(db, job)
             return None
         renew(job)
         before = time.monotonic()
-        result = pdf_jobs.parse_page(raw, policy, number, used)
+        result = (
+            page_jobs.parse_page(raw, policy, number, used)
+            if job.format == "pdf"
+            else page_jobs.parse_image(job.format, raw, policy, number)
+        )
         elapsed = round(1000 * (time.monotonic() - before))
         if result.number != number or (total is not None and total != result.total):
             raise Problem("integrity_failed", 503)
@@ -446,7 +450,7 @@ def read_pages(
             raise Problem("parser_limit", 422)
         with Session(engine) as db, db.begin():
             current(db, job, publish=True)
-            pdf_jobs.save(db, job, policy, result, elapsed)
+            page_jobs.save(db, job, policy, result, elapsed)
         pages[number] = result
         completed += 1
         number += 1
@@ -479,7 +483,7 @@ def ingest_version(job: Job) -> str:
         chunks = saved
     else:
         progress(job, "extraction")
-        if job.format == "pdf":
+        if job.format in LARGE_FORMATS:
             complete = read_pages(job, raw, policy)
             if complete is None:
                 return "paused"
@@ -506,9 +510,9 @@ def purge() -> bool:
     with engine.begin() as conn:
         conn.execute(
             text("""WITH expired AS (
-            SELECT org_id,document_id,version,number FROM pdf_pages WHERE payload IS NOT NULL
+            SELECT org_id,document_id,version,number FROM extraction_pages WHERE payload IS NOT NULL
               AND created<=now()-interval '24 hours' ORDER BY created LIMIT 100 FOR UPDATE SKIP LOCKED
-        ) UPDATE pdf_pages p SET payload=NULL,checksum=NULL FROM expired e
+        ) UPDATE extraction_pages p SET payload=NULL,checksum=NULL FROM expired e
         WHERE (p.org_id,p.document_id,p.version,p.number)=(e.org_id,e.document_id,e.version,e.number)""")
         )
         conn.execute(

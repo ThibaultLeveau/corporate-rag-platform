@@ -16,9 +16,9 @@ from pypdf import PdfReader
 from service.blocks import (
     CaptureSettings,
     Chunk,
+    ExtractedPage,
     LayerWarning,
     PageStatus,
-    PdfPage,
     Region,
 )
 from service.scans import MAX_EDGE, Box, pixels, scan
@@ -304,7 +304,7 @@ def merge(texts: list[Chunk], recognized: list[Chunk]) -> list[Chunk]:
 
 def inspect_page(
     document: Any, settings: CaptureSettings, number: int, used: int
-) -> PdfPage:
+) -> ExtractedPage:
     page = document[number - 1]
     try:
         image = render(page)
@@ -323,8 +323,8 @@ def inspect_page(
             status: PageStatus,
             scanned: bool = False,
             error: Literal["ocr_missing", "ocr_failed"] | None = None,
-        ) -> PdfPage:
-            return PdfPage(
+        ) -> ExtractedPage:
+            return ExtractedPage(
                 layer_warning=layer.warning,
                 number=number,
                 total=len(document),
@@ -391,7 +391,7 @@ def inspect_page(
 
 def pdf_page(
     data: bytes | BinaryIO, settings: CaptureSettings, number: int, used: int
-) -> PdfPage:
+) -> ExtractedPage:
     with open_pdf(data) as document:
         if not 1 <= number <= len(document):
             raise ValueError("invalid_file")

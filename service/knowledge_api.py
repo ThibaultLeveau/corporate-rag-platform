@@ -29,7 +29,7 @@ from service import (
     library,
     maintenance,
     manifest,
-    pdf_jobs,
+    page_jobs,
     probes,
     provenance,
     providers,
@@ -1212,8 +1212,8 @@ def version_pages(
     user: User,
     offset: Offset = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
-) -> pdf_jobs.Coverage:
-    return pdf_jobs.report(
+) -> page_jobs.Coverage:
+    return page_jobs.report(
         db, visibility(db, org_id, user, lock=True), document_id, version, offset, limit
     )
 

@@ -37,6 +37,7 @@ import {
 import { useText, message, type Messages } from "./i18n";
 import { Review } from "./review";
 import { CorrectionHistory } from "./corrections";
+import { pageFormats } from "./formats";
 import { PageReport } from "./page-report";
 import { SourceBlocks } from "./source-blocks";
 import "./diagnostics.css";
@@ -449,7 +450,7 @@ export function Diagnostic({
               <p className="monitorHint">{t.extractionReused}</p>
             )
           )}
-          {data.format === "pdf" && (
+          {pageFormats.has(data.format) && (
             <>
               <button
                 type="button"

@@ -426,5 +426,81 @@ test("Review scans before indexing, compare with the original and open a protect
     expect(await visual()).toBe(second);
     expect((await request.get(second ?? "")).status()).toBe(404);
     await screen("layer-source");
+    await page.keyboard.press("Escape");
+  });
+
+  await test.step("Read the third frame of an actual rotated TIFF and open the same region from its citation", async () => {
+    const title = "Astreinte Atlas";
+    await nav(t.documents);
+    await button(t.import).press("Enter");
+    await label(t.audience).selectOption({ label: t.team + " · API" });
+    await label(t.files).setInputFiles({
+      name: title + ".tiff",
+      mimeType: "image/tiff",
+      buffer: readFileSync(process.env.FILES_DIR + "/shift.tiff"),
+    });
+    await dialog.getByRole("button", { name: t.import, exact: true }).click();
+    await expect(button(t.reviewOpen + " · " + title)).toBeVisible({
+      timeout: 20000,
+    });
+    await button(t.importCenter).press("Enter");
+    await button(t.monitor).press("Enter");
+    await page
+      .locator("button.monitorLine")
+      .filter({ hasText: title })
+      .press("Enter");
+    const report = page.waitForResponse((r) =>
+      new URL(r.url()).pathname.endsWith("/pages"),
+    );
+    await button(t.pageReport).press("Enter");
+    const response = await report;
+    expect(response.status()).toBe(200);
+    expect((await request.get(response.url())).status()).toBe(404);
+    const sheet = page.getByRole("dialog", { name: t.pageReport, exact: true });
+    await expect(sheet.getByRole("listitem")).toHaveCount(3);
+    await expect(sheet).toContainText("3 / 3");
+    await expect(sheet.getByText(t.pageBlank, { exact: true })).toHaveCount(1);
+    const third = sheet
+      .getByRole("listitem")
+      .filter({ hasText: t.page + " 3" });
+    await expect(third).toContainText(t.ocrText);
+    await expect(third).toContainText(t.pageRotation);
+    await expect(third).toBeInViewport({ ratio: 1 });
+    await screen("tiff-pages");
+    await page.keyboard.press("Escape");
+    await expect(button(t.pageReport)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await button(t.importCenter).press("Enter");
+    await page.locator(".importCenter .batchBack").press("Enter");
+    await button(t.reviewOpen + " · " + title).press("Enter");
+    await label(t.reviewJump).selectOption("2");
+    await expect(label(t.reviewText)).toHaveValue("P1 sous 15 minutes");
+    if (mobile) await button(t.reviewOriginal).press("Enter");
+    const original = await visual();
+    expect(original).toMatch(/regions\/2$/);
+    await button(t.reviewApprove).press("Enter");
+    await expect(dialog).toContainText(t.reviewQuestion);
+    await button(t.reviewApprove).press("Enter");
+    await expect(page.locator(".docRow .green")).toHaveCount(4, {
+      timeout: 16000,
+    });
+    await label(t.pickFile + " · " + title).check();
+    await button(t.askFrom).press("Enter");
+    await expect(button(t.chooseDocuments + " (1)")).toBeVisible();
+    await label(t.question).fill(
+      t === fr ? "Quel délai pour P1 ?" : "P1 response time?",
+    );
+    await expect(button(t.send)).toBeEnabled();
+    await label(t.question).press("Enter");
+    await expect(page.locator(".answer")).toContainText("15 minutes", {
+      timeout: 15000,
+    });
+    await button(t.seeSource + " 1").press("Enter");
+    await expect(dialog).toContainText(title);
+    await expect(dialog).toContainText(t.page + " 3");
+    await expect(dialog.locator("blockquote")).toHaveText("P1 sous 15 minutes");
+    expect(await visual()).toBe(original);
+    expect((await request.get(original ?? "")).status()).toBe(404);
+    await screen("tiff-source");
   });
 });

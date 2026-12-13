@@ -89,7 +89,7 @@ def inspect(
     revision, chunks = draft(db, rights, doc, number)
     warnings = dict(
         db.execute(
-            text("""SELECT number,layer_warning FROM pdf_pages
+            text("""SELECT number,layer_warning FROM extraction_pages
             WHERE org_id=:org AND document_id=:doc AND version=:version AND layer_warning IS NOT NULL"""),
             {"org": rights.org, "doc": doc, "version": number},
         )

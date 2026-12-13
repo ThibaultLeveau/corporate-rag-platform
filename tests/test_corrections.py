@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy import text
 
-from service import embeddings, ingestion, review
-from service.blocks import Chunk, Region
+from service import embeddings, page_jobs, review
+from service.blocks import Chunk, ExtractedPage, Region
 from service.db import engine
 from tests import fixtures
 from tests.test_access import add, create, organization, profile
@@ -45,9 +45,15 @@ def receipt(user: TestClient, org: str, **scope: str) -> str:
     doc = publish(user, org, "Atlas", invoice(), "png", **scope)
     area = Region(left=0.02, top=0.16, right=0.82, bottom=0.81, confidence=47)
     with patch.object(
-        ingestion,
-        "extract",
-        return_value=[Chunk(body="Total TTC 99 EUR", location=area, page=1)],
+        page_jobs,
+        "parse_image",
+        return_value=ExtractedPage(
+            number=1,
+            total=1,
+            status="ocr",
+            scanned=True,
+            chunks=[Chunk(body="Total TTC 99 EUR", location=area, page=1)],
+        ),
     ):
         drain()
     return org + "/documents/" + doc
@@ -115,7 +121,7 @@ def test_each_confirmed_revision_matches_the_original_until_removed(
         assert owner.get(log + query).status_code == 422
     with (
         caplog.at_level("INFO"),
-        patch.object(ingestion, "extract") as extract,
+        patch.object(page_jobs, "parse_image") as extract,
         patch.object(embeddings, "remote", wraps=fixtures.vectors) as remote,
     ):
         owner.post(url, json={"action": "approve", "revision": 3}).raise_for_status()

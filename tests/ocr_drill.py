@@ -41,7 +41,7 @@ def wait_for_ocr(worker: str, doc: UUID) -> None:
     while time.monotonic() < deadline:
         with engine.connect() as conn:
             ready = conn.scalar(
-                text("""SELECT count(*) FROM pdf_pages p JOIN versions v ON
+                text("""SELECT count(*) FROM extraction_pages p JOIN versions v ON
             (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)
             WHERE p.document_id=:doc AND p.version=2 AND p.status='ocr' AND p.payload IS NOT NULL
               AND v.state='indexing' AND v.phase='extraction'
@@ -166,7 +166,7 @@ def verify(
         )
         assert not conn.scalar(
             text(
-                "SELECT 1 FROM pdf_pages WHERE document_id=:doc AND payload IS NOT NULL"
+                "SELECT 1 FROM extraction_pages WHERE document_id=:doc AND payload IS NOT NULL"
             ),
             params,
         )
@@ -184,7 +184,7 @@ def verify(
                 text("SELECT 1 FROM versions WHERE document_id=:doc"), params
             )
             assert not conn.scalar(
-                text("SELECT 1 FROM pdf_pages WHERE document_id=:doc"), params
+                text("SELECT 1 FROM extraction_pages WHERE document_id=:doc"), params
             )
         elif action == "revoke":
             assert (
