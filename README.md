@@ -231,6 +231,10 @@ Avec 0043, après une coupure en publiant un article, choisissez **Renvoyer la d
 
 With 0043, select **Resend request** to recover the same version after a connection loss while publishing an article. Keep `Idempotency-Key` and follow `Location` for that version’s diagnostic. `make check` covers concurrent requests, transfers and a lost response. Back up the database and files before migrating. Restore both to roll back if receipts exist.
 
+La migration 0045 lie une relecture à deux contributeurs de la même audience et à une seule révision. Dans **Mes brouillons**, utilisez **Demander une relecture**, puis **Relectures**. `make check` vérifie les accès aux illustrations, les commentaires privés, la reprise après coupure et la purge. Sauvegardez la base et les fichiers avant migration. Après la première demande, restaurez les deux volumes pour revenir à 0044.
+
+Migration 0045 binds a review to two contributors to the same audience and one revision. In **My drafts**, choose **Request review**, then **Peer reviews**. `make check` verifies access to illustrations, private comments, recovery after interruption and deletion. Back up the database and files before migrating. After the first request, restore both volumes to return to 0044.
+
 Avec 0044, **Insérer un lien → Document interne** conserve un repère opaque. **Document lié** contrôle la publication à l’ouverture. `make check` couvre les refus, la perte d’accès pendant la lecture et l’absence de texte de la cible dans l’index de l’article. Sauvegardez les deux volumes avant migration. En présence d’articles ou de liens dans les brouillons, restaurez les deux ensemble pour revenir à 0043.
 
 With 0044, **Insert link → Internal document** stores an opaque reference. **Linked document** checks the publication on opening. `make check` covers denials, revocation during reading and the absence of target text in the article index. Back up both volumes before migrating. With articles or linked drafts, restore both together to return to 0043.

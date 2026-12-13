@@ -357,9 +357,37 @@ export const fr = {
     "La sélection a changé. Fermez cet aperçu puis collez à nouveau à l’endroit souhaité.",
   articleUntitled: "Sans titre",
   articleTemplate: "Modèle",
+  reviews: "Relectures",
+  reviewInvite: "Demander une relecture",
+  reviewRecipient: "Rechercher un contributeur",
+  reviewDisclaimer:
+    "Cette personne pourra lire et commenter cette révision. Une modification, une publication ou le retrait de la demande supprimera l’échange.",
+  reviewNoPeer:
+    "Aucun autre contributeur disponible pour cette audience. Vérifiez le nom ou consultez les demandes envoyées.",
+  reviewRevisionLabel: "Révision",
+  reviewReceived: "Reçues",
+  reviewSent: "Envoyées",
+  reviewInboxEmpty: "Aucune demande reçue.",
+  reviewOutboxEmpty:
+    "Aucune demande en cours. Choisissez un brouillon enregistré pour en envoyer une.",
+  reviewDiscussion: "Échange privé",
+  reviewClose: "Retirer la demande",
+  reviewPurge:
+    "La personne invitée perdra l’accès à cette révision. Tous les commentaires de cet échange seront supprimés.",
+  reviewComment: "Votre commentaire",
+  reviewAnchor: "Passage concerné",
+  reviewWhole: "Ensemble de l’article",
+  reviewFirst: "Aucun commentaire pour cette révision.",
+  reviewReply: "Ajouter le commentaire",
+  reviewNote:
+    "Les commentaires restent privés et disparaissent dès que le brouillon change.",
+  discussion_conflict:
+    "Demande ou commentaire déjà enregistré avec des données différentes. Vérifiez les échanges avant de réessayer.",
+  review_limit:
+    "Limite atteinte de 20 relecteurs par brouillon ou 100 commentaires par échange.",
   drafts: "Mes brouillons",
   draftIntro:
-    "Seul votre compte peut consulter ces brouillons. Une publication crée une version dans Documents.",
+    "Vos brouillons sont privés. Vous pouvez demander une relecture pour une révision enregistrée.",
   draftEmpty: "Aucun brouillon en cours.",
   draftTitle: "Titre de l’article",
   draftBody: "Contenu de l’article",
@@ -1417,9 +1445,35 @@ export const en: typeof fr = {
     "The selection changed. Close this preview and paste again at the intended location.",
   articleUntitled: "Untitled",
   articleTemplate: "Template",
+  reviews: "Peer reviews",
+  reviewInvite: "Request review",
+  reviewRecipient: "Find a contributor",
+  reviewDisclaimer:
+    "This person can read and comment on this revision. Editing, publishing or withdrawing the request will delete the discussion.",
+  reviewNoPeer:
+    "No other contributors available for this audience. Check the name or see sent requests.",
+  reviewRevisionLabel: "Revision",
+  reviewReceived: "Received",
+  reviewSent: "Sent",
+  reviewInboxEmpty: "No review requests received.",
+  reviewOutboxEmpty: "No active requests. Choose a saved draft to send one.",
+  reviewDiscussion: "Private discussion",
+  reviewClose: "Withdraw request",
+  reviewPurge:
+    "The reviewer will lose access to this revision. All comments in this discussion will be deleted.",
+  reviewComment: "Your comment",
+  reviewAnchor: "Related passage",
+  reviewWhole: "Entire article",
+  reviewFirst: "No comments on this revision.",
+  reviewReply: "Add comment",
+  reviewNote: "Comments stay private and are deleted when the draft changes.",
+  discussion_conflict:
+    "The request or comment was already saved with different details. Check the discussion before trying again.",
+  review_limit:
+    "Limit reached of 20 reviewers per draft or 100 comments per discussion.",
   drafts: "My drafts",
   draftIntro:
-    "Only you can read these drafts. Publishing creates a version in Documents.",
+    "Drafts are private. You can request a review of a saved revision.",
   draftEmpty: "No drafts in progress.",
   draftTitle: "Article title",
   draftBody: "Article body",

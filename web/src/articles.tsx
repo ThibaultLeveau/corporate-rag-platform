@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   BookOpen,
+  MessagesSquare,
   FileUp,
   Check,
   ChevronRight,
@@ -39,6 +40,7 @@ import { Modal, Confirm, Feedback, Loading, type Close } from "./shared";
 import { MarkdownImport, MarkdownExport } from "./article-files";
 import { DraftComparison } from "./draft-comparison";
 import "./articles.css";
+import { ReviewInvite, ReviewInbox } from "./article-reviews";
 
 const RichArticle = lazy(() => import("./article-rich"));
 const drafts = "/api/v1/organizations/{org_id}/article-drafts";
@@ -94,6 +96,8 @@ export function Articles({
   const work = useWork();
   const [current, edit] = useState(initial);
   const [creating, create] = useState(startNew);
+  const [inbox, browse] = useState(false);
+  const [selected, invite] = useState<Summary>();
   const [page, move] = useState(0);
   const [version, remount] = useState(0);
   const listing = useLoad(
@@ -144,47 +148,76 @@ export function Articles({
     <Modal title={t.drafts} busy={work.busy} close={close}>
       <div className="draftShelf">
         <p>{t.draftIntro}</p>
-        <button className="primary" onClick={() => create(true)}>
-          <Plus />
-          {t.articleNew}
-        </button>
+        <div className="row reviewShelfTools">
+          <button className="primary" onClick={() => create(true)}>
+            <Plus />
+            {t.articleNew}
+          </button>
+          <button onClick={() => browse(true)}>
+            <MessagesSquare />
+            {t.reviews}
+          </button>
+        </div>
+        {inbox && <ReviewInbox org={org} close={() => browse(false)} />}
+        {selected && (
+          <ReviewInvite
+            org={org}
+            draft={selected}
+            close={() => {
+              invite(undefined);
+              listing.reload();
+            }}
+          />
+        )}
         <Feedback work={work} />
         {items ? (
           <>
             {!items.length && <div className="empty">{t.draftEmpty}</div>}
             {items.map((item) => (
-              <button
-                key={item.id}
-                className="draftResume"
-                disabled={work.busy}
-                onClick={() =>
-                  void work.run(async () =>
-                    open(
-                      await read(
-                        api.GET(draft, {
-                          params: {
-                            path: { org_id: org.id, draft_id: item.id },
-                          },
-                        }),
+              <div className="reviewDraft" key={item.id}>
+                <button
+                  className="draftResume"
+                  disabled={work.busy}
+                  onClick={() =>
+                    void work.run(async () =>
+                      open(
+                        await read(
+                          api.GET(draft, {
+                            params: {
+                              path: { org_id: org.id, draft_id: item.id },
+                            },
+                          }),
+                        ),
                       ),
-                    ),
-                  )
-                }
-              >
-                <FilePenLine />
-                <span>
-                  <strong>{item.title}</strong>
-                  <small>
-                    <Address
-                      entry={item}
-                      editors={editors}
-                      folders={folders.value ?? []}
-                    />
-                  </small>
-                  <small>{date(item.updated)}</small>
-                </span>
-                <ChevronRight />
-              </button>
+                    )
+                  }
+                >
+                  <FilePenLine />
+                  <span>
+                    <strong>{item.title}</strong>
+                    <small>
+                      <Address
+                        entry={item}
+                        editors={editors}
+                        folders={folders.value ?? []}
+                      />
+                    </small>
+                    <small>{date(item.updated)}</small>
+                  </span>
+                  <ChevronRight />
+                </button>
+                {!item.outdated && (
+                  <button
+                    className="reviewAsk"
+                    aria-label={t.reviewInvite + " · " + item.title}
+                    onClick={() => invite(item)}
+                    disabled={work.busy}
+                  >
+                    <MessagesSquare />
+                    {t.reviewInvite}
+                  </button>
+                )}
+              </div>
             ))}
             <Pager
               page={page}
@@ -246,7 +279,8 @@ function draftParams(org: Org, data: Data) {
 }
 
 type Mode = "rich" | "markdown" | "preview";
-type Dialog = "import" | "publish" | "discard" | "exit" | "reload" | "compare";
+type Dialog =
+  "review" | "import" | "publish" | "discard" | "exit" | "reload" | "compare";
 
 function DraftEditor({
   org,
@@ -569,6 +603,17 @@ function DraftEditor({
           <div className="row">
             <LockKeyhole size={15} />
             {address ?? t.draftPrivate}
+            {mode === "preview" && stored && !stale && (
+              <button
+                className="markdownAction"
+                type="button"
+                disabled={!canPost}
+                onClick={() => confirm("review")}
+              >
+                <MessagesSquare />
+                {t.reviewInvite}
+              </button>
+            )}
             {!stored && !dirty && (
               <button
                 className="markdownAction"
@@ -826,6 +871,13 @@ function DraftEditor({
               finished.current = true;
               close();
             }}
+          />
+        )}
+        {dialog === "review" && stored && (
+          <ReviewInvite
+            org={org}
+            draft={stored}
+            close={() => confirm(undefined)}
           />
         )}
         {dialog === "publish" && stored && (
