@@ -17,6 +17,7 @@ const groups = {
   officeFormat: [
     "pdf",
     "docx",
+    "rtf",
     "xlsx",
     "xls",
     "pptx",
@@ -26,7 +27,17 @@ const groups = {
     "csv",
     "tsv",
   ],
-  webFormat: ["html", "htm", "eml", "xml", "dita", "ditamap"],
+  webFormat: [
+    "html",
+    "htm",
+    "xhtml",
+    "eml",
+    "msg",
+    "epub",
+    "xml",
+    "dita",
+    "ditamap",
+  ],
   textFormat: [
     "txt",
     "md",

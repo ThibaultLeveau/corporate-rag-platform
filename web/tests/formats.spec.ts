@@ -15,6 +15,9 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   const dialog = page.getByRole("dialog");
   const book = readFileSync(process.env.FILES_DIR + "/schedule.xlsx");
   const rates = readFileSync(process.env.FILES_DIR + "/rates.xls");
+  const email = readFileSync(process.env.FILES_DIR + "/notice.msg");
+  const handbook = readFileSync(process.env.FILES_DIR + "/guide.epub");
+  const steps = readFileSync(process.env.FILES_DIR + "/steps.dita");
   const deck = readFileSync(process.env.FILES_DIR + "/guidance.pptx");
   async function documents() {
     if (mobile) await button(t.menu).click();
@@ -49,6 +52,7 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await summary.press("Enter");
   await expect(dialog).toContainText("XLSX, XLS,");
   await expect(dialog).toContainText("DITAMAP");
+  await expect(dialog).toContainText("XHTML, EML, MSG, EPUB");
   // Both decision buttons must fit below the expanded list at the guide sizes.
   await expect(
     dialog.getByRole("button", { name: t.import, exact: true }),
@@ -69,15 +73,25 @@ test("Structured evidence opens the exact cell and slide within a selection", as
       buffer: deck,
     },
     { name: "Tarifs.xls", mimeType: "application/vnd.ms-excel", buffer: rates },
+    {
+      name: "Support.msg",
+      mimeType: "application/vnd.ms-outlook",
+      buffer: email,
+    },
+    { name: "Guide.epub", mimeType: "application/epub+zip", buffer: handbook },
+    { name: "Atlas.dita", mimeType: "application/xml", buffer: steps },
   ]);
   await dialog.getByRole("button", { name: t.import, exact: true }).click();
-  await expect(page.locator(".docRow .green")).toHaveCount(3, {
+  await expect(page.locator(".docRow .green")).toHaveCount(6, {
     timeout: 15000,
   });
   for (const [title, answer, artifact] of [
     ["Astreinte", "15 minutes", book],
     ["Consignes", "21 minutes", deck],
     ["Tarifs", "15 %", rates],
+    ["Support", "15 minutes", email],
+    ["Guide", "15 minutes", handbook],
+    ["Atlas", "15 minutes", steps],
   ] as const) {
     await label(t.pickFile + " · " + title).check();
     await button(t.askFrom).press("Enter");
@@ -128,6 +142,22 @@ test("Structured evidence opens the exact cell and slide within a selection", as
       ).toBeVisible();
       await expect(dialog).toContainText("Atlas · " + t.cell + " B2");
       await screen("excel-rate");
+    } else if (title === "Support" || title === "Guide" || title === "Atlas") {
+      const section = title === "Support" ? "Atlas · Équipe" : "Atlas";
+      await expect(dialog).toContainText(t.section + " · " + section);
+      const excerpt = dialog.locator("blockquote");
+      await expect(excerpt).toContainText("Incident P1 : 15 minutes.");
+      if (title === "Atlas")
+        await expect(excerpt).toContainText("Log the result.");
+      if (title === "Guide")
+        await expect(excerpt).not.toContainText("Contacts");
+      await screen(
+        title === "Support"
+          ? "outlook-source"
+          : title === "Guide"
+            ? "book-source"
+            : "topic-source",
+      );
     } else {
       await expect(dialog).toContainText(t.slide + " 2");
       await expect(dialog.locator("blockquote")).toHaveText(

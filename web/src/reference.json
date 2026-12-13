@@ -1490,7 +1490,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{title:\"Incident P1\",team_id:env.TEAM_ID} + (if env.XLS_BASE64 then {format:\"xls\",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:\"png\",content:env.IMAGE_BASE64} else {format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64),sha256:\"6369b59ab0a44950f0f6eef73fc8bd58efaee1b97541dd4336682b618a84c818\"} end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{title:\"Incident P1\",team_id:env.TEAM_ID} + (if env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:env.SOURCE_BASE64} elif env.XLS_BASE64 then {format:\"xls\",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:\"png\",content:env.IMAGE_BASE64} else {format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64),sha256:\"6369b59ab0a44950f0f6eef73fc8bd58efaee1b97541dd4336682b618a84c818\"} end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "get_document",

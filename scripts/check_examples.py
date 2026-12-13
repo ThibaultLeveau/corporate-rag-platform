@@ -210,6 +210,17 @@ def exercise(folder: Path) -> None:
     assert run("restore_version", 409)["code"] == "version_conflict"
     run("delete_document")
     run("delete_folder")
+    for source in ("notice.msg", "guide.epub", "steps.dita"):
+        env["SOURCE_FORMAT"] = source.rsplit(".", 1)[-1]
+        env["SOURCE_BASE64"] = base64.b64encode(
+            (Path(os.environ["FILES_DIR"]) / source).read_bytes()
+        ).decode()
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        ready()
+        passages = run("preview_document")
+        assert "15 minutes" in passages[0]["body"] and "MASKED" not in str(passages)
+        run("delete_document")
+    del env["SOURCE_BASE64"], env["SOURCE_FORMAT"]
     env["XLS_BASE64"] = base64.b64encode(
         (Path(os.environ["FILES_DIR"]) / "rates.xls").read_bytes()
     ).decode()

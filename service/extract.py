@@ -18,7 +18,18 @@ import pypdfium2 as pdfium  # type: ignore[import-untyped]
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from service import binary_excel, edition, markup, odf, ooxml
+from service import (
+    binary_excel,
+    dita,
+    edition,
+    epub,
+    markup,
+    odf,
+    ooxml,
+    outlook,
+    rtf,
+    text_sources,
+)
 from service.blocks import (
     IMAGE_TYPES,
     PACKAGES,
@@ -30,7 +41,7 @@ from service.blocks import (
 from service.packages import office_package
 from service.pdf_regions import read_pdf, render
 from service.scans import BINARY, LANGUAGES, frames, highlight, ocr_command, scan
-from service.segments import Block, Row, bounded, cells, clean, split
+from service.segments import Block, Row, bounded, cells, split
 
 
 def delimited(text: str, fmt: str) -> Iterator[Row]:
@@ -88,24 +99,34 @@ def chunks(fmt: str, data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
             raise ValueError("ocr_disabled")
         for number, image in frames(fmt, data, settings.page_limit):
             yield from scan(image, number, settings)
+    elif fmt == "msg":
+        yield from outlook.message(data)
+    elif fmt == "rtf":
+        yield from rtf.rich_text(data)
     elif fmt == "xls":
         yield from binary_excel.workbook(data)
     elif fmt in PACKAGES:
         with office_package(data) as archive:
-            if fmt in odf.MEDIA:
+            if fmt == "epub":
+                yield from epub.chapters(archive)
+            elif fmt in odf.MEDIA:
                 yield from odf.open_document(archive, fmt)
             else:
                 yield from ooxml.open_xml(archive, fmt)
     elif fmt == "eml":
         yield from markup.mail(data)
     else:
-        text = clean(data.decode("utf-8-sig"))
+        text = text_sources.decode(data)
         if fmt in ("csv", "tsv"):
             yield from cells(delimited(text, fmt))
         elif fmt in ("html", "htm"):
             yield from markup.html(text)
-        elif fmt in ("xml", "dita", "ditamap"):
-            yield from markup.xml(text, fmt)
+        elif fmt in ("dita", "ditamap"):
+            yield from dita.topic(text, fmt)
+        elif fmt == "xhtml":
+            yield from epub.xhtml(text)
+        elif fmt == "xml":
+            yield from markup.xml(text)
         else:
             yield from plain(text, fmt)
 
