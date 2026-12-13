@@ -12,6 +12,7 @@ from service.errors import Problem
 from service.extract import parse
 from tests import fixtures
 from tests.corpus import pdf, scan
+from tests.excel import binary
 from tests.office import deck, odf, spreadsheet, word
 from tests.test_access import add, create, organization
 from tests.test_knowledge import QUESTION, assign, configured, drain, file, publish
@@ -27,6 +28,7 @@ SAMPLES = {
     "docx": word(),
     "pptx": deck(),
     "xlsx": spreadsheet(),
+    "xls": binary(),
     "odt": odf("odt"),
     "odp": odf("odp"),
     "ods": odf("ods"),

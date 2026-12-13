@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from service import embeddings, folders, originals, quotas
 from service import schemas as s
-from service.blocks import IMAGE_TYPES, PACKAGES, FileType
+from service.blocks import COMPOUND, IMAGE_TYPES, PACKAGES, FileType
 from service.errors import Problem
 from service.visibility import VISIBLE, Visibility
 
@@ -134,11 +134,12 @@ def decode(upload: s.Upload) -> tuple[bytes, bytes]:
         not data
         or (upload.format == "pdf") != data.startswith(b"%PDF-")
         or (upload.format in PACKAGES) != data.startswith(b"PK\x03\x04")
+        or (upload.format == "xls") != data.startswith(COMPOUND)
         or IMAGE_TYPES.get(upload.format) != image_signature(data)
         or (
             upload.format not in IMAGE_TYPES
             and upload.format not in PACKAGES
-            and upload.format != "pdf"
+            and upload.format not in ("pdf", "xls")
             and b"\0" in data
         )
     ):

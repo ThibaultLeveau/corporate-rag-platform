@@ -210,6 +210,18 @@ def exercise(folder: Path) -> None:
     assert run("restore_version", 409)["code"] == "version_conflict"
     run("delete_document")
     run("delete_folder")
+    env["XLS_BASE64"] = base64.b64encode(
+        (Path(os.environ["FILES_DIR"]) / "rates.xls").read_bytes()
+    ).decode()
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    del env["XLS_BASE64"]
+    ready()
+    values = {
+        p["location"]["address"]: p["location"]["value"]
+        for p in run("preview_document")
+    }
+    assert values["B2"] == "15 %" and values["C2"] == "2028-02-29"
+    run("delete_document")
     env.update(
         IMAGE_BASE64=base64.b64encode(
             (Path(os.environ["FILES_DIR"]) / "notice.png").read_bytes()
