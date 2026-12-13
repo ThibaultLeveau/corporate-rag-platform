@@ -32,14 +32,7 @@ import {
 } from "./folders";
 import { message, useText } from "./i18n";
 import { Pager, scopeKey, scopeOf, ScopeSelect, useRefresh } from "./knowledge";
-import {
-  Modal,
-  Submit,
-  Confirm,
-  Feedback,
-  Loading,
-  type Close,
-} from "./shared";
+import { Modal, Confirm, Feedback, Loading, type Close } from "./shared";
 import "./articles.css";
 
 const RichArticle = lazy(() => import("./article-rich"));
@@ -117,7 +110,7 @@ export function Articles({
     remount((n) => n + 1);
     work.clear();
   }
-  if (current) {
+  if (current || creating) {
     return (
       <DraftEditor
         key={version}
@@ -125,10 +118,13 @@ export function Articles({
         editors={editors}
         folders={folders.value ?? []}
         initial={current}
+        scope={scope}
+        folder={folder}
         finish={finish}
         close={() => {
           if (initial) close();
           else {
+            create(false);
             edit(undefined);
             listing.reload();
           }
@@ -137,17 +133,6 @@ export function Articles({
       />
     );
   }
-  if (creating)
-    return (
-      <NewArticle
-        org={org}
-        editors={editors}
-        scope={scope}
-        folder={folder}
-        open={open}
-        close={startNew ? close : () => create(false)}
-      />
-    );
   const items = listing.value?.items;
   return (
     <Modal title={t.drafts} busy={work.busy} close={close}>
@@ -209,94 +194,49 @@ export function Articles({
   );
 }
 
-function NewArticle({
+function TemplateChoice({
   org,
-  editors,
-  scope,
-  folder,
-  close,
-  open,
-}: Omit<Props, "initial" | "finish"> & { open: (data: Data) => void }) {
-  const { t } = useText();
-  const work = useWork(),
-    folders = useFolders(org);
-  const [title, rename] = useState("");
-  const [parent, select] = useState(folder?.root ? "" : (folder?.id ?? ""));
-  const [target, choose] = useState(
-    folder
-      ? scopeKey(folder)
-      : scope.startsWith("t") && editors.some((o) => o.key === scope)
-        ? scope
-        : "-",
+  apply,
+}: {
+  org: Org;
+  apply: (source: string) => void;
+}) {
+  const { t, lang } = useText();
+  const templates = useLoad(
+    () =>
+      read(
+        api.GET("/api/v1/organizations/{org_id}/article-templates", {
+          params: { path: { org_id: org.id }, query: { language: lang } },
+        }),
+      ),
+    org.id + lang,
   );
-  const options =
-    folders.value?.filter((f) => f.editable && scopeKey(f) === target) ?? [];
-  const valid =
-    editors.some((e) => e.key === target) &&
-    (!parent || options.some((f) => f.id === parent));
+  if (!templates.value) return <Loading state={templates} />;
   return (
-    <Modal title={t.articleNew} busy={work.busy} close={close}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (valid)
-            void work.run(async () =>
-              open(
-                await read(
-                  api.POST(drafts, {
-                    params: { path: { org_id: org.id } },
-                    body: {
-                      title,
-                      ...scopeOf(target),
-                      folder_id: parent || null,
-                    },
-                  }),
-                ),
-              ),
-            );
+    <label className="templateChoice">
+      {t.articleTemplate}
+      <select
+        value="blank"
+        onChange={(event) => {
+          const selected = templates.value?.find(
+            (template) => template.id === event.target.value,
+          );
+          if (selected) apply(selected.markdown);
         }}
       >
-        <label>
-          {t.draftTitle}
-          <input
-            required
-            maxLength={96}
-            value={title}
-            onChange={(event) => rename(event.target.value)}
-          />
-        </label>
-        <div className="stack">
-          <strong>{t.draftAudience}</strong>
-          <ScopeSelect
-            items={editors}
-            value={target}
-            change={(key) => {
-              choose(key);
-              select("");
-            }}
-            publishing
-          />
-        </div>
-        <FolderChoice
-          folder={parent}
-          items={options}
-          root={t.rootFolder}
-          change={select}
-          disabled={!folders.value || target === "-"}
-        />
-        {folders.error && <Loading state={folders} />}
-        <Feedback work={work} />
-        <div className="actions">
-          <button type="button" onClick={close} disabled={work.busy}>
-            {t.cancel}
-          </button>
-          <Submit busy={work.busy} disabled={!valid || !title.trim()}>
-            {t.draftNew}
-          </Submit>
-        </div>
-      </form>
-    </Modal>
+        {templates.value.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.title}
+          </option>
+        ))}
+      </select>
+    </label>
   );
+}
+
+type Creation = { key: string; body: Model["ArticleStart"] };
+function draftParams(org: Org, data: Data) {
+  return { path: { org_id: org.id, draft_id: data.id } };
 }
 
 type Mode = "rich" | "markdown" | "preview";
@@ -306,40 +246,65 @@ function DraftEditor({
   org,
   initial,
   editors,
+  scope,
+  folder,
   folders,
   close,
   finish,
   reload,
-}: Pick<Props, "org" | "editors" | "close" | "finish"> & {
-  initial: Data;
+}: Omit<Props, "startNew"> & {
   folders: Directory[];
   reload: (data: Data) => void;
 }) {
   const { t, number } = useText();
   const [stored, remember] = useState(initial);
-  const [title, rename] = useState(initial.title);
-  const [body, write] = useState(initial.markdown);
+  const [title, rename] = useState(initial?.title ?? "");
+  const [body, write] = useState(initial?.markdown ?? "");
+  const [templateVersion, resetSource] = useState(0);
+  const [parent, select] = useState(folder?.root ? "" : (folder?.id ?? ""));
+  const [target, choose] = useState(
+    folder
+      ? scopeKey(folder)
+      : scope.startsWith("t") && editors.some((o) => o.key === scope)
+        ? scope
+        : "-",
+  );
+  const options = folders.filter((f) => f.editable && scopeKey(f) === target);
+  const destination =
+    editors.some((e) => e.key === target) &&
+    (!parent || options.some((f) => f.id === parent));
+  // Retain the first request verbatim if a connection drops after commit.
+  // Any subsequent edits use PUT on the recovered server revision.
+  const creation = useRef<Creation | undefined>(undefined);
   const [mode, show] = useState<Mode>("rich");
   const [dialog, confirm] = useState<Dialog>();
   const [saving, setSaving] = useState(false);
   const [error, warn] = useState("");
   const lock = useRef(false);
   const [denied, deny] = useState(false);
-  const params = { path: { org_id: org.id, draft_id: initial.id } };
-  const dirty = title.trim() !== stored.title || body !== stored.markdown;
-  const stale = stored.outdated || error === "draft_outdated";
+  const name = title.trim() || t.articleUntitled;
+  const dirty = stored
+    ? name !== stored.title || body !== stored.markdown
+    : !!(title.trim() || body || creation.current);
+  const stale = stored?.outdated || error === "draft_outdated";
   const conflict = error === "draft_conflict";
-  const valid = !!title.trim() && body.length <= 120000;
+  const valid = body.length <= 120000 && !!(stored || destination);
   const canPost =
-    valid && !stale && !conflict && !!body.trim() && !dirty && !saving;
+    stored &&
+    valid &&
+    !stale &&
+    !conflict &&
+    !!body.trim() &&
+    !dirty &&
+    !saving;
   const finished = useRef(false);
   const current = useRef(stored);
   current.current = stored;
   useRefresh(() => {
-    if (lock.current || finished.current) return;
-    void read(api.GET(draft, { params }))
+    if (!stored || lock.current || finished.current) return;
+    void read(api.GET(draft, { params: draftParams(org, stored) }))
       .then((latest) => {
-        if (lock.current || finished.current) return;
+        if (lock.current || finished.current || !current.current) return;
         if (
           latest.revision > current.current.revision ||
           latest.title !== current.current.title
@@ -368,19 +333,56 @@ function DraftEditor({
     lock.current = true;
     setSaving(true);
     try {
-      const data = await read(
-        api.PUT(draft, {
-          params,
-          body: { title, markdown: body, revision: stored.revision },
-        }),
-      );
+      let data: Data;
+      if (stored) {
+        data = await read(
+          api.PUT(draft, {
+            params: draftParams(org, stored),
+            body: { title: name, markdown: body, revision: stored.revision },
+          }),
+        );
+      } else {
+        const request = creation.current ?? {
+          key: crypto.randomUUID(),
+          body: {
+            title: name,
+            markdown: body,
+            ...scopeOf(target),
+            folder_id: parent || null,
+          },
+        };
+        creation.current = request;
+        data = await read(
+          api.POST(drafts, {
+            params: {
+              path: { org_id: org.id },
+              header: { "Idempotency-Key": request.key },
+            },
+            body: request.body,
+          }),
+        );
+        creation.current = undefined;
+      }
       current.current = data;
       remember(data);
-      warn("");
+      warn(!stored && data.revision !== 1 ? "draft_conflict" : "");
     } catch (e) {
-      if (["unauthorized", "not_found", "forbidden"].includes(reason(e)))
-        deny(true);
-      else warn(reason(e));
+      const code = reason(e);
+      if (["unauthorized", "not_found", "forbidden"].includes(code)) deny(true);
+      else {
+        if (
+          !stored &&
+          [
+            "draft_limit",
+            "storage_limit",
+            "file_limit",
+            "invalid",
+            "too_large",
+          ].includes(code)
+        )
+          creation.current = undefined;
+        warn(code);
+      }
     } finally {
       lock.current = false;
       setSaving(false);
@@ -401,7 +403,18 @@ function DraftEditor({
       clearTimeout(timer);
       window.removeEventListener("beforeunload", prevent);
     };
-  }, [dirty, title, body, saving, error, dialog, valid, denied]);
+  }, [
+    dirty,
+    title,
+    body,
+    saving,
+    error,
+    dialog,
+    valid,
+    denied,
+    target,
+    parent,
+  ]);
   function change(text: string) {
     if (error && !conflict && !stale) warn("");
     write(text);
@@ -425,13 +438,30 @@ function DraftEditor({
     [Code2, "markdown", t.articleMarkdown],
     [Eye, "preview", t.articlePreview],
   ] as const;
-  const address = (
+  const address = stored ? (
     <Address entry={stored} editors={editors} folders={folders} />
-  );
+  ) : null;
   return (
-    <Modal title={t.draftPrivate} busy={saving} close={leave}>
+    <Modal
+      title={stored ? t.draftPrivate : t.catalogueNew}
+      busy={saving}
+      close={leave}
+    >
       <div
         className="draftEditor"
+        onKeyDownCapture={(event) => {
+          // ProseMirror consumes Escape before the surrounding dialog can cancel.
+          if (
+            event.key === "Escape" &&
+            !event.nativeEvent.isComposing &&
+            event.target instanceof HTMLElement &&
+            event.target.isContentEditable
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            leave();
+          }
+        }}
         onKeyDown={(event) => {
           if (
             (event.metaKey || event.ctrlKey) &&
@@ -445,7 +475,7 @@ function DraftEditor({
         <div className="draftHead">
           <div className="row">
             <LockKeyhole size={15} />
-            {address}
+            {address ?? t.draftPrivate}
           </div>
           <div className="articleModes" role="group" aria-label={t.articleMode}>
             {modes.map(([Icon, value, label]) => (
@@ -460,18 +490,51 @@ function DraftEditor({
             ))}
           </div>
         </div>
-        {mode === "preview" || stored.document_id ? (
-          <h1>{title}</h1>
+        {!stored && (
+          <div className="draftDestination">
+            <div className="draftScope">
+              <strong>{t.draftAudience}</strong>
+              <ScopeSelect
+                items={editors}
+                value={target}
+                change={(key) => {
+                  choose(key);
+                  select("");
+                }}
+                publishing
+                disabled={saving || !!creation.current}
+              />
+            </div>
+            <FolderChoice
+              folder={parent}
+              items={options}
+              root={t.rootFolder}
+              change={select}
+              disabled={target === "-" || saving || !!creation.current}
+            />
+          </div>
+        )}
+        {mode === "preview" || stored?.document_id ? (
+          <h1>{name}</h1>
         ) : (
           <input
             className="articleTitle"
             aria-label={t.draftTitle}
+            placeholder={t.draftTitle}
             value={title}
             maxLength={96}
-            required
             onChange={(event) => {
               if (error && !conflict && !stale) warn("");
               rename(event.target.value);
+            }}
+          />
+        )}
+        {mode !== "preview" && !body && (
+          <TemplateChoice
+            org={org}
+            apply={(text) => {
+              change(text);
+              resetSource((value) => value + 1);
             }}
           />
         )}
@@ -488,15 +551,18 @@ function DraftEditor({
         ) : (
           <Suspense fallback={<p role="status">{t.loading}</p>}>
             <RichArticle
-              key={mode}
+              key={mode + templateVersion}
+              focusStart={mode === "rich" && templateVersion > 0}
               source={body}
               media={
-                "/api/v1/organizations/" +
-                org.id +
-                "/article-drafts/" +
-                initial.id
+                stored
+                  ? "/api/v1/organizations/" +
+                    org.id +
+                    "/article-drafts/" +
+                    stored.id
+                  : ""
               }
-              draft={params.path}
+              draft={stored ? draftParams(org, stored).path : undefined}
               change={mode === "rich" ? change : undefined}
             />
           </Suspense>
@@ -508,6 +574,10 @@ function DraftEditor({
                 <LoaderCircle className="spin" size={14} />
                 {t.draftSaving}
               </>
+            ) : !stored && !destination ? (
+              t.chooseImportAudience
+            ) : !stored && !dirty ? (
+              t.articleBlank
             ) : dirty ? (
               t.draftChanged
             ) : (
@@ -521,32 +591,32 @@ function DraftEditor({
             {number(body.length)} {t.draftChars}
           </small>
         </div>
-        {(stale || error || !valid) && (
+        {(stale || error || body.length > 120000) && (
           <p className="error" role="alert">
-            {!valid
-              ? title.trim()
-                ? t.articleLong
-                : t.draftTitle
+            {body.length > 120000
+              ? t.articleLong
               : message(t, stale ? "draft_outdated" : error)}
           </p>
         )}
         <div className="row split draftActions">
-          <button
-            className="textDanger"
-            disabled={saving || conflict}
-            title={t.draftDiscard}
-            aria-label={t.draftDiscard}
-            onClick={() => confirm("discard")}
-          >
-            <Trash2 />
-            <span>{t.draftDiscard}</span>
-          </button>
-          <div className="row">
+          {stored && (
+            <button
+              className="textDanger"
+              disabled={saving || conflict}
+              title={t.draftDiscard}
+              aria-label={t.draftDiscard}
+              onClick={() => confirm("discard")}
+            >
+              <Trash2 />
+              <span>{t.draftDiscard}</span>
+            </button>
+          )}
+          <div className="row draftCommands">
             {conflict ? (
               <button onClick={() => confirm("reload")}>{t.draftReload}</button>
             ) : (
               <button
-                disabled={saving || !valid}
+                disabled={saving || (dirty && !valid)}
                 onClick={() => (dirty ? void save() : leave())}
               >
                 {dirty && <Save />}
@@ -572,16 +642,22 @@ function DraftEditor({
             submit={async () => close()}
           />
         )}
-        {dialog === "reload" && (
+        {dialog === "reload" && stored && (
           <Confirm
             title={t.draftReload}
             label={t.draftReload}
             description={t.draftWarning}
             close={() => confirm(undefined)}
-            submit={async () => reload(await read(api.GET(draft, { params })))}
+            submit={async () =>
+              reload(
+                await read(
+                  api.GET(draft, { params: draftParams(org, stored) }),
+                ),
+              )
+            }
           />
         )}
-        {dialog === "discard" && (
+        {dialog === "discard" && stored && (
           <Confirm
             title={t.draftDelete}
             label={t.draftDiscard}
@@ -590,7 +666,10 @@ function DraftEditor({
             submit={async () => {
               await read(
                 api.DELETE(draft, {
-                  params: { ...params, query: { revision: stored.revision } },
+                  params: {
+                    ...draftParams(org, stored),
+                    query: { revision: stored.revision },
+                  },
                 }),
               );
               finished.current = true;
@@ -598,7 +677,7 @@ function DraftEditor({
             }}
           />
         )}
-        {dialog === "publish" && (
+        {dialog === "publish" && stored && (
           <Confirm
             title={t.articleConfirm}
             label={t.articlePublish}
@@ -618,7 +697,10 @@ function DraftEditor({
               await read(
                 api.POST(
                   "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/publish",
-                  { params, body: { revision: stored.revision } },
+                  {
+                    params: draftParams(org, stored),
+                    body: { revision: stored.revision },
+                  },
                 ),
               );
               finished.current = true;

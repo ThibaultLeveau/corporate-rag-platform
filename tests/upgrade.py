@@ -678,6 +678,36 @@ def upgrade_originals(org: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0037")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0038")
+    keys["receipt"] = uuid4()
+    with engine.begin() as conn:
+        assert not conn.scalar(text("SELECT 1 FROM draft_creations"))
+        assert not conn.scalar(
+            text("SELECT 1 FROM article_drafts WHERE creation_hash IS NOT NULL")
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text("""INSERT INTO draft_creations(org_id,user_id,request_id,draft_id)
+                VALUES(:org,:user,:receipt,gen_random_uuid())"""),
+                keys,
+            )
+        conn.execute(
+            text("""INSERT INTO draft_creations(org_id,user_id,request_id)
+            VALUES(:org,:user,:receipt)"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="draft creation receipts"):
+        command.downgrade(config, "0037")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "DELETE FROM draft_creations WHERE org_id=:org AND request_id=:receipt"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0037")
     with engine.begin() as conn:
         with pytest.raises(DBAPIError), conn.begin_nested():
             conn.execute(

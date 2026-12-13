@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 
 from service import (
+    article_templates,
     articles,
     assistant,
     catalogue,
@@ -1159,6 +1160,15 @@ ImageDigest = Annotated[str, Path(pattern=r"^[a-f0-9]{64}$")]
 DraftNumber = Annotated[int, Query(ge=1, le=2147483647)]
 
 
+@router.get(org + "/article-templates")
+def list_article_templates(
+    org_id: UUID, language: s.Language, db: Db, user: User
+) -> list[article_templates.ArticleTemplate]:
+    return article_templates.templates(
+        visibility(db, org_id, user, lock=True), language
+    )
+
+
 @router.get(drafts)
 def list_drafts(
     org_id: UUID, db: Db, user: User, offset: Offset = 0, limit: Limit = 25
@@ -1168,10 +1178,14 @@ def list_drafts(
 
 @router.post(drafts, status_code=201)
 def create_draft(
-    org_id: UUID, data: articles.ArticleStart, db: Db, user: User
+    org_id: UUID,
+    data: articles.ArticleStart,
+    db: Db,
+    user: User,
+    key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> articles.ArticleDraft:
     identity.limit("draft:" + str(user.id), 30)
-    return articles.start(db, visibility(db, org_id, user, lock=True), data)
+    return articles.start(db, visibility(db, org_id, user, lock=True), data, key=key)
 
 
 @router.get(draft)

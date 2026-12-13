@@ -827,13 +827,27 @@ export const fr: Task[] = [
     role: "contributor",
     title: "Créer un brouillon privé",
     first:
-      "Dans Documents, choisissez Créer un article. Saisissez le Titre de l’article.",
+      "Dans Documents, choisissez Créer un article. Vous pouvez écrire immédiatement dans le dossier courant.",
     second:
-      "Choisissez l’Audience à la publication et le Dossier. Pour écrire à la racine, conservez À la racine. Sélectionnez Créer le brouillon.",
-    caption: "Le nouvel article est destiné à l’équipe API",
+      "Vérifiez l’Audience à la publication et le Dossier avant de commencer. Sans dossier choisi, sélectionnez l’audience, puis gardez À la racine ou choisissez un dossier.",
+    caption:
+      "La page vierge est destinée à l’équipe API. Ouvrir l’éditeur ne crée aucun brouillon.",
     result:
-      "Seul votre compte voit le brouillon. Son texte et ses images restent exclus de la recherche.",
-    fix: "Si le dossier est absent, contrôlez son audience et vos droits de publication dans Mes accès. N’utilisez pas une audience plus large pour le retrouver.",
+      "Saisissez le Titre de l’article et le texte. Attendez Brouillon enregistré. Seul votre compte voit ce contenu. Vous pouvez l’ouvrir dans Mes brouillons même sans fournisseur de génération.",
+    fix: "Si le dossier est absent, contrôlez son audience et vos droits de publication dans Mes accès. En cas de coupure, gardez l’éditeur ouvert et choisissez Enregistrer au retour du réseau.",
+  },
+  {
+    id: "article-template",
+    role: "contributor",
+    title: "Partir d’un modèle",
+    first:
+      "Sur une page vierge, ouvrez Modèle et choisissez Procédure, FAQ ou Résolution d’incident. Remplacez le titre et les indications par votre propre texte.",
+    second:
+      "Une fois le brouillon enregistré, choisissez Aperçu. Vérifiez les titres et les étapes avant de publier.",
+    caption: "Aperçu privé de la procédure Rétablir l’accès à Atlas.",
+    result:
+      "Le modèle est modifiable comme tout autre texte. La prévisualisation laisse la publication actuelle intacte.",
+    fix: "Le menu Modèle est disponible quand le contenu est vide. Pour conserver un texte déjà commencé, ouvrez un nouvel article.",
   },
   {
     id: "article-table",
@@ -2187,13 +2201,28 @@ export const en: Task[] = [
     id: "article-create",
     role: "contributor",
     title: "Create a private draft",
-    first: "In Documents, choose Create article. Enter the Article title.",
+    first:
+      "In Documents, choose Create article. You can start writing immediately in the current folder.",
     second:
-      "Choose the Audience on publication and Folder. Leave At the root to write at the top level. Select Create draft.",
-    caption: "New article intended for the API team",
+      "Check Audience on publication and Folder before typing. Without a selected folder, choose the audience, then leave At the root or select a folder.",
+    caption:
+      "This blank page targets the API team. Opening the editor does not create a draft.",
     result:
-      "Only your account can see this draft. Search excludes draft text and images.",
-    fix: "If a folder is missing, check its audience and your publishing rights in My access. Avoid broadening the audience to find it.",
+      "Enter the Article title and body. Wait for Draft saved. Only your account can see this content. You can open it in My drafts even without a generation provider.",
+    fix: "If a folder is missing, check its audience and your publishing rights in My access. During an outage, keep the editor open and choose Save when the network returns.",
+  },
+  {
+    id: "article-template",
+    role: "contributor",
+    title: "Start from a template",
+    first:
+      "On a blank page, open Template and choose Procedure, FAQ or Incident resolution. Replace the title and prompts with your own text.",
+    second:
+      "Once saved, choose Preview. Check headings and steps before publishing.",
+    caption: "Private preview of the Restore Atlas access procedure.",
+    result:
+      "Edit the template like any other text. Preview leaves the existing publication unchanged.",
+    fix: "The Template menu is available when the body is empty. To keep existing text, open a new article.",
   },
   {
     id: "article-table",
