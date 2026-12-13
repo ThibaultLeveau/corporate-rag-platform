@@ -660,6 +660,10 @@ def exercise(folder: Path) -> None:
     ready()
     edition = run("read_article")
     assert env["DIGEST"] in edition["markdown"] and edition["structure"] == blocks
+    assert (
+        run("preview_document")[0]["origin"]["article_block_id"]
+        == blocks["blocks"][0]["id"]
+    )
     run("article_illustration")
     assert run("list_contributors")["items"][0]["id"] == env["USER_ID"]
     env.update(POLICY_REVISION=str(run("read_maintenance")["revision"]), RENEW="false")

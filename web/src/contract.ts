@@ -2160,6 +2160,8 @@ export interface components {
     };
     /** Chunk */
     Chunk: {
+      /** Article Index */
+      article_index?: number | null;
       /** Body */
       body: string;
       fragment?: components["schemas"]["Fragment"] | null;
@@ -3371,6 +3373,11 @@ export interface components {
     };
     /** PassageOrigin */
     PassageOrigin: {
+      /**
+       * Article Block Id
+       * @description Target in the same version of the active article, if available.
+       */
+      article_block_id?: string | null;
       /**
        * Block Id
        * Format: uuid

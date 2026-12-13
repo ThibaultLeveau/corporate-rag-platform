@@ -1266,6 +1266,19 @@
       "Chunk": {
         "additionalProperties": false,
         "properties": {
+          "article_index": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 2400.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article Index"
+          },
           "body": {
             "maxLength": 550,
             "minLength": 1,
@@ -4829,6 +4842,19 @@
       },
       "PassageOrigin": {
         "properties": {
+          "article_block_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Target in the same version of the active article, if available.",
+            "title": "Article Block Id"
+          },
           "block_id": {
             "format": "uuid",
             "title": "Block Id",

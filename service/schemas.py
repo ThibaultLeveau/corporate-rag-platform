@@ -525,6 +525,11 @@ class Library(BaseModel):
 
 
 class PassageOrigin(BaseModel):
+    article_block_id: UUID | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Target in the same version of the active article, if available.",
+    )
     block_id: UUID
     start: int
     end: int

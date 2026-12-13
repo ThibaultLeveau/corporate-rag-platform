@@ -193,6 +193,9 @@ class UncertainValue(Source):
 
 
 class Chunk(Source):
+    article_index: int | None = Field(
+        default=None, ge=0, lt=2400, exclude_if=lambda value: value is None
+    )
     uncertain_values: list[UncertainValue] = Field(
         default_factory=list, max_length=275, exclude_if=lambda items: not items
     )

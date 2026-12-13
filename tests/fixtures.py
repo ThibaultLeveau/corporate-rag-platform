@@ -16,7 +16,7 @@ OUTAGES = {
     f"Checkpoint {lang}-{device}"
     for lang in ("fr", "en")
     for device in ("mobile", "desktop")
-}
+} | {f"OPS-72{i}" for i in range(4)}
 
 
 def vectors(model: str, inputs: list[str]) -> list[list[float]]:
