@@ -1743,6 +1743,33 @@ export interface components {
        */
       reindex: boolean;
     };
+    /** ArticleBlock */
+    ArticleBlock: {
+      /** End */
+      end: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "heading"
+        | "paragraph"
+        | "list"
+        | "quote"
+        | "code"
+        | "table"
+        | "image"
+        | "rule";
+      /** Level */
+      level?: number | null;
+      /** Start */
+      start: number;
+    };
     /** ArticleDraft */
     ArticleDraft: {
       /** Base Version */
@@ -1764,6 +1791,7 @@ export interface components {
       outdated: boolean;
       /** Revision */
       revision: number;
+      structure: components["schemas"]["ArticleStructure"] | null;
       /** Team Id */
       team_id?: string | null;
       /** Title */
@@ -1793,6 +1821,7 @@ export interface components {
     ArticleSource: {
       /** Markdown */
       markdown: string;
+      structure: components["schemas"]["ArticleStructure"] | null;
       /** Title */
       title: string;
       /** Version */
@@ -1813,6 +1842,19 @@ export interface components {
       team_id?: string | null;
       /** Title */
       title: string;
+    };
+    /** ArticleStructure */
+    ArticleStructure: {
+      /** Blocks */
+      blocks: components["schemas"]["ArticleBlock"][];
+      /** Checksum */
+      checksum: string;
+      /**
+       * Schema Version
+       * @default 1
+       * @constant
+       */
+      schema_version: 1;
     };
     /** ArticleTemplate */
     ArticleTemplate: {

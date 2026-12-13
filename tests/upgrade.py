@@ -720,6 +720,37 @@ def upgrade_originals(org: UUID) -> None:
                 VALUES(:org,:user,'copy',:receipt)"""),
                 keys,
             )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0040")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text("SELECT 1 FROM versions WHERE article_layout IS NOT NULL")
+        )
+        assert (
+            conn.scalar(
+                text("SELECT count(*) FROM article_drafts WHERE article_layout IS NULL")
+            )
+            == 1
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text("UPDATE article_drafts SET article_layout='{}' WHERE org_id=:org"),
+                keys,
+            )
+        conn.execute(
+            text("""UPDATE article_drafts SET article_layout=jsonb_build_object(
+            'schema_version',1,'blocks',jsonb_build_array(),'checksum',repeat('0',64)) WHERE org_id=:org"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="article block identities"):
+        command.downgrade(config, "0039")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE article_drafts SET article_layout=NULL WHERE org_id=:org"),
+            keys,
+        )
+    command.downgrade(config, "0039")
     with pytest.raises(DBAPIError, match="draft copy receipts"):
         command.downgrade(config, "0038")
     with engine.begin() as conn:

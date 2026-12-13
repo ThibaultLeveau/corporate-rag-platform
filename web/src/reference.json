@@ -5005,7 +5005,7 @@
     "en": "Create a private draft with the initial text",
     "route": "POST /api/v1/organizations/{org_id}/article-drafts",
     "status": "201",
-    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, team_id, title, updated",
+    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, structure, team_id, title, updated",
     "inputs": [
       {
         "name": "org_id",
@@ -5072,7 +5072,7 @@
     "en": "Read your draft and its revision",
     "route": "GET /api/v1/organizations/{org_id}/article-drafts/{draft_id}",
     "status": "200",
-    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, team_id, title, updated",
+    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, structure, team_id, title, updated",
     "inputs": [
       {
         "name": "org_id",
@@ -5207,7 +5207,7 @@
     "en": "Save the text and check the revision",
     "route": "PUT /api/v1/organizations/{org_id}/article-drafts/{draft_id}",
     "status": "200",
-    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, team_id, title, updated",
+    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, structure, team_id, title, updated",
     "inputs": [
       {
         "name": "org_id",
@@ -5317,7 +5317,7 @@
     "en": "Keep local text in a separate private draft",
     "route": "POST /api/v1/organizations/{org_id}/article-drafts/{draft_id}/copies",
     "status": "201",
-    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, team_id, title, updated",
+    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, structure, team_id, title, updated",
     "inputs": [
       {
         "name": "org_id",
@@ -5421,7 +5421,7 @@
     "en": "Read the active publication as Markdown",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/article",
     "status": "200",
-    "output": "ArticleSource · markdown, title, version",
+    "output": "ArticleSource · markdown, structure, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -5513,7 +5513,7 @@
     "en": "Start or resume a private article revision",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/draft",
     "status": "200",
-    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, team_id, title, updated",
+    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, structure, team_id, title, updated",
     "inputs": [
       {
         "name": "org_id",

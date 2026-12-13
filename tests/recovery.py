@@ -62,7 +62,11 @@ def verify_article(
     )
     assert outsider.get(check).status_code == 404
     article = path + "/versions/2/article"
-    markdown = author.get(article).raise_for_status().json()["markdown"]
+    edition = author.get(article).raise_for_status().json()
+    markdown = edition["markdown"]
+    assert (
+        edition["structure"]["schema_version"] == 1 and edition["structure"]["blocks"]
+    )
     assert "20 minutes" in markdown
     digest = markdown.split("](media/")[1].split(")")[0]
     if stage == "prepare":
@@ -83,7 +87,10 @@ def verify_article(
         assert outsider.get(private).status_code == 404
     assert sum(item["title"] == "Incident Atlas" for item in independent) == 1
     draft = drafts + "/" + entry["id"]
-    assert author.get(draft).raise_for_status().json()["markdown"] == markdown
+    resumed = author.get(draft).raise_for_status().json()
+    assert (
+        resumed["markdown"] == markdown and resumed["structure"] == edition["structure"]
+    )
     for target in [draft, article]:
         image = target + "/images/" + digest
         assert (
