@@ -210,7 +210,33 @@ test("Compare a selected page with its original and apply it before a separate a
     mimeType: "image/png",
     buffer: readFileSync(process.env.FILES_DIR + "/notice.png"),
   });
-  await dialog.getByRole("button", { name: t.import, exact: true }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(t.formatNoCapture);
+  await expect(
+    dialog.getByRole("button", { name: t.import, exact: true }),
+  ).toBeDisabled();
+  const audience = await label(t.audience).inputValue();
+  expect(audience).toMatch(/^t/);
+  await page.keyboard.press("Escape");
+  // Exercise recovery of a scan submitted by a client without preflight.
+  const user = await (await page.request.get("/api/v1/session")).json();
+  const upload = await page.request.post(
+    "/api/v1/organizations/" + user.selected + "/documents",
+    {
+      headers: { "X-CSRF-Token": user.csrf },
+      data: {
+        title: scan,
+        format: "png",
+        team_id: audience.slice(1),
+        content: readFileSync(process.env.FILES_DIR + "/notice.png", "base64"),
+      },
+    },
+  );
+  expect(upload.status()).toBe(202);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: t.assistant, exact: true }),
+  ).toBeVisible();
+  await nav(t.documents);
   const failed = page.locator(".docRow").filter({ hasText: scan });
   await expect(failed.locator(".red")).toBeVisible({ timeout: 20000 });
   await button(scan).press("Enter");

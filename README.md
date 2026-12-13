@@ -147,6 +147,10 @@ pypdf reads pages, defusedxml handles XML and Office parts without DTDs, ONNX Ru
 
 ## Sources structurées / Structured sources
 
+Avant l’envoi, ouvrez **Documents → Importer → Formats acceptés → Vérifier un format**. L’API `GET /api/v1/organizations/{org_id}/ingestion/capabilities` fournit aux contributeurs les formats, repères, exclusions et limites effectives. La source commune est `service/formats.py`. Après tout changement, exécutez `make contract`, ajoutez un cas par extension à la base de test et vérifiez `make check`. DOCM, XLSM et PPTM exigent un export sans macros.
+
+Before uploading, open **Documents → Upload → Supported formats → Check a format**. The `GET /api/v1/organizations/{org_id}/ingestion/capabilities` endpoint gives contributors the formats, locations, exclusions and effective limits. The shared source is `service/formats.py`. After each change, run `make contract`, add a fixture per extension and run `make check`. Export DOCM, XLSM and PPTM without macros first.
+
 La migration 0009 conserve les citations existantes. Sauvegardez la base et les originaux avant la mise à niveau. Pour les formats et leurs limites, ouvrez **Importer → Formats acceptés** et consultez `Upload.format` dans OpenAPI. Les types PDF texte, Office Open XML, OpenDocument, CSV, TSV, EML, HTML, XML, DITA et texte UTF-8 sont analysés sans exécuter le contenu. Avant publication, retirez les données confidentielles, même masquées. Tout lecteur autorisé peut télécharger l’original. `make check` couvre chaque extension et la consultation des cellules et diapositives dans les deux langues.
 
 Migration 0009 preserves existing citations. Back up the database and originals before upgrading. For formats and limits, open **Upload → Supported formats** and check `Upload.format` in OpenAPI. Text PDFs, Office Open XML, OpenDocument, CSV, TSV, EML, HTML, XML, DITA and UTF-8 text are parsed without executing content. Remove confidential information, including hidden data, before publication. Every authorized reader can download the original. `make check` exercises every extension and verifies cell and slide citations in both languages.

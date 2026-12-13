@@ -69,12 +69,14 @@ test("preflight omits hidden metadata and invalid paths before reading any bytes
     ...names.map((path) => ({ path, file: unread })),
     ...absolute.map((path) => ({ path, file: unread })),
     { path: "Guide.exe", file: unread },
+    { path: "Macro.XLSM", file: unread },
     { path: "Documents/Équipe/Atlas.txt", file: original },
   ];
   const checked = evaluateFiles({ files, zip: false }, policy);
   expect(checked.hidden).toBe(names.length);
   expect(checked.invalid).toBe(absolute.length);
   expect(checked.rows[0]?.issue).toBe("unsupported_format");
+  expect(checked.rows[1]?.issue).toBe("macros_refused");
   expect(checked.accepted.files.map((f) => f.path)).toEqual([
     "Documents/Équipe/Atlas.txt",
   ]);

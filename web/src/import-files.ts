@@ -1,4 +1,5 @@
 import { Failure, type Model } from "./client";
+import { refusedExtensions } from "./contract";
 
 export type LocalFile = { file: File; path: string };
 export type LocalSet = { files: LocalFile[]; zip: boolean };
@@ -78,7 +79,9 @@ export function evaluateFiles(selection: LocalSet, policy: SelectionPolicy) {
     const issue = names.has(name)
       ? "path_conflict"
       : !extension || !allowed.includes(extension)
-        ? "unsupported_format"
+        ? extension && refusedExtensions.includes(extension)
+          ? "macros_refused"
+          : "unsupported_format"
         : !item.file.size
           ? "invalid_file"
           : item.file.size > maximum

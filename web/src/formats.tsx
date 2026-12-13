@@ -1,103 +1,175 @@
 import { useState } from "react";
 import { Contrast, ZoomIn, ZoomOut } from "lucide-react";
 import type { Model } from "./client";
+import { documentFormats } from "./contract";
+import { Modal } from "./shared";
 import { useText, type Messages } from "./i18n";
 import "./formats.css";
 
 type Format = Model["Upload"]["format"];
-const categories = [
-  "officeFormat",
-  "imageFormat",
-  "webFormat",
-  "textFormat",
-  "codeFormat",
-] as const satisfies readonly (keyof Messages)[];
-const groups = {
-  imageFormat: ["png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp"],
-  officeFormat: [
-    "pdf",
-    "docx",
-    "rtf",
-    "xlsx",
-    "xls",
-    "pptx",
-    "odt",
-    "ods",
-    "odp",
-    "csv",
-    "tsv",
-  ],
-  webFormat: [
-    "html",
-    "htm",
-    "xhtml",
-    "eml",
-    "msg",
-    "epub",
-    "xml",
-    "dita",
-    "ditamap",
-  ],
-  textFormat: [
-    "txt",
-    "md",
-    "rst",
-    "adoc",
-    "log",
-    "json",
-    "jsonl",
-    "yaml",
-    "yml",
-    "toml",
-    "ini",
-  ],
-  codeFormat: [
-    "py",
-    "js",
-    "ts",
-    "tsx",
-    "jsx",
-    "sql",
-    "java",
-    "sh",
-    "css",
-    "go",
-    "rs",
-    "c",
-    "cpp",
-    "h",
-    "cs",
-    "php",
-    "rb",
-  ],
-} as const satisfies Record<(typeof categories)[number], readonly Format[]>;
-
-export const pageFormats: ReadonlySet<string> = new Set([
-  "pdf",
-  ...groups.imageFormat,
-]);
-const supported = Object.values(groups).flat();
+const names = {
+  office: "officeFormat",
+  image: "imageFormat",
+  web: "webFormat",
+  text: "textFormat",
+  code: "codeFormat",
+} as const satisfies Record<Model["FormatRule"]["group"], keyof Messages>;
+const rules: readonly Model["FormatRule"][] = documentFormats;
+const supported = rules.flatMap((rule) => rule.extensions);
+export const pageFormats: ReadonlySet<string> = new Set(
+  rules.filter((rule) => rule.supports_ocr).flatMap((rule) => rule.extensions),
+);
 export const acceptFiles = supported.map((ext) => "." + ext).join(",");
 export function extension(name: string) {
   const match = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
   return supported.find((ext) => ext === match);
 }
 
-export function FormatList() {
+type Policy = Model["IngestionCapabilities"];
+
+export function selectionError(file: File, policy: Policy) {
+  const match = extension(file.name);
+  if (!match)
+    return policy.refused.includes(
+      file.name.split(".").at(-1)?.toLowerCase() ?? "",
+    )
+      ? "macros_refused"
+      : "unsupported_format";
+  const entry = policy.formats.find((item) =>
+    item.rule.extensions.includes(match),
+  );
+  if (!entry) return "unsupported_format";
+  if (!entry.available)
+    return entry.reason === "ocr_disabled"
+      ? "formatNoCapture"
+      : (entry.reason ?? "dependency_missing");
+  if (!file.size) return "invalid_file";
+  if (file.size > entry.direct_mib * 1024 ** 2) return "file_limit";
+}
+
+export function FormatList({ policy, file }: { policy: Policy; file?: File }) {
   const { t } = useText();
+  const [inspect, open] = useState(false);
   return (
     <details className="formats">
       <summary>{t.supportedFormats}</summary>
       <dl>
-        {categories.map((id) => (
-          <div key={id}>
-            <dt>{t[id]}</dt>
-            <dd>{groups[id].join(", ").toUpperCase()}</dd>
-          </div>
-        ))}
+        {Object.entries(names).map(([group, id]) => {
+          const list = policy.formats
+            .filter((item) => item.available && item.rule.group === group)
+            .flatMap((item) => item.rule.extensions);
+          return list.length ? (
+            <div key={id}>
+              <dt>{t[id]}</dt>
+              <dd>{list.join(", ").toUpperCase()}</dd>
+            </div>
+          ) : null;
+        })}
       </dl>
       <p>{t.formatAdvice}</p>
+      <button
+        type="button"
+        className="link checkFormat"
+        onClick={() => open(true)}
+      >
+        {t.formatCheck}
+      </button>
+      {inspect && (
+        <FormatSheet
+          policy={policy}
+          initial={extension(file?.name ?? "") ?? "pdf"}
+          close={() => open(false)}
+        />
+      )}
     </details>
+  );
+}
+
+function FormatSheet({
+  policy,
+  initial,
+  close,
+}: {
+  policy: Policy;
+  initial: Format;
+  close: () => void;
+}) {
+  const { lang, t, number } = useText();
+  const [selected, choose] = useState<string>(initial);
+  const match = policy.formats.find((item) =>
+    item.rule.extensions.some((ext) => ext === selected),
+  );
+  const options = policy.formats.flatMap((item) => item.rule.extensions).sort();
+  const rule = match?.rule;
+  return (
+    <Modal title={t.formatCheck} close={close}>
+      <div className="formatSheet">
+        <label>
+          {t.formatSelect}
+          <select value={selected} onChange={(e) => choose(e.target.value)}>
+            {options.map((ext) => (
+              <option key={ext} value={ext}>
+                {ext.toUpperCase()}
+              </option>
+            ))}
+          </select>
+        </label>
+        {match && rule && (
+          <>
+            {match.reason && (
+              <p role="status" className="formatWarning">
+                {match.reason === "ocr_disabled"
+                  ? t.formatNoCapture
+                  : t[match.reason]}
+              </p>
+            )}
+            <dl>
+              <div>
+                <dt>{t.formatRead}</dt>
+                <dd>{rule.included[lang]}</dd>
+              </div>
+              <div>
+                <dt>{t.formatExcluded}</dt>
+                <dd>{rule.excluded[lang]}</dd>
+              </div>
+              <div>
+                <dt>{t.formatPointer}</dt>
+                <dd>{rule.citation[lang]}</dd>
+              </div>
+              {rule.supports_ocr && match.ocr && (
+                <div>
+                  <dt>{t.formatOCR}</dt>
+                  <dd>
+                    {policy.ocr_languages.join(" + ").toUpperCase()} ·{" "}
+                    {number(policy.ocr_page_limit)} {t.formatPages}
+                  </dd>
+                </div>
+              )}
+              {rule.adapter === "pdf" && !match.ocr && (
+                <div>
+                  <dt>{t.formatOCR}</dt>
+                  <dd>{t.formatNative}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{t.formatSingle}</dt>
+                <dd>
+                  {number(match.direct_mib)} {t.mib}
+                </dd>
+              </div>
+              <div>
+                <dt>{t.formatMulti}</dt>
+                <dd>
+                  {number(match.file_mib)} {t.mib}
+                </dd>
+              </div>
+            </dl>
+            <p>{t.formatSafe}</p>
+            <p>{t.macros_refused}</p>
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 

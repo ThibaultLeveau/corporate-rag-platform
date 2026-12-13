@@ -730,7 +730,7 @@ export const fr = {
   importTitle: "Importer des documents",
   files: "Fichiers",
   browse: "Sélectionner les fichiers",
-  fileHint: "PDF, images, Office et autres · 8 Mo par fichier",
+  fileHint: "PDF, images, Office et autres · {size} Mio par fichier",
   imageFormat: "Images et scans",
   review: "À vérifier",
   recognition_expired:
@@ -864,13 +864,31 @@ export const fr = {
   captureZoom: "Afficher la zone",
   no_text:
     "Aucun texte détecté. Vérifiez la netteté du scan et l’activation de l’OCR, ou remplacez le fichier.",
+  formatCheck: "Vérifier un format",
+  formatSelect: "Extension du fichier",
+  formatRead: "Contenu lu",
+  formatExcluded: "Éléments exclus",
+  formatPointer: "Repère de citation",
+  formatOCR: "Reconnaissance de texte",
+  formatPages: "pages maximum",
+  formatNative: "Texte intégré uniquement",
+  formatSingle: "Envoi direct",
+  formatMulti: "Centre d’import · par fichier",
+  formatNoCapture:
+    "OCR désactivé pour cette organisation. Demandez au responsable de l’activer ou importez une version texte.",
+  macros_refused:
+    "Les formats à macros DOCM, XLSM et PPTM sont refusés. Exportez en DOCX, XLSX ou PPTX sans macros.",
+  dependency_missing:
+    "Le lecteur de ce format est indisponible. Contactez l’assistance ou exportez le contenu en texte.",
+  formatSafe:
+    "Les exclusions concernent la recherche. Retirez les données sensibles de l’original avant de l’envoyer.",
   supportedFormats: "Formats acceptés",
   officeFormat: "Documents, tableaux et présentations",
   webFormat: "Web, messagerie et documentation",
   textFormat: "Texte et données",
   codeFormat: "Code source",
   formatAdvice:
-    "Les lecteurs peuvent télécharger l’original. Retirez les données masquées. Recalculez les formules et importez les pièces jointes séparément.",
+    "Retirez les données masquées. Les lecteurs peuvent télécharger l’original.",
   cell: "Cellule",
   viewRow: "Voir la ligne",
   closeRow: "Revenir à la cellule",
@@ -1866,7 +1884,7 @@ export const en: typeof fr = {
   importTitle: "Upload documents",
   files: "Files",
   browse: "Choose files",
-  fileHint: "PDF, images, Office and more · 8 MB per file",
+  fileHint: "PDF, images, Office and more · {size} MiB per file",
   imageFormat: "Images and scans",
   review: "In review",
   recognition_expired:
@@ -1995,13 +2013,30 @@ export const en: typeof fr = {
   captureZoom: "Show region",
   no_text:
     "No text detected. Check scan quality and OCR settings or replace the file.",
+  formatCheck: "Check a format",
+  formatSelect: "File extension",
+  formatRead: "Content read",
+  formatExcluded: "Excluded content",
+  formatPointer: "Citation location",
+  formatOCR: "Text recognition",
+  formatPages: "pages at most",
+  formatNative: "Embedded text only",
+  formatSingle: "Direct upload",
+  formatMulti: "Import center · per file",
+  formatNoCapture:
+    "OCR is off for this organization. Ask the owner to enable it or upload a text version.",
+  macros_refused:
+    "Macro formats DOCM, XLSM and PPTM are rejected. Export as DOCX, XLSX or PPTX without macros.",
+  dependency_missing:
+    "The reader for this format is unavailable. Contact support or export as plain text.",
+  formatSafe:
+    "Exclusions apply to search. Remove sensitive data from the original before uploading.",
   supportedFormats: "Supported formats",
   officeFormat: "Documents, tables and slides",
   webFormat: "Web, email and documentation",
   textFormat: "Text and data",
   codeFormat: "Source code",
-  formatAdvice:
-    "Readers can download the original file. Remove hidden data. Recalculate formulas and upload attachments separately.",
+  formatAdvice: "Remove hidden data. Readers can download the original file.",
   cell: "Cell",
   viewRow: "View row",
   closeRow: "Back to cell",
