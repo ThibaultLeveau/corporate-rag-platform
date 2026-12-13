@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ZoomIn, ZoomOut } from "lucide-react";
+import { Contrast, ZoomIn, ZoomOut } from "lucide-react";
 import type { Model } from "./client";
 import { useText, type Messages } from "./i18n";
 import "./formats.css";
@@ -154,7 +154,9 @@ export function RegionImage({
   position,
   correction,
   recognition,
+  adjustment,
 }: {
+  adjustment?: Model["ScanAdjustment"] | null | undefined;
   recognition?: string;
   orgId: string;
   correction?: number;
@@ -164,6 +166,10 @@ export function RegionImage({
 }) {
   const { t } = useText();
   const [zoom, expand] = useState(false);
+  const [adjusted, toggle] = useState(false);
+  const enhanced = adjusted && !!adjustment;
+  const contrast =
+    adjustment && (adjustment.black !== 0 || adjustment.white !== 255);
   const [failed, error] = useState(false);
   const src =
     "/api/v1/organizations/" +
@@ -180,24 +186,64 @@ export function RegionImage({
         "/original"
       : correction === undefined
         ? "/regions/" + position
-        : "/corrections/" + correction + "/region");
+        : "/corrections/" + correction + "/region") +
+    (enhanced ? "?enhanced=true" : "");
   if (failed)
     return (
       <div className="regionError">
         <p role="alert">{t.preview_failed}</p>
         <button onClick={() => error(false)}>{t.retry}</button>
+        {enhanced && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              toggle(false);
+              error(false);
+            }}
+          >
+            {t.scanBack}
+          </button>
+        )}
       </div>
     );
   return (
     <div className="regionImage">
+      {adjustment && (
+        <div className="scanOperations" role="status" aria-label={t.scanHelp}>
+          <strong>{enhanced ? t.scanAdjusted : t.reviewOriginal}</strong>
+          <span>
+            {adjustment.denoise
+              ? contrast
+                ? t.scanBoth
+                : t.scanClean
+              : t.scanContrast}
+          </span>
+        </div>
+      )}
       <div
         className={"regionViewport" + (zoom ? " enlarged" : "")}
         tabIndex={zoom ? 0 : undefined}
         role="group"
-        aria-label={t.reviewOriginal}
+        aria-label={enhanced ? t.scanAdjusted : t.reviewOriginal}
       >
-        <img src={src} alt={t.reviewVisual} onError={() => error(true)} />
+        <img
+          key={src}
+          src={src}
+          alt={enhanced ? t.scanAdjusted : t.reviewVisual}
+          onError={() => error(true)}
+        />
       </div>
+      {adjustment && (
+        <button
+          type="button"
+          className="link scanToggle"
+          onClick={() => toggle(!adjusted)}
+        >
+          <Contrast />
+          {enhanced ? t.scanBack : t.scanShow}
+        </button>
+      )}
       <button
         className="link"
         onClick={() => expand(!zoom)}

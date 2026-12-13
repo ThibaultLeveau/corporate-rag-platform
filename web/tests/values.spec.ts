@@ -121,4 +121,72 @@ test("Flag a weak date inside a high-confidence invoice line", async ({
   await expect(dialog).toContainText(t.reviewQuestion);
   await button(t.reviewApprove).press("Enter");
   await expect(page.locator(".docRow .green")).toBeVisible({ timeout: 20000 });
+
+  await test.step("Compare a faint scan with the adjusted reading before and after publication", async () => {
+    const paleTitle = t === fr ? "Délai de réponse" : "Response time";
+    await button(t.import).press("Enter");
+    await label(t.audience).selectOption({ label: t.team + " · API" });
+    await label(t.files).setInputFiles({
+      name: paleTitle + ".png",
+      mimeType: "image/png",
+      buffer: readFileSync(process.env.FILES_DIR + "/pale.png"),
+    });
+    await dialog.getByRole("button", { name: t.import, exact: true }).click();
+    const examine = button(t.reviewOpen + " · " + paleTitle);
+    await expect(examine).toBeVisible({ timeout: 20000 });
+    await examine.press("Enter");
+    await expect(field).toHaveValue("P1 sous 15 minutes");
+    if (mobile) await button(t.reviewOriginal).press("Enter");
+    const original = await visual();
+    await expect(dialog).toContainText(t.scanBoth);
+    const enhanced = dialog.getByAltText(t.scanAdjusted, { exact: true });
+    const adjust = async () => {
+      await button(t.scanShow).press("Enter");
+      await expect(enhanced).toBeVisible();
+      await expect
+        .poll(() =>
+          enhanced.evaluate(
+            (img) => img instanceof HTMLImageElement && img.naturalWidth > 0,
+          ),
+        )
+        .toBe(true);
+      await expect(enhanced).toHaveAttribute(
+        "src",
+        original + "?enhanced=true",
+      );
+      await expect(button(t.scanBack)).toBeFocused();
+    };
+    await adjust();
+    expect((await request.get(original ?? "")).status()).toBe(404);
+    expect((await request.get(original + "?enhanced=true")).status()).toBe(404);
+    await screen("scan-adjusted");
+    await button(t.scanBack).press("Enter");
+    expect(await visual()).toBe(original);
+    await button(t.reviewApprove).press("Enter");
+    await expect(dialog).toContainText(t.reviewQuestion);
+    await button(t.reviewApprove).press("Enter");
+    await expect(page.locator(".docRow .green")).toHaveCount(2, {
+      timeout: 20000,
+    });
+    await label(t.pickFile + " · " + paleTitle).check();
+    await button(t.askFrom).press("Enter");
+    await expect(button(t.chooseDocuments + " (1)")).toBeVisible();
+    await label(t.question).fill(
+      t === fr ? "Quel délai pour P1 ?" : "P1 response time?",
+    );
+    await expect(button(t.send)).toBeEnabled();
+    await label(t.question).press("Enter");
+    await expect(page.locator(".answer")).toContainText("15 minutes", {
+      timeout: 20000,
+    });
+    await button(t.seeSource + " 1").press("Enter");
+    await expect(dialog.locator("blockquote")).toHaveText("P1 sous 15 minutes");
+    expect(await visual()).toBe(original);
+    await adjust();
+    expect((await request.get(original ?? "")).status()).toBe(404);
+    expect((await request.get(original + "?enhanced=true")).status()).toBe(404);
+    await screen("scan-adjusted-source");
+    await page.keyboard.press("Escape");
+    await expect(button(t.seeSource + " 1")).toBeFocused();
+  });
 });

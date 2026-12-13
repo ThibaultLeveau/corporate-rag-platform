@@ -103,6 +103,21 @@ dialog:has(.textReview) {
   margin-right: 20px;
   max-width: 380px;
 }
+.scanOperations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 10px;
+  color: var(--ink);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.scanOperations span {
+  color: var(--muted);
+}
+.regionImage .scanToggle {
+  margin-right: 12px;
+}
 .regionViewport {
   background: #f3f6f7;
   border: 1px solid var(--line);
