@@ -396,12 +396,18 @@ def pdf_page(
         return inspect_page(document, settings, number, used)
 
 
-def read_pdf(data: bytes | BinaryIO, settings: CaptureSettings) -> Iterator[Chunk]:
+def read_pdf(
+    data: bytes | BinaryIO, settings: CaptureSettings, *, complete: bool = False
+) -> Iterator[Chunk]:
     scanned = 0
     with open_pdf(data) as document:
         for number in range(1, len(document) + 1):
             result = inspect_page(document, settings, number, scanned)
             if result.error:
                 raise ValueError(result.error)
+            if complete and result.status in {"unreadable", "failed", "disabled"}:
+                raise ValueError(
+                    "ocr_disabled" if result.status == "disabled" else "ocr_failed"
+                )
             scanned += result.scanned
             yield from result.chunks

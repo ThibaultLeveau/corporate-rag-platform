@@ -98,6 +98,8 @@ def seed() -> None:
                 "mobile.links",
                 "desktop.articles",
                 "mobile.articles",
+                "desktop.attachments",
+                "mobile.attachments",
                 "desktop.reviews",
                 "mobile.reviews",
                 "desktop.maintenance",

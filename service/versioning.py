@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import diagnostics, library, originals
+from service import article_assets, diagnostics, library, originals
 from service import schemas as s
 from service.errors import Problem
 from service.visibility import Visibility
@@ -125,7 +125,7 @@ def copy_original(
         raw.check()
     else:
         raw = originals.read(library.FILES / str(row.storage), row.size, row.sha256)
-    return library.append_version(
+    submitted = library.append_version(
         db,
         rights,
         previous,
@@ -135,6 +135,11 @@ def copy_original(
         restored_from=version,
         article_layout=row.article_layout,
     )
+    if previous.article:
+        article_assets.duplicate(
+            db, rights.org, doc=doc, version=version, to_version=submitted.latest.number
+        )
+    return submitted
 
 
 def open_review(

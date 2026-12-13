@@ -11,7 +11,9 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import (
+    article_assets,
     article_structure,
+    attachment_jobs,
     checkpoints,
     diagnostics,
     directory,
@@ -192,6 +194,8 @@ def publish_version(
 ) -> None:
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
+        if job.format == "article":
+            article_assets.verify(db, job.org, job.doc, job.number)
         originals.verify(raw, job.size, job.sha256)
         if not db.scalar(
             text("""SELECT sha256=:sha256 AND article_layout IS NOT DISTINCT FROM CAST(:layout AS jsonb)
@@ -585,6 +589,8 @@ def ingest_version(job: Job) -> str:
     with Session(engine) as db, db.begin():
         run = current(db, job)
         raw = original_bytes(db, job)
+        if job.format == "article":
+            article_assets.verify(db, job.org, job.doc, job.number)
         layout = (
             db.scalar(
                 text("""SELECT article_layout FROM versions
@@ -741,10 +747,10 @@ def purge() -> bool:
         return bool(keys)
 
 
-def process() -> bool:
+def process(*, attachments: bool = True) -> bool:
     job = claim()
     if not job:
-        return False
+        return attachments and attachment_jobs.process()
     try:
         outcome = ingest_version(job)
     except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary
@@ -782,7 +788,13 @@ def run() -> None:
             purge()
             migrating = index_changes.process()
             checked = probes.process()
-            if not process() and not migrating and not checked:
+            attachment = attachment_jobs.process()
+            if (
+                not process(attachments=False)
+                and not migrating
+                and not checked
+                and not attachment
+            ):
                 time.sleep(0.5)
             Path("/tmp/heartbeat").touch()
         except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary

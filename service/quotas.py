@@ -41,6 +41,7 @@ def usage(db: Session, org: UUID) -> Storage:
         text("""SELECT
          (SELECT coalesce(sum(size),0) FROM versions WHERE org_id=:org) +
          (SELECT coalesce(sum(octet_length(markdown)),0) FROM article_drafts WHERE org_id=:org) +
+         (SELECT coalesce(sum(size+coalesce(octet_length(preview),0)),0) FROM article_attachments WHERE org_id=:org) +
          (SELECT coalesce(sum(octet_length(body)),0) FROM article_comments WHERE org_id=:org) +
          (SELECT coalesce(sum(octet_length(content)),0) FROM draft_images WHERE org_id=:org),
          (SELECT coalesce(sum(size),0) FROM import_items WHERE org_id=:org AND state='staged') +
@@ -64,11 +65,16 @@ def configure(db: Session, org: UUID, data: ImportLimits) -> Storage:
 
 
 def reserve(
-    db: Session, org: UUID, sizes: list[int], *, transfer: UUID | None = None
+    db: Session,
+    org: UUID,
+    sizes: list[int],
+    *,
+    transfer: UUID | None = None,
+    extra: int = 0,
 ) -> None:
-    if sizes:
+    if sizes or extra:
         policy = usage(db, org)
-        if max(sizes) > policy.limits.file_mib * MIB:
+        if sizes and max(sizes) > policy.limits.file_mib * MIB:
             raise Problem("file_limit", 413)
         credit = 0
         if transfer is not None:
@@ -79,5 +85,8 @@ def reserve(
                 WHERE u.storage=:key AND u.org_id=:org AND u.verified AND i.state='waiting'"""),
                 {"org": org, "key": transfer},
             ).scalar_one()
-        if sum(sizes) + policy.used_bytes - credit > policy.limits.storage_mib * MIB:
+        if (
+            sum(sizes) + extra + policy.used_bytes - credit
+            > policy.limits.storage_mib * MIB
+        ):
             raise Problem("storage_limit", 409)

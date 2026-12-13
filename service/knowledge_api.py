@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import (
+    article_attachments,
     article_files,
     article_links,
     article_paste,
@@ -1354,6 +1355,170 @@ def copy_draft(
             key,
             blocks,
         )
+
+
+attachments = draft + "/attachments"
+slot = attachments + "/{attachment_id}"
+file_ref = org + "/article-attachments/{attachment_id}"
+
+
+@router.post(attachments, status_code=201)
+def declare_attachment(
+    org_id: UUID,
+    draft_id: UUID,
+    data: article_attachments.Declaration,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    db: Db,
+    user: User,
+) -> article_attachments.Status:
+    identity.limit("reserve-attachment:" + str(user.id), 30)
+    return article_attachments.declare(
+        db, visibility(db, org_id, user, lock=True), draft_id, data, key
+    )
+
+
+@router.get(slot)
+def attachment_status(
+    org_id: UUID, draft_id: UUID, attachment_id: UUID, db: Db, user: User
+) -> article_attachments.Status:
+    identity.limit("attachment-status:" + str(user.id), 240)
+    return article_attachments.status(
+        db, visibility(db, org_id, user, lock=True), draft_id, attachment_id
+    )
+
+
+@router.put(
+    slot + "/file",
+    status_code=202,
+    responses={
+        202: {
+            "headers": {
+                "Location": {
+                    "description": "Attachment validation status",
+                    "schema": {"type": "string"},
+                }
+            }
+        }
+    },
+)
+def upload_attachment(
+    org_id: UUID,
+    draft_id: UUID,
+    attachment_id: UUID,
+    revision: DraftNumber,
+    response: Response,
+    data: Annotated[
+        bytes,
+        Body(
+            media_type="application/octet-stream",
+            min_length=1,
+            max_length=8388608,
+            json_schema_extra={"format": "binary"},
+        ),
+    ],
+    db: Db,
+    user: User,
+) -> article_attachments.Status:
+    identity.limit("upload-attachment:" + str(user.id), 30)
+    response.headers["Location"] = (
+        f"/api/v1/organizations/{org_id}/article-drafts/{draft_id}/attachments/{attachment_id}"
+    )
+    return article_attachments.receive(
+        db,
+        visibility(db, org_id, user, lock=True),
+        draft_id,
+        attachment_id,
+        revision,
+        data,
+    )
+
+
+@router.post(slot + "/approve")
+def approve_attachment(
+    org_id: UUID,
+    draft_id: UUID,
+    attachment_id: UUID,
+    data: articles.DraftRevision,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    db: Db,
+    user: User,
+) -> article_attachments.Status:
+    identity.limit("approve-attachment:" + str(user.id), 30)
+    return article_attachments.approve(
+        db,
+        visibility(db, org_id, user, lock=True),
+        draft_id,
+        attachment_id,
+        data.revision,
+        key,
+    )
+
+
+@router.delete(slot)
+def remove_attachment(
+    org_id: UUID,
+    draft_id: UUID,
+    attachment_id: UUID,
+    revision: DraftNumber,
+    db: Db,
+    user: User,
+) -> articles.ArticleDraft:
+    identity.limit("remove-attachment:" + str(user.id), 30)
+    return article_attachments.remove(
+        db, visibility(db, org_id, user, lock=True), draft_id, attachment_id, revision
+    )
+
+
+@router.get(file_ref)
+def preview_attachment(
+    org_id: UUID,
+    attachment_id: UUID,
+    target: Annotated[article_attachments.Selection, Query()],
+    db: Db,
+    user: User,
+) -> article_attachments.AttachmentPreview:
+    identity.limit("preview-attachment:" + str(user.id), 90)
+    return article_attachments.preview(
+        db, visibility(db, org_id, user, lock=True), target, attachment_id
+    )
+
+
+@router.get(
+    file_ref + "/file",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {
+                "application/octet-stream": {
+                    "schema": {"type": "string", "format": "binary"}
+                }
+            }
+        }
+    },
+)
+def download_attachment(
+    org_id: UUID,
+    attachment_id: UUID,
+    target: Annotated[article_attachments.Target, Query()],
+    db: Db,
+    user: User,
+) -> Response:
+    identity.limit("download-attachment:" + str(user.id), 30)
+    item, raw = article_attachments.read(
+        db,
+        visibility(db, org_id, user, lock=True),
+        target,
+        attachment_id,
+        original=True,
+    )
+    return Response(
+        content=raw,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": "attachment; filename*=UTF-8''"
+            + quote(item.filename, safe="")
+        },
+    )
 
 
 reviews = org + "/article-reviews"

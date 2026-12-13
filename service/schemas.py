@@ -336,6 +336,8 @@ class ConfirmMove(Move):
 
 
 class MoveImpact(BaseModel):
+    attachments: int = Field(default_factory=int, exclude_if=lambda n: not n)
+    originals: int = Field(default_factory=int, exclude_if=lambda n: not n)
     documents: int
     folders: int
     gained: int
