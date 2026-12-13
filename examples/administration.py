@@ -285,6 +285,51 @@ def main() -> None:
         assert (
             member.get(region).raise_for_status().headers["content-type"] == "image/png"
         )
+        # Reconnect to a resumable import using the same request ID and hash.
+        batches = org + "/imports"
+        raw = b"Atlas extension 150"
+        plan = {
+            "team_id": team["id"],
+            "request_id": str(uuid4()),
+            "files": [
+                {
+                    "path": "Support/Oncall.txt",
+                    "sha256": hashlib.sha256(raw).hexdigest(),
+                    "size": len(raw),
+                }
+            ],
+        }
+        assert owner.post(batches, json=plan).status_code == 404
+        batch_id = member.post(batches, json=plan).raise_for_status().json()["id"]
+        batch = batches + "/" + batch_id
+        assert owner.get(batch).status_code == 404
+        assert (
+            member.post(batches, json=plan).raise_for_status().json()["id"] == batch_id
+        )
+        for item in member.get(batch).raise_for_status().json()["items"]:
+            if item["state"] == "waiting" and not item["collision"]:
+                result = (
+                    member.put(
+                        batch + "/items/" + str(item["position"]),
+                        json={"content": base64.b64encode(raw).decode()},
+                    )
+                    .raise_for_status()
+                    .json()
+                )
+                assert result["document_id"]
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            progress = member.get(batch).raise_for_status().json()
+            if progress["ready"] == progress["total"]:
+                break
+            assert not progress["failed"]
+            time.sleep(0.25)
+        else:
+            raise TimeoutError("Import deadline exceeded")
+        member.delete(batch).raise_for_status()
+        assert member.get(
+            org + "/documents/" + progress["items"][0]["document_id"]
+        ).is_success
         for client in (member, owner, operator):
             client.delete("session").raise_for_status()
         print("Team, answer, citation, comparison, restoration and denials verified.")

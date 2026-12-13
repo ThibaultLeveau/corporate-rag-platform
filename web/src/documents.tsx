@@ -1,6 +1,7 @@
 import { acceptFiles, extension, FormatList } from "./formats";
 import { useEffect, useState, useRef, type DragEvent } from "react";
 import {
+  Inbox,
   FolderPlus,
   FolderInput,
   Tags,
@@ -66,6 +67,8 @@ import {
   type Focus,
 } from "./folders";
 import { FilingDialog, type Batch, type Filing } from "./filing";
+import { ImportCenter, type Initial } from "./imports";
+import { dropped as dropFiles, payload } from "./import-files";
 import { SearchChecks } from "./probes";
 import { Review } from "./review";
 import { Comparison } from "./versions";
@@ -114,6 +117,8 @@ export function Documents({
   const [recursive, include] = useState(false);
   const [tag, filterTag] = useState("");
   const [archived, archive] = useState(false);
+  const [center, showCenter] = useState<Initial>();
+  const centerButton = useRef<HTMLButtonElement>(null);
   const [picked, pick] = useState<string[]>([]);
   const dragging = useRef<Batch | undefined>(undefined);
   const [dropping, showDrop] = useState(false);
@@ -186,11 +191,29 @@ export function Documents({
       (target ? target.editable : canEdit) &&
       !archived
     ) {
-      open({
-        mode: "import",
-        files: Array.from(e.dataTransfer.files),
-        target: target ?? current,
-      });
+      const transfer = e.dataTransfer;
+      const directory = Array.from(transfer.items).some(
+        (i) => i.webkitGetAsEntry?.()?.isDirectory,
+      );
+      if (
+        directory ||
+        transfer.files.length > 1 ||
+        /\.zip$/i.test(transfer.files[0]?.name ?? "")
+      ) {
+        void work.run(async () =>
+          showCenter({
+            selection: await dropFiles(transfer),
+            start: true,
+            folder: target ?? current,
+          }),
+        );
+      } else {
+        open({
+          mode: "import",
+          files: Array.from(transfer.files),
+          target: target ?? current,
+        });
+      }
     } else if (
       target &&
       dragging.current &&
@@ -209,11 +232,37 @@ export function Documents({
     });
   }
   if (!access.value) return <Loading state={access} />;
+  if (center && editors.length)
+    return (
+      <ImportCenter
+        key={org.id}
+        org={org}
+        editors={editors}
+        initial={center}
+        scope={scope}
+        close={() => {
+          showCenter(undefined);
+          folders.reload();
+          finish();
+          requestAnimationFrame(() => centerButton.current?.focus());
+        }}
+      />
+    );
   return (
     <>
       <Header title={t.documents}>
         {canEdit && !archived && (
           <div className="row libraryActions">
+            <button
+              ref={centerButton}
+              className="openImports"
+              aria-label={t.importCenter}
+              title={t.importCenter}
+              onClick={() => showCenter({ folder: current })}
+            >
+              <Inbox />
+              <span>{t.importCenter}</span>
+            </button>
             <button onClick={() => file({ action: "new", parent: current })}>
               <FolderPlus />
               {t.newFolder}
@@ -629,6 +678,10 @@ export function Documents({
       {dialog?.mode === "import" && (
         <UploadDialog
           org={org}
+          bulk={() => {
+            showCenter({ start: true, folder: dialog.target });
+            close();
+          }}
           editors={editors}
           scope={dialog.target ? scopeKey(dialog.target) : scope}
           folder={dialog.target}
@@ -1030,19 +1083,7 @@ function Rename({
 export async function upload(file: File): Promise<Model["Upload"]> {
   const format = extension(file.name);
   if (!format) throw new Failure("invalid_file");
-  if (!file.size || file.size > 8388608) throw new Failure("too_large_file");
-  const bytes = await file.arrayBuffer();
-  const hash = await crypto.subtle.digest("SHA-256", bytes);
-  const sha256 = Array.from(new Uint8Array(hash), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-  const content = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(new Failure("invalid_file"));
-    reader.readAsDataURL(new Blob([bytes]));
-  });
-  return { format, content, sha256 };
+  return { format, ...(await payload(file)) };
 }
 function UploadDialog({
   org,
@@ -1053,7 +1094,9 @@ function UploadDialog({
   editors,
   finish,
   close,
+  bulk,
 }: {
+  bulk?: Close;
   org: Org;
   doc?: Doc;
   folder?: Directory;
@@ -1166,6 +1209,12 @@ function UploadDialog({
           />
           <small>{t.fileHint}</small>
         </label>
+        {bulk && !files.length && (
+          <button type="button" disabled={busy} onClick={bulk}>
+            <Inbox />
+            {t.bulkImport}
+          </button>
+        )}
         <FormatList />
         {!!files.length && (
           <div className="fileQueue">

@@ -107,6 +107,8 @@ def exercise(folder: Path) -> None:
         DEMO_KEY="fictional-value",
     )
     run("update_member")
+    assert run("get_import_limits")["used_bytes"] == 0
+    assert run("set_import_limits")["limits"]["batch_files"] == 250
     assert run("get_capture")["enabled"]
     assert run("set_capture")["validation"] == "scans"
     assert not run("generation_settings")["configured"]
@@ -216,6 +218,34 @@ def exercise(folder: Path) -> None:
     ready()
     run("show_region")
     run("delete_document")
+    env.update(REQUEST_ID=str(uuid4()), POSITION="1")
+    env["BATCH_ID"] = run("create_import")["id"]
+    assert run("create_import")["id"] == env["BATCH_ID"]
+    assert run("get_import")["remaining"] == 1
+    assert run("list_imports")["total"] >= 1
+    env["DOCUMENT_ID"] = run("submit_item")["document_id"]
+    assert run("submit_item")["document_id"] == env["DOCUMENT_ID"]
+    ready()
+    assert run("get_import")["ready"] == 1
+    run("forget_import")
+    run("delete_document")
+    import hashlib
+    import io
+    import zipfile
+
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as archive:
+        archive.writestr("Dossier/Guide.txt", b"Example")
+    env.update(
+        REQUEST_ID=str(uuid4()),
+        ZIP_BASE64=base64.b64encode(stream.getvalue()).decode(),
+        ZIP_SHA256=hashlib.sha256(stream.getvalue()).hexdigest(),
+    )
+    env["BATCH_ID"] = run("import_zip")["id"]
+    assert run("get_import")["items"][0]["state"] == "staged"
+    assert run("cancel_import")["skipped"] == 1
+    run("forget_import")
+    run("get_import_limits", 403)
     run("logout")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, EMAIL=env["OWNER_EMAIL"])
     assert run("session")["id"] == owner_id

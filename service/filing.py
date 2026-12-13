@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import directory, embeddings, folders, identity, library
+from service import directory, embeddings, folders, identity, library, quotas
 from service import schemas as s
 from service.errors import Problem
 from service.visibility import AUDIENCE, Visibility
@@ -254,6 +254,7 @@ def archive(db: Session, rights: Visibility, change: s.ArchiveChange) -> None:
         {**params, "stale": [v.id for v in stale]},
     )
     if stale:
+        quotas.reserve(db, rights.org, [v.size for v in stale])
         # Keep large folder restores bounded. The worker verifies and copies
         # one source at a time into its normal ingestion lease.
         db.execute(

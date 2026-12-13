@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import embeddings, folders, originals
+from service import embeddings, folders, originals, quotas
 from service import schemas as s
 from service.blocks import IMAGE_TYPES, PACKAGES, FileType
 from service.errors import Problem
@@ -224,6 +224,7 @@ def insert_version(
     restored_from: int | None,
 ) -> s.Document:
     check_index(db, rights.org)
+    quotas.reserve(db, rights.org, [len(raw)])
     db.execute(
         text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending,sha256,restored_from)
             VALUES (:org,:doc,:number,:author,:format,:size,:raw,:digest,:restored_from)"""),

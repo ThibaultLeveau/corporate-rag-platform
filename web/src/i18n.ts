@@ -1,6 +1,103 @@
 import { createContext, useContext } from "react";
 export type Lang = "fr" | "en";
 export const fr = {
+  importCenter: "Centre d’import",
+  bulkImport: "Importer un dossier ou un ZIP",
+  batchNew: "Nouveau lot",
+  batchDetail: "Suivi du lot",
+  batchHistory: "Vos imports des 30 derniers jours",
+  batchFilter: "Filtrer par état",
+  batchEmpty:
+    "Importez des fichiers, un dossier ou une archive ZIP pour suivre leur traitement ici.",
+  batchNoResults: "Aucun résultat pour cet état.",
+  batchReceiving: "À terminer",
+  batchProcessing: "En traitement",
+  batchAttention: "À traiter",
+  batchCompleted: "Terminé",
+  batchWaiting: "À joindre",
+  batchStaged: "Reçu",
+  batchSkipped: "Ignorés",
+  batchRejected: "Refusé",
+  batchAttached: "Prêt à envoyer",
+  batchRemaining: "À envoyer",
+  batchFile: "fichier",
+  skippedItem: "Ignoré",
+  byteUnit: "o",
+  batchPublished: "Publiés",
+  batchIssues: "à traiter",
+  batchFiles: "fichiers",
+  batchProgress: "Fichiers traités",
+  batchRefresh: "Actualiser le lot",
+  pickDirectory: "Choisir un dossier",
+  pickZip: "Choisir un ZIP",
+  chooseImportAudience: "Choisir une audience",
+  batchDrop: "Déposez un dossier, des fichiers ou un ZIP",
+  perBatch: "par lot",
+  perFile: "par fichier",
+  zipHint: "ZIP seul · 8 Mio compressés, 32 Mio après décompression",
+  mib: "Mio",
+  kib: "Kio",
+  batchNotice:
+    "Vérifiez les doublons avant l’envoi. Vous avez 24 h pour terminer le lot.",
+  prepareBatch: "Préparer le lot",
+  resumeHint:
+    "Pour reprendre, sélectionnez à nouveau le dossier ou les fichiers manquants.",
+  resumeReady: "Fichiers vérifiés. Vous pouvez reprendre l’envoi.",
+  sendBatch: "Envoyer",
+  pauseBatch: "Suspendre",
+  batchPaused:
+    "Envoi suspendu. Les documents déjà reçus continuent leur traitement.",
+  batchSent: "Choix enregistrés. Suivez chaque fichier dans la liste.",
+  batchPartial:
+    "Certains fichiers nécessitent une intervention. Vérifiez les lignes signalées avant de reprendre.",
+  batchRetried: "Indexation relancée pour ce fichier.",
+  cancelBatch: "Annuler les fichiers restants",
+  cancelBatchHint:
+    "Les fichiers en attente seront ignorés et leur espace libéré. Les documents envoyés continueront leur traitement.",
+  confirmBatchCancel: "Annuler le reste du lot",
+  forgetBatch: "Retirer du suivi",
+  forgetBatchHint:
+    "Ce lot disparaîtra du centre d’import. Les documents transmis resteront dans la bibliothèque.",
+  batchAction: "Action",
+  sameContent: "Contenu identique",
+  sameName: "Titre existant",
+  severalTitles: "Plusieurs documents portent ce titre",
+  sameBatch: "Doublon dans ce lot",
+  batchConflictHint:
+    "Les doublons et les titres existants sont ignorés par défaut. L’envoi applique vos choix à toutes les pages.",
+  batchCopy: "Créer une copie",
+  batchReplace: "Remplacer",
+  skipBatch: "Ignorer",
+  confirmReplace:
+    "Créer une version pour chacun des documents suivants ? La publication actuelle reste consultable pendant le traitement.",
+  limitTitle: "Stockage et imports",
+  limitStorage: "Stockage total (Mio)",
+  limitFile: "Taille par fichier (Mio)",
+  limitBatch: "Taille par lot (Mio)",
+  limitCount: "Fichiers par lot",
+  limitUsage: "Espace utilisé",
+  limitStaged: "Dont fichiers en attente",
+  limitHelp:
+    "Le quota inclut toutes les versions, les archives et les fichiers en attente. Baisser un plafond ne supprime aucun document.",
+  limitWarn:
+    "Le quota choisi est déjà dépassé. Les nouveaux envois seront bloqués.",
+  saveLimits: "Enregistrer les limites",
+  file_limit:
+    "Ce fichier dépasse la limite de l’organisation. Réduisez sa taille.",
+  storage_limit:
+    "Quota de stockage atteint. Contactez le responsable de l’organisation.",
+  import_limit:
+    "Le lot dépasse la taille ou le nombre de fichiers autorisé. Divisez-le en plusieurs lots.",
+  import_history_full:
+    "Retirez d’anciens lots du suivi pour préparer un nouveau lot.",
+  import_changed:
+    "La destination a changé. Vérifiez le titre et la version avant de reprendre.",
+  path_conflict:
+    "Plusieurs chemins sont identiques ou incompatibles. Renommez les éléments concernés.",
+  unsupported_format:
+    "Format non pris en charge. Convertissez le fichier puis créez un nouveau lot.",
+  resume_mismatch:
+    "Aucun fichier ne correspond aux chemins et empreintes attendus. Sélectionnez les originaux.",
   testSearch: "Tester la recherche",
   probeSelectionHint:
     "Choisissez un périmètre qui contient le passage attendu. Ce choix s’applique uniquement à la nouvelle question.",
@@ -508,6 +605,98 @@ export const fr = {
   unavailable: "Service indisponible. Réessayez dans un instant.",
 };
 export const en: typeof fr = {
+  importCenter: "Import center",
+  bulkImport: "Import a folder or ZIP",
+  batchNew: "New batch",
+  batchDetail: "Batch details",
+  batchHistory: "Your imports from the last 30 days",
+  batchFilter: "Filter by status",
+  batchEmpty: "Import files, a folder or a ZIP archive to track them here.",
+  batchNoResults: "No results for this status.",
+  batchReceiving: "Incomplete",
+  batchProcessing: "Processing",
+  batchAttention: "Needs attention",
+  batchCompleted: "Complete",
+  batchWaiting: "File needed",
+  batchStaged: "Received",
+  batchSkipped: "Skipped",
+  batchRejected: "Rejected",
+  batchAttached: "Attached",
+  batchRemaining: "To send",
+  batchFile: "file",
+  skippedItem: "Skipped",
+  byteUnit: "B",
+  batchPublished: "Published",
+  batchIssues: "need attention",
+  batchFiles: "files",
+  batchProgress: "Files processed",
+  batchRefresh: "Refresh batch",
+  pickDirectory: "Choose folder",
+  pickZip: "Choose ZIP",
+  chooseImportAudience: "Choose audience",
+  batchDrop: "Drop a folder, files or a ZIP here",
+  perBatch: "per batch",
+  perFile: "per file",
+  zipHint: "One ZIP · 8 MiB compressed, 32 MiB expanded",
+  mib: "MiB",
+  kib: "KiB",
+  batchNotice:
+    "Check duplicates before sending. You have 24 hours to finish the batch.",
+  prepareBatch: "Prepare batch",
+  resumeHint: "To resume, reselect the folder or the missing files.",
+  resumeReady: "Files verified. You can resume the upload.",
+  sendBatch: "Send",
+  pauseBatch: "Pause",
+  batchPaused:
+    "Upload paused. Files already received are still being processed.",
+  batchSent: "Decisions saved. Track each file in the list.",
+  batchPartial:
+    "Some files need attention. Check the flagged rows before resuming.",
+  batchRetried: "Indexing restarted for this file.",
+  cancelBatch: "Cancel remaining files",
+  cancelBatchHint:
+    "Pending files will be skipped and their space released. Submitted documents will continue processing.",
+  confirmBatchCancel: "Cancel the rest of the batch",
+  forgetBatch: "Remove from history",
+  forgetBatchHint:
+    "This batch will disappear from the import center. Submitted documents will remain in the library.",
+  batchAction: "Action",
+  sameContent: "Identical content",
+  sameName: "Existing title",
+  severalTitles: "Multiple documents have this title",
+  sameBatch: "Duplicate in this batch",
+  batchConflictHint:
+    "Duplicates and matching titles are skipped by default. Sending applies your choices across all pages.",
+  batchCopy: "Keep a copy",
+  batchReplace: "Replace",
+  skipBatch: "Skip",
+  confirmReplace:
+    "Create a new version of each of these documents? The current publication stays available during processing.",
+  limitTitle: "Storage and imports",
+  limitStorage: "Total storage (MiB)",
+  limitFile: "File size (MiB)",
+  limitBatch: "Batch size (MiB)",
+  limitCount: "Files per batch",
+  limitUsage: "Storage used",
+  limitStaged: "Reserved for pending files",
+  limitHelp:
+    "Storage includes all versions, archived documents and staged files. Lowering a limit keeps all documents.",
+  limitWarn: "Usage already exceeds this quota. New uploads will be blocked.",
+  saveLimits: "Save limits",
+  file_limit: "This file exceeds the organization limit. Reduce its size.",
+  storage_limit: "Storage quota reached. Contact the organization owner.",
+  import_limit:
+    "The batch exceeds its size or file limit. Split it into smaller batches.",
+  import_history_full:
+    "Remove older batches from history before preparing another one.",
+  import_changed:
+    "The destination changed. Check the title and version before resuming.",
+  path_conflict:
+    "Some paths are identical or incompatible. Rename the affected entries.",
+  unsupported_format:
+    "Unsupported format. Convert the file and start a new batch.",
+  resume_mismatch:
+    "No files match the expected paths and checksums. Select the originals.",
   testSearch: "Test search",
   probeSelectionHint:
     "Choose a scope that includes the expected passage. This applies only to the new question.",
@@ -1006,6 +1195,19 @@ export function useText() {
     lang,
     t: lang === "fr" ? fr : en,
     number: (v: number) => new Intl.NumberFormat(lang).format(v),
+    fileSize: (bytes: number) => {
+      const units = lang === "fr" ? fr : en;
+      const scale = bytes >= 1048576 ? 2 : bytes >= 1024 ? 1 : 0;
+      const label =
+        scale === 2 ? units.mib : scale === 1 ? units.kib : units.byteUnit;
+      return (
+        new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(
+          bytes / 1024 ** scale,
+        ) +
+        " " +
+        label
+      );
+    },
     date: (v: string) =>
       new Intl.DateTimeFormat(lang, {
         dateStyle: "medium",

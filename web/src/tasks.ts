@@ -276,6 +276,89 @@ export const fr: Task[] = [
     fix: "Si le traitement échoue, vérifiez les droits, la clé et le modèle avant de recommencer. Annuler la réindexation conserve l’ancien index.",
   },
   {
+    id: "import-start",
+    role: "contributor",
+    title: "Importer un dossier avec ses sous-dossiers",
+    first:
+      "Dans Documents, ouvrez le Centre d’import, puis Nouveau lot. Choisissez l’Audience et le Dossier de destination. Toute l’arborescence reprend cette audience.",
+    second:
+      "Cliquez sur Choisir un dossier ou déposez-le dans la zone. Vérifiez les chemins, la taille et les limites. Lancez Préparer le lot, vérifiez les actions par fichier, puis cliquez sur Envoyer.",
+    caption:
+      "Dossier Support, sous-dossier Équipe et audience avant la préparation",
+    result:
+      "Les dossiers sont créés à l’envoi des fichiers retenus. Les documents apparaissent après indexation et validation éventuelle.",
+    fix: "Si la préparation refuse un chemin, retirez les caractères ambigus, les chemins absolus ou les doublons de nom. Limitez l’arborescence à douze niveaux, destination comprise.",
+  },
+  {
+    id: "import-resume",
+    role: "contributor",
+    title: "Reprendre un lot après une interruption",
+    first:
+      "Pendant l’envoi, cliquez sur Suspendre pour terminer le fichier en cours. Après une coupure, ouvrez Documents, Centre d’import. Filtrez sur À terminer et ouvrez le lot.",
+    second:
+      "Cliquez sur Choisir un dossier pour le joindre à nouveau ou sur Sélectionner les fichiers pour les originaux manquants. Vérifiez le nombre restant et cliquez sur Envoyer.",
+    caption:
+      "Un premier fichier reçu et deux fichiers à joindre après reconnexion",
+    result:
+      "Le serveur retrouve les envois déjà enregistrés. La reprise vérifie chemin, taille et empreinte. Les fichiers déjà traités gardent leur version.",
+    fix: "Si un fichier a changé, choisissez l’original ou utilisez Annuler les fichiers restants et créez un nouveau lot. Les fichiers restants expirent après 24 h.",
+  },
+  {
+    id: "import-zip",
+    role: "contributor",
+    title: "Préparer une archive ZIP",
+    first:
+      "Dans Documents, ouvrez Centre d’import, Nouveau lot. Vérifiez l’Audience et la destination. Ne mélangez pas les audiences dans une archive.",
+    second:
+      "Cliquez sur Choisir un ZIP, sélectionnez une seule archive et choisissez Préparer le lot. Vérifiez les noms et les décisions puis cliquez sur Envoyer.",
+    caption: "Archive Support.zip prête pour les contrôles du serveur",
+    result:
+      "Le serveur vérifie l’archive et réserve temporairement les fichiers valables. Vous pouvez reprendre sans joindre le ZIP. Annuler les fichiers restants libère la réservation.",
+    fix: "Limitez chaque ZIP à 8 Mio et son contenu à 32 Mio. Retirez les liens, le chiffrement, les archives imbriquées et les chemins ambigus. Fractionnez le lot si nécessaire.",
+  },
+  {
+    id: "import-conflicts",
+    role: "contributor",
+    title: "Résoudre un doublon ou remplacer une version",
+    first:
+      "Préparez un lot dans le Centre d’import. Dans Suivi du lot, comparez le chemin, le titre et la version existante. Les doublons sont ignorés par défaut.",
+    second:
+      "Choisissez Ignorer, Créer une copie ou, pour un titre unique, Remplacer. Cliquez sur Envoyer puis confirmez les versions à remplacer. La décision vaut pour toutes les pages du lot.",
+    caption:
+      "Remplacement d’Agents et copie de contenu identique laissée sur Ignorer",
+    result:
+      "Une copie garde un document distinct. Un remplacement crée une nouvelle version en gardant la publication actuelle disponible pendant le traitement.",
+    fix: "Si le titre ou la version a changé, cliquez sur Actualiser le lot et vérifiez à nouveau la cible. Un titre ambigu ne permet pas de remplacement.",
+  },
+  {
+    id: "import-monitor",
+    role: "contributor",
+    title: "Comprendre et relancer un échec",
+    first:
+      "Dans Documents, ouvrez le Centre d’import. Choisissez le lot puis le filtre À traiter. Lisez la cause affichée sous chaque nom de fichier.",
+    second:
+      "Corrigez la cause et cliquez sur Réessayer pour ce fichier. Pour une validation, ouvrez Vérifier le texte. Cliquez sur Actualiser le lot pour relire les états.",
+    caption:
+      "Le filtre À traiter isole le PDF en échec et son bouton de relance",
+    result:
+      "Seul le fichier choisi repart en traitement. Retirer du suivi efface le lot, sans supprimer les documents. Le suivi est personnel et conservé trente jours.",
+    fix: "Si le fichier lui-même est invalide, fournissez une nouvelle version corrigée dans Documents. Un fichier refusé avant envoi exige un nouveau lot.",
+  },
+  {
+    id: "import-limits",
+    role: "owner",
+    title: "Régler les limites d’import",
+    first:
+      "Dans Paramètres, ouvrez Stockage et imports. Comparez l’espace utilisé, y compris les versions archivées, et les réservations des ZIP avec le quota.",
+    second:
+      "Réglez Stockage total, Taille par fichier, Fichiers par lot et Taille par lot. Choisissez Enregistrer les limites.",
+    caption:
+      "Quota et plafonds d’import de l’organisation après enregistrement",
+    result:
+      "Les plafonds s’appliquent aux envois suivants, y compris aux versions de remplacement. Une baisse ne supprime pas les fichiers existants.",
+    fix: "Si le quota est atteint, annulez les réservations inutiles ou augmentez le quota dans les limites proposées. Archiver un document ne libère pas son espace.",
+  },
+  {
     id: "folders",
     role: "contributor",
     title: "Créer et organiser les dossiers",
@@ -841,6 +924,85 @@ export const en: Task[] = [
     result:
       "The current index stays available until cutover. Existing citations of published documents remain valid. Review your checks in Documents, then Test search.",
     fix: "If processing fails, verify permissions, key and model before retrying. Cancel reindexing keeps the old index.",
+  },
+  {
+    id: "import-start",
+    role: "contributor",
+    title: "Import a folder with subfolders",
+    first:
+      "In Documents, open Import center and choose New batch. Select the destination Audience and Folder. All files and subfolders share this audience.",
+    second:
+      "Click Choose folder or drop it in the upload area. Check paths, size and limits. Select Prepare batch, review each action, then click Send.",
+    caption: "Support folder, Équipe subfolder and audience before preparation",
+    result:
+      "The destination folders are created as their files are submitted. Documents appear once indexing and any required reviews finish.",
+    fix: "For an invalid path, remove ambiguous characters, absolute paths and duplicate names. Limit the tree to twelve levels including the destination.",
+  },
+  {
+    id: "import-resume",
+    role: "contributor",
+    title: "Resume an interrupted batch",
+    first:
+      "During an upload, use Pause to finish the current file. After a disconnect, open Documents, Import center. Filter by Incomplete and open your batch.",
+    second:
+      "Click Choose folder to attach the directory again or Choose files to select the missing originals. Check the remaining count and click Send.",
+    caption:
+      "One file already received and two files to reattach after reconnecting",
+    result:
+      "The server remembers previous submissions. Resuming verifies path, size and checksum. Previously processed files keep their version.",
+    fix: "If a file changed, select its original or use Cancel remaining files and create another batch. Pending entries expire after 24 hours.",
+  },
+  {
+    id: "import-zip",
+    role: "contributor",
+    title: "Prepare a ZIP archive",
+    first:
+      "In Documents, open Import center and select New batch. Check Audience and destination. Use a separate archive for each audience.",
+    second:
+      "Click Choose ZIP, select one archive and choose Prepare batch. Review the names and actions, then click Send.",
+    caption: "Support.zip ready for server checks",
+    result:
+      "The server checks the archive and temporarily reserves space for valid files. You can resume without attaching the ZIP. Cancel remaining files releases this reservation.",
+    fix: "Limit each ZIP to 8 MiB compressed and 32 MiB expanded. Remove links, encryption, nested archives and ambiguous paths. Split the batch if necessary.",
+  },
+  {
+    id: "import-conflicts",
+    role: "contributor",
+    title: "Handle a duplicate or replace a version",
+    first:
+      "Prepare a batch in Import center. In Batch details, compare each path with the existing title and version. Duplicates are skipped by default.",
+    second:
+      "Choose Skip, Keep a copy or, for a unique matching title, Replace. Click Send and confirm replacements. Your choices apply to all pages in the batch.",
+    caption: "Replacing Agents and leaving identical content set to Skip",
+    result:
+      "A copy becomes a separate document. A replacement creates a new version while the current publication remains available during processing.",
+    fix: "If a title or version has changed, choose Refresh batch and check the target again. Ambiguous titles cannot be replaced.",
+  },
+  {
+    id: "import-monitor",
+    role: "contributor",
+    title: "Diagnose and retry a failed file",
+    first:
+      "In Documents, open Import center. Select the batch and filter by Needs attention. Read the cause shown below each file name.",
+    second:
+      "Correct the cause and choose Retry for that file. For a review, open Review text. Click Refresh batch to update statuses.",
+    caption: "Needs attention isolates the failed PDF and its Retry button",
+    result:
+      "Only the selected file is retried. Remove from history clears tracking while keeping submitted documents. Your history is private and retained for thirty days.",
+    fix: "If a file is invalid, submit a corrected version in Documents. A file rejected before submission needs a new batch.",
+  },
+  {
+    id: "import-limits",
+    role: "owner",
+    title: "Set import limits",
+    first:
+      "In Settings, open Storage and imports. Compare storage usage, including archived versions and ZIP reservations, with your quota.",
+    second:
+      "Set Total storage, File size, Files per batch and Batch size. Choose Save limits.",
+    caption: "Organization storage quota and batch limits after saving",
+    result:
+      "Limits apply to new uploads, including replacement versions. Lowering a limit keeps existing files.",
+    fix: "If the quota is reached, cancel unused reservations or raise the quota within the available range. Archiving documents keeps their storage in use.",
   },
   {
     id: "folders",

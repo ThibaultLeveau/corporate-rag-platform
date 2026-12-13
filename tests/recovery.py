@@ -6,6 +6,7 @@ import os
 import sys
 import time
 from typing import Literal
+from uuid import uuid4
 
 import httpx2
 
@@ -101,6 +102,38 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
             lea.get(org + "/documents", params={"folder_id": folder["id"]}).status_code
             == 404
         )
+        batches = org + "/imports"
+        if stage == "prepare":
+            owner.post(
+                batches,
+                json={
+                    "request_id": str(uuid4()),
+                    "team_id": str(network.id),
+                    "folder_id": folder["id"],
+                    "files": [
+                        {
+                            "path": "Import/Note.txt",
+                            "size": len(SOURCE),
+                            "sha256": hashlib.sha256(SOURCE).hexdigest(),
+                        }
+                    ],
+                },
+            ).raise_for_status()
+        pending = (
+            owner.get(batches, params={"status": "receiving"}).raise_for_status().json()
+        )
+        (plan,) = pending["items"]
+        batch = batches + "/" + plan["id"]
+        assert lea.get(batch).status_code == 404
+        assert (
+            owner.get(batch).raise_for_status().json()["items"][0]["sha256"]
+            == hashlib.sha256(SOURCE).hexdigest()
+        )
+        if stage == "verify":
+            assert (
+                owner.post(batch + "/cancel").raise_for_status().json()["skipped"] == 1
+            )
+            owner.delete(batch).raise_for_status()
         scope = {
             "folder_id": folder["id"],
             "include_subfolders": True,

@@ -1,0 +1,57 @@
+import { test, expect } from "vitest";
+import { asFiles, manifest, reconnect } from "./import-files";
+import type { Model } from "./client";
+
+const limits = { file_mib: 8, batch_mib: 256, batch_files: 100 };
+const original = new File(["trusted"], "Atlas.txt");
+const altered = new File(["changed"], "Atlas.txt");
+function waiting(path: string, sha256: string): Model["ImportItem"] {
+  return {
+    path,
+    title: "Atlas",
+    sha256,
+    size: original.size,
+    state: "waiting",
+    position: 1,
+    version: null,
+    collision: null,
+    existing_document: null,
+    existing_version: null,
+    existing_title: null,
+    replaceable: false,
+    related_path: null,
+    error: null,
+    document_id: null,
+  };
+}
+test("a resumed upload needs a unique path and intact bytes", async () => {
+  const entries = await manifest(asFiles([original]), limits);
+  const first = waiting("A/Atlas.txt", entries[0]?.sha256 ?? "");
+  const peer = waiting("B/Atlas.txt", first.sha256);
+  await expect(reconnect([first, peer], asFiles([original]))).rejects.toThrow(
+    "resume_mismatch",
+  );
+  await expect(reconnect([first], asFiles([altered]))).rejects.toThrow(
+    "resume_mismatch",
+  );
+  const files = await reconnect(
+    [first, { ...peer, state: "ready" }],
+    asFiles([original]),
+  );
+  expect(files.size).toBe(1);
+  expect(files.get(first.path)).toBe(original);
+  const addressed = await reconnect(
+    [first, peer],
+    [{ path: peer.path, file: original }],
+  );
+  expect([...addressed.keys()]).toEqual([peer.path]);
+});
+test("manifest limits apply before reading file bodies", async () => {
+  await expect(
+    manifest(asFiles([original, altered]), { ...limits, batch_files: 1 }),
+  ).rejects.toThrow("import_limit");
+  const file = new File([new Uint8Array(1024 ** 2 + 1)], "Long.csv");
+  await expect(
+    manifest(asFiles([file]), { ...limits, batch_mib: 1 }),
+  ).rejects.toThrow("import_limit");
+});

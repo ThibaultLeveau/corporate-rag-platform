@@ -1,0 +1,67 @@
+"""Storage reservations run under the same organization lock as version creation."""
+
+from uuid import UUID
+
+from pydantic import Field
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from service.errors import Problem
+from service.schemas import Payload
+
+MIB = 1024**2
+
+
+class BatchLimits(Payload):
+    file_mib: int = Field(default=8, ge=1, le=8, strict=True)
+    batch_mib: int = Field(default=256, ge=1, le=1024, strict=True)
+    batch_files: int = Field(default=250, ge=1, le=500, strict=True)
+
+
+class ImportLimits(BatchLimits):
+    storage_mib: int = Field(default=5120, ge=1, le=1048576, strict=True)
+
+
+class Storage(Payload):
+    limits: ImportLimits
+    used_bytes: int
+    staged_bytes: int
+
+
+def limits(db: Session, org: UUID) -> ImportLimits:
+    return ImportLimits.model_validate(
+        db.scalar(
+            text("SELECT import_limits FROM organizations WHERE id=:org"), {"org": org}
+        )
+    )
+
+
+def usage(db: Session, org: UUID) -> Storage:
+    sizes = db.execute(
+        text("""SELECT
+         (SELECT coalesce(sum(size),0) FROM versions WHERE org_id=:org),
+         (SELECT coalesce(sum(size),0) FROM import_items WHERE org_id=:org AND state='staged')"""),
+        {"org": org},
+    ).one()
+    return Storage(
+        limits=limits(db, org), used_bytes=sizes[0] + sizes[1], staged_bytes=sizes[1]
+    )
+
+
+def configure(db: Session, org: UUID, data: ImportLimits) -> Storage:
+    db.execute(
+        text(
+            "UPDATE organizations SET import_limits=CAST(:data AS jsonb) WHERE id=:org"
+        ),
+        {"org": org, "data": data.model_dump_json()},
+    )
+    return usage(db, org)
+
+
+def reserve(db: Session, org: UUID, sizes: list[int]) -> None:
+    if sizes:
+        policy = usage(db, org)
+        if max(sizes) > policy.limits.file_mib * MIB:
+            raise Problem("file_limit", 413)
+        if sum(sizes) + policy.used_bytes > policy.limits.storage_mib * MIB:
+            raise Problem("storage_limit", 409)

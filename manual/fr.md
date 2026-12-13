@@ -45,6 +45,26 @@ L’API accepte un fichier de 8 Mio maximum encodé en base64 par requête. Apr�
 
 Le bail expire après trois minutes. Le traitement vérifie les droits avant chaque lot, borne les tentatives automatiques à trois et rejette un bail périmé. Sous verrou, il écrit le fichier sous un UUID opaque, insère les passages et publie le numéro de version en une transaction. Une erreur laisse l’ancienne publication en place. La suppression enlève les lignes dérivées et les tours dépendants dans la transaction et alimente file_purges. Le worker retire les fichiers avant de valider la purge. Vérifier la file et le volume après un incident.
 
+<!-- imports -->
+## Centre d’import, sécurité des archives et quotas
+
+Un lot appartient à un membre, une organisation et une audience. L’API vérifie à chaque lecture ou mutation la session, l’organisation sélectionnée, les droits de lecture et de publication, le dossier et ses parents. La liste s’appuie sur les mêmes filtres avant les compteurs. Seul l’auteur retrouve son suivi. Une attribution du même rôle à un autre compte ne donne pas les reçus de l’auteur. La suppression d’une version retire son reçu. Le transfert d’audience purge les lignes liées et les lots ancrés au dossier transféré. Un dossier archivé et ses lots restent invisibles pendant l’archivage.
+
+`import_batches` associe request_id à l’empreinte de la demande, par auteur et organisation. Les envois directs V1 produisent aussi un reçu personnel. `import_items` lie chaque position au chemin NFC, à la taille et au SHA-256. Une position ne peut créer qu’une version. Le verrou d’organisation sérialise quota, choix du dossier et ajout de version. Les collisions sont cherchées dans le dossier et l’audience exacts. L’identifiant et le numéro de version attendus doivent encore correspondre pour un remplacement. Une erreur de quota annule aussi la création des sous-dossiers.
+
+`unpack.py` ouvre uniquement les octets transmis, en mode Python isolé, sans déployer l’archive sur le système de fichiers. Deux processus au plus par instance API, 4 secondes CPU, 8 secondes au total, 256 Mio d’espace virtuel sous Linux. ZIP non chiffré, compression Deflate ou stockage simple, 8 Mio à réception, 32 Mio après décompression, 1 500 entrées dont au plus 500 fichiers. Au-delà de 64 Kio, refuser une expansion supérieure à 200 fois la taille compressée par fichier. Refuser les redirections de chemin, les liens, les noms ambigus et les chemins au-delà de douze niveaux de dossiers. La lecture contrôle le CRC. Un ZIP interne ordinaire ne devient pas un document. Les paquets bureautiques passent leur propre analyse isolée. Conserver les protections des parseurs lors des mises à jour.
+
+Seul le responsable actif règle `organizations.import_limits`. Par défaut, 8 Mio par fichier, 250 fichiers et 256 Mio par lot, 5 120 Mio par organisation. Le compteur logique additionne les tailles déclarées et vérifiées des versions, y compris versions remplacées, échouées et archivées, et les octets des membres ZIP valides en attente. Les fichiers locaux à joindre ne sont pas réservés. La réservation ZIP est libérée dans la transaction qui crée la version. Prévoir séparément l’espace physique pour PostgreSQL, les vecteurs, les journaux de transactions, les fichiers temporaires et les sauvegardes. Une réduction sous l’usage courant bloque les prochains dépôts et les restaurations qui créent une version. Elle ne supprime rien.
+
+Le worker délaisse les lots verrouillés et reprend le nettoyage au passage suivant. Les lignes en attente expirent après 24 h, le suivi après 30 jours. L’API refuse la reprise hors délai même si le worker est arrêté. Les lots ne sont jamais publiés en bloc à l’insu du contributeur. Les documents déjà envoyés conservent leur travail indépendant. Pour diagnostiquer une saturation, consulter les agrégats suivants sur l’instance autorisée, vérifier le battement du worker et corréler les identifiants de requête. Ne recopier ni nom, ni chemin, ni contenu, ni empreinte dans les journaux.
+
+```sql
+SELECT state, count(*), sum(size) FROM import_items GROUP BY state;
+SELECT count(*) FROM import_batches WHERE created < now() - interval '30 days';
+```
+
+En cas de 409, vérifier les quotas et actualiser la cible en cas de conflit. Après un incident, relire les positions du lot avant renvoi. Après restauration, vérifier les deux agrégats, les empreintes des éléments repris, l’accès de l’auteur et le refus depuis une équipe sœur.
+
 <!-- structured -->
 ## Extraction structurée
 
@@ -133,6 +153,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour 0011 vers 0012, geler les écritures, sauvegarder la base et les fichiers ensemble, puis appliquer la migration et reconstruire API et worker. Tester un dépôt, la reprise et la suppression du suivi sur la copie isolée. Le retour par `alembic downgrade 0011` est disponible en l’absence de reçus et de limites personnalisées. Sinon, restaurer les deux volumes sauvegardés avec les images correspondantes. Toute restauration de base peut réintroduire des réservations encore valides. Les sauvegardes contiennent des octets privés et exigent la même protection que les originaux.
 
 Pour 0010 vers 0011, terminer ou annuler les réindexations, arrêter les écritures et sauvegarder base et fichiers. Prévoir le temps de calcul et l’espace pour la colonne générée des identifiants. Appliquer Alembic, vérifier 0011 et l’accès à une citation existante. Les vecteurs antérieurs restent actifs. Dans Paramètres, demander Réindexer les documents pour couvrir aussi la fin des anciens passages denses. Vérifier la même citation et une question témoin. En l’absence de contrôles, de vecteurs supplémentaires et de réindexation active, utiliser `docker compose run --rm --no-deps app alembic downgrade 0010` et les images 0010. Sinon, restaurer les deux volumes et images antérieurs dans un projet isolé.
 
