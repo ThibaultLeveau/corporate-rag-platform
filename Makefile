@@ -22,6 +22,7 @@ lint:
 	$(MAKE) contract
 	git diff --exit-code -- openapi.json web/src/contract.ts web/src/reference.json
 	npm --prefix web run check
+	node web/check-browser-groups.js
 audit:
 	npm --prefix web audit
 	.venv/bin/pip-audit --local
@@ -29,6 +30,10 @@ audit:
 test:
 	bash scripts/test.sh
 check: lint audit test
+
+.PHONY: check-core check-browsers
+check-core check-browsers:
+	bash scripts/test.sh $(@:check-%=%)
 
 .PHONY: measure-ocr
 measure-ocr:

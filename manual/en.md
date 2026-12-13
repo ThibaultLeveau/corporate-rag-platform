@@ -493,6 +493,8 @@ After recovery, check the revision and counts for accounts, memberships, documen
 <!-- incident -->
 ## Checks and incidents
 
+On pull requests, the two `tests` jobs run `make check-core` and `make check-browsers` on separate machines with ephemeral test secrets. In each log, check that browser tests finished, file checksums matched and recovery on new volumes succeeded. The Python walkthrough publishes before the first browser starts to test the model lock on an indexed database. The first stack reuses the French mobile accounts and the second uses French desktop accounts. If a job stops early, repeat its entire command without reusing its backup. The `verify` check requires both successes, the contract, the build, component tests and dependency and secret scans. Locally, `make check` covers all four projects on a single disposable stack.
+
 Before reopening, invalidate restored sessions and invitations, reconcile suspensions and grants since the backup, and verify cross-organization denials using a sample account. Keep recovery drills isolated without a live provider.
 
 Track health, counts of 401, 403, 429 and 5xx responses, restarts and response times. Check `docker compose ps` and `docker compose logs --tail 50 app`. Match X-Request-ID to the access log. Never copy passwords, keys, tokens or links into tickets. For 503, check revision, disk, database and secret availability. For 424 or 502, check the approved model and endpoint and ask the owner to test.
