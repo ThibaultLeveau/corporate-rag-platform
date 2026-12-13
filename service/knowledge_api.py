@@ -7,6 +7,7 @@ from fastapi import Body, Header, Path, Query, Response
 from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from service import (
     article_templates,
@@ -45,6 +46,7 @@ from service import (
 from service import schemas as s
 from service.api import Db, User, org, router
 from service.blocks import CaptureSettings
+from service.db import engine
 from service.errors import Problem
 from service.visibility import visibility
 
@@ -1186,7 +1188,17 @@ def create_draft(
     key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> articles.ArticleDraft:
     identity.limit("draft:" + str(user.id), 30)
-    return articles.start(db, visibility(db, org_id, user, lock=True), data, key=key)
+    folders.destination(db, visibility(db, org_id, user), data, data.folder_id)
+    db.close()
+    blocks = articles.layout(data.markdown)
+    with Session(engine) as write, write.begin():
+        return articles.start(
+            write,
+            visibility(write, org_id, user, lock=True),
+            data,
+            blocks=blocks,
+            key=key,
+        )
 
 
 @router.get(draft)
@@ -1201,7 +1213,15 @@ def save_draft(
     org_id: UUID, draft_id: UUID, data: articles.DraftUpdate, db: Db, user: User
 ) -> articles.ArticleDraft:
     identity.limit("save:" + str(user.id), 120)
-    return articles.save(db, visibility(db, org_id, user, lock=True), draft_id, data)
+    snapshot = articles.read(db, visibility(db, org_id, user), draft_id)
+    if data.revision > snapshot.revision:
+        raise Problem("draft_conflict", 409)
+    db.close()
+    blocks = articles.layout(data.markdown, snapshot)
+    with Session(engine) as write, write.begin():
+        return articles.save(
+            write, visibility(write, org_id, user, lock=True), draft_id, data, blocks
+        )
 
 
 @router.post(draft + "/comparison")
@@ -1224,9 +1244,18 @@ def copy_draft(
     key: Annotated[UUID, Header(alias="Idempotency-Key")],
 ) -> articles.ArticleDraft:
     identity.limit("draft:" + str(user.id), 30)
-    return draft_comparison.copy(
-        db, visibility(db, org_id, user, lock=True), draft_id, data, key
-    )
+    articles.read(db, visibility(db, org_id, user), draft_id)
+    db.close()
+    blocks = articles.layout(data.markdown)
+    with Session(engine) as write, write.begin():
+        return draft_comparison.copy(
+            write,
+            visibility(write, org_id, user, lock=True),
+            draft_id,
+            data,
+            key,
+            blocks,
+        )
 
 
 @router.delete(draft)
@@ -1243,10 +1272,12 @@ def upload_illustration(
 ) -> articles.ImageReference:
     identity.limit("image:" + str(user.id), 24)
     articles.read(db, visibility(db, org_id, user), draft_id)
+    db.close()
     raw = articles.normalized(data)
-    rights = visibility(db, org_id, user, lock=True)
-    articles.read(db, rights, draft_id)
-    return articles.store(db, rights, draft_id, raw)
+    with Session(engine) as write, write.begin():
+        rights = visibility(write, org_id, user, lock=True)
+        articles.read(write, rights, draft_id)
+        return articles.store(write, rights, draft_id, raw)
 
 
 @router.get(draft + "/images/{digest}", response_class=Response, responses=PNG)
@@ -1263,10 +1294,13 @@ def publish_article(
     org_id: UUID, draft_id: UUID, data: articles.DraftRevision, db: Db, user: User
 ) -> s.Document:
     identity.limit("upload:" + str(user.id), 30)
-    snapshot, raw = articles.prepare(
+    snapshot, raw, blocks = articles.prepare(
         db, visibility(db, org_id, user), draft_id, data.revision
     )
-    return articles.submit(db, visibility(db, org_id, user, lock=True), snapshot, raw)
+    with Session(engine) as write, write.begin():
+        return articles.submit(
+            write, visibility(write, org_id, user, lock=True), snapshot, raw, blocks
+        )
 
 
 @router.post(doc + "/draft")

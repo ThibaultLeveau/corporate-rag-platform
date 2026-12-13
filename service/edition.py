@@ -11,6 +11,7 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from PIL import Image, ImageOps
 
+from service.article_structure import MAX_BLOCKS, Kind, Span
 from service.blocks import Chunk
 from service.segments import Block, Row, cells, clean, split
 
@@ -120,15 +121,55 @@ def inline(tokens: list[Token], images: dict[str, bytes]) -> str:
     return "".join(parts).strip()
 
 
+def parser() -> MarkdownIt:
+    # Inspect HTML tokens to reject them. Never render HTML in the parser.
+    return MarkdownIt("commonmark", {"html": True, "maxNesting": 20}).enable(
+        ["table", "strikethrough"]
+    )
+
+
+def outline(raw: str) -> list[Span]:
+    """Record top-level boundaries without normalizing the original source."""
+    if len(raw) > MAX_SOURCE:
+        raise ValueError("parser_limit")
+    starts = [0, *(match.end() for match in re.finditer(r"\r\n?|\n", raw))]
+    marks: list[tuple[int, Kind, int | None]] = []
+    kinds: dict[str, Kind] = {
+        "heading_open": "heading",
+        "bullet_list_open": "list",
+        "ordered_list_open": "list",
+        "table_open": "table",
+        "blockquote_open": "quote",
+        "fence": "code",
+        "code_block": "code",
+        "hr": "rule",
+    }
+    for token in parser().disable("inline").parse(clean(raw)):
+        if token.level or token.nesting < 0 or not token.map:
+            continue
+        kind = kinds.get(token.type, "paragraph")
+        level = int(token.tag[1:]) if kind == "heading" else None
+        start = starts[token.map[0]] if marks else 0
+        marks.append((start, kind, level))
+        if len(marks) > MAX_BLOCKS:
+            raise ValueError("parser_limit")
+    if raw and not marks:
+        marks.append((0, "paragraph", None))
+    result: list[Span] = []
+    for i, (start, kind, level) in enumerate(marks):
+        end = marks[i + 1][0] if i + 1 < len(marks) else len(raw)
+        if kind == "paragraph" and REFERENCE.fullmatch(raw[start:end].strip()):
+            kind = "image"
+        result.append(Span(start=start, end=end, kind=kind, level=level))
+    return result
+
+
 def chunks(data: bytes) -> Iterator[Chunk]:
     raw, images = unpack(data)
     source = clean(raw)
     if re.search(r"(?i)\]\(\s*(?:javascript|vbscript|file|data)\s*:", source):
         raise ValueError("unsafe_article")
-    # Inspect HTML tokens to reject them. Never render HTML in the parser.
-    md = MarkdownIt("commonmark", {"html": True, "maxNesting": 20}).enable(
-        ["table", "strikethrough"]
-    )
+    md = parser()
     lines: list[str] = []
     section = None
     heading = False

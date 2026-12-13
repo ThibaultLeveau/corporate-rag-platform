@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from service import articles
 from service import schemas as s
+from service.article_structure import ArticleStructure
 from service.visibility import Visibility
 
 
@@ -67,7 +68,12 @@ def compare(
 
 
 def copy(
-    db: Session, rights: Visibility, ident: UUID, local: articles.DraftUpdate, key: UUID
+    db: Session,
+    rights: Visibility,
+    ident: UUID,
+    local: articles.DraftUpdate,
+    key: UUID,
+    blocks: ArticleStructure,
 ) -> articles.ArticleDraft:
     source = articles.read(db, rights, ident)
     data = articles.ArticleStart(
@@ -77,4 +83,6 @@ def copy(
         branch_id=source.branch_id,
         team_id=source.team_id,
     )
-    return articles.start(db, rights, data, key=key, copy_from=(source, local.revision))
+    return articles.start(
+        db, rights, data, blocks=blocks, key=key, copy_from=(source, local.revision)
+    )

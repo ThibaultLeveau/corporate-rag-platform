@@ -11,9 +11,11 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import (
+    article_structure,
     checkpoints,
     diagnostics,
     directory,
+    edition,
     embedding_batches,
     embeddings,
     index_changes,
@@ -186,14 +188,16 @@ def publish_version(
     inputs: list[list[str]],
     *,
     reused: int = 0,
+    layout: str | None = None,
 ) -> None:
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
         originals.verify(raw, job.size, job.sha256)
         if not db.scalar(
-            text("""SELECT sha256=:sha256 AND ((disk_original AND storage=:storage) OR sha256(pending)=:sha256) FROM versions
+            text("""SELECT sha256=:sha256 AND article_layout IS NOT DISTINCT FROM CAST(:layout AS jsonb)
+            AND ((disk_original AND storage=:storage) OR sha256(pending)=:sha256) FROM versions
                   WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
-            job.model_dump(),
+            {**job.model_dump(), "layout": layout},
         ):
             raise Problem("integrity_failed", 503)
         if (
@@ -578,12 +582,29 @@ def ingest_version(job: Job) -> str:
     with Session(engine) as db, db.begin():
         run = current(db, job)
         raw = original_bytes(db, job)
+        layout = (
+            db.scalar(
+                text("""SELECT article_layout FROM versions
+          WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
+                job.model_dump(),
+            )
+            if job.format == "article"
+            else None
+        )
         policy = review.settings(db, job.org)
         if run is None:
             saved, approved, excluded, force_review = prepared(db, job)
             if saved is None:
                 saved = checkpoints.load(db, job, policy)
     originals.verify(raw, job.size, job.sha256)
+    if layout is not None:
+        if not isinstance(raw, bytes):
+            raise Problem("integrity_failed", 503)
+        try:
+            markdown, _ = edition.unpack(raw)
+        except ValueError:
+            raise Problem("integrity_failed", 503) from None
+        article_structure.load(layout, markdown)
     if run:
         progress(job, "extraction")
         try:
@@ -624,7 +645,16 @@ def ingest_version(job: Job) -> str:
         model = embeddings.configured(db, job.org)
     inputs, groups, reused = incremental_vectors(job, model, chunks, start)
     progress(job, "publication")
-    publish_version(job, model, raw, chunks, groups, inputs, reused=reused)
+    publish_version(
+        job,
+        model,
+        raw,
+        chunks,
+        groups,
+        inputs,
+        reused=reused,
+        layout=json.dumps(layout) if layout is not None else None,
+    )
     return "ready"
 
 

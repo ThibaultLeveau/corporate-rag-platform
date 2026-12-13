@@ -131,7 +131,41 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   await expect(dialog.getByRole("article")).toContainText(
     french ? "Vérification" : "Verification",
   );
+  const contents = page.locator(".articleContents");
+  async function expandContents() {
+    if (mobile)
+      await contents
+        .getByRole("button", { name: t.articleContents, exact: true })
+        .press("Enter");
+  }
+  await expandContents();
+  await expect(contents.locator("li")).toHaveCount(5);
+  await contents.locator("li button").nth(3).press("Enter");
+  await expect(page.locator(".articleProse h2").nth(3)).toBeFocused();
+  await expect(page.locator(".articleProse h2").nth(3)).toBeInViewport();
+  if (mobile) await expandContents();
+  await expect(button(t.articlePublish)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".articleProse h2").nth(3)).toBeInViewport({
+    ratio: 1,
+  });
+  await capture("article-contents");
+  await contents.locator("li button").first().press("Enter");
   await capture("article-template");
+  await button(t.articleMarkdown).click();
+  const markdownEditor = page.getByRole("textbox", { name: t.articleMarkdown });
+  await markdownEditor.fill(
+    "## Atlas\n\n```\n## Code\n```\n\n## Atlas\n\nINC-0427",
+  );
+  await expect(saved).toBeVisible();
+  await button(t.articlePreview).click();
+  await expandContents();
+  const links = contents.locator("li button");
+  await expect(links).toHaveCount(2);
+  const firstHeading = await links.first().getAttribute("data-block");
+  expect(firstHeading).toBeTruthy();
+  expect(await links.last().getAttribute("data-block")).not.toBe(firstHeading);
+  await links.last().press("Enter");
+  await expect(page.locator(".articleProse h2").last()).toBeFocused();
   await button(t.draftDiscard).press("Enter");
   await dialog
     .last()
@@ -250,6 +284,10 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   await button(title).click();
   await button(t.articleOpen).click();
   await expect(page.locator(".articleReader")).toContainText(summary);
+  await expandContents();
+  await contents.locator("li button").first().press("Enter");
+  await expect(page.locator(".articleReader h2").first()).toBeFocused();
+  await expect(page.locator(".articleReader h2").first()).toHaveText(title2);
   await expect(image).toBeVisible();
   const activeURL = await image.getAttribute("src");
   expect(activeURL).toContain("/versions/1/article/images/");

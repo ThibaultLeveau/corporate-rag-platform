@@ -13,8 +13,10 @@ from pydantic import AfterValidator, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import edition, folders, ingestion, library, originals, quotas
+from service import article_structure as structure
+from service import edition, folders, ingestion, library, originals, parsers, quotas
 from service import schemas as s
+from service.blocks import CaptureSettings
 from service.errors import Problem
 from service.segments import clean
 from service.visibility import AUDIENCE, CURRENT, EDITABLE, Visibility
@@ -54,6 +56,7 @@ class DraftSummary(s.Destination, s.Title, DraftRevision):
 
 class ArticleDraft(DraftSummary):
     markdown: str
+    structure: structure.ArticleStructure | None
 
 
 class DraftPage(s.Payload):
@@ -64,6 +67,7 @@ class DraftPage(s.Payload):
 class ArticleSource(s.Title):
     version: int
     markdown: str
+    structure: structure.ArticleStructure | None
 
 
 class ArticleImage(s.Upload):
@@ -117,7 +121,13 @@ def read(
 ) -> ArticleDraft:
     row = (
         db.execute(
-            text("SELECT " + FIELDS + ",d.markdown" + SOURCE + " AND d.id=:id"),
+            text(
+                "SELECT "
+                + FIELDS
+                + ",d.markdown,d.article_layout"
+                + SOURCE
+                + " AND d.id=:id"
+            ),
             {**rights.filter(db, s.Scope()), "id": ident},
         )
         .mappings()
@@ -125,10 +135,46 @@ def read(
     )
     if not row:
         raise Problem()
-    draft = ArticleDraft.model_validate(row)
+    record = dict(row)
+    record["structure"] = structure.load(
+        record.pop("article_layout"), record["markdown"]
+    )
+    draft = ArticleDraft.model_validate(record)
     if revision is not None and revision != draft.revision:
         raise Problem("draft_conflict", 409)
     return draft
+
+
+def layout(
+    markdown: str, previous: ArticleDraft | None = None
+) -> structure.ArticleStructure:
+    if not markdown:
+        return structure.build([], markdown)
+    if not PARSERS.acquire(blocking=False):
+        raise Problem("busy", 503)
+    try:
+        spans = parsers.run(
+            "article-blocks", markdown.encode(), CaptureSettings(), structure.SPANS
+        )
+    finally:
+        PARSERS.release()
+    return structure.build(
+        spans,
+        markdown,
+        previous.structure if previous else None,
+        previous.markdown if previous else "",
+    )
+
+
+def version_layout(
+    db: Session, rights: Visibility, doc: UUID, version: int, markdown: str
+) -> structure.ArticleStructure | None:
+    raw = db.execute(
+        text("""SELECT article_layout FROM versions
+             WHERE org_id=:org AND document_id=:doc AND number=:version"""),
+        {"org": rights.org, "doc": doc, "version": version},
+    ).scalar_one()
+    return structure.load(raw, markdown)
 
 
 def start(
@@ -136,6 +182,7 @@ def start(
     rights: Visibility,
     data: ArticleStart,
     *,
+    blocks: structure.ArticleStructure | None,
     previous: s.Document | None = None,
     key: UUID | None = None,
     copy_from: tuple[ArticleDraft, int] | None = None,
@@ -171,6 +218,7 @@ def start(
         "id": ident,
         "doc": previous.id if previous else None,
         "base": previous.latest.number if previous else None,
+        "layout": blocks.model_dump_json() if blocks else None,
         "digest": fingerprint,
         "op": operation,
         "key": key,
@@ -184,8 +232,8 @@ def start(
         raise Problem("draft_limit", 409)
     quotas.reserve(db, rights.org, [len(data.markdown.encode())])
     db.execute(
-        text("""INSERT INTO article_drafts(org_id,id,user_id,title,branch_id,team_id,folder_id,document_id,base_version,markdown,creation_hash)
-       VALUES(:org,:id,:user,:title,:branch_id,:team_id,:folder_id,:doc,:base,:markdown,:digest)"""),
+        text("""INSERT INTO article_drafts(org_id,id,user_id,title,branch_id,team_id,folder_id,document_id,base_version,markdown,creation_hash,article_layout)
+       VALUES(:org,:id,:user,:title,:branch_id,:team_id,:folder_id,:doc,:base,:markdown,:digest,CAST(:layout AS jsonb))"""),
         params,
     )
     if key:
@@ -206,7 +254,11 @@ def start(
 
 
 def save(
-    db: Session, rights: Visibility, ident: UUID, data: DraftUpdate
+    db: Session,
+    rights: Visibility,
+    ident: UUID,
+    data: DraftUpdate,
+    blocks: structure.ArticleStructure,
 ) -> ArticleDraft:
     draft = read(db, rights, ident)
     if data.revision != draft.revision:
@@ -224,7 +276,7 @@ def save(
     if growth > 0:
         quotas.reserve(db, rights.org, [growth])
     db.execute(
-        text("""UPDATE article_drafts SET revision=revision+1,updated=now(),title=:title,markdown=:markdown
+        text("""UPDATE article_drafts SET revision=revision+1,updated=now(),title=:title,markdown=:markdown,article_layout=CAST(:layout AS jsonb)
         WHERE org_id=:org AND id=:id AND user_id=:user"""),
         {
             "org": rights.org,
@@ -232,6 +284,7 @@ def save(
             "id": ident,
             "title": data.title,
             "markdown": data.markdown,
+            "layout": blocks.model_dump_json(),
         },
     )
     return read(db, rights, ident)
@@ -329,7 +382,10 @@ def published(
     _, raw = library.download(db, rights, doc, version)
     markdown, images = unpack(raw)
     return ArticleSource(
-        title=current.title, version=version, markdown=markdown
+        title=current.title,
+        version=version,
+        markdown=markdown,
+        structure=version_layout(db, rights, doc, version, markdown),
     ), images
 
 
@@ -374,6 +430,7 @@ def edit(db: Session, rights: Visibility, doc: UUID, expected: int) -> ArticleDr
             folder_id=previous.folder_id,
             markdown=markdown,
         ),
+        blocks=version_layout(db, rights, doc, expected, markdown),
         previous=previous,
     )
     for data in images.values():
@@ -383,39 +440,45 @@ def edit(db: Session, rights: Visibility, doc: UUID, expected: int) -> ArticleDr
 
 def prepare(
     db: Session, rights: Visibility, ident: UUID, revision: int
-) -> tuple[ArticleDraft, bytes]:
+) -> tuple[ArticleDraft, bytes, structure.ArticleStructure]:
     draft = read(db, rights, ident, revision)
     if draft.outdated:
         raise Problem("draft_outdated", 409)
     if not draft.markdown.strip():
         raise Problem("no_text", 422)
+    images = {
+        digest.hex(): data
+        for digest, data in db.execute(
+            text(
+                "SELECT digest,content FROM draft_images WHERE org_id=:org AND draft_id=:id"
+            ),
+            {"org": rights.org, "id": ident},
+        )
+    }
+    db.close()
+    blocks = draft.structure or layout(draft.markdown)
     if not PARSERS.acquire(blocking=False):
         raise Problem("busy", 503)
     try:
-        images = {
-            digest.hex(): data
-            for digest, data in db.execute(
-                text(
-                    "SELECT digest,content FROM draft_images WHERE org_id=:org AND draft_id=:id"
-                ),
-                {"org": rights.org, "id": ident},
-            )
-        }
         try:
-            raw = edition.pack(draft.markdown, images)
+            raw = edition.pack(blocks.render(draft.markdown), images)
         except ValueError as exc:
             raise Problem(
                 "file_limit" if str(exc) == "parser_limit" else "unsafe_article", 422
             ) from None
         # Reject unsupported content before consuming the private draft.
         ingestion.extract("article", raw)
-        return draft, raw
+        return draft, raw, blocks
     finally:
         PARSERS.release()
 
 
 def submit(
-    db: Session, rights: Visibility, draft: ArticleDraft, raw: bytes
+    db: Session,
+    rights: Visibility,
+    draft: ArticleDraft,
+    raw: bytes,
+    blocks: structure.ArticleStructure,
 ) -> s.Document:
     if read(db, rights, draft.id, draft.revision) != draft or draft.outdated:
         raise Problem("draft_outdated", 409)
@@ -431,7 +494,15 @@ def submit(
             or previous.latest.state not in {"ready", "failed"}
         ):
             raise Problem("draft_outdated", 409)
-        return library.append_version(db, rights, previous, "md", raw, digest)
+        return library.append_version(
+            db,
+            rights,
+            previous,
+            "md",
+            raw,
+            digest,
+            article_layout=blocks.model_dump_json(),
+        )
     doc = uuid4()
     db.execute(
         text("""INSERT INTO documents(org_id,id,title,branch_id,team_id,folder_id,article)
@@ -445,4 +516,14 @@ def submit(
             "folder_id": draft.folder_id,
         },
     )
-    return library.insert_version(db, rights, doc, 1, "md", raw, digest, None)
+    return library.insert_version(
+        db,
+        rights,
+        doc,
+        1,
+        "md",
+        raw,
+        digest,
+        None,
+        article_layout=blocks.model_dump_json(),
+    )

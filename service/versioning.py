@@ -112,7 +112,7 @@ def copy_original(
 ) -> s.Document:
     doc = previous.id
     row = db.execute(
-        text("""SELECT storage,format,size,sha256,disk_original FROM versions v JOIN documents d ON
+        text("""SELECT storage,format,size,sha256,disk_original,article_layout::text FROM versions v JOIN documents d ON
        (d.org_id,d.id)=(v.org_id,v.document_id)
        WHERE v.org_id=:org AND number>=first_visible AND document_id=:doc AND number=:number AND state='ready'"""),
         {"org": rights.org, "doc": doc, "number": version},
@@ -126,7 +126,14 @@ def copy_original(
     else:
         raw = originals.read(library.FILES / str(row.storage), row.size, row.sha256)
     return library.append_version(
-        db, rights, previous, row.format, raw, row.sha256, restored_from=version
+        db,
+        rights,
+        previous,
+        row.format,
+        raw,
+        row.sha256,
+        restored_from=version,
+        article_layout=row.article_layout,
     )
 
 

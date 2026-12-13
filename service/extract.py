@@ -247,6 +247,11 @@ if __name__ == "__main__":
             from service import edition
 
             sys.stdout.buffer.write(edition.normalize(data))
+        elif sys.argv[1] == "article-blocks" and isinstance(data, bytes):
+            from service import edition
+            from service.article_structure import SPANS
+
+            sys.stdout.buffer.write(SPANS.dump_json(edition.outline(data.decode())))
         elif preview:
             sys.stdout.buffer.write(
                 image_preview(

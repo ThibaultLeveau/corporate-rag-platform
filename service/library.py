@@ -213,6 +213,7 @@ def append_version(
     digest: bytes,
     *,
     restored_from: int | None = None,
+    article_layout: str | None = None,
 ) -> s.Document:
     doc = previous.id
     number = previous.latest.number + 1
@@ -231,12 +232,22 @@ def append_version(
     )
     # Superseded, unfinished versions must not be retried by an expired lease.
     db.execute(
-        text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL,working_copy=NULL,reviewer=NULL,excluded_pages='{}',
+        text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL,working_copy=NULL,reviewer=NULL,article_layout=NULL,excluded_pages='{}',
                     storage=CASE WHEN disk_original THEN gen_random_uuid() ELSE storage END,disk_original=false
                     WHERE org_id=:org AND document_id=:doc AND state<>'ready'"""),
         {"org": rights.org, "doc": doc},
     )
-    return insert_version(db, rights, doc, number, fmt, raw, digest, restored_from)
+    return insert_version(
+        db,
+        rights,
+        doc,
+        number,
+        fmt,
+        raw,
+        digest,
+        restored_from,
+        article_layout=article_layout,
+    )
 
 
 def insert_version(
@@ -248,6 +259,8 @@ def insert_version(
     raw: originals.Original,
     digest: bytes,
     restored_from: int | None,
+    *,
+    article_layout: str | None = None,
 ) -> s.Document:
     check_index(db, rights.org)
     external = isinstance(raw, originals.Stored)
@@ -257,8 +270,8 @@ def insert_version(
     )
     quotas.reserve(db, rights.org, [size], transfer=transfer)
     db.execute(
-        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending,sha256,restored_from,storage,disk_original)
-            VALUES (:org,:doc,:number,:author,:format,:size,:raw,:digest,:restored_from,:storage,:external)"""),
+        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending,sha256,restored_from,storage,disk_original,article_layout)
+            VALUES (:org,:doc,:number,:author,:format,:size,:raw,:digest,:restored_from,:storage,:external,CAST(:layout AS jsonb))"""),
         {
             "org": rights.org,
             "doc": doc,
@@ -270,6 +283,7 @@ def insert_version(
             "raw": None if external else raw,
             "storage": transfer or uuid4(),
             "external": transfer is not None,
+            "layout": article_layout,
             "digest": digest,
         },
     )

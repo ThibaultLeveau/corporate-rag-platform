@@ -556,6 +556,7 @@ function DraftEditor({
               key={mode + templateVersion}
               focusStart={mode === "rich" && templateVersion > 0}
               source={body}
+              layout={stored?.markdown === body ? stored.structure : null}
               media={
                 stored
                   ? "/api/v1/organizations/" +
@@ -788,6 +789,7 @@ function Reader({
           <Suspense fallback={<p role="status">{t.loading}</p>}>
             <RichArticle
               source={state.value.markdown}
+              layout={state.value.structure}
               media={
                 "/api/v1/organizations/" +
                 org.id +

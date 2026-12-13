@@ -624,7 +624,9 @@ def exercise(folder: Path) -> None:
         IMAGE_SHA256=hashlib.sha256(base64.b64decode(env["IMAGE_BASE64"])).hexdigest(),
     )
     assert run("create_draft")["id"] == env["DRAFT_ID"]
-    assert run("read_draft")["markdown"] == env["ARTICLE_TEXT"]
+    private = run("read_draft")
+    assert private["markdown"] == env["ARTICLE_TEXT"]
+    assert private["structure"]["blocks"][0]["kind"] == "heading"
     del env["ARTICLE_TEXT"]
     run("create_draft", 409)
     assert run("list_drafts")["total"] == 1
@@ -644,6 +646,8 @@ def exercise(folder: Path) -> None:
     duplicate = run("copy_draft")
     assert duplicate["markdown"] == env["ARTICLE_TEXT"] and duplicate["id"] != source_id
     assert run("copy_draft")["id"] == duplicate["id"]
+    blocks = run("read_draft")["structure"]
+    assert blocks["schema_version"] == 1
     env.update(DRAFT_ID=duplicate["id"], REVISION=str(duplicate["revision"]))
     run("draft_illustration")
     run("discard_draft")
@@ -654,7 +658,8 @@ def exercise(folder: Path) -> None:
     )
     run("draft_illustration", 404)
     ready()
-    assert env["DIGEST"] in run("read_article")["markdown"]
+    edition = run("read_article")
+    assert env["DIGEST"] in edition["markdown"] and edition["structure"] == blocks
     run("article_illustration")
     assert run("list_contributors")["items"][0]["id"] == env["USER_ID"]
     env.update(POLICY_REVISION=str(run("read_maintenance")["revision"]), RENEW="false")

@@ -120,6 +120,63 @@
         "title": "ArchiveChange",
         "type": "object"
       },
+      "ArticleBlock": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 120000.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "heading",
+              "paragraph",
+              "list",
+              "quote",
+              "code",
+              "table",
+              "image",
+              "rule"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "maximum": 6.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "start": {
+            "maximum": 120000.0,
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "start",
+          "end",
+          "id"
+        ],
+        "title": "ArticleBlock",
+        "type": "object"
+      },
       "ArticleDraft": {
         "additionalProperties": false,
         "properties": {
@@ -189,6 +246,16 @@
             "title": "Revision",
             "type": "integer"
           },
+          "structure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArticleStructure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "team_id": {
             "anyOf": [
               {
@@ -222,7 +289,8 @@
           "document_id",
           "base_version",
           "outdated",
-          "markdown"
+          "markdown",
+          "structure"
         ],
         "title": "ArticleDraft",
         "type": "object"
@@ -268,6 +336,16 @@
             "title": "Markdown",
             "type": "string"
           },
+          "structure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArticleStructure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "title": {
             "maxLength": 96,
             "minLength": 1,
@@ -283,7 +361,8 @@
         "required": [
           "title",
           "version",
-          "markdown"
+          "markdown",
+          "structure"
         ],
         "title": "ArticleSource",
         "type": "object"
@@ -345,6 +424,36 @@
           "title"
         ],
         "title": "ArticleStart",
+        "type": "object"
+      },
+      "ArticleStructure": {
+        "additionalProperties": false,
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/ArticleBlock"
+            },
+            "maxItems": 2400,
+            "title": "Blocks",
+            "type": "array"
+          },
+          "checksum": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Checksum",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "blocks",
+          "checksum"
+        ],
+        "title": "ArticleStructure",
         "type": "object"
       },
       "ArticleTemplate": {

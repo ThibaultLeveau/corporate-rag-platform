@@ -26,6 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useText } from "./i18n";
+import { ArticleContents, type Layout } from "./article-contents";
 import { Actions, Modal, Feedback } from "./shared";
 import { api, read, useWork, Failure } from "./client";
 import { payload } from "./import-files";
@@ -33,6 +34,7 @@ import { safeHref, mediaURL, safeMarkdown } from "./article-content";
 
 type Props = {
   source: string;
+  layout?: Layout;
   focusStart?: boolean;
   media: string;
   change?: (text: string) => void;
@@ -48,6 +50,7 @@ function plainPaste(view: EditorView, event: ClipboardEvent) {
 
 export default function RichArticle({
   source,
+  layout,
   media,
   change,
   draft,
@@ -142,6 +145,9 @@ export default function RichArticle({
     );
   return (
     <div className="articleSurface">
+      {editor && !editable && (
+        <ArticleContents editor={editor} layout={layout} />
+      )}
       {editor && editable && <Tools editor={editor} draft={draft} />}
       <div className="articleProse" ref={root} />
     </div>
