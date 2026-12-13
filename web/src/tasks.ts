@@ -111,8 +111,8 @@ export const fr: Task[] = [
       "Sélectionnez la question pour reprendre la conversation dans son périmètre. Pour l’effacer, utilisez Supprimer sur sa ligne, puis confirmez.",
     caption: "Historique privé des questions de Léa",
     result:
-      "Les réponses dont une source devient inaccessible et les réponses qui les utilisent disparaissent.",
-    fix: "Vérifiez l’organisation sélectionnée et vos équipes. Une suppression est définitive.",
+      "Le fil reprend le même périmètre, y compris les dossiers et les documents choisis. Si une source est remplacée ou devient inaccessible, les réponses qui en dépendent disparaissent.",
+    fix: "Vérifiez l’organisation et vos équipes dans Mes accès. Si la version a changé, sélectionnez à nouveau la source dans Documents et reposez la question. Une suppression est définitive.",
   },
   {
     id: "upload",
@@ -1058,8 +1058,8 @@ export const en: Task[] = [
       "Select a question to resume in its original scope. To remove it, choose Delete on its row and confirm.",
     caption: "Léa’s private question history",
     result:
-      "Answers based on a source you can no longer access disappear, along with answers that depend on them.",
-    fix: "Check your current organization and teams. Deletion is permanent.",
+      "The conversation keeps its original scope, including the selected folders and documents. When a source is replaced or becomes unavailable, answers that rely on it disappear.",
+    fix: "Check your organization and teams in My access. If the version changed, select the source again in Documents and ask the question again. Deletion is permanent.",
   },
   {
     id: "upload",

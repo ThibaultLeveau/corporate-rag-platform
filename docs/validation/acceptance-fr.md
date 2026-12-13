@@ -1,0 +1,77 @@
+# Recette documentaire
+
+Depuis un clone avec l’historique de la révision `dd68192247b986197e18221edb157b23ea82455b`, suivez les prérequis du [README](../../README.md), puis exécutez `make install` et `make check`. Utilisez des ports de test libres et une instance jetable. Les contrôles utilisent PostgreSQL, pgvector et des modèles déterministes. Les tests navigateur jouent les parcours associés en français et anglais à 390 × 844 et 1440 × 900. Chaque contrôle serveur complète son parcours navigateur avec des vérifications directes.
+
+Les chemins d’aide et d’API ci-dessous sont relatifs à l’origine de votre instance. Ouvrez-les après connexion avec le rôle indiqué dans le guide. Utilisez uniquement des données fictives. Pour chaque anomalie, relevez la révision Git, le scénario, la langue, les dimensions, le statut HTTP et l’identifiant de corrélation si disponible. Gardez les questions, les extraits et les secrets hors du compte rendu. Vérifiez séparément le modèle d’embedding et la génération réellement configurés avant un déploiement autorisé.
+
+## 1. Rejouer les requêtes de la version 1.2
+
+Connectez-vous, publiez un TXT sans métadonnées et posez une question P1. Retrouvez le fil et ouvrez sa source. Un client strict accepte le document sans champ de classement vide. Une session fermée ne peut plus le lire.
+
+`/aide?lang=fr#history` · `/docs/api?lang=fr#ask` · [Serveur](../../tests/test_compatibility.py) · [Navigateur](../../web/tests/assistant.spec.ts)
+
+## 2. Cumuler les restrictions
+
+Choisissez une équipe, un dossier avec ses sous-dossiers et un document étiqueté. Seul le délai de 15 minutes arrive au modèle. L’ajout d’un document d’une équipe sœur bloque toute la requête avant le calcul des vecteurs.
+
+`/aide?lang=fr#filter-library` · `/docs/api?lang=fr#search` · [Serveur](../../tests/test_acceptance.py) · [Navigateur](../../web/tests/library.spec.ts)
+
+## 3. Vérifier un déplacement
+
+Comparez les lecteurs avant et après le transfert du dossier. Modifiez une appartenance puis confirmez avec l’ancien aperçu. La confirmation doit échouer. Recommencez avec un aperçu à jour et vérifiez les deux audiences.
+
+`/aide?lang=fr#transfer` · `/docs/api?lang=fr#preview_transfer` · [Serveur](../../tests/test_folders.py) · [Navigateur](../../web/tests/library.spec.ts)
+
+## 4. Reprendre un import
+
+Interrompez un transfert, renvoyez le même manifeste et reprenez le lot. Vérifiez le nombre de versions. Un fichier reçu une seconde fois sous la même référence ne crée aucune version supplémentaire. Un conflit exige un choix explicite.
+
+`/aide?lang=fr#import-resume` · `/docs/api?lang=fr#submit_item` · [Serveur](../../tests/test_imports.py) · [Navigateur](../../web/tests/imports.spec.ts)
+
+## 5. Isoler un échec
+
+Dans le suivi, ouvrez le diagnostic d’un échec. Contrôlez l’étape, la cause et le numéro de version. Relancez uniquement le fichier concerné. Sans droit de contribution, le diagnostic reste inaccessible.
+
+`/aide?lang=fr#diagnostic-retry` · `/docs/api?lang=fr#version_diagnostic` · [Serveur](../../tests/test_diagnostics.py) · [Navigateur](../../web/tests/imports.spec.ts)
+
+## 6. Valider un scan
+
+Comparez l’image avec le texte OCR, corrigez la zone puis approuvez la révision courante. Une révision dépassée est refusée. La source publiée donne accès à la zone autorisée.
+
+`/aide?lang=fr#scan-review` · `/docs/api?lang=fr#submit_review` · [Serveur](../../tests/test_review.py) · [Navigateur](../../web/tests/ocr.spec.ts)
+
+## 7. Contrôler une valeur Excel
+
+Importez Tarifs.xls puis ouvrez la cellule B2 de la feuille Atlas. Vérifiez 15 %, le service et la colonne. Les cellules masquées de l’exemple ne figurent pas dans le contexte. Après révocation, la citation devient inaccessible.
+
+`/aide?lang=fr#excel-rate` · `/docs/api?lang=fr#get_citation` · [Serveur](../../tests/test_excel.py) · [Navigateur](../../web/tests/formats.spec.ts)
+
+## 8. Lire les publications structurées
+
+Contrôlez les étapes du sujet DITA, l’ordre des chapitres EPUB et le corps du message Outlook. Les pièces jointes restent hors de l’index. Un lien externe ne provoque aucun téléchargement.
+
+`/aide?lang=fr#topic-source` · `/docs/api?lang=fr#preview_document` · [Serveur](../../tests/test_publications.py) · [Navigateur](../../web/tests/formats.spec.ts)
+
+## 9. Publier un article
+
+Reprenez un brouillon contenant un tableau et une image. Une autre personne ne peut ni ouvrir le brouillon ni récupérer son image. Après publication, vérifiez le passage cité et le fichier Markdown.
+
+`/aide?lang=fr#article-publish` · `/docs/api?lang=fr#publish_article` · [Serveur](../../tests/test_articles.py) · [Navigateur](../../web/tests/articles.spec.ts)
+
+## 10. Changer de version
+
+Remplacez un document, comparez les passages et restaurez une version prête. Le document reste consultable pendant le traitement. Une restauration concurrente avec un numéro dépassé échoue.
+
+`/aide?lang=fr#restore` · `/docs/api?lang=fr#restore_version` · [Serveur](../../tests/test_versions.py) · [Navigateur](../../web/tests/assistant.spec.ts)
+
+## 11. Rejouer une question témoin
+
+Enregistrez le passage attendu et changez d’index. Contrôlez le rang dans les cinq premiers résultats. Après modification du passage, l’état changed signale qu’il faut revoir la référence. Un autre auteur ne voit pas la question.
+
+`/aide?lang=fr#probe-result` · `/docs/api?lang=fr#list_search_checks` · [Serveur](../../tests/test_probes.py) · [Navigateur](../../web/tests/probes.spec.ts)
+
+## 12. Retirer puis rétablir une publication
+
+Faites expirer le document du scénario 2. Vérifiez les listes, totaux, conversations et téléchargements en session ouverte. Renouvelez explicitement puis retirez le membre de l’équipe. L’accès disparaît de nouveau. Après suppression, contrôlez la purge des deux versions.
+
+`/aide?lang=fr#review-renew` · `/docs/api?lang=fr#schedule_maintenance` · [Serveur](../../tests/test_acceptance.py) · [Navigateur](../../web/tests/maintenance.spec.ts)

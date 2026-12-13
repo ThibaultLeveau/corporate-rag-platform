@@ -1,0 +1,77 @@
+# Document acceptance tests
+
+From a clone containing revision `dd68192247b986197e18221edb157b23ea82455b`, follow the prerequisites in the [README](../../README.md), then run `make install` and `make check`. Use free test ports and a disposable instance. Checks use PostgreSQL, pgvector and deterministic models. Browser tests exercise related workflows in French and English at 390 × 844 and 1440 × 900. Each server test adds direct checks to the corresponding browser workflow.
+
+Help and API paths below are relative to your instance origin. Open them after signing in with the role specified in the guide. Use fictional data only. For each issue record the Git revision, scenario, language, dimensions, HTTP status and correlation ID if available. Keep questions, excerpts and secrets out of the report. Separately check the configured embedding and generation models before an authorized deployment.
+
+## 1. Replay version 1.2 requests
+
+Sign in, publish a TXT file without metadata and ask about P1. Find the conversation and open its source. A strict client accepts the document without empty filing fields. A signed-out session can no longer read it.
+
+`/aide?lang=en#history` · `/docs/api?lang=en#ask` · [Server](../../tests/test_compatibility.py) · [Browser](../../web/tests/assistant.spec.ts)
+
+## 2. Combine restrictions
+
+Select a team, a folder including descendants and a tagged document. Only the 15-minute response time reaches the model. Adding a sibling team's document blocks the whole request before vector computation.
+
+`/aide?lang=en#filter-library` · `/docs/api?lang=en#search` · [Server](../../tests/test_acceptance.py) · [Browser](../../web/tests/library.spec.ts)
+
+## 3. Check a move
+
+Compare readers before and after the folder transfer. Change a membership and confirm with the previous preview. Confirmation must fail. Repeat with a fresh preview and check both audiences.
+
+`/aide?lang=en#transfer` · `/docs/api?lang=en#preview_transfer` · [Server](../../tests/test_folders.py) · [Browser](../../web/tests/library.spec.ts)
+
+## 4. Resume an import
+
+Interrupt a transfer, resend the same manifest and resume the batch. Check version counts. Retrying an accepted item under the same reference creates no extra version. A conflict requires an explicit decision.
+
+`/aide?lang=en#import-resume` · `/docs/api?lang=en#submit_item` · [Server](../../tests/test_imports.py) · [Browser](../../web/tests/imports.spec.ts)
+
+## 5. Isolate a failure
+
+Open a failed item's diagnostics. Check the stage, cause and version number. Retry only the affected file. A user without contribution rights cannot read diagnostics.
+
+`/aide?lang=en#diagnostic-retry` · `/docs/api?lang=en#version_diagnostic` · [Server](../../tests/test_diagnostics.py) · [Browser](../../web/tests/imports.spec.ts)
+
+## 6. Review a scan
+
+Compare the image with the OCR text, correct the region and approve the current revision. A stale revision is rejected. The published citation opens the permitted region.
+
+`/aide?lang=en#scan-review` · `/docs/api?lang=en#submit_review` · [Server](../../tests/test_review.py) · [Browser](../../web/tests/ocr.spec.ts)
+
+## 7. Check an Excel value
+
+Import Tarifs.xls and open cell B2 in the Atlas sheet. Check 15 %, the service and column. The sample's hidden cells stay out of context. After revocation the citation is unavailable.
+
+`/aide?lang=en#excel-rate` · `/docs/api?lang=en#get_citation` · [Server](../../tests/test_excel.py) · [Browser](../../web/tests/formats.spec.ts)
+
+## 8. Read structured publications
+
+Check the DITA topic steps, EPUB chapter order and Outlook message body. Attachments stay out of the index. External links trigger no downloads.
+
+`/aide?lang=en#topic-source` · `/docs/api?lang=en#preview_document` · [Server](../../tests/test_publications.py) · [Browser](../../web/tests/formats.spec.ts)
+
+## 9. Publish an article
+
+Resume a draft containing a table and an image. Another person can access neither the draft nor its image. After publication check the cited passage and Markdown file.
+
+`/aide?lang=en#article-publish` · `/docs/api?lang=en#publish_article` · [Server](../../tests/test_articles.py) · [Browser](../../web/tests/articles.spec.ts)
+
+## 10. Switch versions
+
+Replace a document, compare passages and restore a ready version. Readers can use the document during processing. A concurrent restore with a stale version number fails.
+
+`/aide?lang=en#restore` · `/docs/api?lang=en#restore_version` · [Server](../../tests/test_versions.py) · [Browser](../../web/tests/assistant.spec.ts)
+
+## 11. Replay a search check
+
+Save the expected passage and switch indexes. Check its rank in the top five. When the passage changes, the changed state flags it for review. Another author cannot see the question.
+
+`/aide?lang=en#probe-result` · `/docs/api?lang=en#list_search_checks` · [Server](../../tests/test_probes.py) · [Browser](../../web/tests/probes.spec.ts)
+
+## 12. Withdraw and renew a publication
+
+Expire the document from scenario 2. Check lists, counts, conversations and downloads in an open session. Explicitly renew it and then remove the member from the team. Access disappears again. After deletion verify that both versions were purged.
+
+`/aide?lang=en#review-renew` · `/docs/api?lang=en#schedule_maintenance` · [Server](../../tests/test_acceptance.py) · [Browser](../../web/tests/maintenance.spec.ts)
