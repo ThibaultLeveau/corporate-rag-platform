@@ -66,6 +66,14 @@ def delimited(text: str, fmt: str) -> Iterator[Row]:
 
 
 def plain(text: str, fmt: str) -> Iterator[Chunk]:
+    if fmt == "txt":
+        # A blank line is a structural boundary. Do not lose the original
+        # line endings before measuring normalization and passage offsets.
+        for paragraph in re.split(
+            r"(?:\r\n|\n|\r(?!\n))[ \t]*(?:\r\n|\n|\r(?!\n))", text
+        ):
+            yield from split(Block(paragraph))
+        return
     if fmt == "md":
         text = re.sub(r"(?i)data:image/[\w.+-]+;base64,[A-Za-z0-9+/=]+", "", text)
         for segment in re.split(r"(?m)(?=^#{1,6} )", text):
@@ -83,7 +91,7 @@ def plain(text: str, fmt: str) -> Iterator[Chunk]:
     elif fmt == "ini":
         configparser.ConfigParser(interpolation=None).read_string(text)
     # Source code, logs, YAML and plain text are never compiled or executed.
-    yield from split(Block(text, line=None if fmt == "txt" else 1))
+    yield from split(Block(text, line=1))
 
 
 def chunks(
@@ -126,7 +134,7 @@ def chunks(
     elif fmt == "eml":
         yield from markup.mail(data)
     else:
-        text = text_sources.decode(data)
+        text = text_sources.decode(data, preserve=fmt == "txt")
         if fmt in ("csv", "tsv"):
             yield from cells(delimited(text, fmt))
         elif fmt in ("html", "htm"):

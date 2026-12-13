@@ -90,7 +90,7 @@ def inspect(
         revision=revision,
         total=len(chunks),
         items=[
-            s.ReviewPassage(position=i, chunk=c)
+            s.ReviewPassage(position=i, chunk=c.model_copy(update={"fragment": None}))
             for i, c in enumerate(chunks[offset : offset + limit], offset + 1)
         ],
     )

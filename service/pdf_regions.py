@@ -85,7 +85,7 @@ def native(page: Any, number: int) -> Iterator[Chunk]:
                 else None
             )
             for chunk in split(Block("\n".join(rows), page=number)):
-                yield Chunk(page=number, body=chunk.body, location=location)
+                yield chunk.model_copy(update={"location": location})
             rows.clear()
             boxes.clear()
 

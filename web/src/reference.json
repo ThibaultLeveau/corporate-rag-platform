@@ -3850,13 +3850,68 @@
     "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/ingestion?team_id=$TEAM_ID&view=ready&offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
+    "id": "version_blocks",
+    "role": "contributor",
+    "fr": "Inspecter les blocs sources et les segments d’une version prête",
+    "en": "Inspect source blocks and segments for a ready version",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/blocks",
+    "status": "200",
+    "output": "BlockPage · items, legacy, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/blocks\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "version_diagnostic",
     "role": "contributor",
     "fr": "Contrôler le traitement et la qualité d’une version",
     "en": "Inspect processing and extraction quality for a version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic",
     "status": "200",
-    "output": "Diagnostic · article, branch_id, created, delayed, document_id, embedding, error, extraction_reused, extraction_saved, format, latest, number, phase, published, quality, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
+    "output": "Diagnostic · article, branch_id, created, delayed, document_id, embedding, error, extraction_reused, extraction_saved, format, has_blocks, latest, number, phase, published, quality, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
     "inputs": [
       {
         "name": "org_id",
@@ -4983,7 +5038,7 @@
     "en": "Read passages in the published version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/passages",
     "status": "200",
-    "output": "Passage[] · article, body, document_id, id, location, page, position, section, title, version",
+    "output": "Passage[] · article, body, document_id, id, location, origin, page, position, section, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -5069,7 +5124,7 @@
     "en": "Find passages with hybrid search",
     "route": "POST /api/v1/organizations/{org_id}/search",
     "status": "200",
-    "output": "Passage[] · article, body, document_id, id, location, page, position, section, title, version",
+    "output": "Passage[] · article, body, document_id, id, location, origin, page, position, section, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -5405,7 +5460,7 @@
     "en": "Verify the exact passage for a citation",
     "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}",
     "status": "200",
-    "output": "Passage · article, body, document_id, id, location, page, position, section, title, version",
+    "output": "Passage · article, body, document_id, id, location, origin, page, position, section, title, version",
     "inputs": [
       {
         "name": "org_id",

@@ -727,6 +727,32 @@
         "title": "BatchLimits",
         "type": "object"
       },
+      "BlockPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SourceBlock"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "legacy": {
+            "title": "Legacy",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "legacy",
+          "total",
+          "items"
+        ],
+        "title": "BlockPage",
+        "type": "object"
+      },
       "Candidates": {
         "additionalProperties": false,
         "properties": {
@@ -1083,6 +1109,16 @@
             "minLength": 1,
             "title": "Body",
             "type": "string"
+          },
+          "fragment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fragment"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "location": {
             "anyOf": [
@@ -1482,6 +1518,10 @@
             "title": "Format",
             "type": "string"
           },
+          "has_blocks": {
+            "title": "Has Blocks",
+            "type": "boolean"
+          },
           "latest": {
             "title": "Latest",
             "type": "integer"
@@ -1608,6 +1648,7 @@
           "state",
           "phase",
           "delayed",
+          "has_blocks",
           "embedding",
           "extraction_saved",
           "extraction_reused",
@@ -2545,6 +2586,34 @@
           "audience_path"
         ],
         "title": "FolderPath",
+        "type": "object"
+      },
+      "Fragment": {
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "maximum": 160000.0,
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 160000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "start"
+        ],
+        "title": "Fragment",
         "type": "object"
       },
       "Generation": {
@@ -3979,6 +4048,50 @@
         "title": "OrganizationIndex",
         "type": "object"
       },
+      "Part": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          },
+          "windows": {
+            "title": "Windows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "body",
+          "start",
+          "end",
+          "windows",
+          "sha256"
+        ],
+        "title": "Part",
+        "type": "object"
+      },
       "Passage": {
         "properties": {
           "article": {
@@ -4033,6 +4146,16 @@
             ],
             "title": "Location"
           },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PassageOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "page": {
             "anyOf": [
               {
@@ -4085,6 +4208,54 @@
           "body"
         ],
         "title": "Passage",
+        "type": "object"
+      },
+      "PassageOrigin": {
+        "properties": {
+          "block_id": {
+            "format": "uuid",
+            "title": "Block Id",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "paragraph",
+              "section",
+              "cell",
+              "slide",
+              "lines",
+              "region"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "native",
+              "ocr",
+              "corrected",
+              "article"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "block_id",
+          "start",
+          "end",
+          "kind",
+          "method"
+        ],
+        "title": "PassageOrigin",
         "type": "object"
       },
       "PlannedItem": {
@@ -5707,6 +5878,140 @@
           "number"
         ],
         "title": "Slide",
+        "type": "object"
+      },
+      "SourceBlock": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "paragraph",
+              "section",
+              "cell",
+              "slide",
+              "lines",
+              "region"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "cell": "#/components/schemas/Cell",
+                    "lines": "#/components/schemas/Lines",
+                    "region": "#/components/schemas/Region",
+                    "slide": "#/components/schemas/Slide"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Cell"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Slide"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Lines"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Region"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "method": {
+            "enum": [
+              "native",
+              "ocr",
+              "corrected",
+              "article"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "normalized": {
+            "title": "Normalized",
+            "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "transformations": {
+            "items": {
+              "enum": [
+                "unicode_nfc",
+                "line_endings",
+                "soft_hyphen",
+                "bom",
+                "trim"
+              ],
+              "type": "string"
+            },
+            "title": "Transformations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "page",
+          "section",
+          "location",
+          "kind",
+          "method",
+          "text",
+          "normalized",
+          "transformations",
+          "parts"
+        ],
+        "title": "SourceBlock",
         "type": "object"
       },
       "Storage": {
@@ -13763,6 +14068,196 @@
           }
         ],
         "summary": "Article Illustration"
+      }
+    },
+    "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/blocks": {
+      "get": {
+        "operationId": "version_blocks_api_v1_organizations__org_id__documents__document_id__versions__version__blocks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Version Blocks"
       }
     },
     "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/compare": {

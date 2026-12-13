@@ -20,7 +20,12 @@ import {
   type Org,
 } from "./client";
 import { ArticleLink } from "./articles";
-import { CellEvidence, RegionImage, sourceLabel } from "./formats";
+import {
+  CellEvidence,
+  RegionImage,
+  sourceLabel,
+  readingLabels,
+} from "./formats";
 import { useText } from "./i18n";
 import { Feedback, Loading, Modal, type Close } from "./shared";
 
@@ -275,7 +280,7 @@ export function Source({
   id: string;
   close: Close;
 }) {
-  const { t } = useText();
+  const { t, number } = useText();
   const state = useLoad(
     () =>
       read(
@@ -296,7 +301,9 @@ export function Source({
             <div>
               <h3>{source.title}</h3>
               <small>
-                {t.version} {source.version}
+                {t.version} {number(source.version)}
+                {source.origin &&
+                  " · " + t[readingLabels[source.origin.method]]}
               </small>
             </div>
           </div>

@@ -98,7 +98,7 @@ export const fr: Task[] = [
       "Sélectionnez [1] ou placez le focus sur la référence avec Tab puis appuyez sur Entrée. Comparez le titre, la version, la page ou section et le texte du passage. Utilisez Télécharger le fichier pour obtenir l’original.",
     caption: "Passage exact de la page 2 du PDF Gestion des incidents",
     result:
-      "La page 2 confirme le délai. Utilisez Retour sur mobile ou Échap pour revenir à la réponse.",
+      "La page 2 confirme le délai. Le mode de lecture sous le titre distingue le texte natif, la reconnaissance optique, une correction et un article quand cette information existe. Utilisez Retour sur mobile ou Échap pour revenir à la réponse.",
     fix: "Si la source est indisponible, vérifiez l’organisation et vos équipes dans Mes accès. Dans Documents, vérifiez la version publiée et reposez la question. Un accès retiré masque les réponses qui utilisaient cette source.",
   },
   {
@@ -572,6 +572,20 @@ export const fr: Task[] = [
     result:
       "Les durées sont affichées en millisecondes. Un tiret indique une mesure absente. Un passage long peut produire plusieurs vecteurs.",
     fix: "Pour une ancienne version sans mesures, comparez les extraits disponibles. Si le texte est illisible, vérifiez l’encodage puis remplacez le fichier.",
+  },
+  {
+    id: "source-blocks",
+    role: "contributor",
+    title: "Relier un passage à son bloc source",
+    first:
+      "Dans Documents, ouvrez le Diagnostic d’une version prête et choisissez Inspecter les blocs.",
+    second:
+      "Utilisez Bloc suivant pour atteindre la cellule B2. Comparez le texte souligné à la valeur de la cellule et vérifiez le Contexte ajouté.",
+    caption:
+      "Les 15 minutes en B2 se rapportent à P1 et à la colonne Délai cible",
+    result:
+      "Le passage garde le libellé de ligne et l’en-tête. Le repère porte sur la valeur seule. Pour un texte long, utilisez Passage suivant. En présence de transformations, dépliez Texte extrait pour comparer.",
+    fix: "Une ancienne version sans blocs conserve ses citations. Si le bouton disparaît, vérifiez l’état de la version et votre droit de contribution au dossier.",
   },
   {
     id: "diagnostic-ocr",
@@ -1247,7 +1261,7 @@ export const en: Task[] = [
       "Select [1] or move to the reference with Tab and press Enter. Compare the title, version, page or section and passage text. Choose Download file for the original.",
     caption: "Exact passage on page 2 of the Gestion des incidents PDF",
     result:
-      "Page 2 confirms the response time. Use Back on mobile or Escape to return to the answer.",
+      "Page 2 confirms the response time. When available, the method under the title distinguishes native text, optical recognition, a correction and an article. Use Back on mobile or Escape to return to the answer.",
     fix: "If the source is unavailable, check your organization and teams in My access. In Documents, check the published version and ask again. Losing access hides answers that relied on this source.",
   },
   {
@@ -1716,6 +1730,19 @@ export const en: Task[] = [
     result:
       "Times are shown in milliseconds. A dash means no measurement is available. One long passage can produce several vectors.",
     fix: "For an older version without measurements, compare available excerpts. If text is unreadable, check its encoding and replace the file.",
+  },
+  {
+    id: "source-blocks",
+    role: "contributor",
+    title: "Trace a passage to its source block",
+    first:
+      "In Documents, open Diagnostics for a ready version and choose Inspect blocks.",
+    second:
+      "Use Next block to reach cell B2. Compare the underlined text with the value of the cell and check Added context.",
+    caption: "The 15 minutes in B2 refer to P1 and the Response time column",
+    result:
+      "The passage retains the row label and column heading. The location covers the value alone. For long text, use Next passage. If there are transformations, expand Extracted text to compare.",
+    fix: "A legacy version without blocks keeps its citations. If the button disappears, check the version status and your contribution rights in the folder.",
   },
   {
     id: "diagnostic-ocr",

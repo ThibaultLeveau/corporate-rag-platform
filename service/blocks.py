@@ -128,7 +128,21 @@ class CaptureSettings(Source):
 Location = Annotated[Cell | Slide | Lines | Region, Field(discriminator="kind")]
 
 
+class Fragment(Source):
+    # Carry the parent text only once. Following fragments share the same
+    # parent and use Unicode code point offsets in its normalized form.
+    text: str | None = Field(default=None, max_length=160000)
+    start: int = Field(ge=0, le=160000)
+
+
+BlockType = Literal["paragraph", "section", "cell", "slide", "lines", "region"]
+ReadingMethod = Literal["native", "ocr", "corrected", "article"]
+
+
 class Chunk(Source):
+    fragment: Fragment | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     page: int | None = Field(default=None, ge=1, le=300)
     section: str | None = Field(default=None, max_length=160)
     location: Location | None = None

@@ -560,6 +560,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/blocks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Version Blocks */
+    get: operations["version_blocks_api_v1_organizations__org_id__documents__document_id__versions__version__blocks_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/compare": {
     parameters: {
       query?: never;
@@ -1750,6 +1767,15 @@ export interface components {
        */
       file_mib: number;
     };
+    /** BlockPage */
+    BlockPage: {
+      /** Items */
+      items: components["schemas"]["SourceBlock"][];
+      /** Legacy */
+      legacy: boolean;
+      /** Total */
+      total: number;
+    };
     /** Candidates */
     Candidates: {
       /** Items */
@@ -1879,6 +1905,7 @@ export interface components {
     Chunk: {
       /** Body */
       body: string;
+      fragment?: components["schemas"]["Fragment"] | null;
       /** Location */
       location?:
         | (
@@ -2050,6 +2077,8 @@ export interface components {
         | "tif"
         | "tiff"
         | "bmp";
+      /** Has Blocks */
+      has_blocks: boolean;
       /** Latest */
       latest: number;
       /** Number */
@@ -2346,6 +2375,13 @@ export interface components {
       audience_path: string[];
       /** Trail */
       trail: components["schemas"]["Folder"][];
+    };
+    /** Fragment */
+    Fragment: {
+      /** Start */
+      start: number;
+      /** Text */
+      text?: string | null;
     };
     /** Generation */
     Generation: {
@@ -2860,6 +2896,26 @@ export interface components {
         [key: string]: string[];
       };
     };
+    /** Part */
+    Part: {
+      /** Body */
+      body: string;
+      /** End */
+      end: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Position */
+      position: number;
+      /** Sha256 */
+      sha256: string;
+      /** Start */
+      start: number;
+      /** Windows */
+      windows: number;
+    };
     /** Passage */
     Passage: {
       /**
@@ -2888,6 +2944,7 @@ export interface components {
             | components["schemas"]["Region"]
           )
         | null;
+      origin?: components["schemas"]["PassageOrigin"] | null;
       /** Page */
       page: number | null;
       /** Position */
@@ -2898,6 +2955,28 @@ export interface components {
       title: string;
       /** Version */
       version: number;
+    };
+    /** PassageOrigin */
+    PassageOrigin: {
+      /**
+       * Block Id
+       * Format: uuid
+       */
+      block_id: string;
+      /** End */
+      end: number;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "paragraph" | "section" | "cell" | "slide" | "lines" | "region";
+      /**
+       * Method
+       * @enum {string}
+       */
+      method: "native" | "ocr" | "corrected" | "article";
+      /** Start */
+      start: number;
     };
     /** PlannedItem */
     PlannedItem: {
@@ -3481,6 +3560,49 @@ export interface components {
       kind: "slide";
       /** Number */
       number: number;
+    };
+    /** SourceBlock */
+    SourceBlock: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "paragraph" | "section" | "cell" | "slide" | "lines" | "region";
+      /** Location */
+      location:
+        | (
+            | components["schemas"]["Cell"]
+            | components["schemas"]["Slide"]
+            | components["schemas"]["Lines"]
+            | components["schemas"]["Region"]
+          )
+        | null;
+      /**
+       * Method
+       * @enum {string}
+       */
+      method: "native" | "ocr" | "corrected" | "article";
+      /** Normalized */
+      normalized: string;
+      /** Page */
+      page: number | null;
+      /** Parts */
+      parts: components["schemas"]["Part"][];
+      /** Position */
+      position: number;
+      /** Section */
+      section: string | null;
+      /** Text */
+      text: string;
+      /** Transformations */
+      transformations: (
+        "unicode_nfc" | "line_endings" | "soft_hyphen" | "bom" | "trim"
+      )[];
     };
     /** Storage */
     Storage: {
@@ -9159,6 +9281,132 @@ export interface operations {
         };
         content: {
           "image/png": Blob;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  version_blocks_api_v1_organizations__org_id__documents__document_id__versions__version__blocks_get: {
+    parameters: {
+      query?: {
+        offset?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        org_id: string;
+        document_id: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BlockPage"];
         };
       };
       /** @description Bad Request */

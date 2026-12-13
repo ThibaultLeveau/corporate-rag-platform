@@ -21,6 +21,7 @@ from service import (
     index_changes,
     originals,
     probes,
+    provenance,
     review,
     windows,
 )
@@ -205,13 +206,17 @@ def publish_version(
             )
         ):
             raise Problem("reindex_required", 409)
+        links = provenance.persist(
+            db, job.org, job.doc, job.number, chunks, article=job.format == "article"
+        )
         ids = [uuid4() for _ in chunks]
         db.execute(
-            text("""INSERT INTO passages(id,org_id,document_id,version,position,page,section,location,body,embedding)
-          VALUES (:id,:org,:doc,:number,:pos,:page,:section,CAST(:location AS jsonb),:body,CAST(:vector AS vector))"""),
+            text("""INSERT INTO passages(id,org_id,document_id,version,position,page,section,location,body,embedding,block_id,source_start,source_end)
+          VALUES (:id,:org,:doc,:number,:pos,:page,:section,CAST(:location AS jsonb),:body,CAST(:vector AS vector),:block,:start,:end)"""),
             [
                 {
                     **job.model_dump(),
+                    **links[i],
                     "id": ids[i],
                     "pos": i,
                     "page": chunk.page,

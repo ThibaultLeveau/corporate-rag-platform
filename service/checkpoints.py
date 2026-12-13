@@ -29,7 +29,7 @@ class Job(BaseModel):
 def profile(job: Job, policy: CaptureSettings) -> bytes:
     # Change the format revision whenever extraction semantics change.
     return hashlib.sha256(
-        b"extraction-v1\0"
+        b"extraction-v2\0"
         + job.org.bytes
         + job.doc.bytes
         + job.number.to_bytes(4)

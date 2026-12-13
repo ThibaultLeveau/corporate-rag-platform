@@ -29,6 +29,7 @@ from service import (
     maintenance,
     manifest,
     probes,
+    provenance,
     providers,
     quotas,
     retrieval,
@@ -1162,6 +1163,21 @@ def ingestion_queue(
         raise Problem("invalid", 422) from None
     return diagnostics.queue(
         db, visibility(db, org_id, user, lock=True), scope, title, view, offset, limit
+    )
+
+
+@router.get(doc + "/versions/{version}/blocks")
+def version_blocks(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    db: Db,
+    user: User,
+    offset: Offset = 0,
+    limit: Annotated[int, Query(ge=1, le=20)] = 10,
+) -> provenance.BlockPage:
+    return provenance.inspect(
+        db, visibility(db, org_id, user, lock=True), document_id, version, offset, limit
     )
 
 

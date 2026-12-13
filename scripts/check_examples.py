@@ -261,6 +261,10 @@ def exercise(folder: Path) -> None:
     assert report["retryable"] is False
     assert report["extraction_saved"] is False
     assert report["extraction_reused"] is False
+    assert report["has_blocks"]
+    blocks = run("version_blocks")
+    assert blocks["total"] > 0 and not blocks["legacy"]
+    assert blocks["items"][0]["parts"][0]["windows"] >= 1
     progress = report["embedding"]
     assert progress["planned"] == progress["completed"] + progress["resumed"]
     assert progress["saved"] == 0 and progress["tokens"] is None

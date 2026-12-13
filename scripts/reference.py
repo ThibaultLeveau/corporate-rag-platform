@@ -501,6 +501,12 @@ operations = {
         "Monitor processing of the latest versions in a scope",
         "",
     ),
+    "version_blocks": (
+        "contributor",
+        "Inspecter les blocs sources et les segments d’une version prête",
+        "Inspect source blocks and segments for a ready version",
+        "",
+    ),
     "version_diagnostic": (
         "contributor",
         "Contrôler le traitement et la qualité d’une version",

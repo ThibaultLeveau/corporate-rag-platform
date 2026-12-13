@@ -12,7 +12,7 @@ from pydantic import (
     field_validator,
 )
 
-from service.blocks import Chunk, FileType, Location
+from service.blocks import BlockType, Chunk, FileType, Location, ReadingMethod
 
 Language = Literal["fr", "en"]
 Role = Literal["owner", "admin", "member"]
@@ -486,7 +486,18 @@ class Library(BaseModel):
     )
 
 
+class PassageOrigin(BaseModel):
+    block_id: UUID
+    start: int
+    end: int
+    kind: BlockType
+    method: ReadingMethod
+
+
 class Passage(BaseModel):
+    origin: PassageOrigin | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     article: bool = False
     position: int | None = None
     id: UUID

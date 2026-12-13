@@ -36,6 +36,7 @@ import {
 } from "./knowledge";
 import { useText, message, type Messages } from "./i18n";
 import { Review } from "./review";
+import { SourceBlocks } from "./source-blocks";
 import "./diagnostics.css";
 
 const endpoint = "/api/v1/organizations/{org_id}/ingestion";
@@ -384,6 +385,7 @@ export function Diagnostic({
 }) {
   const { t, number, date } = useText();
   const [review, edit] = useState<Model["Document"]>();
+  const [inspect, showBlocks] = useState(false);
   const work = useWork();
   const path = { org_id: org.id, document_id: doc };
   const state = useLoad(
@@ -509,6 +511,27 @@ export function Diagnostic({
             ) : (
               <Extraction quality={data.quality} />
             ))}
+          {data.state === "ready" &&
+            (data.has_blocks ? (
+              <button
+                type="button"
+                className="inspectBlocks"
+                onClick={() => showBlocks(true)}
+              >
+                <FileText size={16} /> {t.inspectBlocks}
+              </button>
+            ) : (
+              <p className="monitorHint">{t.blockLegacy}</p>
+            ))}
+          {inspect && data.has_blocks && (
+            <SourceBlocks
+              org={org.id}
+              doc={doc}
+              version={version}
+              title={data.title}
+              close={() => showBlocks(false)}
+            />
+          )}
           <Feedback work={work} />
           {current && data.state === "review" && (
             <button

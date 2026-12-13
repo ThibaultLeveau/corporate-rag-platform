@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from service import embeddings, generation, ingestion, library
-from service.blocks import Chunk
+from service.blocks import Chunk, Fragment
 from service.db import engine
 from service.errors import Problem
 from tests import fixtures
@@ -443,7 +443,11 @@ def test_file_validation_and_docx(operator: TestClient) -> None:
                 ingestion.extract("docx", buffer.getvalue())
         else:
             assert ingestion.extract("docx", buffer.getvalue()) == [
-                Chunk(section="Atlas", body="Atlas\nSupport")
+                Chunk(
+                    section="Atlas",
+                    body="Atlas\nSupport",
+                    fragment=Fragment(text="Atlas\nSupport", start=0),
+                )
             ]
 
 
