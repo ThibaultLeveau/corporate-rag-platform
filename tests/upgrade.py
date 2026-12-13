@@ -675,6 +675,38 @@ def upgrade_originals(org: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0036")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0037")
+    with engine.begin() as conn:
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text(
+                    """UPDATE versions SET revision=1,working_copy='[]' WHERE document_id=:doc AND number=3"""
+                ),
+                keys,
+            )
+        conn.execute(
+            text("""UPDATE versions SET state='review',format='pdf',revision=1,working_copy='[]'
+                WHERE document_id=:doc AND number=3"""),
+            keys,
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text(
+                    """UPDATE versions SET state='pending',reviewer=author WHERE document_id=:doc AND number=3"""
+                ),
+                keys,
+            )
+    with pytest.raises(DBAPIError, match="unread reviews"):
+        command.downgrade(config, "0036")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""UPDATE versions SET state='pending',format='txt',revision=0,working_copy=NULL
+            WHERE document_id=:doc AND number=3"""),
+            keys,
+        )
+    command.downgrade(config, "0036")
     with engine.begin() as conn:
         assert not conn.scalar(
             text("SELECT 1 FROM versions WHERE review_copy_id IS NOT NULL")

@@ -2448,7 +2448,7 @@
     "en": "Find uncertain values, priority passages and the revision",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
-    "output": "ReviewPage · excluded_pages, has_corrections, items, physical_pages, priorities, recognition_id, revision, total, value_alerts",
+    "output": "ReviewPage · excluded_pages, has_corrections, items, physical_pages, priorities, recognition_id, recovery, revision, total, value_alerts",
     "inputs": [
       {
         "name": "org_id",
@@ -2578,8 +2578,8 @@
   {
     "id": "start_recognition",
     "role": "contributor",
-    "fr": "Relire les pages sélectionnées sans modifier le texte en revue",
-    "en": "Reread selected pages while preserving the draft",
+    "fr": "Relire des pages en revue ou récupérer un scan sans texte",
+    "en": "Reread pages in review or recover a scan with no text",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/recognitions",
     "status": "202",
     "output": "RecognitionReceipt · expires_at, id, language, mode, pages, processed, revision, state",
@@ -4350,7 +4350,7 @@
     "en": "Inspect processing and extraction quality for a version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic",
     "status": "200",
-    "output": "Diagnostic · article, branch_id, can_open_review, created, delayed, document_id, embedding, error, excluded_pages, extraction_reused, extraction_saved, format, has_blocks, has_corrections, latest, number, phase, published, quality, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
+    "output": "Diagnostic · article, branch_id, can_open_review, created, delayed, document_id, embedding, error, excluded_pages, extraction_reused, extraction_saved, format, has_blocks, has_corrections, latest, number, phase, published, quality, recovery, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
     "inputs": [
       {
         "name": "org_id",

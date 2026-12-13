@@ -32,7 +32,10 @@ export function SelectPages({
 }: {
   path: Version;
   title: string;
-  review: Model["ReviewPage"];
+  review: Pick<
+    Model["ReviewPage"],
+    "revision" | "priorities" | "recovery" | "physical_pages" | "excluded_pages"
+  >;
   close: Close;
   queued: Close;
 }) {
@@ -42,14 +45,17 @@ export function SelectPages({
   const [pages, select] = useState<number[]>([]);
   const [key, rekey] = useState(() => crypto.randomUUID());
   const work = useWork();
-  const count = review.physical_pages ?? 0;
+  const recovery = review.recovery;
+  const count = recovery?.pages.length ?? review.physical_pages ?? 0;
   const priority = new Set([
-    ...(review.excluded_pages ?? []),
+    ...(recovery?.pages ?? review.excluded_pages ?? []),
     ...review.priorities.map((p) => p.page),
   ]);
-  const candidates = Array.from({ length: count }, (_, i) => i + 1).sort(
-    (a, b) => Number(priority.has(b)) - Number(priority.has(a)),
-  );
+  const candidates =
+    recovery?.pages ??
+    Array.from({ length: count }, (_, i) => i + 1).sort(
+      (a, b) => Number(priority.has(b)) - Number(priority.has(a)),
+    );
   const change = () => {
     rekey(crypto.randomUUID());
     work.clear();
@@ -120,7 +126,7 @@ export function SelectPages({
             >
               <option value="auto">{t.automaticLanguage}</option>
               <option value="force">{t.readForce}</option>
-              <option value="disabled">{t.readOff}</option>
+              {!recovery && <option value="disabled">{t.readOff}</option>}
             </select>
           </label>
           <label>
@@ -187,6 +193,7 @@ function Reading({
 export function ComparePages({
   path,
   id,
+  empty,
   revision,
   title,
   close,
@@ -194,6 +201,7 @@ export function ComparePages({
 }: {
   path: Version;
   id: string;
+  empty: boolean;
   revision: number;
   title: string;
   close: Close;
@@ -222,13 +230,14 @@ export function ComparePages({
     choose({ action, key: crypto.randomUUID(), revision });
   }
   const available = result?.state === "ready";
+  const discard = empty ? t.readDrop : t.readDiscard;
   return (
     <Modal title={t.readCompare} close={close}>
       {!result ? (
         <>
           <Loading state={state} />
           {state.error && (
-            <button onClick={() => confirm("discard")}>{t.readDiscard}</button>
+            <button onClick={() => confirm("discard")}>{discard}</button>
           )}
         </>
       ) : (
@@ -284,10 +293,14 @@ export function ComparePages({
             )}
             {available && (
               <div className="reviewDecision">
-                <button onClick={() => confirm("discard")}>
-                  {t.readDiscard}
-                </button>
-                <button className="primary" onClick={() => confirm("apply")}>
+                <button onClick={() => confirm("discard")}>{discard}</button>
+                <button
+                  className="primary"
+                  disabled={
+                    empty && result.pages.length === 1 && !result.after.length
+                  }
+                  onClick={() => confirm("apply")}
+                >
                   <ScanText />
                   {t.readApply}
                 </button>
@@ -298,7 +311,7 @@ export function ComparePages({
       )}
       {vote && (
         <Confirm
-          title={vote.action === "apply" ? t.readApply : t.readDiscard}
+          title={vote.action === "apply" ? t.readApply : discard}
           label={t.readConfirm}
           danger={false}
           close={() => choose(undefined)}
@@ -313,7 +326,13 @@ export function ComparePages({
                     result.pages.map((p) => number(p)).join(", ")}
               </strong>
               <br />
-              {vote.action === "apply" ? t.readReplace : t.readRemove}
+              {vote.action === "apply"
+                ? empty
+                  ? t.readRestore
+                  : t.readReplace
+                : empty
+                  ? t.readDropHint
+                  : t.readRemove}
             </>
           }
           submit={async () => {

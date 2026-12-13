@@ -200,4 +200,51 @@ test("Compare a selected page with its original and apply it before a separate a
     { timeout: 20000 },
   );
   await expect(button(t.editPublished)).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const scan = t === fr ? "Garde Atlas" : "Atlas shift";
+  await button(t.import).press("Enter");
+  await label(t.audience).selectOption({ label: t.team + " · API" });
+  await label(t.files).setInputFiles({
+    name: scan + ".png",
+    mimeType: "image/png",
+    buffer: readFileSync(process.env.FILES_DIR + "/notice.png"),
+  });
+  await dialog.getByRole("button", { name: t.import, exact: true }).click();
+  const failed = page.locator(".docRow").filter({ hasText: scan });
+  await expect(failed.locator(".red")).toBeVisible({ timeout: 20000 });
+  await button(scan).press("Enter");
+  await button(t.catalogueProcessing).press("Enter");
+  await expect(dialog).toContainText(t.emptyScan);
+  await button(t.readAgain).focus();
+  await button(t.readAgain).scrollIntoViewIfNeeded();
+  await screen("scan-recovery");
+  await button(t.readAgain).press("Enter");
+  await expect(combo(t.readRule).locator("option")).toHaveCount(2);
+  const unread = dialog.last().getByRole("checkbox");
+  await expect(unread).toBeFocused();
+  await unread.press("Space");
+  await combo(t.readRule).selectOption("force");
+  await button(t.readStart).press("Enter");
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog).toContainText(t.readWait);
+  await button(t.reviewOpen).press("Enter", { timeout: 20000 });
+  await expect(dialog.last()).toContainText(t.emptyScan);
+  await expect(button(t.reviewApprove)).toHaveCount(0);
+  await button(t.readCompare).press("Enter");
+  await expect(dialog.last()).toContainText("15 minutes");
+  await expect(button(t.readDrop)).toBeVisible();
+  const originalScan = await visual();
+  expect((await request.get(originalScan ?? "")).status()).toBe(404);
+  await button(t.readApply).press("Enter");
+  await expect(dialog.last()).toContainText(t.readRestore);
+  await button(t.readConfirm).press("Enter");
+  await expect(dialog).toHaveCount(2);
+  await expect(dialog.last()).toContainText(t.readApplied);
+  await combo(t.reviewJump).selectOption("2");
+  await expect(label(t.reviewText)).toHaveValue(/15 minutes/);
+  await button(t.reviewApprove).press("Enter");
+  await expect(dialog.last()).toContainText(t.reviewQuestion);
+  await button(t.reviewApprove).press("Enter");
+  await expect(failed.locator(".green")).toBeVisible({ timeout: 20000 });
 });

@@ -132,6 +132,9 @@ def inspect(
         and item.location.confidence is not None
     ]
     return s.ReviewPage(
+        recovery=diagnostics.recovery(db, rights.org, doc, number)
+        if not chunks
+        else None,
         physical_pages=physical_count(db, rights.org, doc, number),
         recognition_id=active_recognition(db, rights.org, doc, number),
         excluded_pages=excluded,
@@ -205,6 +208,8 @@ def decide(
     elif action.action == "reject":
         state, error = "failed", "review_rejected"
     elif action.action == "approve":
+        if not chunks:
+            raise Problem("no_text", 422)
         if (action.excluded_pages or []) != excluded:
             raise Problem("review_conflict", 409)
         library.check_index(db, rights.org)

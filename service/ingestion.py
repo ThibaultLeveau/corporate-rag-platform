@@ -385,6 +385,8 @@ def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool, list[int]
     ).one()
     if row.working_copy is not None and row.reviewer is not None:
         chunks = review.CHUNKS.validate_python(row.working_copy, strict=True)
+        if not chunks:
+            raise Problem("no_text", 422)
         page_jobs.verify_coverage(db, job, chunks, row.excluded_pages)
         return chunks, True, row.excluded_pages, False
     review_copy = row.review_copy_id is not None

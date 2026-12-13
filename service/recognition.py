@@ -194,14 +194,31 @@ def start(
         return run.receipt()
     if current.latest.number != number or current.latest.format not in LARGE_FORMATS:
         raise Problem()
-    if current.latest.state != "review" or review.active_recognition(
+    if current.latest.state not in {"review", "failed"} or review.active_recognition(
         db, rights.org, doc, number
     ):
         raise Problem("review_conflict", 409)
     library.check_index(db, rights.org)
+    empty = diagnostics.recovery(db, rights.org, doc, number)
+    if current.latest.state == "failed" and empty is None:
+        raise Problem("review_conflict", 409)
     total = review.physical_count(db, rights.org, doc, number)
     if not total or selection.pages[-1] > total:
         raise Problem("invalid", 422)
+    if empty:
+        if selection.revision != empty.revision:
+            raise Problem("review_conflict", 409)
+        if selection.mode == "disabled" or not set(selection.pages).issubset(
+            empty.pages
+        ):
+            raise Problem("invalid", 422)
+        if current.latest.state == "failed" and not db.scalar(
+            text("""UPDATE versions SET state='review',error=NULL,revision=revision+1,working_copy='[]'
+                WHERE org_id=:org AND document_id=:doc AND number=:number AND revision+1=:revision
+                AND state='failed' AND working_copy IS NULL RETURNING number"""),
+            params,
+        ):
+            raise Problem("review_conflict", 409)
     base = review.settings(db, rights.org)
     policy = PageSettings.model_validate(
         {
@@ -419,6 +436,13 @@ def replace_pages(db: Session, rights: Visibility, run: Run) -> None:
     source(db, run)
     _, old, excluded = review.draft(db, rights, run.document_id, run.version)
     keep = [c for c in old if c.page not in run.pages]
+    if not old:
+        # Keep all unread pages, even if the original had 300 (the maximum
+        # for a report and one more than a publishable exclusion list).
+        empty = diagnostics.recovery(db, run.org_id, run.document_id, run.version)
+        if not empty:
+            raise Problem("review_conflict", 409)
+        excluded = empty.pages
     missing = set(excluded).difference(run.pages)
     selected = readings(db, run)
     policy = review.settings(db, run.org_id)

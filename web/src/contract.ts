@@ -2302,6 +2302,7 @@ export interface components {
       /** Published */
       published: number | null;
       quality: components["schemas"]["Quality"] | null;
+      recovery?: components["schemas"]["ReadingRecovery"] | null;
       /**
        * Retryable
        * @default false
@@ -3628,6 +3629,18 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** ReadingRecovery */
+    ReadingRecovery: {
+      /**
+       * Pages
+       * @description Unread physical pages eligible for a new comparison.
+       */
+      pages: number[];
+      /** Physical Pages */
+      physical_pages: number;
+      /** Revision */
+      revision: number;
+    };
     /** RecognitionComparison */
     RecognitionComparison: {
       /** After */
@@ -3908,6 +3921,7 @@ export interface components {
       priorities: components["schemas"]["ReviewFocus"][];
       /** Recognition Id */
       recognition_id?: string | null;
+      recovery?: components["schemas"]["ReadingRecovery"] | null;
       /** Revision */
       revision: number;
       /** Total */

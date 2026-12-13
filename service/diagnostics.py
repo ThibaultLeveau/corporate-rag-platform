@@ -132,6 +132,7 @@ class EmbeddingProgress(BaseModel):
 
 
 class Diagnostic(QueueEntry):
+    recovery: s.ReadingRecovery | None = None
     can_open_review: bool
     excluded_pages: s.ExcludedPages
     has_corrections: bool
@@ -215,6 +216,33 @@ def queue(
     return Queue.model_validate(result)
 
 
+def recovery(
+    db: Session, org: UUID, doc: UUID, version: int
+) -> s.ReadingRecovery | None:
+    # Blank pages require no action. Never offer an incomplete report, a
+    # refused file or a draft that already contains text as an empty draft.
+    row = (
+        db.execute(
+            text("""SELECT v.revision + (v.state='failed')::int AS revision,
+            max(p.total) AS physical_pages,
+            array_agg(p.number ORDER BY p.number) FILTER (WHERE p.status<>'blank') AS pages
+        FROM versions v JOIN documents d ON (d.org_id,d.id,d.latest)=(v.org_id,v.document_id,v.number)
+        JOIN extraction_pages p ON (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)
+        WHERE v.org_id=:org AND v.document_id=:doc AND v.number=:version AND
+            (v.pending IS NOT NULL OR v.disk_original) AND v.reviewer IS NULL AND
+            ((v.state='failed' AND v.error IN ('ocr_disabled','ocr_failed','ocr_missing')
+                AND v.working_copy IS NULL)
+             OR (v.state='review' AND v.working_copy='[]'))
+        GROUP BY v.revision,v.state HAVING count(*)=min(p.total) AND min(p.total)=max(p.total)
+            AND bool_or(p.status<>'blank') AND bool_and(p.status IN ('blank','disabled','failed','unreadable'))"""),
+            {"org": org, "doc": doc, "version": version},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    return s.ReadingRecovery.model_validate(row) if row else None
+
+
 def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagnostic:
     result = (
         db.execute(
@@ -257,6 +285,8 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
     if not result:
         raise Problem()
     value = Diagnostic.model_validate(result)
+    if value.state == "failed" and value.format in LARGE_FORMATS:
+        value.recovery = recovery(db, rights.org, doc, version)
     value.retryable = value.number == value.latest and s.can_retry(
         value.state, value.error
     )

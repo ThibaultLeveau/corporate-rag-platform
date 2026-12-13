@@ -1765,6 +1765,16 @@
               }
             ]
           },
+          "recovery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadingRecovery"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "retryable": {
             "default": false,
             "title": "Retryable",
@@ -5584,6 +5594,33 @@
         "title": "QueueEntry",
         "type": "object"
       },
+      "ReadingRecovery": {
+        "properties": {
+          "pages": {
+            "description": "Unread physical pages eligible for a new comparison.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "physical_pages": {
+            "title": "Physical Pages",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "physical_pages",
+          "pages"
+        ],
+        "title": "ReadingRecovery",
+        "type": "object"
+      },
       "RecognitionComparison": {
         "properties": {
           "after": {
@@ -6336,6 +6373,16 @@
               }
             ],
             "title": "Recognition Id"
+          },
+          "recovery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadingRecovery"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "revision": {
             "title": "Revision",
