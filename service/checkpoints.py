@@ -30,9 +30,9 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
     # Change the format revision whenever extraction semantics change.
     schema = b"extraction-v2\0"
     if job.format == "pdf":
-        schema = b"pdf-visible-v1\0"
+        schema = b"pdf-visible-v2\0"
     elif job.format in IMAGE_TYPES:
-        schema = b"image-pages-v1\0"
+        schema = b"image-pages-v2\0"
     return hashlib.sha256(
         schema
         + job.org.bytes

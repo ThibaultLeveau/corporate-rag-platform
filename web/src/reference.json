@@ -2439,16 +2439,16 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{enabled:(env.OCR_DISABLED!=\"1\"),automatic_language:(env.OCR_AUTO==\"1\"),languages:\"fr+en\",threshold:80,page_limit:30,validation:\"scans\"}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/capture\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{enabled:(env.OCR_DISABLED!=\"1\"),automatic_language:(env.OCR_AUTO==\"1\"),languages:\"fr+en\",threshold:((env.OCR_THRESHOLD // \"80\")|tonumber),page_limit:30,validation:(env.OCR_REVIEW // \"scans\")}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/capture\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "read_review",
     "role": "contributor",
-    "fr": "Examiner les passages prioritaires et obtenir la révision",
-    "en": "Inspect priority passages and get the revision",
+    "fr": "Repérer les valeurs incertaines, les passages prioritaires et la révision",
+    "en": "Find uncertain values, priority passages and the revision",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
-    "output": "ReviewPage · excluded_pages, has_corrections, items, physical_pages, priorities, recognition_id, revision, total",
+    "output": "ReviewPage · excluded_pages, has_corrections, items, physical_pages, priorities, recognition_id, revision, total, value_alerts",
     "inputs": [
       {
         "name": "org_id",

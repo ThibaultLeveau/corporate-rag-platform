@@ -33,12 +33,13 @@ class Quality(BaseModel):
 
 
 def measure(chunks: list[Chunk], threshold: int) -> Quality:
-    scans = [
-        c.location
+    scores = [
+        min(
+            [c.location.confidence, *(value.confidence for value in c.uncertain_values)]
+        )
         for c in chunks
         if isinstance(c.location, Region) and c.location.confidence is not None
     ]
-    scores = [r.confidence for r in scans if r.confidence is not None]
     return Quality(
         passages=len(chunks),
         characters=sum(len(c.body) for c in chunks),
@@ -49,8 +50,12 @@ def measure(chunks: list[Chunk], threshold: int) -> Quality:
             {c.location.number for c in chunks if isinstance(c.location, Slide)}
         ),
         cell_passages=sum(isinstance(c.location, Cell) for c in chunks),
-        ocr_passages=len(scans),
-        corrected=sum(r.corrected for r in scans),
+        ocr_passages=len(scores),
+        corrected=sum(
+            c.location.corrected
+            for c in chunks
+            if isinstance(c.location, Region) and c.location.confidence is not None
+        ),
         confidence_min=min(scores, default=None),
         threshold=threshold,
         below_threshold=sum(score < threshold for score in scores),

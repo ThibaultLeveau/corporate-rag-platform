@@ -2066,6 +2066,8 @@ export interface components {
       page?: number | null;
       /** Section */
       section?: string | null;
+      /** Uncertain Values */
+      uncertain_values?: components["schemas"]["UncertainValue"][];
     };
     /** ConfirmMove */
     ConfirmMove: {
@@ -3909,6 +3911,8 @@ export interface components {
       revision: number;
       /** Total */
       total: number;
+      /** Value Alerts */
+      value_alerts?: components["schemas"]["ValueAlert"][];
     };
     /** ReviewPassage */
     ReviewPassage: {
@@ -4144,6 +4148,29 @@ export interface components {
       /** Question */
       question: string;
     };
+    /** UncertainValue */
+    UncertainValue: {
+      /**
+       * Confidence
+       * @description Rounded Tesseract score for the individual word.
+       */
+      confidence: number;
+      /**
+       * End
+       * @description Unicode code points in the passage, exclusive.
+       */
+      end: number;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "amount" | "date" | "reference" | "number";
+      /**
+       * Start
+       * @description Unicode code points in the passage, inclusive.
+       */
+      start: number;
+    };
     /** Upload */
     Upload: {
       /**
@@ -4246,6 +4273,15 @@ export interface components {
       size: number;
       /** Verified */
       verified: boolean;
+    };
+    /** ValueAlert */
+    ValueAlert: {
+      /** Confidence */
+      confidence: number;
+      /** Page */
+      page: number;
+      /** Position */
+      position: number;
     };
     /** Version */
     Version: {

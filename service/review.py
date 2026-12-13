@@ -52,7 +52,11 @@ def requires_review(policy: CaptureSettings, chunks: list[Chunk]) -> bool:
     return any(
         isinstance(c.location, Region)
         and c.location.confidence is not None
-        and (policy.validation == "scans" or c.location.confidence < policy.threshold)
+        and (
+            policy.validation == "scans"
+            or c.location.confidence < policy.threshold
+            or bool(c.uncertain_values)
+        )
         for c in chunks
     )
 
@@ -132,6 +136,18 @@ def inspect(
         excluded_pages=excluded,
         has_corrections=diagnostics.diagnose(db, rights, doc, number).has_corrections,
         priorities=priorities,
+        value_alerts=sorted(
+            (
+                s.ValueAlert(
+                    page=item.page,
+                    position=position,
+                    confidence=min(value.confidence for value in item.uncertain_values),
+                )
+                for position, item in enumerate(chunks, 1)
+                if item.page and item.uncertain_values
+            ),
+            key=lambda alert: (alert.confidence, alert.position),
+        ),
         revision=revision,
         total=len(chunks),
         items=[

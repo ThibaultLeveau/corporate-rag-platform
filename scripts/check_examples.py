@@ -476,6 +476,31 @@ def exercise(folder: Path) -> None:
     assert run("preview_document")[0]["excluded_pages"] == [3]
     run("delete_document")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf)
+    env.update(OCR_THRESHOLD="93", OCR_REVIEW="uncertain")
+    assert run("set_capture")["threshold"] == 93
+    del env["OCR_THRESHOLD"], env["OCR_REVIEW"]
+    env.update(
+        JAR=str(folder / "member"),
+        CSRF=member_csrf,
+        SOURCE_FORMAT="png",
+        SOURCE_BASE64=base64.b64encode(
+            (Path(os.environ["FILES_DIR"]) / "invoice.png").read_bytes()
+        ).decode(),
+    )
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    del env["SOURCE_FORMAT"], env["SOURCE_BASE64"]
+    ready("review")
+    pending = run("read_review")
+    assert pending["value_alerts"][0]["position"] == 1
+    chunk = pending["items"][0]["chunk"]
+    value = chunk["uncertain_values"][0]
+    assert (
+        value["kind"] == "date"
+        and chunk["body"][value["start"] : value["end"]] == "14/02/2026"
+    )
+    assert value["confidence"] < 93 <= chunk["location"]["confidence"]
+    run("delete_document")
+    env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf)
     assert run("set_capture")["enabled"]
     env.update(JAR=str(folder / "member"), CSRF=member_csrf)
     env.update(REQUEST_ID=str(uuid4()), POSITION="1")
