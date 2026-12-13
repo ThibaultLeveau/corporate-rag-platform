@@ -94,11 +94,13 @@ SELECT i.position,i.path,i.title,i.size,i.upload_id,i.received_bytes,encode(i.di
    CASE WHEN m.identical THEN 'duplicate' WHEN m.names>1 THEN 'ambiguous'
         WHEN m.id IS NOT NULL THEN 'title' WHEN earlier.path IS NOT NULL THEN 'batch' END AS collision,
    m.id AS existing_document,m.latest AS existing_version,m.title AS existing_title,
-   coalesce(NOT m.article AND m.names=1 AND m.same_title AND NOT m.identical AND m.state IN ('ready','failed'),false) AS replaceable,
+   coalesce(NOT m.article AND ((m.names=1 AND m.same_title) OR (m.identical AND m.names=0)) AND m.state IN ('ready','failed'),false) AS replaceable,
+   coalesce(m.identical OR earlier.identical,false) AS identical,
+   p.parent_id AS target_folder, m.policy_revision AS target_revision,
    earlier.path AS related_path
 FROM items i LEFT JOIN paths p ON p.position=i.position AND p.depth=cardinality(p.components)-1
 LEFT JOIN LATERAL (
-   SELECT d.id,d.title,d.latest,v.state,d.article,
+   SELECT d.id,d.title,d.latest,v.state,d.article,d.policy_revision,
        (v.sha256=i.digest AND v.state<>'failed' OR pub.sha256=i.digest) IS TRUE AS identical,
        lower(d.title)=lower(i.title) AS same_title,
        count(*) FILTER(WHERE lower(d.title)=lower(i.title)) OVER() AS names
@@ -112,9 +114,12 @@ LEFT JOIN LATERAL (
    ORDER BY same_title DESC,identical DESC,d.id LIMIT 1
 ) m ON true
 LEFT JOIN LATERAL (
-   SELECT e.path FROM items e WHERE e.position<i.position AND e.digest=i.digest
+   SELECT e.path,e.digest=i.digest AS identical FROM items e WHERE e.position<i.position
+   AND (e.digest=i.digest OR lower(e.title)=lower(i.title))
+   AND lower(left(e.path,length(e.path)-length(split_part(e.path,'/',-1))))
+       =lower(left(i.path,length(i.path)-length(split_part(i.path,'/',-1))))
    AND i.state IN ('waiting','staged') AND e.state NOT IN ('rejected','skipped','superseded','failed')
-   ORDER BY e.position LIMIT 1
+   ORDER BY identical DESC,e.position LIMIT 1
 ) earlier ON true
 WHERE CAST(:position AS integer) IS NULL OR i.position=:position ORDER BY i.position"""
 )

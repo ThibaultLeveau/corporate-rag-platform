@@ -482,6 +482,27 @@ def upgrade_originals(org: UUID) -> None:
             text("""UPDATE organizations SET import_limits='{}' WHERE id=:org"""), keys
         )
     command.downgrade(config, "0022")
+    command.upgrade(config, "0023")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0024")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO import_batches(org_id,id,user_id,request_id,source,fingerprint)
+                VALUES(:org,:batch,:user,gen_random_uuid(),'files',sha256('file'))"""),
+            keys,
+        )
+        conn.execute(
+            text("""INSERT INTO import_confirmations(org_id,batch_id,user_id,request_id,fingerprint)
+                VALUES(:org,:batch,:user,gen_random_uuid(),sha256('file'))"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="import confirmations"):
+        command.downgrade(config, "0023")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM import_batches WHERE id=:batch"), keys)
+        assert not conn.scalar(text("SELECT 1 FROM import_confirmations"))
+    command.downgrade(config, "0023")
     command.upgrade(config, "head")
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200

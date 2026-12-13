@@ -1995,13 +1995,111 @@
     "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/uploads/$UPLOAD_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
+    "id": "preview_import",
+    "role": "contributor",
+    "fr": "Simuler les décisions du lot privé sans publier",
+    "en": "Preview private batch decisions before publishing",
+    "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/preview",
+    "status": "200",
+    "output": "ImportPreview · batch_id, confirmation, created, destination, duplicates, expires, inline_mib, items, large_formats, limits, rejected, size, skipped, versions, waiting",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "decisions",
+        "source": "body",
+        "type": "ImportDecision[]",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{decisions:[{position:(env.POSITION|tonumber),action:\"publish\"}]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/preview\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "commit_import",
+    "role": "contributor",
+    "fr": "Confirmer la simulation et suivre le lot dans Location",
+    "en": "Confirm the preview and track the batch using Location",
+    "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/commit",
+    "status": "202",
+    "output": "BatchDetails · branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "confirmation",
+        "source": "body",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "decisions",
+        "source": "body",
+        "type": "ImportDecision[]",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{confirmation:env.IMPORT_CONFIRMATION,decisions:[{position:(env.POSITION|tonumber),action:\"publish\"}]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/commit\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+  },
+  {
     "id": "submit_item",
     "role": "contributor",
     "fr": "Envoyer un fichier manquant ou décider d’une action",
     "en": "Send a missing file or select an action",
     "route": "PUT /api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}",
     "status": "200",
-    "output": "ImportItem · collision, document_id, error, existing_document, existing_title, existing_version, path, position, received_bytes, related_path, replaceable, sha256, size, state, title, upload_id, version",
+    "output": "ImportItem · collision, document_id, error, existing_document, existing_title, existing_version, identical, path, position, received_bytes, related_path, replaceable, sha256, size, state, target_folder, target_revision, title, upload_id, version",
     "inputs": [
       {
         "name": "org_id",

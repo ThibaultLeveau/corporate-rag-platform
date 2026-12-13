@@ -149,24 +149,35 @@ def resolve(db: Session, rights: Visibility, info: BatchInfo, path: str) -> UUID
 
 
 def copy_title(
-    db: Session, rights: Visibility, info: BatchInfo, parent: UUID | None, title: str
+    db: Session,
+    rights: Visibility,
+    info: BatchInfo,
+    parent: UUID | None,
+    title: str,
+    *,
+    reserved: set[str] | None = None,
+    new_folder: bool = False,
 ) -> str:
-    existing = set(
-        db.scalars(
-            text(
-                """SELECT lower(title) FROM documents d WHERE org_id=:org AND NOT archived AND """
-                + CURRENT
-                + """
+    existing: set[str] = (
+        set()
+        if new_folder
+        else set(
+            db.scalars(
+                text(
+                    """SELECT lower(title) FROM documents d WHERE org_id=:org AND NOT archived AND """
+                    + CURRENT
+                    + """
                  AND (branch_id,team_id,folder_id) IS NOT DISTINCT FROM (:branch,:team,:parent)
                  AND starts_with(lower(title),lower(:prefix)) LIMIT 1001"""
-            ),
-            {
-                "org": rights.org,
-                "branch": info.branch_id,
-                "team": info.team_id,
-                "parent": parent,
-                "prefix": title[:88],
-            },
+                ),
+                {
+                    "org": rights.org,
+                    "branch": info.branch_id,
+                    "team": info.team_id,
+                    "parent": parent,
+                    "prefix": title[:88],
+                },
+            )
         )
     )
     if len(existing) > 1000:
@@ -174,7 +185,9 @@ def copy_title(
     for n in range(1, 1002):
         suffix = "" if n == 1 else f" ({n})"
         value = title[: 96 - len(suffix)] + suffix
-        if value.lower() not in existing:
+        if value.lower() not in existing and (
+            not reserved or value.lower() not in reserved
+        ):
             return value
     raise Problem("conflict", 409)
 

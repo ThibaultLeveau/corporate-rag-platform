@@ -19,6 +19,7 @@ from service import (
     folders,
     generation,
     identity,
+    import_preview,
     import_reports,
     import_views,
     imports,
@@ -235,6 +236,51 @@ def get_import(
     org_id: UUID, batch_id: UUID, db: Db, user: User
 ) -> manifest.BatchDetails:
     return import_views.details(db, visibility(db, org_id, user, lock=True), batch_id)
+
+
+@router.post(batch + "/preview")
+def preview_import(
+    org_id: UUID,
+    batch_id: UUID,
+    data: import_preview.ImportSelection,
+    db: Db,
+    user: User,
+) -> import_preview.ImportPreview:
+    identity.limit("preview-import:" + str(user.id), 30)
+    return import_preview.preview(
+        db, visibility(db, org_id, user, lock=True), batch_id, data
+    )
+
+
+@router.post(
+    batch + "/commit",
+    status_code=202,
+    responses={
+        202: {
+            "headers": {
+                "Location": {
+                    "description": "Current import batch",
+                    "schema": {"type": "string", "format": "uri-reference"},
+                }
+            }
+        }
+    },
+)
+def commit_import(
+    org_id: UUID,
+    batch_id: UUID,
+    data: import_preview.ImportConfirmation,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    db: Db,
+    user: User,
+    response: Response,
+) -> manifest.BatchDetails:
+    identity.limit("commit-import:" + str(user.id), 20)
+    result = import_preview.commit(
+        db, visibility(db, org_id, user, lock=True), batch_id, data, key
+    )
+    response.headers["Location"] = f"/api/v1/organizations/{org_id}/imports/{batch_id}"
+    return result
 
 
 @router.get(batch + "/items")
