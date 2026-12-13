@@ -72,6 +72,13 @@ class Entry(s.Payload):
 
 
 class Target(s.Destination):
+    # Preserve pre-0049 receipt fingerprints for requests without a restriction.
+    preview_only: bool = Field(
+        default_factory=bool,
+        strict=True,
+        exclude_if=lambda value: not value,
+        description="Restrict every new file in this import to a published preview.",
+    )
     request_id: UUID | None = None
 
 
@@ -131,6 +138,7 @@ class ImportItem(s.Payload):
 
 
 class BatchInfo(s.Destination):
+    preview_only: bool = Field(default_factory=bool, exclude_if=lambda value: not value)
     id: UUID
     created: datetime
     source: Source

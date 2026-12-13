@@ -53,6 +53,9 @@ class ConfirmReview(PolicyRevision):
 
 
 class Policy(s.Destination, s.Title, PolicyRevision):
+    published_preview_only: bool = Field(
+        default_factory=bool, exclude_if=lambda value: not value
+    )
     id: UUID
     article: bool
     archived: bool
@@ -110,6 +113,8 @@ SOURCE = (
 
 FIELDS = (
     """d.id,d.title,d.branch_id,d.team_id,d.folder_id,d.article,d.archived,d.latest,d.published,
+ coalesce((SELECT pub.preview_only FROM versions pub
+       WHERE (pub.org_id,pub.document_id,pub.number)=(d.org_id,d.id,d.published)),false) AS published_preview_only,
  d.policy_revision AS revision,d.steward,d.review_at,d.expires_at,d.reviewed_by,d.reviewed_version,d.reviewed_at,
  coalesce(NOT d.archived AND d.review_at<=clock_timestamp(),false) AS due, NOT """
     + CURRENT

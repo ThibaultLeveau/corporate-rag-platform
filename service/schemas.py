@@ -374,7 +374,7 @@ class Title(Payload):
 Stage = Literal["pending", "indexing", "review", "ready", "failed"]
 
 
-class Upload(Payload):
+class FilePayload(Payload):
     format: FileType
     sha256: str | None = Field(
         default=None,
@@ -383,6 +383,14 @@ class Upload(Payload):
     )
     content: str = Field(
         min_length=4, max_length=11184812, json_schema_extra={"format": "byte"}
+    )
+
+
+class Upload(FilePayload):
+    preview_only: bool = Field(
+        default_factory=bool,
+        strict=True,
+        description="Keep original bytes private. A replacement always preserves existing restrictions.",
     )
 
 
@@ -443,6 +451,11 @@ class VersionDetails(BaseModel):
 
 
 class Version(BaseModel):
+    preview_only: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda value: not value,
+        description="Only published evidence is shared. Original file and image links are disabled.",
+    )
     details: VersionDetails | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
@@ -547,6 +560,11 @@ class VersionComparison(BaseModel):
 # The V1 Document and Conversation schemas forbid unknown properties. Emit
 # extended metadata only when it carries information, never omit a scope.
 class Document(Destination, Title):
+    published_preview_only: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda value: not value,
+        description="Only published evidence is shared. Original file and image links are disabled.",
+    )
     published_excluded_pages: ExcludedPages = Field(
         default_factory=list, exclude_if=lambda value: not value
     )
@@ -596,6 +614,11 @@ class PassageOrigin(BaseModel):
 
 
 class Passage(BaseModel):
+    preview_only: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda value: not value,
+        description="Only published evidence is shared. Original file and image links are disabled.",
+    )
     excluded_pages: ExcludedPages = Field(
         default_factory=list, exclude_if=lambda value: not value
     )

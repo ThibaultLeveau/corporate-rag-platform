@@ -359,6 +359,7 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
                 batches,
                 json={
                     "request_id": str(uuid4()),
+                    "preview_only": True,
                     "team_id": str(network.id),
                     "folder_id": folder["id"],
                     "files": [
@@ -375,6 +376,7 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         )
         (plan,) = pending["items"]
         batch = batches + "/" + plan["id"]
+        assert plan["preview_only"] and owner.get(batch).json()["preview_only"]
         assert lea.get(batch).status_code == 404
         resume_transfer(stage, owner, lea, org, batch)
         scope = {

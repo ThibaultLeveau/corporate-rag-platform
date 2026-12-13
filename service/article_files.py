@@ -22,7 +22,7 @@ from service.errors import Problem
 from service.visibility import Visibility
 
 
-class MarkdownUpload(s.Publication):
+class MarkdownUpload(s.FilePayload, s.Destination, s.Title):
     format: Literal["md"]
     sha256: str = Field(pattern=r"^[a-fA-F0-9]{64}$")
 

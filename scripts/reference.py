@@ -259,9 +259,9 @@ operations = {
     ),
     "import_zip": (
         "contributor",
-        "Vérifier et réserver le contenu d’une archive ZIP",
-        "Check and reserve the contents of a ZIP archive",
-        "{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}",
+        "Réserver le contenu d’une archive ZIP en aperçu seul",
+        "Reserve the contents of a ZIP archive in preview-only mode",
+        "{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,preview_only:true,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}",
     ),
     "add_import_items": (
         "contributor",
@@ -853,8 +853,8 @@ operations = {
     ),
     "download": (
         "member",
-        "Télécharger le fichier publié dans OUT",
-        "Download published file into OUT",
+        "Télécharger le fichier publié dans OUT si l’original est autorisé",
+        "Download the published file into OUT when originals are permitted",
         "",
     ),
     "search": (

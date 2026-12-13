@@ -18,12 +18,14 @@ from service.visibility import VISIBLE, Visibility, visibility
 
 FILES = Path(os.getenv("FILES_DIR", "/private-files"))
 FIELDS = """d.id,d.title,d.article,d.branch_id,d.team_id,d.published,
+    coalesce((SELECT pub.preview_only FROM versions pub
+       WHERE (pub.org_id,pub.document_id,pub.number)=(d.org_id,d.id,d.published)),false) AS published_preview_only,
     coalesce((SELECT pub.excluded_pages FROM versions pub
        WHERE (pub.org_id,pub.document_id,pub.number)=(d.org_id,d.id,d.published)),'{}') AS published_excluded_pages,
     (SELECT f.id FROM folders f WHERE f.org_id=d.org_id AND f.id=d.folder_id AND NOT f.root) AS folder_id,
     (SELECT f.name FROM folders f WHERE f.org_id=d.org_id AND f.id=d.folder_id AND NOT f.root) AS folder_name,d.tags,d.archived,
  json_build_object('number',v.number,'created',v.created,'format',v.format,'size',v.size,
- 'state',v.state,'error',v.error,'excluded_pages',v.excluded_pages,'restored_from',CASE WHEN v.restored_from>=d.first_visible THEN v.restored_from END,
+ 'state',v.state,'error',v.error,'preview_only',v.preview_only,'excluded_pages',v.excluded_pages,'restored_from',CASE WHEN v.restored_from>=d.first_visible THEN v.restored_from END,
  'passage_count',v.passage_count,'reused_count',v.reused_count,'ocr_count',v.ocr_count,'corrected_count',v.corrected_count) AS latest"""
 SOURCE = (
     """ FROM documents d JOIN versions v ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
@@ -38,6 +40,8 @@ ATTACHMENT = """(SELECT jsonb_build_object('id',a.id,'filename',a.filename,'down
     (p.org_id,p.document_id,p.version,p.attachment_id) AND a.state='ready')"""
 PASSAGE = (
     """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body,
+    (SELECT pub.preview_only FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=
+        (p.org_id,p.document_id,p.version)) AS preview_only,
     (SELECT pub.excluded_pages FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=
         (p.org_id,p.document_id,p.version)) AS excluded_pages,
     (SELECT jsonb_build_object('block_id',b.id,'attachment',"""
@@ -133,7 +137,7 @@ def image_signature(data: bytes) -> str | None:
     return None
 
 
-def decode(upload: s.Upload) -> tuple[bytes, bytes]:
+def decode(upload: s.FilePayload) -> tuple[bytes, bytes]:
     try:
         data = base64.b64decode(upload.content, validate=True)
     except ValueError:
@@ -184,12 +188,23 @@ def enqueue(
             raise Problem("invalid", 422)
         folders.destination(db, rights, data, data.folder_id)
         raw, digest = decode(data)
-        return create_document(db, rights, data, data.title, data.format, raw, digest)
+        return create_document(
+            db,
+            rights,
+            data,
+            data.title,
+            data.format,
+            raw,
+            digest,
+            preview_only=data.preview_only,
+        )
     previous = document(db, rights, doc, edit=True)
     if previous.article:
         raise Problem("article_required", 409)
     raw, digest = decode(data)
-    return append_version(db, rights, previous, data.format, raw, digest)
+    return append_version(
+        db, rights, previous, data.format, raw, digest, preview_only=data.preview_only
+    )
 
 
 def create_document(
@@ -200,6 +215,8 @@ def create_document(
     fmt: FileType,
     raw: originals.Original,
     digest: bytes,
+    *,
+    preview_only: bool,
 ) -> s.Document:
     folders.destination(db, rights, target, target.folder_id)
     doc = uuid4()
@@ -215,7 +232,9 @@ def create_document(
             "folder": target.folder_id,
         },
     )
-    return insert_version(db, rights, doc, 1, fmt, raw, digest, None)
+    return insert_version(
+        db, rights, doc, 1, fmt, raw, digest, None, preview_only=preview_only
+    )
 
 
 def append_version(
@@ -227,6 +246,7 @@ def append_version(
     digest: bytes,
     *,
     restored_from: int | None = None,
+    preview_only: bool = False,
     article_layout: str | None = None,
 ) -> s.Document:
     doc = previous.id
@@ -260,6 +280,11 @@ def append_version(
         raw,
         digest,
         restored_from,
+        # Replacing or restoring through an old client must never silently
+        # share bytes after a restricted release or a pending restriction.
+        preview_only=preview_only
+        or previous.latest.preview_only
+        or previous.published_preview_only,
         article_layout=article_layout,
     )
 
@@ -274,6 +299,7 @@ def insert_version(
     digest: bytes,
     restored_from: int | None,
     *,
+    preview_only: bool = False,
     article_layout: str | None = None,
 ) -> s.Document:
     check_index(db, rights.org)
@@ -284,8 +310,8 @@ def insert_version(
     )
     quotas.reserve(db, rights.org, [size], transfer=transfer)
     db.execute(
-        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending,sha256,restored_from,storage,disk_original,article_layout)
-            VALUES (:org,:doc,:number,:author,:format,:size,:raw,:digest,:restored_from,:storage,:external,CAST(:layout AS jsonb))"""),
+        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending,sha256,restored_from,storage,disk_original,article_layout,preview_only)
+            VALUES (:org,:doc,:number,:author,:format,:size,:raw,:digest,:restored_from,:storage,:external,CAST(:layout AS jsonb),:preview)"""),
         {
             "org": rights.org,
             "doc": doc,
@@ -298,6 +324,7 @@ def insert_version(
             "storage": transfer or uuid4(),
             "external": transfer is not None,
             "layout": article_layout,
+            "preview": preview_only,
             "digest": digest,
         },
     )
@@ -334,7 +361,7 @@ def original(
     db: Session, rights: Visibility, doc: UUID, number: int
 ) -> tuple[str, originals.Stored, list[int]]:
     item = document(db, rights, doc)
-    if item.published != number:
+    if item.published != number or item.published_preview_only:
         raise Problem()
     row = db.execute(
         text("""SELECT storage,format,size,sha256 FROM versions WHERE

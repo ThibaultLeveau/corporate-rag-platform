@@ -63,7 +63,7 @@ VISIBLE_BATCHES = (
 SUMMARY = (
     VISIBLE_BATCHES
     + """, totals AS (
-    SELECT b.id,b.created,b.source,b.branch_id,b.team_id,b.folder_id,
+    SELECT b.id,b.created,b.source,b.branch_id,b.team_id,b.folder_id,b.preview_only,
       (array_agg(i.path ORDER BY i.position))[1] AS first_path,
       count(*) AS total,
       count(*) FILTER(WHERE i.state IN ('waiting','staged')) AS remaining,
@@ -73,7 +73,7 @@ SUMMARY = (
       count(*) FILTER(WHERE i.state IN ('failed','rejected')) AS failed,
       count(*) FILTER(WHERE i.state IN ('skipped','superseded')) AS skipped
     FROM batches b JOIN items i ON i.batch_id=b.id
-    GROUP BY b.id,b.created,b.source,b.branch_id,b.team_id,b.folder_id
+    GROUP BY b.id,b.created,b.source,b.branch_id,b.team_id,b.folder_id,b.preview_only
 ), reports AS (
     SELECT *,CASE WHEN remaining>0 THEN 'receiving' WHEN processing>0 THEN 'processing'
                   WHEN review+failed>0 THEN 'attention' ELSE 'completed' END AS status FROM totals

@@ -82,7 +82,7 @@ class ArticleSource(s.Title, article_assets.Attachments):
     structure: structure.ArticleStructure | None
 
 
-class ArticleImage(s.Upload):
+class ArticleImage(s.FilePayload):
     format: Literal["jpg", "jpeg", "png", "webp"]
     sha256: str = Field(pattern=r"^[a-fA-F0-9]{64}$")
     content: str = Field(

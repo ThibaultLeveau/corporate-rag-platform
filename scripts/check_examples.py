@@ -646,8 +646,11 @@ def exercise(folder: Path) -> None:
         ZIP_BASE64=base64.b64encode(stream.getvalue()).decode(),
         ZIP_SHA256=hashlib.sha256(stream.getvalue()).hexdigest(),
     )
-    env["BATCH_ID"] = run("import_zip")["id"]
-    assert run("get_import")["items"][0]["state"] == "staged"
+    reserved = run("import_zip")
+    env["BATCH_ID"] = reserved["id"]
+    batch = run("get_import")
+    assert reserved["preview_only"] and batch["preview_only"]
+    assert batch["items"][0]["state"] == "staged"
     assert run("cancel_import")["skipped"] == 1
     run("forget_import")
     env.update(LANGUAGE="fr", IDEMPOTENCY_KEY=str(uuid4()))

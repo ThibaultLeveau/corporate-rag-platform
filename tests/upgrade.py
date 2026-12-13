@@ -900,6 +900,31 @@ def upgrade_originals(org: UUID) -> None:
             ),
             keys,
         )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0049")
+    with engine.begin() as conn:
+        assert not conn.scalar(text("SELECT 1 FROM versions WHERE preview_only"))
+        with (
+            pytest.raises(DBAPIError, match="Immutable preview policy"),
+            conn.begin_nested(),
+        ):
+            conn.execute(
+                text("UPDATE versions SET preview_only=true WHERE document_id=:doc"),
+                keys,
+            )
+        conn.execute(
+            text("""INSERT INTO import_batches(org_id,user_id,request_id,source,fingerprint,preview_only)
+                VALUES(:org,:user,gen_random_uuid(),'files',sha256('file'),true)"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="preview restrictions"):
+        command.downgrade(config, "0048")
+    with engine.begin() as conn:
+        conn.execute(
+            text("DELETE FROM import_batches WHERE org_id=:org AND preview_only"), keys
+        )
+    command.downgrade(config, "0048")
     with pytest.raises(DBAPIError, match="version notes"):
         command.downgrade(config, "0047")
     with engine.begin() as conn:
