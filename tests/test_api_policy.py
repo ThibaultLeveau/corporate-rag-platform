@@ -52,7 +52,12 @@ def test_reference_distinguishes_inputs_and_required_fields() -> None:
             (field["in"], field["name"]): field.get("required", False)
             for field in op.get("parameters", [])
         }
-        if "requestBody" in op:
+        if entry["id"] == "upload_part":
+            body = op["requestBody"]["content"]["application/octet-stream"]["schema"]
+            assert body["format"] == "binary" and body["maxLength"] == 1048576
+            assert op["requestBody"]["required"] and expected["header", "X-Part-SHA256"]
+            expected["binary", "application/octet-stream"] = True
+        elif "requestBody" in op:
             body = op["requestBody"]["content"]["application/json"]["schema"]
             model = spec["components"]["schemas"][body["$ref"].split("/")[-1]]
             for name in model["properties"]:

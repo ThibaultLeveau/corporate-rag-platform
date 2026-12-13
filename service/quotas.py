@@ -42,7 +42,9 @@ def usage(db: Session, org: UUID) -> Storage:
          (SELECT coalesce(sum(size),0) FROM versions WHERE org_id=:org) +
          (SELECT coalesce(sum(octet_length(markdown)),0) FROM article_drafts WHERE org_id=:org) +
          (SELECT coalesce(sum(octet_length(content)),0) FROM draft_images WHERE org_id=:org),
-         (SELECT coalesce(sum(size),0) FROM import_items WHERE org_id=:org AND state='staged')"""),
+         (SELECT coalesce(sum(size),0) FROM import_items WHERE org_id=:org AND state='staged') +
+         (SELECT coalesce(sum(i.size),0) FROM upload_sessions u JOIN import_items i
+           ON (i.org_id,i.batch_id,i.position)=(u.org_id,u.batch_id,u.position) WHERE u.org_id=:org)"""),
         {"org": org},
     ).one()
     return Storage(

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import re
 from html import escape
@@ -12,7 +13,7 @@ from markdown_it import MarkdownIt
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.middleware.base import RequestResponseEndpoint
 
-from service import api, identity
+from service import api, identity, uploads
 from service.errors import Problem
 
 audit = logging.getLogger("uvicorn.error")
@@ -66,6 +67,7 @@ def reject(request: Request) -> Response | None:
         length = int(request.headers.get("content-length", "0"))
         prefix = r"/api/v1/organizations/[0-9a-fA-F-]{36}/"
         maximum = 32768
+        content_type = "application/json"
         if request.method == "POST":
             if re.fullmatch(
                 prefix
@@ -75,6 +77,14 @@ def reject(request: Request) -> Response | None:
                 maximum = 11188000
             elif re.fullmatch(prefix + "imports", request.url.path):
                 maximum = 1048576
+        elif request.method == "PUT" and re.fullmatch(
+            prefix + r"uploads/[0-9a-fA-F-]{36}/parts/[0-9]{1,4}", request.url.path
+        ):
+            maximum = uploads.PART_SIZE
+            content_type = "application/octet-stream"
+            if not length or request.headers.get("content-encoding"):
+                return failure("invalid", 422)
+            request.state.binary_part = True
         elif request.method == "PUT" and re.fullmatch(
             prefix + r"imports/[0-9a-fA-F-]{36}/items/[0-9]{1,3}", request.url.path
         ):
@@ -87,8 +97,7 @@ def reject(request: Request) -> Response | None:
             return failure("too_large", 413)
         if (
             length
-            and request.headers.get("content-type", "").split(";")[0]
-            != "application/json"
+            and request.headers.get("content-type", "").split(";")[0] != content_type
         ):
             return failure("invalid", 422)
     return None
@@ -98,7 +107,19 @@ async def protect(request: Request, call_next: RequestResponseEndpoint) -> Respo
     start = monotonic()
     correlation = uuid4()
     try:
-        response = reject(request) or await call_next(request)
+        response = reject(request)
+        if response is None:
+            if getattr(request.state, "binary_part", False):
+                # Apply the deadline to reading the body only. Do not time out
+                # a transaction that has already started acknowledging a write.
+                async with asyncio.timeout(25):
+                    data = await request.body()
+                if len(data) != int(request.headers["content-length"]):
+                    response = failure("invalid", 422)
+            if response is None:
+                response = await call_next(request)
+    except TimeoutError:
+        response = failure("unavailable", 503)
     except Exception as exc:  # noqa: BLE001 - final HTTP redaction boundary
         # Never pass exception messages or request payloads to the log.
         audit.error("request=%s failure=%s", correlation, type(exc).__name__)

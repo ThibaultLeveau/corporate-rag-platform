@@ -101,27 +101,31 @@ def decode(upload: s.Upload) -> tuple[bytes, bytes]:
         raise Problem("invalid_file", 422) from None
     if len(data) > 8388608:
         raise Problem("too_large", 413)
-    if (
-        not data
-        or (upload.format == "pdf") != data.startswith(b"%PDF-")
-        or (upload.format in PACKAGES) != data.startswith(b"PK\x03\x04")
-        or (upload.format in COMPOUND_TYPES) != data.startswith(COMPOUND)
-        or (upload.format == "rtf") != data.startswith(b"{\\rtf")
-        or IMAGE_TYPES.get(upload.format) != image_signature(data)
-        or (
-            upload.format not in IMAGE_TYPES
-            and upload.format not in PACKAGES
-            and upload.format not in COMPOUND_TYPES
-            and upload.format not in ("pdf", "rtf")
-            and b"\0" in data
-            and not any(data.startswith(marker) for marker, _ in BOMS)
-        )
-    ):
-        raise Problem("invalid_file", 422)
+    validate_signature(upload.format, data[:16], has_null=b"\0" in data)
     digest = hashlib.sha256(data).digest()
     if upload.sha256 is not None and bytes.fromhex(upload.sha256) != digest:
         raise Problem("checksum_mismatch", 422)
     return data, digest
+
+
+def validate_signature(fmt: FileType, header: bytes, *, has_null: bool) -> None:
+    if (
+        not header
+        or (fmt == "pdf") != header.startswith(b"%PDF-")
+        or (fmt in PACKAGES) != header.startswith(b"PK\x03\x04")
+        or (fmt in COMPOUND_TYPES) != header.startswith(COMPOUND)
+        or (fmt == "rtf") != header.startswith(b"{\\rtf")
+        or IMAGE_TYPES.get(fmt) != image_signature(header)
+        or (
+            fmt not in IMAGE_TYPES
+            and fmt not in PACKAGES
+            and fmt not in COMPOUND_TYPES
+            and fmt not in ("pdf", "rtf")
+            and has_null
+            and not any(header.startswith(marker) for marker, _ in BOMS)
+        )
+    ):
+        raise Problem("invalid_file", 422)
 
 
 def check_index(db: Session, org: UUID) -> None:
@@ -141,25 +145,38 @@ def enqueue(
             raise Problem("invalid", 422)
         folders.destination(db, rights, data, data.folder_id)
         raw, digest = decode(data)
-        doc = uuid4()
-        db.execute(
-            text("""INSERT INTO documents(org_id,id,title,branch_id,team_id,folder_id)
-                     VALUES (:org,:doc,:title,:branch_id,:team_id,:folder)"""),
-            {
-                "org": rights.org,
-                "doc": doc,
-                "title": data.title,
-                "branch_id": data.branch_id,
-                "team_id": data.team_id,
-                "folder": data.folder_id,
-            },
-        )
-        return insert_version(db, rights, doc, 1, data.format, raw, digest, None)
+        return create_document(db, rights, data, data.title, data.format, raw, digest)
     previous = document(db, rights, doc, edit=True)
     if previous.article:
         raise Problem("article_required", 409)
     raw, digest = decode(data)
     return append_version(db, rights, previous, data.format, raw, digest)
+
+
+def create_document(
+    db: Session,
+    rights: Visibility,
+    target: s.Destination,
+    title: str,
+    fmt: FileType,
+    raw: bytes,
+    digest: bytes,
+) -> s.Document:
+    folders.destination(db, rights, target, target.folder_id)
+    doc = uuid4()
+    db.execute(
+        text("""INSERT INTO documents(org_id,id,title,branch_id,team_id,folder_id)
+                VALUES (:org,:doc,:title,:branch_id,:team_id,:folder)"""),
+        {
+            "org": rights.org,
+            "doc": doc,
+            "title": title,
+            "branch_id": target.branch_id,
+            "team_id": target.team_id,
+            "folder": target.folder_id,
+        },
+    )
+    return insert_version(db, rights, doc, 1, fmt, raw, digest, None)
 
 
 def append_version(

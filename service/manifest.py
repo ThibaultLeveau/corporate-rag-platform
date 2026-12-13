@@ -99,6 +99,8 @@ class Choice(s.Payload):
 
 
 class ImportItem(s.Payload):
+    received_bytes: int = 0
+    upload_id: UUID | None = None
     path: str
     size: int
     sha256: Digest

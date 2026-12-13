@@ -36,11 +36,18 @@ VISIBLE_BATCHES = (
 ), items AS (
     SELECT b.org_id,b.id AS batch_id,b.audience,b.folder_id,i.position,i.path,i.title,i.size,
        i.digest,i.document_id,i.version,
+       CASE WHEN i.state='waiting' AND b.created>=now()-interval '24 hours' THEN u.id END AS upload_id,
+       CASE WHEN i.state IN ('sent','staged') THEN i.size
+            WHEN u.id IS NOT NULL AND b.created>=now()-interval '24 hours'
+            THEN (SELECT coalesce(sum(p.size),0) FROM upload_parts p WHERE (p.org_id,p.upload_id)=(u.org_id,u.id))
+            ELSE 0 END AS received_bytes,
        CASE WHEN i.state IN ('waiting','staged') AND b.created<now()-interval '24 hours' THEN 'skipped'
+            WHEN i.state='waiting' AND u.verified THEN 'staged'
             WHEN i.state<>'sent' THEN i.state
             WHEN d.latest<>i.version THEN 'superseded' ELSE v.state END AS state,
        CASE WHEN d.latest=i.version THEN v.error ELSE i.error END AS error
     FROM batches b JOIN import_items i ON (i.org_id,i.batch_id)=(b.org_id,b.id)
+    LEFT JOIN upload_sessions u ON (u.org_id,u.batch_id,u.position)=(i.org_id,i.batch_id,i.position)
     LEFT JOIN documents d ON (d.org_id,d.id)=(i.org_id,i.document_id)
     LEFT JOIN versions v ON (v.org_id,v.document_id,v.number)=(i.org_id,i.document_id,i.version)
     WHERE i.document_id IS NULL OR (d.audience=b.audience AND NOT d.archived AND i.version>=d.first_visible AND """
@@ -82,7 +89,7 @@ DETAILS = (
        AND f.parent_id IS NOT DISTINCT FROM p.parent_id AND lower(f.name)=lower(p.components[p.depth+1])
       WHERE p.depth<cardinality(p.components)-1
 )
-SELECT i.position,i.path,i.title,i.size,encode(i.digest,'hex') AS sha256,i.state,i.error,i.document_id,i.version,
+SELECT i.position,i.path,i.title,i.size,i.upload_id,i.received_bytes,encode(i.digest,'hex') AS sha256,i.state,i.error,i.document_id,i.version,
    CASE WHEN m.identical THEN 'duplicate' WHEN m.names>1 THEN 'ambiguous'
         WHEN m.id IS NOT NULL THEN 'title' WHEN earlier.path IS NOT NULL THEN 'batch' END AS collision,
    m.id AS existing_document,m.latest AS existing_version,m.title AS existing_title,

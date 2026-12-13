@@ -1,6 +1,7 @@
 """Run every documented curl request against a throwaway Compose project."""
 
 import base64
+import hashlib
 import json
 import os
 import secrets
@@ -364,6 +365,24 @@ def exercise(folder: Path) -> None:
     assert run("create_import")["id"] == env["BATCH_ID"]
     assert run("get_import")["remaining"] == 1
     assert run("list_imports")["total"] >= 1
+    env["UPLOAD_ID"] = run("start_upload")["id"]
+    assert run("start_upload")["id"] == env["UPLOAD_ID"]
+    assert run("read_upload")["missing"] == [1]
+    run("abandon_upload")
+    env["UPLOAD_ID"] = run("start_upload")["id"]
+    source_path = folder / "part"
+    source_path.write_bytes(b"Atlas")
+
+    env.update(
+        PART="1",
+        PART_FILE=str(source_path),
+        PART_SHA256=hashlib.sha256(b"Atlas").hexdigest(),
+    )
+    assert run("upload_part")["received_bytes"] == 5
+    assert run("upload_part")["received"] == [1]
+    assert run("complete_upload")["verified"]
+    assert run("complete_upload")["verified"]
+    assert run("get_import")["items"][0]["state"] == "staged"
     env["DOCUMENT_ID"] = run("submit_item")["document_id"]
     assert run("submit_item")["document_id"] == env["DOCUMENT_ID"]
     ready()
@@ -374,7 +393,7 @@ def exercise(folder: Path) -> None:
     run("import_report_csv")
     run("forget_import")
     run("delete_document")
-    import hashlib
+    env.pop("UPLOAD_ID")
     import io
     import zipfile
 
