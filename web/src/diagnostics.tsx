@@ -36,6 +36,7 @@ import {
 } from "./knowledge";
 import { useText, message, type Messages } from "./i18n";
 import { Review } from "./review";
+import { CorrectionHistory } from "./corrections";
 import { PageReport } from "./page-report";
 import { SourceBlocks } from "./source-blocks";
 import "./diagnostics.css";
@@ -546,6 +547,9 @@ export function Diagnostic({
             ) : (
               <p className="monitorHint">{t.blockLegacy}</p>
             ))}
+          {data.has_corrections && (
+            <CorrectionHistory path={{ ...path, version }} title={data.title} />
+          )}
           {inspect && data.has_blocks && (
             <SourceBlocks
               org={org.id}

@@ -127,6 +127,7 @@ class EmbeddingProgress(BaseModel):
 
 
 class Diagnostic(QueueEntry):
+    has_corrections: bool
     has_blocks: bool
     embedding: EmbeddingProgress | None
     extraction_saved: bool
@@ -220,6 +221,9 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
             AND b.created>clock_timestamp()-interval '24 hours')) AS embedding,
         EXISTS(SELECT FROM source_blocks b WHERE (b.org_id,b.document_id,b.version)=
             (v.org_id,v.document_id,v.number)) AS has_blocks,
+        EXISTS(SELECT FROM ocr_corrections c WHERE (c.org_id,c.document_id,c.version,c.digest,c.audience)=
+            (v.org_id,v.document_id,v.number,v.sha256,d.audience)
+            AND (v.state='ready' OR (d.latest=v.number AND v.state='review'))) AS has_corrections,
         v.extraction_reused,EXISTS(SELECT FROM extraction_checkpoints c
             WHERE (c.org_id,c.document_id,c.version)=(v.org_id,v.document_id,v.number)
             AND c.created>clock_timestamp()-interval '24 hours') AS extraction_saved,

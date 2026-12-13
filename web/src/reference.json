@@ -2442,7 +2442,7 @@
     "en": "Inspect priority passages and get the revision",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
-    "output": "ReviewPage · items, priorities, revision, total",
+    "output": "ReviewPage · has_corrections, items, priorities, revision, total",
     "inputs": [
       {
         "name": "org_id",
@@ -2493,8 +2493,8 @@
   {
     "id": "submit_review",
     "role": "contributor",
-    "fr": "Valider tous les passages de la révision relue",
-    "en": "Approve every passage in the reviewed revision",
+    "fr": "Corriger un passage ou valider la révision relue",
+    "en": "Correct a passage or approve the reviewed revision",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
     "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, tags, team_id, title",
@@ -2536,6 +2536,12 @@
         "required": false
       },
       {
+        "name": "reason",
+        "source": "body",
+        "type": "string | null",
+        "required": false
+      },
+      {
         "name": "revision",
         "source": "body",
         "type": "integer",
@@ -2555,7 +2561,117 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{revision:(env.REVIEW_REVISION|tonumber),action:\"approve\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{revision:(env.REVIEW_REVISION|tonumber)} + (if env.REVIEW_ACTION==\"correct\" then {action:\"correct\",position:(env.POSITION|tonumber),body:env.CORRECTION_TEXT,reason:env.CORRECTION_REASON} elif env.REVIEW_ACTION==\"approve\" and (env.CORRECTION_TEXT|not) then {action:\"approve\"} else error(\"REVIEW_ACTION\") end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "list_corrections",
+    "role": "contributor",
+    "fr": "Comparer les corrections d’un passage dans son audience d’origine",
+    "en": "Compare revisions of a passage in its original audience",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/corrections",
+    "status": "200",
+    "output": "CorrectionPage · items, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "position",
+        "source": "query",
+        "type": "integer | null",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/corrections?position=$POSITION&offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "correction_region",
+    "role": "contributor",
+    "fr": "Ouvrir la zone d’origine associée à une correction",
+    "en": "Open the original region for a correction",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/corrections/{revision}/region",
+    "status": "200",
+    "output": "image/png",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/corrections/$CORRECTION_REVISION/region\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "show_region",
@@ -3966,7 +4082,7 @@
     "en": "Inspect processing and extraction quality for a version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic",
     "status": "200",
-    "output": "Diagnostic · article, branch_id, created, delayed, document_id, embedding, error, extraction_reused, extraction_saved, format, has_blocks, latest, number, phase, published, quality, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
+    "output": "Diagnostic · article, branch_id, created, delayed, document_id, embedding, error, extraction_reused, extraction_saved, format, has_blocks, has_corrections, latest, number, phase, published, quality, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
     "inputs": [
       {
         "name": "org_id",

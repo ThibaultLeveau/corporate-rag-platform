@@ -1,0 +1,93 @@
+dialog:has(> .dialogBody > .correctionDetail) {
+  max-width: min(810px, calc(100vw - 28px));
+}
+.dialogBody:has(> .correctionDetail) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.correctionButton {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 7px 12px;
+}
+.correctionDetail {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.correctionNavigation,
+.correctionMetadata {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.correctionNavigation {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.correctionNavigation .row {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.correctionNavigation span {
+  padding: 4px;
+}
+.correctionDetail h4,
+.correctionMetadata p,
+.correctionMetadata span {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+.correctionMetadata p {
+  margin-top: 4px;
+}
+.correctionMetadata strong {
+  font-size: 15px;
+}
+.correctionDetail h4 {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.correctionCompare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.correctionCompare section {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.correctionCompare section:last-child {
+  background: var(--faint);
+  border-color: #bcd8d0;
+}
+.correctionCompare section:last-child h4 {
+  color: var(--accent);
+}
+.correctionCompare p {
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--ink);
+  margin: 0;
+}
+@media (max-width: 740px) {
+  .correctionDetail {
+    gap: 14px;
+  }
+  .correctionCompare {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .correctionCompare section {
+    padding: 10px 12px;
+  }
+  .correctionDetail h4 {
+    margin-bottom: 5px;
+  }
+}

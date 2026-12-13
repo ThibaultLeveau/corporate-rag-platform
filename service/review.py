@@ -9,12 +9,13 @@ from pydantic import TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import diagnostics, library, originals
+from service import diagnostics, identity, library, originals
 from service import schemas as s
 from service.blocks import CaptureSettings, Chunk, Region
+from service.db import engine
 from service.errors import Problem
 from service.segments import MAX_CHARS, clean
-from service.visibility import Visibility
+from service.visibility import Visibility, visibility
 
 CHUNKS = TypeAdapter(list[Chunk])
 
@@ -104,6 +105,7 @@ def inspect(
         and item.location.confidence is not None
     ]
     return s.ReviewPage(
+        has_corrections=diagnostics.diagnose(db, rights, doc, number).has_corrections,
         priorities=priorities,
         revision=revision,
         total=len(chunks),
@@ -123,11 +125,16 @@ def decide(
     state = "review"
     reviewer = None
     error = None
+    change: dict[str, object] | None = None
     if action.action == "correct" and action.position and action.body:
         if action.position > len(chunks):
             raise Problem()
         old = chunks[action.position - 1]
-        if not isinstance(old.location, Region) or old.location.confidence is None:
+        if (
+            not old.page
+            or not isinstance(old.location, Region)
+            or old.location.confidence is None
+        ):
             raise Problem("invalid", 422)
         revised = old.location.model_copy(update={"corrected": True})
         try:
@@ -139,6 +146,20 @@ def decide(
             raise Problem("invalid", 422) from None
         if sum(len(c.body) for c in chunks) > MAX_CHARS:
             raise Problem("parser_limit", 422)
+        if body == old.body:
+            raise Problem("invalid", 422)
+        change = {
+            "org": rights.org,
+            "doc": doc,
+            "number": number,
+            "author": rights.user,
+            "position": action.position,
+            "page": old.page,
+            "location": old.location.model_dump_json(),
+            "before": old.body,
+            "after": body,
+            "reason": action.reason,
+        }
     elif action.action == "reject":
         state, error = "failed", "review_rejected"
     elif action.action == "approve":
@@ -167,12 +188,29 @@ def decide(
     )
     if not changed:
         raise Problem("review_conflict", 409)
+    # Derive both identifiers on the row we just updated. An unsuccessful
+    # edit leaves neither text nor audit record.
+    if change and not db.scalar(
+        text("""INSERT INTO ocr_corrections(
+            org_id,document_id,version,revision,audience,digest,position,page,location,
+            previous_text,revised_text,reason,author_id,author_name)
+            SELECT d.org_id,d.id,v.number,v.revision,d.audience,v.sha256,:position,:page,
+                CAST(:location AS jsonb),:before,:after,:reason,u.id,u.name
+            FROM documents d JOIN versions v ON (d.org_id,d.id)=(v.org_id,v.document_id)
+            JOIN users u ON u.id=:author
+            WHERE v.org_id=:org AND v.document_id=:doc AND v.number=:number
+            RETURNING revision"""),
+        change,
+    ):
+        raise Problem("review_conflict", 409)
     return library.document(db, rights, doc)
 
 
 def preview(
-    db: Session, rights: Visibility, doc: UUID, number: int, position: int
+    db: Session, actor: identity.Actor, org: UUID, doc: UUID, number: int, position: int
 ) -> bytes:
+    rights = visibility(db, org, actor, lock=True)
+    revision: int | None = None
     item = library.document(db, rights, doc)
     params = {"org": rights.org, "doc": doc, "number": number, "position": position - 1}
     if item.published == number:
@@ -190,7 +228,7 @@ def preview(
             library.FILES / str(row.storage), row.size, row.sha256
         )
     else:
-        _, chunks = draft(db, rights, doc, number)
+        revision, chunks = draft(db, rights, doc, number)
         if position > len(chunks):
             raise Problem()
         chunk = chunks[position - 1]
@@ -210,6 +248,23 @@ def preview(
             data = bytes(copy.pending)
             originals.verify(data, copy.size, copy.sha256)
         fmt = copy.format
+    # Even a pending image is rendered without holding an organization
+    # lock. An edit, publication or grant change invalidates this preview.
+    db.close()
+    png = render(fmt, data, page, location)
+    with Session(engine) as check, check.begin():
+        current = visibility(check, org, actor, lock=True)
+        if revision is None:
+            if library.document(check, current, doc).published != number:
+                raise Problem()
+        elif draft(check, current, doc, number)[0] != revision:
+            raise Problem()
+        return png
+
+
+def render(
+    fmt: str, data: originals.Original, page: int | None, location: Region
+) -> bytes:
     if not page:
         raise Problem()
     try:

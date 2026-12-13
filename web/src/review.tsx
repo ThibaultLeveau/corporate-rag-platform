@@ -19,6 +19,7 @@ import { Feedback, Loading, Modal, Confirm, type Close } from "./shared";
 import { useText } from "./i18n";
 import { useRefresh } from "./knowledge";
 import { CellEvidence, RegionImage, sourceLabel } from "./formats";
+import { CorrectionHistory, reasons, type Reason } from "./corrections";
 import "./review.css";
 
 const endpoint = "/api/v1/organizations/{org_id}/capture";
@@ -163,7 +164,8 @@ export function CapturePolicy({ org }: { org: Org }) {
 }
 
 type Decision = { action: "approve" | "reject"; revision: number };
-type Edit = { text: string; revision: number };
+type Edit = { text: string; revision: number; reason?: Reason };
+const reasonOptions = ["number", "reference", "wording", "spacing"] as const;
 export function Review({
   doc,
   org,
@@ -180,6 +182,7 @@ export function Review({
   const work = useWork();
   const [position, choose] = useState(1);
   const [draft, edit] = useState<Edit>();
+  const [original, showOriginal] = useState(false);
   const [decision, decide] = useState<Decision>();
   const [discard, askDiscard] = useState(false);
   const path = {
@@ -220,10 +223,11 @@ export function Review({
   function select(index: number) {
     work.clear();
     edit(undefined);
+    showOriginal(false);
     choose(index);
   }
   async function save() {
-    if (!draft) return;
+    if (!draft?.reason) return;
     await read(
       api.POST(reviews, {
         params: { path },
@@ -232,6 +236,7 @@ export function Review({
           revision: draft.revision,
           position,
           body: draft.text,
+          reason: draft.reason,
         },
       }),
     );
@@ -356,7 +361,35 @@ export function Review({
                 </select>
               </div>
             )}
-            <div className={"reviewBody" + (region ? " hasOriginal" : "")}>
+            {region && (
+              <div
+                role="group"
+                className="reviewSwitch"
+                aria-label={t.reviewView}
+              >
+                <button
+                  type="button"
+                  aria-pressed={!original}
+                  onClick={() => showOriginal(false)}
+                >
+                  {t.reviewTranscript}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={original}
+                  onClick={() => showOriginal(true)}
+                >
+                  {t.reviewOriginal}
+                </button>
+              </div>
+            )}
+            <div
+              className={
+                "reviewBody" +
+                (region ? " hasOriginal" : "") +
+                (original ? " showOriginal" : "")
+              }
+            >
               {region && (
                 <div>
                   <div className="reviewLabel">
@@ -390,6 +423,7 @@ export function Review({
                     onChange={(e) => {
                       work.clear();
                       edit({
+                        ...draft,
                         text: e.target.value,
                         revision: draft?.revision ?? result.revision,
                       });
@@ -397,6 +431,31 @@ export function Review({
                   />
                   {(dirty || conflict) && (
                     <div className="reviewEdit">
+                      {draft && (
+                        <label className="reviewReason">
+                          {t.correctionReason}
+                          <select
+                            required
+                            disabled={work.busy || !!conflict}
+                            value={draft.reason ?? ""}
+                            onChange={(e) => {
+                              const reason = reasonOptions.find(
+                                (key) => key === e.target.value,
+                              );
+                              if (reason) edit({ ...draft, reason });
+                            }}
+                          >
+                            <option value="" disabled>
+                              {t.reasonPrompt}
+                            </option>
+                            {reasonOptions.map((key) => (
+                              <option key={key} value={key}>
+                                {t[reasons[key]]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
                       <button
                         type="button"
                         className="link"
@@ -412,7 +471,12 @@ export function Review({
                       <button
                         type="button"
                         className="primary"
-                        disabled={!draft?.text.trim() || work.busy || conflict}
+                        disabled={
+                          !draft?.text.trim() ||
+                          !draft.reason ||
+                          work.busy ||
+                          conflict
+                        }
                         onClick={() => work.run(save)}
                       >
                         {t.reviewSave}
@@ -441,7 +505,15 @@ export function Review({
             </div>
             <Feedback work={work} />
             <div className="reviewDecision">
-              <p>{t.captureControl}</p>
+              {result.has_corrections ? (
+                <CorrectionHistory
+                  path={path}
+                  title={doc.title}
+                  disabled={work.busy}
+                />
+              ) : (
+                <p>{t.captureControl}</p>
+              )}
               <button
                 className="textDanger"
                 disabled={locked}
