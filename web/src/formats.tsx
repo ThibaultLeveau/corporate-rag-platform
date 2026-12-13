@@ -72,6 +72,10 @@ const groups = {
   ],
 } as const satisfies Record<(typeof categories)[number], readonly Format[]>;
 
+export const pageFormats: ReadonlySet<string> = new Set([
+  "pdf",
+  ...groups.imageFormat,
+]);
 const supported = Object.values(groups).flat();
 export const acceptFiles = supported.map((ext) => "." + ext).join(",");
 export function extension(name: string) {

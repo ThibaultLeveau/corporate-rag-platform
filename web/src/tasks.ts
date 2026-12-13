@@ -222,6 +222,20 @@ export const fr: Task[] = [
     fix: "En cas de doute, utilisez Télécharger le fichier pour vérifier le contexte. Si la citation a disparu, vérifiez l’organisation et les droits, puis interrogez à nouveau la version active.",
   },
   {
+    id: "tiff-source",
+    role: "member",
+    title: "Retrouver une ligne dans un TIFF",
+    first:
+      "Dans Documents, cochez la version publiée d’Astreinte Atlas. Cliquez sur Interroger la sélection et demandez le délai P1.",
+    second:
+      "Ouvrez la citation [1]. Comparez les 15 minutes avec la zone encadrée de la page 3. Utilisez Agrandir la zone au besoin.",
+    caption:
+      "La référence ouvre la page 3 du TIFF, même si le texte correspond au deuxième passage.",
+    result:
+      "La zone est présentée dans le sens de lecture. Le numéro de page reste celui du fichier d’origine.",
+    fix: "Si le repère manque, vérifiez la version active et la sélection. Demandez à un contributeur de contrôler le rapport du fichier.",
+  },
+  {
     id: "mixed-pdf",
     role: "contributor",
     title: "Contrôler un PDF qui mêle texte et scan",
@@ -627,6 +641,20 @@ export const fr: Task[] = [
     result:
       "Une page blanche compte dans la progression sans produire de passage. La confiance affichée vient de l’OCR. Lecture réutilisée identifie une page récupérée après une interruption.",
     fix: "Si une zone est illisible, comparez-la à l’original et remplacez le fichier par une copie nette. Si l’OCR est désactivé, demandez son activation au responsable avant de cliquer sur Réessayer.",
+  },
+  {
+    id: "tiff-pages",
+    role: "contributor",
+    title: "Vérifier toutes les pages d’un TIFF",
+    first:
+      "Importez Astreinte Atlas au format TIFF. Dans Documents, ouvrez le Centre d’import, Suivi de l’indexation puis le diagnostic du fichier.",
+    second:
+      "Choisissez Rapport par page. Comparez les trois numéros de page à l’original, y compris les pages blanches. Repérez Rotation de lecture sur la page tournée.",
+    caption:
+      "La page 2 est blanche. La page 3 contient un délai et son texte a été redressé pour la reconnaissance.",
+    result:
+      "Une page blanche ne crée aucun passage. Après une coupure, Lecture réutilisée indique les pages déjà traitées. Sur une image PNG, JPG, JPEG, BMP ou WebP, le rapport porte sur une seule page.",
+    fix: "Si le nombre de pages ne correspond pas, vérifiez l’état du traitement et la limite de pages. Remplacez une image animée par une image fixe ou un TIFF multipage. Faites vérifier une page illisible avant toute publication.",
   },
   {
     id: "source-blocks",
@@ -1439,6 +1467,20 @@ export const en: Task[] = [
     fix: "If in doubt, choose Download file to read the context. If the citation disappears, check your organization and access, then ask again about the current version.",
   },
   {
+    id: "tiff-source",
+    role: "member",
+    title: "Find a line in a TIFF",
+    first:
+      "In Documents, select the published Astreinte Atlas file. Choose Ask about selection and ask for the P1 response time.",
+    second:
+      "Open citation [1]. Check the 15 minutes against the outlined region on page 3. Select Enlarge region if needed.",
+    caption:
+      "The reference opens page 3 in the TIFF even though the text belongs to the second passage.",
+    result:
+      "The region faces the reading direction. Its page number matches the original file.",
+    fix: "If the location is missing, check the active version and selection. Ask a contributor to inspect the file report.",
+  },
+  {
     id: "mixed-pdf",
     role: "contributor",
     title: "Review a PDF with text and a scan",
@@ -1839,6 +1881,20 @@ export const en: Task[] = [
     result:
       "A blank page counts towards progress without adding a passage. Confidence comes from the OCR engine. Previous reading reused identifies a page recovered after interruption.",
     fix: "For an unreadable region, check the original and replace the file with a clear copy. If OCR is disabled, ask the owner to enable it before clicking Retry.",
+  },
+  {
+    id: "tiff-pages",
+    role: "contributor",
+    title: "Check every page of a TIFF",
+    first:
+      "Upload Astreinte Atlas as a TIFF. In Documents, open Import center, Indexing activity and the file diagnostics.",
+    second:
+      "Choose Page report. Compare all three page numbers with the original, including blank pages. Check Reading rotation on the rotated page.",
+    caption:
+      "Page 2 is blank. Page 3 contains a response time and was rotated for recognition.",
+    result:
+      "A blank page creates no passage. After an interruption, Previous reading reused identifies pages already processed. The report covers one page for a PNG, JPG, JPEG, BMP or WebP image.",
+    fix: "If the page count differs, check processing status and the page limit. Replace an animation with a still image or a multipage TIFF. Have an unreadable page checked before publication.",
   },
   {
     id: "source-blocks",
