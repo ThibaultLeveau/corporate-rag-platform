@@ -269,11 +269,52 @@ export function Processing({
   );
 }
 
-function Extraction({ quality }: { quality: Model["Quality"] }) {
+function EmbeddingUsage({
+  usage,
+}: {
+  usage: NonNullable<Model["Diagnostic"]["embedding"]>;
+}) {
+  const { t, number, fileSize } = useText();
+  return (
+    <details className="embeddingUsage">
+      <summary>
+        <ChevronRight size={16} aria-hidden="true" />
+        <span>{t.embeddingUsage}</span>
+        <strong>
+          {number(usage.completed + usage.resumed)} / {number(usage.planned)}
+        </strong>
+      </summary>
+      <dl className="diagnosticGrid">
+        <dt>{t.embeddingDone}</dt>
+        <dd>{number(usage.completed)}</dd>
+        <dt>{t.embeddingResumed}</dt>
+        <dd>{number(usage.resumed)}</dd>
+        <dt>{t.embeddingSaved}</dt>
+        <dd>{number(usage.saved)}</dd>
+        <dt>{t.embeddingBytes}</dt>
+        <dd>{fileSize(usage.input_bytes)}</dd>
+        {usage.tokens !== null && (
+          <>
+            <dt>{t.embeddingTokens}</dt>
+            <dd>{number(usage.tokens)}</dd>
+          </>
+        )}
+      </dl>
+    </details>
+  );
+}
+
+function Extraction({
+  quality,
+  heading = true,
+}: {
+  quality: Model["Quality"];
+  heading?: boolean;
+}) {
   const { t, number } = useText();
   return (
     <>
-      <h3>{t.diagInput}</h3>
+      {heading && <h3>{t.diagInput}</h3>}
       <dl className="diagnosticGrid">
         <dt>{t.diagPassages}</dt>
         <dd>{number(quality.passages)}</dd>
@@ -453,7 +494,21 @@ export function Diagnostic({
               </dl>
             </>
           )}
-          {data.quality && <Extraction quality={data.quality} />}
+          {data.embedding && data.embedding.planned > 0 && (
+            <EmbeddingUsage usage={data.embedding} />
+          )}
+          {data.quality &&
+            (data.extraction_saved && data.embedding ? (
+              <details className="sourceCounts">
+                <summary>
+                  <ChevronRight size={16} aria-hidden="true" />
+                  <span>{t.diagInput}</span>
+                </summary>
+                <Extraction quality={data.quality} heading={false} />
+              </details>
+            ) : (
+              <Extraction quality={data.quality} />
+            ))}
           <Feedback work={work} />
           {current && data.state === "review" && (
             <button

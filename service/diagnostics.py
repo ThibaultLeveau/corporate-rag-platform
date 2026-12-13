@@ -117,7 +117,17 @@ class Queue(BaseModel):
     items: list[QueueEntry]
 
 
+class EmbeddingProgress(BaseModel):
+    planned: int
+    completed: int = 0
+    resumed: int = 0
+    saved: int = 0
+    input_bytes: int = 0
+    tokens: int | None
+
+
 class Diagnostic(QueueEntry):
+    embedding: EmbeddingProgress | None
     extraction_saved: bool
     extraction_reused: bool
     retryable: bool = False
@@ -204,6 +214,9 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
                 + FIELDS
                 + """,
         d.latest,d.published,v.format,v.error,v.runs,v.timings AS timings_ms,
+        v.embedding_progress || jsonb_build_object('saved',(SELECT coalesce(sum(b.entries),0)
+            FROM embedding_batches b WHERE (b.org_id,b.document_id,b.version)=(v.org_id,v.document_id,v.number)
+            AND b.created>clock_timestamp()-interval '24 hours')) AS embedding,
         v.extraction_reused,EXISTS(SELECT FROM extraction_checkpoints c
             WHERE (c.org_id,c.document_id,c.version)=(v.org_id,v.document_id,v.number)
             AND c.created>clock_timestamp()-interval '24 hours') AS extraction_saved,

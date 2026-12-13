@@ -80,6 +80,56 @@
   gap: 9px;
   overflow-wrap: anywhere;
 }
+.embeddingUsage summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  color: var(--accent);
+  font-weight: 550;
+  font-size: 13px;
+  cursor: pointer;
+  border-top: 1px solid var(--line);
+}
+.embeddingUsage summary::-webkit-details-marker {
+  display: none;
+}
+.embeddingUsage summary strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.embeddingUsage[open] summary svg {
+  transform: rotate(90deg);
+}
+.embeddingUsage .diagnosticGrid {
+  border-top: none;
+  padding-top: 3px;
+}
+.versionReport:has(.savedExtraction) {
+  gap: 7px;
+}
+.versionReport:has(.savedExtraction) .diagnosticGrid {
+  row-gap: 6px;
+}
+.versionReport:has(.savedExtraction) details {
+  padding: 0 10px;
+}
+.versionReport:has(.savedExtraction) summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: var(--accent);
+  border: none;
+  margin: 0;
+}
+.sourceCounts summary::-webkit-details-marker {
+  display: none;
+}
+.sourceCounts[open] summary svg {
+  transform: rotate(90deg);
+}
 .savedExtraction {
   display: grid;
   gap: 3px;

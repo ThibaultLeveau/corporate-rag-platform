@@ -1392,6 +1392,16 @@
             "title": "Document Id",
             "type": "string"
           },
+          "embedding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmbeddingProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "error": {
             "anyOf": [
               {
@@ -1598,6 +1608,7 @@
           "state",
           "phase",
           "delayed",
+          "embedding",
           "extraction_saved",
           "extraction_reused",
           "latest",
@@ -2206,6 +2217,51 @@
           "indexed"
         ],
         "title": "EmbeddingOptions",
+        "type": "object"
+      },
+      "EmbeddingProgress": {
+        "properties": {
+          "completed": {
+            "default": 0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "input_bytes": {
+            "default": 0,
+            "title": "Input Bytes",
+            "type": "integer"
+          },
+          "planned": {
+            "title": "Planned",
+            "type": "integer"
+          },
+          "resumed": {
+            "default": 0,
+            "title": "Resumed",
+            "type": "integer"
+          },
+          "saved": {
+            "default": 0,
+            "title": "Saved",
+            "type": "integer"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          }
+        },
+        "required": [
+          "planned",
+          "tokens"
+        ],
+        "title": "EmbeddingProgress",
         "type": "object"
       },
       "Entry": {

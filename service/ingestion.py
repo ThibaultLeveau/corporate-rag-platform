@@ -16,6 +16,7 @@ from service import (
     checkpoints,
     diagnostics,
     directory,
+    embedding_batches,
     embeddings,
     index_changes,
     originals,
@@ -58,7 +59,7 @@ def claim() -> Job | None:
           WHERE state IN ('pending','indexing') AND available<=now()
           ORDER BY available - CASE WHEN size<=1048576 THEN interval '30 seconds' ELSE interval '0' END,
                    available,document_id,number FOR UPDATE OF q SKIP LOCKED LIMIT 1)
-        UPDATE versions v SET lease=gen_random_uuid(),state='indexing',extraction_reused=false,
+        UPDATE versions v SET lease=gen_random_uuid(),state='indexing',extraction_reused=false,embedding_progress=NULL,
           attempts=attempts+1,available=clock_timestamp()+interval '3 minutes' FROM next
         WHERE (v.org_id,v.document_id,v.number)=(next.org_id,next.document_id,next.number)
         RETURNING v.org_id AS org,v.document_id AS doc,v.number,v.lease,
@@ -302,17 +303,31 @@ def incremental_vectors(
         if body in invalid or len(existing.get(body, [])) != len(inputs[body])
     ]
 
+    pending = [inputs[body] for body in missing]
+    run = embedding_batches.BatchRun(job, model, chunks, pending)
+    with Session(engine) as db, db.begin():
+        current(db, job, publish=True)
+        run.start(db)
+
     def encode(batch: list[str]) -> embeddings.Vectors:
         if time.monotonic() - start > 120:
-            raise Problem("parser_limit", 422)
+            raise Problem("interrupted", 503)
         renew(job)
+        with Session(engine) as db, db.begin():
+            current(db, job, publish=True)
+            saved = run.restore(db, batch)
+        if saved is not None:
+            return saved
         with Session(engine) as db:
             current(db, job)
-            if embeddings.configured(db, job.org) != model:
-                raise Problem("reindex_required", 409)
-            return embeddings.encode(db, job.org, model, batch, finish_read=True)
+            run.check_model(db)
+            vectors = embeddings.encode(db, job.org, model, batch, finish_read=True)
+        with Session(engine) as db, db.begin():
+            current(db, job, publish=True)
+            run.save(db, batch, vectors)
+        return vectors
 
-    computed = windows.encode([inputs[body] for body in missing], encode)
+    computed = windows.encode(pending, encode)
     existing.update(zip(missing, computed, strict=True))
     return (
         [inputs[chunk.body] for chunk in chunks],
@@ -444,6 +459,13 @@ def ingest_version(job: Job) -> str:
 
 def purge() -> bool:
     with engine.begin() as conn:
+        conn.execute(
+            text("""WITH expired AS (
+            SELECT org_id,document_id,version,first_window FROM embedding_batches
+            WHERE created<=now()-interval '24 hours' ORDER BY created LIMIT 100 FOR UPDATE SKIP LOCKED
+        ) DELETE FROM embedding_batches b USING expired e
+        WHERE (b.org_id,b.document_id,b.version,b.first_window)=(e.org_id,e.document_id,e.version,e.first_window)""")
+        )
         conn.execute(
             text("""WITH expired AS (
             SELECT org_id,document_id,version FROM extraction_checkpoints

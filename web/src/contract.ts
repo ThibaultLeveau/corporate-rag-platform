@@ -1983,6 +1983,7 @@ export interface components {
        * Format: uuid
        */
       document_id: string;
+      embedding: components["schemas"]["EmbeddingProgress"] | null;
       /** Error */
       error: string | null;
       /** Extraction Reused */
@@ -2234,6 +2235,33 @@ export interface components {
       model: string | null;
       /** Models */
       models: string[];
+    };
+    /** EmbeddingProgress */
+    EmbeddingProgress: {
+      /**
+       * Completed
+       * @default 0
+       */
+      completed: number;
+      /**
+       * Input Bytes
+       * @default 0
+       */
+      input_bytes: number;
+      /** Planned */
+      planned: number;
+      /**
+       * Resumed
+       * @default 0
+       */
+      resumed: number;
+      /**
+       * Saved
+       * @default 0
+       */
+      saved: number;
+      /** Tokens */
+      tokens: number | null;
     };
     /** Entry */
     Entry: {

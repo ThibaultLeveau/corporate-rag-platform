@@ -26,8 +26,16 @@ test("Recover a saved extraction after an embedding outage", async ({
     headers: { "X-CSRF-Token": me.csrf },
     data: {
       title: "Support Atlas",
-      format: "txt",
-      content: Buffer.from("Checkpoint " + project).toString("base64"),
+      format: "csv",
+      content: Buffer.from(
+        "ID,Label\n" +
+          Array.from(
+            { length: 8 },
+            (_, i) => "KEY-" + i + ",Section " + i,
+          ).join("\n") +
+          "\nKEY-8,Checkpoint " +
+          project,
+      ).toString("base64"),
     },
   });
   expect(created.status()).toBe(202);
@@ -40,6 +48,13 @@ test("Recover a saved extraction after an embedding outage", async ({
     extraction_saved: true,
     extraction_reused: false,
     retryable: true,
+    embedding: {
+      planned: 20,
+      completed: 16,
+      resumed: 0,
+      saved: 16,
+      tokens: null,
+    },
   });
   expect((await request.get(source)).status()).toBe(401);
   if (project.endsWith("mobile")) await button(t.menu).click();
@@ -67,16 +82,45 @@ test("Recover a saved extraction after an embedding outage", async ({
       path: "public/guide/diagnostic-resume-" + project + ".png",
       animations: "disabled",
     });
-  await page.keyboard.press("Enter");
+  const usage = modal.locator(".embeddingUsage");
+  await usage.locator("summary").press("Enter");
+  await expect(usage).toContainText("16 / 20");
+  await expect(usage.locator("dd")).toHaveText(["16", "0", "16", /^[0-9]/]);
+  await expect(usage.getByText(t.embeddingTokens)).toHaveCount(0);
+  await expect(button(t.retry)).toBeInViewport({ ratio: 1 });
+  await expect(
+    modal.getByRole("heading", { name: t.diagnostic }),
+  ).toBeInViewport({ ratio: 1 });
+  expect(await usage.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+    true,
+  );
+  if (process.env.CAPTURE)
+    await page.screenshot({
+      path: "public/guide/diagnostic-windows-" + project + ".png",
+      animations: "disabled",
+    });
+  await modal.locator(".sourceCounts summary").press("Enter");
+  await expect(modal.locator(".sourceCounts")).toContainText(t.diagPassages);
+  await button(t.retry).press("Enter");
   await expect(modal).toHaveCount(0);
   await expect.poll(report, { timeout: 14000 }).toMatchObject({
     state: "ready",
     runs: 2,
+    embedding: {
+      planned: 20,
+      completed: 4,
+      resumed: 16,
+      saved: 0,
+      tokens: null,
+    },
     extraction_saved: false,
     extraction_reused: true,
   });
   await row.press("Enter");
   await expect(modal).toContainText(t.extractionReused);
+  await usage.locator("summary").press("Enter");
+  await expect(usage).toContainText("20 / 20");
+  await expect(usage.locator("dd")).toHaveText(["4", "16", "0", /^[0-9]/]);
   await expect(button(t.retry)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(row).toBeFocused();
