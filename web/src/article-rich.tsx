@@ -4,9 +4,11 @@ import { StarterKit } from "@tiptap/starter-kit";
 import { TableKit } from "@tiptap/extension-table";
 import { Image } from "@tiptap/extension-image";
 import { Markdown } from "@tiptap/markdown";
-import type { EditorView } from "@tiptap/pm/view";
+import { PasteReview, type Paste } from "./article-paste";
 import {
   Bold,
+  CodeXml,
+  TextQuote,
   Italic,
   Heading2,
   Heading3,
@@ -34,6 +36,7 @@ import { payload } from "./import-files";
 import { safeHref, mediaURL, safeMarkdown } from "./article-content";
 
 type Props = {
+  orgId: string;
   source: string;
   layout?: Layout;
   citation?: Model["Passage"];
@@ -43,14 +46,8 @@ type Props = {
   draft?: { org_id: string; draft_id: string };
 };
 
-function plainPaste(view: EditorView, event: ClipboardEvent) {
-  event.preventDefault();
-  const value = event.clipboardData?.getData("text/plain");
-  if (value) view.pasteText(value.slice(0, 120000), event);
-  return true;
-}
-
 export default function RichArticle({
+  orgId,
   source,
   layout,
   citation,
@@ -66,6 +63,8 @@ export default function RichArticle({
   const [editor, set] = useState<Editor>();
   const [, refresh] = useState(0);
   const [failed, fail] = useState(false);
+  const [paste, setPaste] = useState<Paste>();
+  const [limit, tooLong] = useState(false);
   const editable = !!change;
   useEffect(() => {
     if (!root.current) return;
@@ -119,7 +118,21 @@ export default function RichArticle({
               }
             : { role: "article", "aria-label": t.article },
           handleDOMEvents: {
-            paste: plainPaste,
+            paste(view, event) {
+              event.preventDefault();
+              if (!editable) return true;
+              const html = event.clipboardData?.getData("text/html") ?? "";
+              const plain = event.clipboardData?.getData("text/plain") ?? "";
+              tooLong(false);
+              if (html && !view.state.selection.$from.parent.type.spec.code) {
+                setPaste({ state: view.state, html, plain });
+              } else if (plain) {
+                if (plain.length > 240000 || Array.from(plain).length > 120000)
+                  tooLong(true);
+                else view.pasteText(plain, event);
+              }
+              return true;
+            },
             drop: (_, event) => {
               event.preventDefault();
               return true;
@@ -129,6 +142,7 @@ export default function RichArticle({
           transformPastedHTML: () => "",
         },
         onUpdate({ editor }) {
+          tooLong(false);
           props.current.change?.(editor.getMarkdown());
         },
         onTransaction: () => refresh((n) => n + 1),
@@ -160,7 +174,26 @@ export default function RichArticle({
         <ArticleContents editor={editor} layout={layout} />
       )}
       {editor && editable && <Tools editor={editor} draft={draft} />}
+      {limit && (
+        <p role="alert" className="error">
+          {t.articleLong}
+        </p>
+      )}
       <div className="articleProse" ref={root} />
+      {editor && editable && paste && (
+        <PasteReview
+          orgId={orgId}
+          editor={editor}
+          paste={paste}
+          close={() => {
+            setPaste(undefined);
+            editor.commands.focus();
+          }}
+          preview={(markdown) => (
+            <RichArticle orgId={orgId} source={markdown} media="" />
+          )}
+        />
+      )}
     </div>
   );
 }
@@ -260,6 +293,20 @@ function Tools({
           e.isActive("orderedList"),
         )}
         <i />
+        {command(
+          TextQuote,
+          t.articleCallout,
+          () => e.chain().focus().toggleBlockquote().run(),
+          e.isActive("blockquote"),
+          !e.can().toggleBlockquote(),
+        )}
+        {command(
+          CodeXml,
+          t.articleCodeBlock,
+          () => e.chain().focus().toggleCodeBlock().run(),
+          e.isActive("codeBlock"),
+          !e.can().toggleCodeBlock(),
+        )}
         {command(Link2, t.articleLink, () => show("link"), e.isActive("link"))}
         {e.isActive("link") &&
           command(Unlink, t.articleRemoveLink, () =>

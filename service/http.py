@@ -82,7 +82,7 @@ def reject(request: Request) -> Response | None:
                 maximum = 131072
             elif re.fullmatch(
                 prefix
-                + r"(?:article-drafts(?:/[0-9a-fA-F-]{36}/(?:copies|comparison))?|imports(?:/[0-9a-fA-F-]{36}/items)?)",
+                + r"(?:article-paste|article-drafts(?:/[0-9a-fA-F-]{36}/(?:copies|comparison))?|imports(?:/[0-9a-fA-F-]{36}/items)?)",
                 request.url.path,
             ):
                 maximum = 1048576

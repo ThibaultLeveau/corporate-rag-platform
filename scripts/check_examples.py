@@ -623,6 +623,10 @@ def exercise(folder: Path) -> None:
     assert run("cancel_import")["skipped"] == 1
     run("forget_import")
     env.update(LANGUAGE="fr", IDEMPOTENCY_KEY=str(uuid4()))
+    pasted = run("parse_article_paste")
+    assert (
+        pasted["filtered"] and pasted["markdown"] == "## Support\n\n**P1** · 15 minutes"
+    )
     templates = run("list_article_templates")
     assert templates[1]["id"] == "procedure" and templates[1]["title"] == "Procédure"
     env.update(ARTICLE_TEXT=templates[1]["markdown"])

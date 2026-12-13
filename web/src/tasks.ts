@@ -877,6 +877,34 @@ export const fr: Task[] = [
     fix: "Si le sommaire est absent, l’article n’a pas de titre de section. L’auteur peut ajouter un Titre de section ou un Sous-titre en mode Éditeur.",
   },
   {
+    id: "article-paste",
+    role: "contributor",
+    title: "Coller un extrait de Word ou d’une page web",
+    first:
+      "Dans Éditeur, placez le curseur à l’endroit souhaité ou sélectionnez le texte à remplacer. Collez la sélection copiée dans Word ou dans le navigateur.",
+    second:
+      "Dans Vérifier le collage, relisez Mise en forme. Passez à Texte brut pour comparer, puis revenez à Mise en forme et choisissez Insérer.",
+    caption:
+      "Le titre et le délai sont conservés. Une mention signale le retrait de contenu.",
+    result:
+      "Seul le texte que vous confirmez rejoint le brouillon. Une copie sans mise en forme est insérée directement. Ajoutez séparément les illustrations avec leur description.",
+    fix: "En cas de panne, cliquez sur Réessayer. Annuler conserve le texte précédent. Pour un tableau avec des cellules fusionnées, choisissez Texte brut ou séparez les cellules dans le document de départ.",
+  },
+  {
+    id: "article-callout",
+    role: "contributor",
+    title: "Présenter une consigne et un bloc de code",
+    first:
+      "Dans Éditeur, placez le curseur dans le paragraphe à mettre en évidence. Choisissez Encadré. Sur un autre paragraphe, choisissez Bloc de code.",
+    second:
+      "Choisissez Aperçu et vérifiez la consigne et les espaces du code. Attendez Brouillon enregistré avant de fermer.",
+    caption:
+      "Une consigne d’escalade précède la ligne de configuration dans l’aperçu privé.",
+    result:
+      "Les deux blocs restent lisibles dans l’article publié et son export Markdown. Le code est affiché comme du texte.",
+    fix: "Pour annuler la mise en forme, revenez à Éditeur et choisissez à nouveau le même bouton dans le paragraphe concerné.",
+  },
+  {
     id: "article-table",
     role: "contributor",
     title: "Structurer le texte et les tableaux",
@@ -2317,6 +2345,34 @@ export const en: Task[] = [
     result:
       "The text scrolls to the selected heading and focus moves to the section. On mobile, reopen Contents to change section.",
     fix: "If Contents is missing, the article has no section headings. The author can add a Section heading or a Subheading in Editor mode.",
+  },
+  {
+    id: "article-paste",
+    role: "contributor",
+    title: "Paste from Word or a web page",
+    first:
+      "In Editor, place the cursor at the insertion point or select text to replace. Paste the selection copied from Word or the browser.",
+    second:
+      "In Review pasted content, check Formatted. Switch to Plain text to compare, then return to Formatted and choose Insert.",
+    caption:
+      "The heading and delay are kept. A message tells you some content was removed.",
+    result:
+      "Only the text you confirm enters your draft. Plain text pasted on its own goes straight into the editor. Add illustrations separately with descriptions.",
+    fix: "On failure choose Retry. Cancel keeps your earlier text. For a table with merged cells choose Plain text or split the cells in the original.",
+  },
+  {
+    id: "article-callout",
+    role: "contributor",
+    title: "Present a callout and a code block",
+    first:
+      "In Editor, place the cursor in the paragraph to highlight. Choose Callout. In another paragraph choose Code block.",
+    second:
+      "Choose Preview and check the instruction and spacing in the code. Wait for Draft saved before closing.",
+    caption:
+      "The private preview shows an escalation instruction before the configuration line.",
+    result:
+      "Both blocks remain readable in the published article and its Markdown export. Code is displayed as text.",
+    fix: "To remove formatting, go back to Editor and choose the same button again in the relevant paragraph.",
   },
   {
     id: "article-table",

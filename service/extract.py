@@ -247,6 +247,10 @@ if __name__ == "__main__":
             from service import edition
 
             sys.stdout.buffer.write(edition.normalize(data))
+        elif sys.argv[1] == "article-paste" and isinstance(data, bytes):
+            from service import article_paste
+
+            print(article_paste.convert(data.decode()).model_dump_json())
         elif sys.argv[1] == "article-import" and isinstance(data, bytes):
             from service import edition
 

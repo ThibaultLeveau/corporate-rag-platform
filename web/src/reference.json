@@ -4919,6 +4919,43 @@
     "curl": "jq -nc '{expected_latest:(env.LATEST_VERSION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/restore\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "parse_article_paste",
+    "role": "contributor",
+    "fr": "Nettoyer le HTML du presse-papiers sans créer de brouillon",
+    "en": "Clean clipboard HTML without creating a draft",
+    "route": "POST /api/v1/organizations/{org_id}/article-paste",
+    "status": "200",
+    "output": "PasteResult · filtered, markdown",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "html",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{html:\"<h2>Support</h2><p><strong>P1</strong> · 15 minutes</p><img src=outside>\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-paste\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
     "id": "list_article_templates",
     "role": "contributor",
     "fr": "Consulter les quatre modèles de départ dans la langue souhaitée",

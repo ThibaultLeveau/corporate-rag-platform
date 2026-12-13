@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from service import (
     article_files,
+    article_paste,
     article_templates,
     articles,
     assistant,
@@ -1171,6 +1172,21 @@ def list_article_templates(
     return article_templates.templates(
         visibility(db, org_id, user, lock=True), language
     )
+
+
+@router.post(org + "/article-paste")
+def parse_article_paste(
+    org_id: UUID, data: article_paste.Clipboard, db: Db, user: User
+) -> article_paste.PasteResult:
+    identity.limit("paste:" + str(user.id), 30)
+    article_templates.require_contributor(visibility(db, org_id, user))
+    db.close()
+    converted = articles.convert_clipboard(data)
+    with Session(engine) as check, check.begin():
+        article_templates.require_contributor(
+            visibility(check, org_id, user, lock=True)
+        )
+        return converted
 
 
 @router.get(drafts)
