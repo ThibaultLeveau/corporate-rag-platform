@@ -333,6 +333,25 @@ def upgrade_originals(org: UUID) -> None:
             keys,
         )
     command.downgrade(config, "0016")
+    command.upgrade(config, "0017")
+    command.upgrade(config, "0018")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE versions SET format='msg' WHERE document_id=:doc AND number=2"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="extended publications remain"):
+        command.downgrade(config, "0017")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE versions SET format='txt' WHERE document_id=:doc AND number=2"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0017")
     command.upgrade(config, "head")
     with engine.begin() as conn:
         assert conn.scalar(text("SELECT 1 FROM search_checks WHERE org_id=:org"), keys)

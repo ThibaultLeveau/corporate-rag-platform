@@ -14,6 +14,7 @@ from tests import fixtures
 from tests.corpus import pdf, scan
 from tests.excel import binary
 from tests.office import deck, odf, spreadsheet, word
+from tests.publications import RTF, XHTML, book, msg
 from tests.test_access import add, create, organization
 from tests.test_knowledge import QUESTION, assign, configured, drain, file, publish
 
@@ -26,6 +27,10 @@ def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
 
 SAMPLES = {
     "docx": word(),
+    "epub": book(),
+    "rtf": RTF,
+    "msg": msg(),
+    "xhtml": XHTML,
     "pptx": deck(),
     "xlsx": spreadsheet(),
     "xls": binary(),

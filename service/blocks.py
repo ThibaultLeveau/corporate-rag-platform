@@ -20,6 +20,10 @@ FileType = Literal[
     "html",
     "htm",
     "eml",
+    "msg",
+    "epub",
+    "xhtml",
+    "rtf",
     "xml",
     "dita",
     "ditamap",
@@ -67,7 +71,8 @@ IMAGE_TYPES = {
     "bmp": "BMP",
 }
 COMPOUND = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
-PACKAGES = {"docx", "xlsx", "pptx", "odt", "ods", "odp"}
+COMPOUND_TYPES = {"xls", "msg"}
+PACKAGES = {"docx", "xlsx", "pptx", "odt", "ods", "odp", "epub"}
 
 
 class Source(BaseModel):

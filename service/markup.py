@@ -147,23 +147,8 @@ def mail(data: bytes) -> Iterator[Chunk]:
         )
 
 
-def xml(text: str, fmt: str) -> Iterator[Chunk]:
+def xml(text: str) -> Iterator[Chunk]:
     root = fromstring(text, forbid_dtd=True)
-    tag = root.tag.split("}")[-1]
-    if (
-        fmt == "dita"
-        and tag
-        not in {
-            "dita",
-            "topic",
-            "reference",
-            "task",
-            "concept",
-            "troubleshooting",
-            "glossentry",
-        }
-    ) or (fmt == "ditamap" and tag not in {"map", "bookmap"}):
-        raise ValueError("invalid_file")
     section = None
     paragraphs: list[str] = []
 
@@ -189,7 +174,7 @@ def xml(text: str, fmt: str) -> Iterator[Chunk]:
         if node.get("navtitle"):
             paragraphs.append(node.attrib["navtitle"])
         if node.text and node.text.strip():
-            paragraphs.append((name + " " if fmt == "xml" else "") + node.text.strip())
+            paragraphs.append(name + " " + node.text.strip())
         for child in node:
             yield from walk(child, depth + 1)
             if child.tail and child.tail.strip():
