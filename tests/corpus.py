@@ -47,6 +47,7 @@ if __name__ == "__main__":
     from pathlib import Path
 
     from tests.excel import binary
+    from tests.ocr_checks import tiled_pdf
     from tests.office import deck, spreadsheet
     from tests.publications import DITA, book, msg
 
@@ -59,6 +60,7 @@ if __name__ == "__main__":
     (target / "guidance.pptx").write_bytes(deck())
     (target / "atlas.pdf").write_bytes(pdf())
     (target / "scan.pdf").write_bytes(pdf(None))
+    (target / "tiles.pdf").write_bytes(tiled_pdf(80, mixed=True))
     (target / "notice.png").write_bytes(scan())
     import zipfile
 

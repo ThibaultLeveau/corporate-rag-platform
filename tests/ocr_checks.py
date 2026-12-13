@@ -3,7 +3,7 @@
 from io import BytesIO
 
 from PIL import Image, ImageDraw, ImageFont
-from pypdf import PdfReader, PdfWriter, Transformation
+from pypdf import PageObject, PdfReader, PdfWriter, Transformation
 from pypdf.generic import ContentStream, DictionaryObject, NameObject
 
 from service.blocks import IMAGE_TYPES, CaptureSettings, Region
@@ -25,9 +25,7 @@ def encode(image: Image.Image, fmt: str) -> bytes:
     return buffer.getvalue()
 
 
-def mixed_pdf() -> bytes:
-    writer = PdfWriter()
-    native = writer.add_blank_page(595, 842)
+def add_heading(native: PageObject, writer: PdfWriter, y: int) -> None:
     native[NameObject("/Resources")] = DictionaryObject(
         {
             NameObject("/Font"): DictionaryObject(
@@ -44,8 +42,35 @@ def mixed_pdf() -> bytes:
         }
     )
     stream = ContentStream(None, writer)
-    stream.set_data(b"BT /F1 14 Tf 50 780 Td (Atlas) Tj ET")
+    stream.set_data(f"BT /F1 14 Tf 50 {y} Td (Atlas) Tj ET".encode())
     native.replace_contents(stream)
+
+
+def tiled_pdf(bands: int, *, mixed: bool = False) -> bytes:
+    """Place strips in reverse order, splitting even the digits across seams."""
+    writer = PdfWriter()
+    canvas = writer.add_blank_page(480, 300 if mixed else 160)
+    if mixed:
+        add_heading(canvas, writer, 260)
+    image = Image.new("L", (1440, 480), "white")
+    image.paste(page("Incident P1 : 15 minutes"), (0, 60))
+    for index in reversed(range(bands)):
+        top, bottom = index * 480 // bands, (index + 1) * 480 // bands
+        stream = BytesIO()
+        image.crop((0, top, 1440, bottom)).save(stream, "PDF", resolution=216)
+        strip = PdfReader(stream).pages[0]
+        canvas.merge_transformed_page(
+            strip, Transformation().translate(0, (480 - bottom) / 3)
+        )
+    buffer = BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
+def mixed_pdf() -> bytes:
+    writer = PdfWriter()
+    native = writer.add_blank_page(595, 842)
+    add_heading(native, writer, 780)
     raster = PdfReader(BytesIO(encode(page("Incident P1 : 15 minutes"), "PDF"))).pages[
         0
     ]
@@ -69,6 +94,19 @@ def verify() -> None:
         assert "15 minutes" in passage.body
         assert isinstance(passage.location, Region)
         assert abs((angle + passage.location.rotation + 180) % 360 - 180) <= 1
+    for bands, mixed in [(16, False), (80, True)]:
+        tiles = tiled_pdf(bands, mixed=mixed)
+        pieces = extract("pdf", tiles, CaptureSettings(page_limit=1))
+        assert len(pieces) == (2 if mixed else 1)
+        if mixed:
+            assert pieces[0].body == "Atlas"
+            assert extract("pdf", tiles, CaptureSettings(enabled=False)) == pieces[:1]
+        line = pieces[-1]
+        assert "15 minutes" in line.body and line.page == 1
+        zone = line.location
+        assert isinstance(zone, Region) and zone.confidence
+        assert 0 < zone.left < 0.1 and zone.right < 0.8
+        assert 0.56 < zone.top < 0.7 if mixed else 0.2 < zone.top < 0.4
     pdf = mixed_pdf()
     pieces = extract("pdf", pdf)
     assert [c.page for c in pieces] == [1, 1, 2]
@@ -89,7 +127,7 @@ def verify() -> None:
     else:
         raise AssertionError("Page limit ignored")
     print(
-        "Local FR/EN OCR, seven image extensions, orientations, mixed PDF, scan and page cap verified."
+        "Local FR/EN OCR, seven image extensions, orientations, tiled and mixed PDFs, scan and page cap verified."
     )
 
 

@@ -3,7 +3,7 @@
 import io
 import math
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from typing import Any
 
 import pypdfium2 as pdfium  # type: ignore[import-untyped]
@@ -13,6 +13,10 @@ from pypdf import PdfReader
 from service.blocks import CaptureSettings, Chunk, Region
 from service.scans import MAX_EDGE, Box, pixels, scan
 from service.segments import Block, split
+
+MAX_IMAGES = 1024
+MAX_REGIONS = 10
+MIN_AREA = 0.015
 
 
 def render(page: Any) -> Image.Image:
@@ -110,6 +114,41 @@ def native(page: Any, number: int) -> Iterator[Chunk]:
         text.close()
 
 
+def join_and_transpose(boxes: set[Box]) -> set[Box]:
+    # Combine only complete adjacent edges, never an L shape or a wide gap.
+    # Account for PDF coordinate rounding (less than half a rendered pixel).
+    bands: dict[tuple[float, float], list[Box]] = {}
+    for left, top, right, bottom in sorted(
+        boxes, key=lambda b: (b[1], b[0], b[3], b[2])
+    ):
+        column = bands.setdefault((round(left, 4), round(right, 4)), [])
+        if column and abs(top - column[-1][3]) <= 0.5 / MAX_EDGE:
+            x0, y0, x1, y1 = column.pop()
+            left, top = min(x0, left), y0
+            right, bottom = max(x1, right), max(y1, bottom)
+        column.append((left, top, right, bottom))
+    # Swap axes. A second pass joins the other direction and restores the
+    # original coordinate system for native text masking and citation previews.
+    return {(y, x, b, r) for column in bands.values() for x, y, r, b in column}
+
+
+def raster_regions(placements: Iterable[Box | None]) -> list[Box]:
+    boxes: set[Box] = set()
+    for count, rect in enumerate(placements, 1):
+        if count > MAX_IMAGES:
+            raise ValueError("parser_limit")
+        if rect:
+            boxes.add(rect)
+    if len(boxes) > 1:
+        boxes = join_and_transpose(join_and_transpose(boxes))
+    regions = [
+        box for box in boxes if (box[2] - box[0]) * (box[3] - box[1]) >= MIN_AREA
+    ]
+    if len(regions) > MAX_REGIONS:
+        raise ValueError("parser_limit")
+    return sorted(regions, key=lambda b: (b[1], b[0], b[3], b[2]))
+
+
 def read_pdf(data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
     reader = PdfReader(io.BytesIO(data), strict=False)
     if reader.is_encrypted:
@@ -123,11 +162,13 @@ def read_pdf(data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
         for number, page in enumerate(document, 1):
             try:
                 texts = list(native(page, number))
-                regions: set[Box] = set()
-                for obj in page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE]):
-                    rect = rectangle(page, obj.get_bounds())
-                    if rect and (rect[2] - rect[0]) * (rect[3] - rect[1]) >= 0.015:
-                        regions.add(rect)
+                images = page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE])
+                if not settings.enabled and (texts or next(images, None) is not None):
+                    yield from texts
+                    continue
+                regions = raster_regions(
+                    rectangle(page, obj.get_bounds()) for obj in images
+                )
                 if not texts and not regions:
                     # Compatibility for older PDFs with recoverable inline streams.
                     yield from split(
@@ -135,10 +176,10 @@ def read_pdf(data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
                     )
                     continue
                 yield from texts
-                if not settings.enabled or not regions:
+                if not regions:
                     continue
                 scanned += 1
-                if scanned > settings.page_limit or len(regions) > 10:
+                if scanned > settings.page_limit:
                     raise ValueError("parser_limit")
                 image = render(page)
                 if not texts:
@@ -157,7 +198,7 @@ def read_pdf(data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
                             ),
                             fill=255,
                         )
-                for zone in sorted(regions, key=lambda box: (box[1], box[0])):
+                for zone in regions:
                     crop = pixels(zone, *image.size)
                     yield from scan(image, number, settings, crop)
                     mask.rectangle(crop, fill=255)

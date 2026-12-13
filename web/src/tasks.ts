@@ -208,6 +208,19 @@ export const fr: Task[] = [
     fix: "En cas de doute, utilisez Télécharger le fichier pour vérifier le contexte. Si la citation a disparu, vérifiez l’organisation et les droits, puis interrogez à nouveau la version active.",
   },
   {
+    id: "mixed-pdf",
+    role: "contributor",
+    title: "Contrôler un PDF qui mêle texte et scan",
+    first:
+      "Avec la règle Toutes les versions avec OCR, importez le PDF dans Documents. Choisissez Vérifier le texte. Sous Texte extrait, contrôlez l’en-tête sélectionnable du PDF.",
+    second:
+      "Choisissez Suivant. Comparez le délai sous Texte reconnu avec la Zone d’origine. Même si le scanner a découpé la page en bandes, vérifiez que le nombre et l’unité sont complets. Après relecture, choisissez Valider la version et confirmez.",
+    caption: "Le passage 2 du PDF Relevé Atlas reprend les 15 minutes du scan.",
+    result:
+      "Après indexation, cochez Relevé Atlas et choisissez Interroger. La citation du délai ouvre la ligne du scan sur la première page.",
+    fix: "Si seul l’en-tête apparaît, vérifiez que l’OCR est activé. Si la version est déjà publiée, utilisez Remplacer le fichier pour relire le PDF. Pour des images très petites ou espacées, demandez un export en une seule image par page.",
+  },
+  {
     id: "file-formats",
     role: "contributor",
     title: "Préparer un fichier pour l’import",
@@ -1166,6 +1179,19 @@ export const en: Task[] = [
     result:
       "The page number and region match the published version. Corrected text marks a human edit.",
     fix: "If in doubt, choose Download file to read the context. If the citation disappears, check your organization and access, then ask again about the current version.",
+  },
+  {
+    id: "mixed-pdf",
+    role: "contributor",
+    title: "Review a PDF with text and a scan",
+    first:
+      "With All versions with OCR enabled, upload the PDF in Documents. Choose Review text. Under Extracted text, check the selectable heading from the PDF.",
+    second:
+      "Choose Next. Compare the response time under Recognized text with the Original region. Even if the scanner split the page into strips, check that the number and unit are complete. After reviewing all passages, choose Approve version and confirm.",
+    caption: "Passage 2 of Relevé Atlas shows the 15 minutes from the scan.",
+    result:
+      "After indexing, select Relevé Atlas and choose Ask. The citation for the response time opens the scanned line on the first page.",
+    fix: "If only the heading appears, check that OCR is enabled. If the version is already published, choose Replace file to extract the PDF again. For tiny or widely spaced images, request an export with one image per page.",
   },
   {
     id: "file-formats",
