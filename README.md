@@ -360,6 +360,10 @@ After migration 0016, search includes titles and sections. In **Assistant**, ent
 
 ### Classeurs Excel · Excel workbooks
 
+Le diagnostic d’une version XLSX, XLS ou ODS signale les erreurs de cellule explicites. En XLSX et ODS, il repère aussi les formules sans résultat lisible. Dans **Traitement**, consultez les 20 premières adresses concernées. Le moteur ne calcule aucune formule. Si aucune valeur n’est exploitable (`unresolved_cells`), remplacez le fichier par un export contenant les valeurs vérifiées.
+
+The version diagnostic for XLSX, XLS or ODS reports explicit cell errors. For XLSX and ODS it also detects formulas without readable results. In **Processing**, check the first 20 affected addresses. The engine never evaluates formulas. If no value can be used (`unresolved_cells`), replace the file with an export containing verified values.
+
 Une citation de cellule propose **Voir la ligne** pour contrôler l’offre, la date et la devise sans ouvrir l’original. Sur les questions française et anglaise de `tests/test_sheet_context.py`, le montant complet de Tarifs 2026!D12 passe de 0/2 à 2/2 dans les cinq premiers résultats lexicaux et hybrides. La cellule passe des rangs 4 et 2 en lexical, 5 et 4 en hybride au premier rang pour les deux langues. Le corpus de référence reste à 5/6 et 6/6. Les quatre parcours navigateur utilisent aussi MiniLM local sur CPU lors de l’essai séparé avec génération déterministe.
 
 A cell citation offers **View row** to verify the plan, date and currency without opening the original. For the French and English questions in `tests/test_sheet_context.py`, the complete price at Tarifs 2026!D12 goes from 0/2 to 2/2 in the lexical and hybrid top five. The cell moves from ranks 4 and 2 in lexical search and 5 and 4 in hybrid search to first in both languages. The reference corpus stays at 5/6 and 6/6. A separate run of the four browser scenarios uses local MiniLM on CPU with deterministic generation.

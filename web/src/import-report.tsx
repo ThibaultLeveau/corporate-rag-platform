@@ -37,6 +37,7 @@ const warnings = {
   low_confidence: "reportConfidence",
   replacement_characters: "diagReplacement",
   repetition: "diagRepeat",
+  cell_issues: "diagCellIssues",
 } as const satisfies Record<Item["warnings"][number], keyof Messages>;
 export const reportViews = {
   allStages: "all",

@@ -73,6 +73,14 @@ export const fr = {
   diagPages: "Pages avec texte",
   diagSlides: "Diapositives avec texte",
   diagCells: "Passages de cellules",
+  diagCellIssues: "Cellules sans valeur exploitable",
+  diagNoValue: "Résultat absent",
+  diagCellError: "Erreur de cellule",
+  diagSample: "20 premières adresses affichées",
+  diagCellFix:
+    "Corrigez les cellules dans le tableur, vérifiez les résultats puis enregistrez une nouvelle version du fichier.",
+  unresolved_cells:
+    "Aucune cellule exploitable. Vérifiez les erreurs et enregistrez le classeur avec les résultats des formules avant de remplacer le fichier.",
   diagRepeat: "Passages identiques",
   diagReplacement: "Caractères de remplacement",
   diagMin: "Confiance OCR minimale",
@@ -1254,6 +1262,14 @@ export const en: typeof fr = {
   diagPages: "Pages with text",
   diagSlides: "Slides with text",
   diagCells: "Cell passages",
+  diagCellIssues: "Unavailable cells",
+  diagNoValue: "Missing result",
+  diagCellError: "Cell error",
+  diagSample: "First 20 addresses shown",
+  diagCellFix:
+    "Correct the cells in the spreadsheet, check the results and save a new version of the file.",
+  unresolved_cells:
+    "No usable cells. Check errors and save the workbook with formula results before replacing the file.",
   diagRepeat: "Duplicate passages",
   diagReplacement: "Replacement characters",
   diagMin: "Lowest OCR confidence",

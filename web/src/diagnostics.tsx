@@ -46,6 +46,56 @@ import { PageReport } from "./page-report";
 import { SourceBlocks } from "./source-blocks";
 import "./diagnostics.css";
 
+function CellReport({
+  report,
+  files,
+}: {
+  report: Model["CellIssues"];
+  files?: Model["Diagnostic"]["cell_issue_files"];
+}) {
+  const { t, number } = useText();
+  const total = report.missing + report.errors;
+  return (
+    <details className="cellIssues">
+      <summary>
+        <ChevronRight size={16} aria-hidden="true" />
+        <span>{t.diagCellIssues}</span>
+        <strong>{number(total)}</strong>
+      </summary>
+      <dl>
+        {report.samples.map((issue) => (
+          <div
+            key={JSON.stringify([
+              issue.attachment_id,
+              issue.sheet,
+              issue.address,
+            ])}
+          >
+            <dt>
+              {issue.attachment_id && (
+                <small>
+                  {files?.[issue.attachment_id] ?? issue.attachment_id}
+                </small>
+              )}
+              {issue.sheet} · {issue.address}
+            </dt>
+            <dd>
+              {issue.reason === "missing" ? t.diagNoValue : t.diagCellError}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {total > report.samples.length && (
+        <p className="monitorHint">
+          {t.diagSample} · {t.diagNoValue} {number(report.missing)} ·{" "}
+          {t.diagCellError} {number(report.errors)}
+        </p>
+      )}
+      <p>{t.diagCellFix}</p>
+    </details>
+  );
+}
+
 const endpoint = "/api/v1/organizations/{org_id}/ingestion";
 const report =
   "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic";
@@ -448,6 +498,12 @@ export function Diagnostic({
               : ""}
           </p>
           <CoverageNotice pages={data.excluded_pages} />
+          {data.quality?.cell_issues && (
+            <CellReport
+              report={data.quality.cell_issues}
+              files={data.cell_issue_files}
+            />
+          )}
           {data.delayed && <p className="error">{t.diagDelayed}</p>}
           {data.error && <p className="error">{message(t, data.error)}</p>}
           {data.extraction_saved ? (

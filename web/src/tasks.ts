@@ -442,6 +442,20 @@ export const fr: Task[] = [
     fix: "L’aperçu ne retire pas les données sensibles présentes dans le texte visible. Pour partager un original par la suite, créez un document distinct à partir d’une copie expurgée et vérifiée.",
   },
   {
+    id: "sheet-issues",
+    role: "contributor",
+    title: "Repérer les cellules à corriger",
+    first:
+      "Dans Documents, ouvrez Catalogue Atlas, puis choisissez Traitement.",
+    second:
+      "Dépliez Cellules sans valeur exploitable. Repérez la feuille, l’adresse et la cause pour chaque exemple.",
+    caption:
+      "F12 n’a aucun résultat enregistré dans les deux feuilles visibles.",
+    result:
+      "La recherche conserve les valeurs lisibles. Le diagnostic donne les totaux et jusqu’à 20 adresses. Une erreur de cellule désigne une erreur enregistrée par le tableur.",
+    fix: "Ouvrez une copie fiable du classeur, corrigez les erreurs et vérifiez les résultats. Enregistrez les valeurs dans le fichier, puis choisissez Remplacer le fichier dans Documents. Si le classeur reste illisible, exportez les données vérifiées en CSV.",
+  },
+  {
     id: "sheet-source",
     role: "member",
     title: "Retrouver un prix dans le bon exercice",
@@ -2151,6 +2165,18 @@ export const en: Task[] = [
     result:
       "The server keeps the original for indexing and OCR review. Readers see extracted text without an image of the file or a download link. Replacements and restorations keep this restriction.",
     fix: "The preview cannot remove sensitive information present in visible text. To share an original later, create a separate document from a verified redacted copy.",
+  },
+  {
+    id: "sheet-issues",
+    role: "contributor",
+    title: "Find cells to correct",
+    first: "In Documents, open Atlas catalogue and choose Processing.",
+    second:
+      "Expand Unavailable cells. Identify each example by its sheet, address and reason.",
+    caption: "F12 has no saved result on either visible sheet.",
+    result:
+      "Search keeps readable values. The report shows totals and up to 20 addresses. A cell error means the spreadsheet stored an error instead of a value.",
+    fix: "Open a trusted copy of the workbook, correct the errors and check the results. Save the values in the file, then choose Replace file in Documents. If the workbook still fails, export the verified data as CSV.",
   },
   {
     id: "sheet-source",

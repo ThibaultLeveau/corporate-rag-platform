@@ -88,6 +88,17 @@ test("Find a price on the right sheet and open the cited row", async ({
       (await page.request.get(doc + "/versions/1/file" + suffix)).status(),
     ).toBe(404);
   }
+  await button(title).press("Enter");
+  await button(t.catalogueProcessing).press("Enter");
+  const warnings = dialog.locator(".cellIssues");
+  await warnings.locator("summary").press("Enter");
+  await expect(warnings).toContainText("Tarifs 2026 · F12");
+  await expect(warnings.getByText(t.diagNoValue)).toHaveCount(2);
+  await expect(warnings).not.toContainText(/MASKED|2027|100\+200/);
+  await expect(warnings).toBeInViewport({ ratio: 1 });
+  await capture("sheet-issues");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   await nav(t.assistant);
   const question = french
     ? "Quel est le tarif Pro 2026 ?"
