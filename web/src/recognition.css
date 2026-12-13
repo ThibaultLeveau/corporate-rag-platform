@@ -1,0 +1,123 @@
+.rereadForm,
+.rereadResult {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+.rereadForm p,
+.rereadFragment small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.rereadForm fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: none;
+}
+.rereadForm legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.rereadPages {
+  overflow: auto;
+  max-height: 28dvh;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.rereadPages label.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.rereadPages label + label {
+  border-top: 1px solid var(--line);
+}
+.rereadPages label:has(:checked) {
+  background: #e8f4f1;
+}
+.rereadPages small {
+  margin-left: auto;
+  color: #80470a;
+}
+dialog:has(.rereadResult) {
+  max-width: min(986px, calc(100vw - 28px));
+}
+.rereadColumns {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.rereadColumns > div:last-child {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.rereadFragment {
+  display: grid;
+  row-gap: 6px;
+  padding: 14px;
+  background: #f6f8fa;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  max-height: 22dvh;
+  overflow: auto;
+}
+.rereadFragment:nth-child(2) {
+  border-color: #c3dfd9;
+  background: #f2faf8;
+}
+.rereadFragment p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.rereadPrompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+}
+.rereadPrompt span {
+  flex: 1 1 210px;
+  color: var(--muted);
+}
+.rereadPrompt button {
+  font-size: 13px;
+}
+@media (max-width: 740px) {
+  .rereadColumns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .rereadResult .reviewMeta {
+    flex-direction: row;
+    align-items: center;
+  }
+  .rereadResult .reviewNav {
+    width: auto;
+    max-width: 48%;
+  }
+  .rereadColumns .regionViewport {
+    max-height: 20dvh;
+  }
+  .rereadForm,
+  .rereadResult {
+    gap: 12px;
+  }
+  .rereadResult .reviewDecision button {
+    width: 100%;
+  }
+  .rereadFragment {
+    padding: 10px;
+    font-size: 14px;
+  }
+}

@@ -236,6 +236,33 @@ export const fr: Task[] = [
     fix: "Si le repère manque, vérifiez la version active et la sélection. Demandez à un contributeur de contrôler le rapport du fichier.",
   },
   {
+    id: "reread-mode",
+    role: "contributor",
+    title: "Relire une page exclue",
+    first:
+      "Dans Documents, ouvrez À vérifier sur Permanence API. Enregistrez toute correction en cours, puis choisissez Relire des pages.",
+    second:
+      "Cochez Page 3. Dans Mode de lecture, choisissez Forcer l’OCR. Sélectionnez Français sous Langues du document.",
+    caption: "Seule la page 3 du PDF sera relue en français.",
+    result:
+      "Choisissez Lancer la lecture. Vous pouvez fermer la fenêtre. La publication en cours reste disponible et la lecture sera proposée pendant 24 h à compter de la demande.",
+    fix: "Si la commande manque, la revue ou le rapport complet des pages peut manquer. Après un dépassement, choisissez Réessayer, puis demandez moins de pages ou utilisez Automatique.",
+  },
+  {
+    id: "reread-compare",
+    role: "contributor",
+    title: "Comparer et choisir une transcription",
+    first:
+      "Lorsque À vérifier réapparaît, ouvrez la revue puis Comparer les lectures. Avec plusieurs pages, changez de page dans la liste et vérifiez chacune.",
+    second:
+      "Comparez Texte en revue, Nouvelle lecture et l’image. Pour la page 3, vérifiez que le texte Annexe A figure bien dans l’original.",
+    caption:
+      "Le texte actuel n’inclut pas la page 3. L’OCR propose Annexe À. L’original montre un A sans accent.",
+    result:
+      "Choisissez Appliquer la lecture puis Confirmer le choix pour remplacer le texte des pages sélectionnées, y compris leurs corrections. Les autres pages et l’historique sont conservés. Dans le passage 2, corrigez À en A, indiquez le motif puis choisissez Enregistrer la correction avant de valider la version.",
+    fix: "Si le résultat est moins fiable, choisissez Garder le texte actuel puis Confirmer le choix. Une lecture sans aucun passage utilisable est refusée. Après expiration ou modification concurrente, rouvrez la revue.",
+  },
+  {
     id: "partial-review",
     role: "contributor",
     title: "Valider une lecture partielle",
@@ -1507,6 +1534,33 @@ export const en: Task[] = [
     result:
       "The region faces the reading direction. Its page number matches the original file.",
     fix: "If the location is missing, check the active version and selection. Ask a contributor to inspect the file report.",
+  },
+  {
+    id: "reread-mode",
+    role: "contributor",
+    title: "Reread an excluded page",
+    first:
+      "In Documents, choose In review on API on-call. Save any correction in progress and choose Reread pages.",
+    second:
+      "Tick Page 3. In Reading mode, choose Force OCR. Select Français under Document languages.",
+    caption: "Only page 3 of the PDF will be reread in French.",
+    result:
+      "Choose Start reading. You can close the window. The current publication remains available and the reading is offered for 24 hours from the request.",
+    fix: "If the action is missing, check for a review and a complete page report. After a limit error, choose Retry, then select fewer pages or use Automatic.",
+  },
+  {
+    id: "reread-compare",
+    role: "contributor",
+    title: "Compare and choose a transcription",
+    first:
+      "When In review reappears, open the review and choose Compare readings. For multiple pages, use the page list to check each one.",
+    second:
+      "Compare Text in review and New reading with the image. On page 3, check that Annexe A is present in the original.",
+    caption:
+      "The current text omits page 3. OCR proposes Annexe À. The original shows an A without an accent.",
+    result:
+      "Choose Apply reading then Confirm choice to replace the text of the selected pages, including their corrections. Other pages and history are retained. In passage 2, change À to A, choose a reason and select Save correction before approving the version.",
+    fix: "For a less reliable result, choose Keep current text then Confirm choice. A reading leaving no usable passages is refused. Reopen the review after expiry or a concurrent change.",
   },
   {
     id: "partial-review",

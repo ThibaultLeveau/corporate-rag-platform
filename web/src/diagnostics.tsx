@@ -585,6 +585,11 @@ export function Diagnostic({
           )}
           {review && (
             <Review
+              queued={() => {
+                edit(undefined);
+                state.reload();
+                work.setNotice("readWait");
+              }}
               org={org}
               doc={review}
               close={() => {
