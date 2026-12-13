@@ -82,9 +82,9 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await expect(label(t.audience)).toBeDisabled();
   await label(t.files).setInputFiles([
     {
-      name: "Procédure P1.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("Incident P1 : 15 minutes."),
+      name: "Procédure P1.pdf",
+      mimeType: "application/pdf",
+      buffer: readFileSync(process.env.FILES_DIR + "/atlas.pdf"),
     },
     {
       name: "Téléphones de garde.txt",
@@ -160,10 +160,20 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await expect(page.locator(".answer")).toHaveCount(2);
   const answer = page.locator(".answer").last();
   await expect(answer).toContainText("15 minutes");
-  await screen("tag-query");
   await answer.locator(".cite").press("Enter");
   await expect(dialog).toContainText("Procédure P1");
+  await expect(dialog).toContainText(t.page + " 2");
   await expect(dialog).toContainText("Incident P1 : 15 minutes.");
+  await expect
+    .poll(() =>
+      dialog
+        .locator(".regionImage img")
+        .evaluate(
+          (el) => el instanceof HTMLImageElement && el.naturalWidth > 0,
+        ),
+    )
+    .toBe(true);
+  await screen("tag-query");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await nav(t.documents);
