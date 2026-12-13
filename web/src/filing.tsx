@@ -383,6 +383,12 @@ function Transfer({
                 <dd>{number(preview.lost)}</dd>
               </div>
             </dl>
+            {!!preview.attachments && (
+              <p>
+                {t.attachmentsTitle} · {number(preview.attachments)}　
+                {t.attachmentOriginals} · {number(preview.originals ?? 0)}
+              </p>
+            )}
             <p>{preview.changes_audience ? t.moveWarning : t.scopeUnchanged}</p>
           </div>
         )}
