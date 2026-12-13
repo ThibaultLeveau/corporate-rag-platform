@@ -202,6 +202,97 @@ dialog:has(
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+.articleSurface:has(> .articleContents) {
+  grid-template-columns: minmax(0, min(27%, 205px)) minmax(0, 1fr);
+}
+.articleContents {
+  padding: 15px 10px;
+  min-width: 0;
+  max-height: min(46dvh, 520px);
+  overflow: auto;
+  border-right: 1px solid var(--line);
+}
+.articleContents strong {
+  display: block;
+  margin: 2px 8px 10px;
+  font-size: 13px;
+}
+.articleContents ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.articleContents li + li {
+  margin-top: 2px;
+}
+.articleContents button {
+  justify-content: flex-start;
+  align-items: baseline;
+  text-align: left;
+  width: 100%;
+  border: 0;
+  padding: 7px 8px;
+  line-height: 1.45;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  min-height: 34px;
+  background: transparent;
+}
+.articleContents button.subheading {
+  padding-left: 20px;
+  font-weight: 400;
+}
+.articleContents button span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.articleContents button:hover,
+.articleContents button[aria-current] {
+  color: var(--accent);
+  background: var(--faint);
+}
+.articleContents .contentsToggle {
+  display: none;
+}
+.articleReader .articleContents {
+  max-height: 70dvh;
+}
+.articleProse .tiptap [tabindex="-1"]:focus {
+  outline: 2px solid #1977cd;
+  outline-offset: 3px;
+  scroll-margin-block: 14px;
+}
+@media (max-width: 760px) {
+  .articleSurface:has(> .articleContents) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .articleSurface .articleContents {
+    max-height: 28dvh;
+    padding: 6px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .articleContents strong,
+  .articleContents ol:not(.expanded) {
+    display: none;
+  }
+  .articleContents .contentsToggle {
+    display: flex;
+    align-items: center;
+  }
+  .articleContents .contentsToggle svg:last-child {
+    margin-left: auto;
+  }
+  .contentsToggle[aria-expanded="true"] svg:last-child {
+    transform: rotate(180deg);
+  }
+  .draftEditor .articleSurface:has(.expanded) .articleProse {
+    max-height: 30dvh;
+  }
+  .articleReader .articleSurface:has(.expanded) .articleProse {
+    max-height: 45dvh;
+  }
+}
 .articleReader .articleSurface {
   border: none;
 }

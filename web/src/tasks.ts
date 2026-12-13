@@ -850,6 +850,19 @@ export const fr: Task[] = [
     fix: "Le menu Modèle est disponible quand le contenu est vide. Pour conserver un texte déjà commencé, ouvrez un nouvel article.",
   },
   {
+    id: "article-contents",
+    role: "member",
+    title: "Atteindre une section depuis le sommaire",
+    first:
+      "Dans Documents, ouvrez un article accessible puis choisissez Lire l’article. Un contributeur peut aussi vérifier son brouillon avec Aperçu. Sur mobile, ouvrez Sommaire.",
+    second:
+      "Choisissez le titre voulu. Au clavier, utilisez Tab puis Entrée. Les titres de même nom sont numérotés selon leur ordre dans l’article.",
+    caption: "Sommaire de la procédure et titre de la section Vérification",
+    result:
+      "Le texte défile jusqu’au titre choisi. Le focus suit la section. Sur mobile, rouvrez Sommaire pour changer de section.",
+    fix: "Si le sommaire est absent, l’article n’a pas de titre de section. L’auteur peut ajouter un Titre de section ou un Sous-titre en mode Éditeur.",
+  },
+  {
     id: "article-table",
     role: "contributor",
     title: "Structurer le texte et les tableaux",
@@ -2236,6 +2249,19 @@ export const en: Task[] = [
     result:
       "Edit the template like any other text. Preview leaves the existing publication unchanged.",
     fix: "The Template menu is available when the body is empty. To keep existing text, open a new article.",
+  },
+  {
+    id: "article-contents",
+    role: "member",
+    title: "Jump to a section from the contents",
+    first:
+      "In Documents, open an article you can access and choose Read article. Contributors can also check a draft in Preview. On mobile, open Contents.",
+    second:
+      "Choose the heading you need. On a keyboard, use Tab then Enter. Repeated headings are numbered in the order they appear in the article.",
+    caption: "Procedure contents and the Verification heading",
+    result:
+      "The text scrolls to the selected heading and focus moves to the section. On mobile, reopen Contents to change section.",
+    fix: "If Contents is missing, the article has no section headings. The author can add a Section heading or a Subheading in Editor mode.",
   },
   {
     id: "article-table",
