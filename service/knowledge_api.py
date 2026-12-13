@@ -1342,13 +1342,13 @@ def upload_illustration(
     org_id: UUID, draft_id: UUID, data: articles.ArticleImage, db: Db, user: User
 ) -> articles.ImageReference:
     identity.limit("image:" + str(user.id), 24)
-    articles.read(db, visibility(db, org_id, user), draft_id)
+    articles.read(db, visibility(db, org_id, user), draft_id, data.revision)
     db.close()
     raw = articles.normalized(data)
     with Session(engine) as write, write.begin():
         rights = visibility(write, org_id, user, lock=True)
-        articles.read(write, rights, draft_id)
-        return articles.store(write, rights, draft_id, raw)
+        articles.read(write, rights, draft_id, data.revision)
+        return articles.store(write, rights, draft_id, raw, data.alternative)
 
 
 @router.get(draft + "/images/{digest}", response_class=Response, responses=PNG)

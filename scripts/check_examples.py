@@ -642,9 +642,13 @@ def exercise(folder: Path) -> None:
     run("create_draft", 409)
     assert run("list_drafts")["total"] == 1
     env["REVISION"] = str(run("read_draft")["revision"])
-    env["DIGEST"] = run("upload_illustration")["sha256"]
+    image = run("upload_illustration")
+    env["DIGEST"] = image["sha256"]
+    assert image["markdown"] == "![Atlas](media/" + env["DIGEST"] + ")"
+    assert run("upload_illustration") == image
     run("draft_illustration")
     saved_revision = str(run("save_draft")["revision"])
+    run("upload_illustration", 409)
     run("export_markdown", 409)
     saved_id = env["DRAFT_ID"]
     env["REVISION"] = saved_revision

@@ -1855,6 +1855,8 @@ export interface components {
     };
     /** ArticleImage */
     ArticleImage: {
+      /** Alternative */
+      alternative?: string | null;
       /**
        * Content
        * Format: byte
@@ -1865,6 +1867,8 @@ export interface components {
        * @enum {string}
        */
       format: "jpg" | "jpeg" | "png" | "webp";
+      /** Revision */
+      revision?: number | null;
       /** Sha256 */
       sha256: string;
     };
@@ -2822,6 +2826,8 @@ export interface components {
     };
     /** ImageReference */
     ImageReference: {
+      /** Markdown */
+      markdown?: string | null;
       /** Sha256 */
       sha256: string;
     };

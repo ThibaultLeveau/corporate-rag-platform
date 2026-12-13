@@ -298,6 +298,19 @@
       "ArticleImage": {
         "additionalProperties": false,
         "properties": {
+          "alternative": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternative"
+          },
           "content": {
             "format": "byte",
             "maxLength": 2796204,
@@ -314,6 +327,19 @@
             ],
             "title": "Format",
             "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "maximum": 2147483647.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
           },
           "sha256": {
             "pattern": "^[a-fA-F0-9]{64}$",
@@ -3166,6 +3192,17 @@
       "ImageReference": {
         "additionalProperties": false,
         "properties": {
+          "markdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Markdown"
+          },
           "sha256": {
             "title": "Sha256",
             "type": "string"
