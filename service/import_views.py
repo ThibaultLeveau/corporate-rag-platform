@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import folders, quotas
+from service.blocks import INLINE_SIZE, LARGE_FORMATS
 from service.errors import Problem
 from service.manifest import (
     BatchDetails,
@@ -143,6 +144,8 @@ def listing(
         text(source + " ORDER BY created DESC,id LIMIT :limit OFFSET :offset"), params
     ).mappings()
     return ImportPage(
+        large_formats=sorted(LARGE_FORMATS),
+        inline_mib=min(policy.file_mib, INLINE_SIZE // quotas.MIB),
         items=[BatchInfo.model_validate(r) for r in rows],
         total=total,
         limits=quotas.BatchLimits(

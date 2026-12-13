@@ -4,6 +4,7 @@ from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import Body, Header, Path, Query, Response
+from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
 from sqlalchemy import text
 
@@ -593,15 +594,14 @@ def download(
     org_id: UUID, document_id: UUID, version: int, db: Db, user: User
 ) -> Response:
     identity.limit("download:" + str(user.id), 60)
-    filename, data = library.download(
-        db, visibility(db, org_id, user, lock=True), document_id, version
-    )
-    return Response(
-        content=data,
+    filename, size, blocks = library.stream(db, user, org_id, document_id, version)
+    return StreamingResponse(
+        content=blocks,
         media_type="application/octet-stream",
         headers={
+            "Content-Length": str(size),
             "Content-Disposition": "attachment; filename*=UTF-8''"
-            + quote(filename, safe="")
+            + quote(filename, safe=""),
         },
     )
 

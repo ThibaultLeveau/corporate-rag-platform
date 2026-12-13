@@ -1,7 +1,6 @@
 """Deadlines apply at query time and while requests and background work are in flight."""
 
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
@@ -459,12 +458,15 @@ def test_inflight_download_and_background_publication(operator: TestClient) -> N
     ).is_success
     assert owner.get(path).json()["published"] == 1
     assert owner.get(path).json()["latest"]["error"] == "content_expired"
-    read = originals.read
+    check = originals.Stored.check
+    checked = False
 
-    def expire_when_reading(path: Path, size: int, sha256: bytes) -> bytes:
+    def expire_when_reading(original: originals.Stored) -> list[bytes]:
+        nonlocal checked
+        checked = True
         # Simulate the clock crossing the scheduled boundary while the
         # organization is locked during I/O.
-        raw = read(path, size, sha256)
+        hashes = check(original)
         with engine.begin() as db:
             db.execute(
                 text(
@@ -472,10 +474,13 @@ def test_inflight_download_and_background_publication(operator: TestClient) -> N
                 ),
                 {"doc": doc},
             )
-        return raw
+        return hashes
 
-    with patch.object(originals, "read", expire_when_reading):
-        assert owner.get(path + "/versions/1/file").status_code == 404
+    with patch.object(originals.Stored, "check", expire_when_reading):
+        response = owner.get(path + "/versions/1/file")
+        assert checked and response.status_code == 404
+        assert response.json() == {"code": "not_found"}
+        assert "Content-Disposition" not in response.headers
 
 
 def test_reindex_ignores_expired_and_renewal_rebuilds_stale_profile(

@@ -4,7 +4,7 @@ import io
 import math
 import re
 from collections.abc import Iterable, Iterator
-from typing import Any
+from typing import Any, BinaryIO
 
 import pypdfium2 as pdfium  # type: ignore[import-untyped]
 from PIL import Image, ImageDraw
@@ -149,8 +149,10 @@ def raster_regions(placements: Iterable[Box | None]) -> list[Box]:
     return sorted(regions, key=lambda b: (b[1], b[0], b[3], b[2]))
 
 
-def read_pdf(data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
-    reader = PdfReader(io.BytesIO(data), strict=False)
+def read_pdf(data: bytes | BinaryIO, settings: CaptureSettings) -> Iterator[Chunk]:
+    reader = PdfReader(
+        io.BytesIO(data) if isinstance(data, bytes) else data, strict=False
+    )
     if reader.is_encrypted:
         raise ValueError("encrypted")
     if len(reader.pages) > 300:

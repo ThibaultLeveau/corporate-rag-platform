@@ -7,6 +7,7 @@ import math
 import subprocess
 from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import BinaryIO
 
 from PIL import Image, ImageDraw, ImageOps
 
@@ -24,9 +25,12 @@ type Pixels = tuple[int, int, int, int]
 
 
 def frames(
-    fmt: str, data: bytes, limit: int, *, only: int | None = None
+    fmt: str, data: bytes | BinaryIO, limit: int, *, only: int | None = None
 ) -> Iterator[tuple[int, Image.Image]]:
-    with Image.open(io.BytesIO(data), formats=[IMAGE_TYPES[fmt]]) as source:
+    with Image.open(
+        io.BytesIO(data) if isinstance(data, bytes) else data,
+        formats=[IMAGE_TYPES[fmt]],
+    ) as source:
         count = getattr(source, "n_frames", 1)
         if count > limit or (count > 1 and IMAGE_TYPES[fmt] != "TIFF"):
             raise ValueError("parser_limit")

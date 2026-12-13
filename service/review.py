@@ -168,7 +168,9 @@ def preview(
             raise Problem()
         location, page = Region.model_validate(row.location), row.page
         fmt = row.format
-        data = originals.read(library.FILES / str(row.storage), row.size, row.sha256)
+        data: originals.Original = originals.Stored(
+            library.FILES / str(row.storage), row.size, row.sha256
+        )
     else:
         _, chunks = draft(db, rights, doc, number)
         if position > len(chunks):
@@ -178,34 +180,41 @@ def preview(
             raise Problem()
         location, page = chunk.location, chunk.page
         copy = db.execute(
-            text("""SELECT format,pending,size,sha256 FROM versions WHERE
+            text("""SELECT format,pending,size,sha256,disk_original,storage FROM versions WHERE
            org_id=:org AND document_id=:doc AND number=:number AND state='review'"""),
             params,
         ).one()
-        data = bytes(copy.pending)
+        if copy.disk_original:
+            data = originals.Stored(
+                library.FILES / str(copy.storage), copy.size, copy.sha256
+            )
+        else:
+            data = bytes(copy.pending)
+            originals.verify(data, copy.size, copy.sha256)
         fmt = copy.format
-        originals.verify(data, copy.size, copy.sha256)
     if not page:
         raise Problem()
     try:
         # Arguments contain only validated coordinates and a page number.
-        job = subprocess.run(
-            [
-                sys.executable,
-                "-I",
-                str(Path(__file__).with_name("extract.py")),
-                fmt,
-                "preview",
-                str(page),
-                location.model_dump_json(),
-            ],
-            input=data,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            env={"PYTHONDONTWRITEBYTECODE": "1"},
-            timeout=8,
-            check=True,
-        )
+        with originals.input_stream(data) as stream:
+            job = subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    str(Path(__file__).with_name("extract.py")),
+                    fmt,
+                    "preview",
+                    str(page),
+                    location.model_dump_json(),
+                ],
+                stdin=stream,
+                input=data if isinstance(data, bytes) else None,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                env={"PYTHONDONTWRITEBYTECODE": "1"},
+                timeout=8,
+                check=True,
+            )
     except subprocess.SubprocessError:
         raise Problem("preview_failed", 503) from None
     if not job.stdout.startswith(b"\x89PNG\r\n\x1a\n"):

@@ -3,6 +3,24 @@ import { Failure, type Model } from "./client";
 export type LocalFile = { file: File; path: string };
 export type LocalSet = { files: LocalFile[]; zip: boolean };
 export const maximumSize = 8388608;
+const binaryCap = 64 * 1024 ** 2;
+
+async function fingerprint(file: File) {
+  // SubtleCrypto has no incremental digest. Never materialize the whole
+  // large original, even for a resumed selection with the same path.
+  if (file.size <= 1024 ** 2) return checksum(await file.arrayBuffer());
+  const { sha256 } = await import("@noble/hashes/sha2.js");
+  const hash = sha256.create();
+  const part = 1024 ** 2;
+  for (let offset = 0; offset < file.size; offset += part) {
+    hash.update(
+      new Uint8Array(await file.slice(offset, offset + part).arrayBuffer()),
+    );
+  }
+  return Array.from(hash.digest(), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
 
 export async function checksum(bytes: ArrayBuffer) {
   const hash = await crypto.subtle.digest("SHA-256", bytes);
@@ -95,11 +113,11 @@ export async function manifest(
     throw new Failure("import_limit");
   const items: Model["Entry"][] = [];
   for (const { file, path } of files) {
-    if (file.size > maximumSize) throw new Failure("too_large_file");
+    if (file.size > binaryCap) throw new Failure("binary_limit");
     items.push({
       path,
       size: file.size,
-      sha256: await checksum(await file.arrayBuffer()),
+      sha256: await fingerprint(file),
     });
   }
   return items;
@@ -114,7 +132,7 @@ export async function reconnect(
   const waiting = items.filter((i) => i.state === "waiting");
   const matches = new Map<string, File>();
   for (const { file, path } of files) {
-    if (file.size > maximumSize) continue;
+    if (file.size > binaryCap) continue;
     const same = waiting.filter(
       (i) =>
         i.size === file.size &&
@@ -122,7 +140,7 @@ export async function reconnect(
           (!path.includes("/") && i.path.endsWith("/" + path))),
     );
     if (!same.length) continue;
-    const hash = await checksum(await file.arrayBuffer());
+    const hash = await fingerprint(file);
     const exact = same.filter((i) => i.sha256 === hash);
     const candidate =
       exact.find((i) => i.path === path) ??

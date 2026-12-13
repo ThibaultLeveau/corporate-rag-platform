@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import folders, import_views, library, manifest, quotas, uploads
+from service import folders, import_views, library, manifest, originals, quotas, uploads
 from service import schemas as s
 from service.errors import Problem
 from service.manifest import (
@@ -185,10 +185,11 @@ def queue(
     info: BatchInfo,
     item: ImportItem,
     decision: Choice,
-    raw: bytes,
+    raw: originals.Original,
 ) -> s.Document:
     fmt = uploads.file_type(item.path)
-    library.validate_signature(fmt, raw[:16], has_null=b"\0" in raw)
+    if isinstance(raw, bytes):
+        library.validate_signature(fmt, raw[:16], has_null=b"\0" in raw)
     digest = bytes.fromhex(item.sha256)
     if decision.action == "replace":
         if (
@@ -251,6 +252,7 @@ def submit(
         ):
             raise Problem("import_limit", 413)
         content = decision.content
+        raw: originals.Original
         if item.upload_id is not None:
             if content is not None:
                 raise Problem("conflict", 409)
@@ -274,7 +276,9 @@ def submit(
                 raw = base64.b64decode(content, validate=True)
             except ValueError:
                 raise Problem("invalid_file", 422) from None
-        if len(raw) != item.size or hashlib.sha256(raw).hexdigest() != item.sha256:
+        if isinstance(raw, bytes) and (
+            len(raw) != item.size or hashlib.sha256(raw).hexdigest() != item.sha256
+        ):
             raise Problem("checksum_mismatch", 422)
         try:
             doc = queue(db, rights, info, item, decision, raw)

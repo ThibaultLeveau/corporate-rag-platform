@@ -18,7 +18,7 @@ from pydantic import Field, ValidationError, field_validator
 
 from service import library
 from service import schemas as s
-from service.blocks import FileType
+from service.blocks import INLINE_SIZE, LARGE_FORMATS, MAX_BINARY_SIZE, FileType
 from service.errors import Problem
 from service.quotas import BatchLimits
 
@@ -46,7 +46,7 @@ ImportFilter = Literal["receiving", "processing", "attention", "completed"]
 
 class Entry(s.Payload):
     path: str = Field(min_length=1, max_length=1400)
-    size: int = Field(ge=0, le=8388608, strict=True)
+    size: int = Field(ge=0, le=MAX_BINARY_SIZE, strict=True)
     sha256: Digest
 
     @field_validator("path")
@@ -141,6 +141,8 @@ class ImportPage(s.Payload):
     items: list[BatchInfo]
     total: int
     limits: BatchLimits
+    large_formats: list[str]
+    inline_mib: int
 
 
 @dataclass
@@ -256,6 +258,8 @@ def prepare(
                 raise Problem("invalid_file", 422)
             if ext.lower() not in FORMATS:
                 raise Problem("unsupported_format", 422)
+            if entry.size > INLINE_SIZE and ext.lower() not in LARGE_FORMATS:
+                raise Problem("file_limit", 413)
             if member.data is not None:
                 upload(entry, base64.b64encode(member.data).decode())
         except Problem as exc:

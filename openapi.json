@@ -694,7 +694,7 @@
           },
           "file_mib": {
             "default": 8,
-            "maximum": 8.0,
+            "maximum": 64.0,
             "minimum": 1.0,
             "title": "File Mib",
             "type": "integer"
@@ -2184,7 +2184,7 @@
             "type": "string"
           },
           "size": {
-            "maximum": 8388608.0,
+            "maximum": 67108864.0,
             "minimum": 0.0,
             "title": "Size",
             "type": "integer"
@@ -2750,7 +2750,7 @@
           },
           "file_mib": {
             "default": 8,
-            "maximum": 8.0,
+            "maximum": 64.0,
             "minimum": 1.0,
             "title": "File Mib",
             "type": "integer"
@@ -2769,11 +2769,22 @@
       "ImportPage": {
         "additionalProperties": false,
         "properties": {
+          "inline_mib": {
+            "title": "Inline Mib",
+            "type": "integer"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/BatchInfo"
             },
             "title": "Items",
+            "type": "array"
+          },
+          "large_formats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Large Formats",
             "type": "array"
           },
           "limits": {
@@ -2787,7 +2798,9 @@
         "required": [
           "items",
           "total",
-          "limits"
+          "limits",
+          "large_formats",
+          "inline_mib"
         ],
         "title": "ImportPage",
         "type": "object"

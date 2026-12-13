@@ -464,6 +464,24 @@ def upgrade_originals(org: UUID) -> None:
         conn.execute(text("DELETE FROM import_batches WHERE id=:batch"), keys)
         assert not conn.scalar(text("SELECT 1 FROM upload_sessions"))
     command.downgrade(config, "0021")
+    command.upgrade(config, "0022")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0023")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                """UPDATE organizations SET import_limits=jsonb_build_object('file_mib',64) WHERE id=:org"""
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="private binary versions"):
+        command.downgrade(config, "0022")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""UPDATE organizations SET import_limits='{}' WHERE id=:org"""), keys
+        )
+    command.downgrade(config, "0022")
     command.upgrade(config, "head")
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200

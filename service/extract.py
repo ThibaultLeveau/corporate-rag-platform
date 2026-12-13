@@ -10,7 +10,7 @@ import sys
 import tomllib
 from collections.abc import Iterator
 from pathlib import Path
-from typing import get_args
+from typing import BinaryIO, get_args
 
 import pypdfium2 as pdfium  # type: ignore[import-untyped]
 
@@ -32,6 +32,9 @@ from service import (
 )
 from service.blocks import (
     IMAGE_TYPES,
+    INLINE_SIZE,
+    LARGE_FORMATS,
+    MAX_BINARY_SIZE,
     PACKAGES,
     CaptureSettings,
     Chunk,
@@ -83,11 +86,21 @@ def plain(text: str, fmt: str) -> Iterator[Chunk]:
     yield from split(Block(text, line=None if fmt == "txt" else 1))
 
 
-def chunks(fmt: str, data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
+def chunks(
+    fmt: str, data: bytes | BinaryIO, settings: CaptureSettings
+) -> Iterator[Chunk]:
+    if not isinstance(data, bytes):
+        if fmt not in LARGE_FORMATS:
+            raise ValueError("invalid_file")
+        if fmt == "pdf":
+            yield from read_pdf(data, settings)
+        else:
+            yield from scan_images(fmt, data, settings)
+        return
     if (
         (fmt != "article" and fmt not in get_args(FileType))
         or not data
-        or len(data) > 8388608
+        or len(data) > INLINE_SIZE
     ):
         raise ValueError("invalid_file")
     if fmt == "article":
@@ -95,10 +108,7 @@ def chunks(fmt: str, data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
     elif fmt == "pdf":
         yield from read_pdf(data, settings)
     elif fmt in IMAGE_TYPES:
-        if not settings.enabled:
-            raise ValueError("ocr_disabled")
-        for number, image in frames(fmt, data, settings.page_limit):
-            yield from scan(image, number, settings)
+        yield from scan_images(fmt, data, settings)
     elif fmt == "msg":
         yield from outlook.message(data)
     elif fmt == "rtf":
@@ -131,11 +141,22 @@ def chunks(fmt: str, data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
             yield from plain(text, fmt)
 
 
+def scan_images(
+    fmt: str, data: bytes | BinaryIO, settings: CaptureSettings
+) -> Iterator[Chunk]:
+    if not settings.enabled:
+        raise ValueError("ocr_disabled")
+    for number, image in frames(fmt, data, settings.page_limit):
+        yield from scan(image, number, settings)
+
+
 def parse(fmt: str, data: bytes) -> list[Chunk]:
     return bounded(chunks(fmt, data, CaptureSettings()))
 
 
-def image_preview(fmt: str, data: bytes, number: int, region: Region) -> bytes:
+def image_preview(
+    fmt: str, data: bytes | BinaryIO, number: int, region: Region
+) -> bytes:
     if fmt == "pdf":
         with pdfium.PdfDocument(data) as document:
             page = document[number - 1]
@@ -179,8 +200,17 @@ if __name__ == "__main__":
 
     sys.addaudithook(restrict)
     try:
-        data = sys.stdin.buffer.read(8388609)
-        if sys.argv[1] == "article-image":
+        data: bytes | BinaryIO
+        if sys.stdin.buffer.seekable() and visual:
+            if not 0 < sys.stdin.buffer.seek(0, 2) <= MAX_BINARY_SIZE:
+                raise ValueError("parser_limit")
+            sys.stdin.buffer.seek(0)
+            data = sys.stdin.buffer
+        else:
+            data = sys.stdin.buffer.read(INLINE_SIZE + 1)
+            if len(data) > INLINE_SIZE:
+                raise ValueError("parser_limit")
+        if sys.argv[1] == "article-image" and isinstance(data, bytes):
             sys.stdout.buffer.write(edition.normalize(data))
         elif preview:
             sys.stdout.buffer.write(

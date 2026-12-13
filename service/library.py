@@ -1,18 +1,20 @@
 import base64
 import hashlib
 import os
+from collections.abc import Iterator
 from pathlib import Path
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import embeddings, folders, originals, quotas
+from service import embeddings, folders, identity, originals, quotas
 from service import schemas as s
 from service.blocks import COMPOUND, COMPOUND_TYPES, IMAGE_TYPES, PACKAGES, FileType
+from service.db import engine
 from service.errors import Problem
 from service.text_sources import BOMS
-from service.visibility import VISIBLE, Visibility
+from service.visibility import VISIBLE, Visibility, visibility
 
 FILES = Path(os.getenv("FILES_DIR", "/private-files"))
 FIELDS = """d.id,d.title,d.article,d.branch_id,d.team_id,d.published,
@@ -159,7 +161,7 @@ def create_document(
     target: s.Destination,
     title: str,
     fmt: FileType,
-    raw: bytes,
+    raw: originals.Original,
     digest: bytes,
 ) -> s.Document:
     folders.destination(db, rights, target, target.folder_id)
@@ -184,7 +186,7 @@ def append_version(
     rights: Visibility,
     previous: s.Document,
     fmt: FileType,
-    raw: bytes,
+    raw: originals.Original,
     digest: bytes,
     *,
     restored_from: int | None = None,
@@ -196,9 +198,18 @@ def append_version(
                          WHERE org_id=:org AND id=:doc"""),
         {"org": rights.org, "doc": doc, "number": number},
     )
+    # Retire an unfinished private key once. A later document deletion
+    # will enqueue only the replacement key, never collide with this purge.
+    db.execute(
+        text("""INSERT INTO file_purges(storage)
+                SELECT storage FROM versions WHERE org_id=:org AND document_id=:doc
+                AND state<>'ready' AND disk_original"""),
+        {"org": rights.org, "doc": doc},
+    )
     # Superseded, unfinished versions must not be retried by an expired lease.
     db.execute(
-        text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL,working_copy=NULL,reviewer=NULL
+        text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL,working_copy=NULL,reviewer=NULL,
+                    storage=CASE WHEN disk_original THEN gen_random_uuid() ELSE storage END,disk_original=false
                     WHERE org_id=:org AND document_id=:doc AND state<>'ready'"""),
         {"org": rights.org, "doc": doc},
     )
@@ -211,15 +222,20 @@ def insert_version(
     doc: UUID,
     number: int,
     fmt: FileType,
-    raw: bytes,
+    raw: originals.Original,
     digest: bytes,
     restored_from: int | None,
 ) -> s.Document:
     check_index(db, rights.org)
-    quotas.reserve(db, rights.org, [len(raw)])
+    external = isinstance(raw, originals.Stored)
+    size = raw.size if isinstance(raw, originals.Stored) else len(raw)
+    transfer = (
+        raw.key if isinstance(raw, originals.Stored) and restored_from is None else None
+    )
+    quotas.reserve(db, rights.org, [size], transfer=transfer)
     db.execute(
-        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending,sha256,restored_from)
-            VALUES (:org,:doc,:number,:author,:format,:size,:raw,:digest,:restored_from)"""),
+        text("""INSERT INTO versions(org_id,document_id,number,author,format,size,pending,sha256,restored_from,storage,disk_original)
+            VALUES (:org,:doc,:number,:author,:format,:size,:raw,:digest,:restored_from,:storage,:external)"""),
         {
             "org": rights.org,
             "doc": doc,
@@ -227,8 +243,10 @@ def insert_version(
             "author": rights.user,
             "format": fmt,
             "restored_from": restored_from,
-            "size": len(raw),
-            "raw": raw,
+            "size": size,
+            "raw": None if external else raw,
+            "storage": transfer or uuid4(),
+            "external": transfer is not None,
             "digest": digest,
         },
     )
@@ -259,9 +277,9 @@ def retry(
     return document(db, rights, doc)
 
 
-def download(
+def original(
     db: Session, rights: Visibility, doc: UUID, number: int
-) -> tuple[str, bytes]:
+) -> tuple[str, originals.Stored]:
     item = document(db, rights, doc)
     if item.published != number:
         raise Problem()
@@ -270,10 +288,46 @@ def download(
         org_id=:org AND document_id=:doc AND number=:number AND state='ready'"""),
         {"org": rights.org, "doc": doc, "number": number},
     ).one()
-    raw = originals.read(FILES / str(row.storage), row.size, row.sha256)
+    return f"{item.title}.{row.format}", originals.Stored(
+        FILES / str(row.storage), row.size, row.sha256
+    )
+
+
+def stream(
+    db: Session, actor: identity.Actor, org: UUID, doc: UUID, version: int
+) -> tuple[str, int, Iterator[bytes]]:
+    name, source = original(db, visibility(db, org, actor, lock=True), doc, version)
+    hashes = source.check()
+
+    def authorize(session: Session) -> None:
+        current = original(
+            session, visibility(session, org, actor, lock=True), doc, version
+        )
+        if current != (name, source):
+            raise Problem()
+
+    # Integrity checks may cross a deadline. Refuse before disclosing the
+    # name or size in HTTP headers, then check every block independently.
+    authorize(db)
+
+    def chunks() -> Iterator[bytes]:
+        for block in source.blocks(hashes):
+            # Release the lock before a slow client can stall a revocation.
+            with Session(engine) as session, session.begin():
+                authorize(session)
+            yield block
+
+    return name, source.size, chunks()
+
+
+def download(
+    db: Session, rights: Visibility, doc: UUID, number: int
+) -> tuple[str, bytes]:
+    name, source = original(db, rights, doc, number)
+    raw = originals.read(source.path, source.size, source.digest)
     if document(db, rights, doc).published != number:
         raise Problem()
-    return f"{item.title}.{row.format}", raw
+    return name, raw
 
 
 def passages(

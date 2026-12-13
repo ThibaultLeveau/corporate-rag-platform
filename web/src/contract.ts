@@ -2376,8 +2376,12 @@ export interface components {
     };
     /** ImportPage */
     ImportPage: {
+      /** Inline Mib */
+      inline_mib: number;
       /** Items */
       items: components["schemas"]["BatchInfo"][];
+      /** Large Formats */
+      large_formats: string[];
       limits: components["schemas"]["BatchLimits"];
       /** Total */
       total: number;

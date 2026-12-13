@@ -102,24 +102,26 @@ def current(db: Session, job: Job, *, publish: bool = False) -> None:
 
 
 def extract(
-    fmt: str, raw: bytes, policy: CaptureSettings = DEFAULT_POLICY
+    fmt: str, raw: originals.Original, policy: CaptureSettings = DEFAULT_POLICY
 ) -> list[Chunk]:
     try:
-        proc = subprocess.run(
-            [
-                sys.executable,
-                "-I",
-                str(Path(__file__).with_name("extract.py")),
-                fmt,
-                policy.model_dump_json(),
-            ],
-            input=raw,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            env={"PYTHONDONTWRITEBYTECODE": "1"},
-            timeout=55 if fmt == "pdf" or fmt in IMAGE_TYPES else 12,
-            check=True,
-        )
+        with originals.input_stream(raw) as stream:
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    str(Path(__file__).with_name("extract.py")),
+                    fmt,
+                    policy.model_dump_json(),
+                ],
+                stdin=stream,
+                input=raw if isinstance(raw, bytes) else None,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                env={"PYTHONDONTWRITEBYTECODE": "1"},
+                timeout=55 if fmt == "pdf" or fmt in IMAGE_TYPES else 12,
+                check=True,
+            )
         result = json.loads(proc.stdout)
         if isinstance(result, str):
             raise Problem(result, 422)
@@ -150,7 +152,7 @@ def progress(
 def publish_version(
     job: Job,
     model: embeddings.Space,
-    raw: bytes,
+    raw: originals.Original,
     chunks: list[Chunk],
     groups: windows.Groups,
     inputs: list[list[str]],
@@ -161,7 +163,7 @@ def publish_version(
         current(db, job, publish=True)
         originals.verify(raw, job.size, job.sha256)
         if not db.scalar(
-            text("""SELECT sha256=:sha256 AND sha256(pending)=:sha256 FROM versions
+            text("""SELECT sha256=:sha256 AND ((disk_original AND storage=:storage) OR sha256(pending)=:sha256) FROM versions
                   WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
             job.model_dump(),
         ):
@@ -198,7 +200,10 @@ def publish_version(
         )
         windows.additional(db, job.org, ids, inputs, groups)
         current(db, job, publish=True)
-        originals.store(FILES / str(job.storage), raw, job.sha256)
+        if isinstance(raw, bytes):
+            originals.store(FILES / str(job.storage), raw, job.sha256)
+        elif raw.key != job.storage:
+            raise Problem("integrity_failed", 503)
         db.execute(
             text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL,
             working_copy=NULL,window_count=:windows,passage_count=:count,reused_count=:reused,ocr_count=:ocr_count,corrected_count=:corrected_count
@@ -288,19 +293,32 @@ def incremental_vectors(
     )
 
 
-def original_bytes(db: Session, job: Job) -> bytes:
+def original_bytes(db: Session, job: Job) -> originals.Original:
     row = db.execute(
-        text("""SELECT v.pending,src.storage FROM versions v
+        text("""SELECT v.pending,v.disk_original,src.storage,src.disk_original AS restore_from_disk FROM versions v
         JOIN documents d ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
         LEFT JOIN versions src ON (src.org_id,src.document_id,src.number)=(v.org_id,v.document_id,v.restored_from)
                 AND src.state='ready' AND src.number>=d.first_visible AND src.sha256=v.sha256
         WHERE v.org_id=:org AND v.document_id=:doc AND v.number=:number AND v.lease=:lease AND NOT d.archived"""),
         job.model_dump(),
     ).one()
+    if row.disk_original:
+        return originals.Stored(FILES / str(job.storage), job.size, job.sha256)
     if row.pending is not None:
         return bytes(row.pending)
     if row.storage is None:
         raise Problem("integrity_failed", 503)
+    if row.restore_from_disk:
+        current(db, job, publish=True)
+        source = originals.Stored(FILES / str(row.storage), job.size, job.sha256)
+        restored = source.duplicate(FILES / str(job.storage))
+        if not db.scalar(
+            text("""UPDATE versions SET disk_original=true WHERE org_id=:org AND document_id=:doc
+             AND number=:number AND lease=:lease AND storage=:storage RETURNING number"""),
+            job.model_dump(),
+        ):
+            raise Problem()
+        return restored
     raw = originals.read(FILES / str(row.storage), job.size, job.sha256)
     if not db.scalar(
         text("""UPDATE versions SET pending=:raw WHERE org_id=:org AND document_id=:doc
@@ -341,11 +359,17 @@ def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool]:
 def stage(job: Job, chunks: list[Chunk], quality: diagnostics.Quality) -> None:
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
+        if db.scalar(
+            text("""SELECT disk_original FROM versions WHERE org_id=:org AND document_id=:doc
+                         AND number=:number AND lease=:lease"""),
+            job.model_dump(),
+        ):
+            originals.Stored(FILES / str(job.storage), job.size, job.sha256).check()
         changed = db.scalar(
             text("""UPDATE versions SET state='review',lease=NULL,reviewer=NULL,
               revision=revision+1,working_copy=CAST(:data AS jsonb),quality=CAST(:quality AS jsonb),ocr_count=:ocr_count,corrected_count=:corrected_count
               WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease
-              AND sha256(pending)=:sha256 AND sha256=:sha256 RETURNING number"""),
+              AND ((disk_original AND storage=:storage) OR sha256(pending)=:sha256) AND sha256=:sha256 RETURNING number"""),
             {
                 **job.model_dump(),
                 "data": review.CHUNKS.dump_json(chunks).decode(),
