@@ -682,7 +682,16 @@ class ValueAlert(BaseModel):
     confidence: int
 
 
+class ReadingRecovery(BaseModel):
+    revision: int
+    physical_pages: int
+    pages: list[int] = Field(
+        description="Unread physical pages eligible for a new comparison."
+    )
+
+
 class ReviewPage(BaseModel):
+    recovery: ReadingRecovery | None = None
     value_alerts: list[ValueAlert] = Field(
         default_factory=list, exclude_if=lambda items: not items
     )

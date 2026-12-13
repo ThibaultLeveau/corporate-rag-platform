@@ -197,7 +197,10 @@ def test_select_apply_and_replay(operator: TestClient) -> None:
         assert not conn.scalar(text("SELECT 1 FROM ocr_run_pages"))
     author.delete(path).raise_for_status()
     with engine.begin() as conn:
-        assert not conn.scalar(text("SELECT 1 FROM ocr_runs"))
+        assert not conn.scalar(
+            text("SELECT 1 FROM ocr_runs WHERE document_id=:doc"),
+            {"doc": path.split("/")[-1]},
+        )
 
 
 @pytest.mark.parametrize(

@@ -475,6 +475,38 @@ def exercise(folder: Path) -> None:
     env["VERSION"] = "1"
     assert run("preview_document")[0]["excluded_pages"] == [3]
     run("delete_document")
+    env.update(
+        SOURCE_FORMAT="png",
+        SOURCE_BASE64=base64.b64encode(
+            (Path(os.environ["FILES_DIR"]) / "notice.png").read_bytes()
+        ).decode(),
+    )
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    del env["SOURCE_FORMAT"], env["SOURCE_BASE64"]
+    ready("failed")
+    recovery = run("version_diagnostic")["recovery"]
+    assert recovery["pages"] == [1]
+    env.update(
+        REVIEW_REVISION=str(recovery["revision"]),
+        PAGE="1",
+        IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    env["RUN_ID"] = run("start_recognition")["id"]
+    ready("review")
+    comparison = run("compare_recognition")
+    assert not comparison["before"] and "15 minutes" in comparison["after"][1]["body"]
+    run("recognition_original")
+    env.update(
+        REVIEW_REVISION=str(comparison["revision"]),
+        OCR_DECISION="apply",
+        IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    assert run("decide_recognition")["state"] == "applied"
+    env["REVIEW_REVISION"] = str(run("read_review")["revision"])
+    assert run("submit_review")["latest"]["state"] == "pending"
+    ready()
+    assert "15 minutes" in run("preview_document")[1]["body"]
+    run("delete_document")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf)
     env.update(OCR_THRESHOLD="93", OCR_REVIEW="uncertain")
     assert run("set_capture")["threshold"] == 93

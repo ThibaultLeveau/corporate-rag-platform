@@ -381,8 +381,8 @@ operations = {
     ),
     "start_recognition": (
         "contributor",
-        "Relire les pages sélectionnées sans modifier le texte en revue",
-        "Reread selected pages while preserving the draft",
+        "Relire des pages en revue ou récupérer un scan sans texte",
+        "Reread pages in review or recover a scan with no text",
         '{pages:[(env.PAGE|tonumber)],mode:"force",language:"auto",revision:(env.REVIEW_REVISION|tonumber)}',
     ),
     "compare_recognition": (
