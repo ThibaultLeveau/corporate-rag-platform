@@ -80,7 +80,9 @@ def reject(request: Request) -> Response | None:
                 request.url.path,
             ):
                 maximum = 131072
-            elif re.fullmatch(prefix + "imports", request.url.path):
+            elif re.fullmatch(
+                prefix + r"imports(?:/[0-9a-fA-F-]{36}/items)?", request.url.path
+            ):
                 maximum = 1048576
         elif request.method == "PUT" and re.fullmatch(
             prefix + r"uploads/[0-9a-fA-F-]{36}/parts/[0-9]{1,4}", request.url.path

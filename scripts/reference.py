@@ -257,6 +257,20 @@ operations = {
         "Check and reserve the contents of a ZIP archive",
         "{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}",
     ),
+    "add_import_items": (
+        "contributor",
+        "Ajouter des fichiers à son lot en cours de réception",
+        "Append files to a batch that is still receiving items",
+        '{files:[{path:"Equipe/Second.txt",size:5,sha256:"'
+        + hashlib.sha256(b"Other").hexdigest()
+        + '"}]}',
+    ),
+    "remove_import_item": (
+        "contributor",
+        "Retirer une ligne avant confirmation du dépôt",
+        "Remove an entry before confirming the upload",
+        "",
+    ),
     "list_import_items": (
         "contributor",
         "Consulter ses éléments par état, avec taille, temps et avertissements",
@@ -822,7 +836,9 @@ def generate() -> None:
             command += ' -b "$JAR" -c "$JAR"'
         if role != "public" and verb != "GET":
             command += ' -H "X-CSRF-Token: $CSRF"'
-        if action == "commit_import":
+        if action in ("create_import", "import_zip"):
+            command += ' -H "Idempotency-Key: $REQUEST_ID"'
+        if action in ("commit_import", "add_import_items"):
             command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
         if body == "application/octet-stream":
             command += ' -H "Content-Type: application/octet-stream" -H "X-Part-SHA256: $PART_SHA256" --data-binary "@$PART_FILE"'

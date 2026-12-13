@@ -1437,7 +1437,7 @@
     "en": "Track your own accessible batches",
     "route": "GET /api/v1/organizations/{org_id}/imports",
     "status": "200",
-    "output": "ImportPage · inline_mib, items, large_formats, limits, total",
+    "output": "ImportPage · formats, inline_mib, items, large_formats, limits, total",
     "inputs": [
       {
         "name": "org_id",
@@ -1486,13 +1486,19 @@
     "en": "Prepare a directory with paths and checksums",
     "route": "POST /api/v1/organizations/{org_id}/imports",
     "status": "201",
-    "output": "BatchDetails · branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
         "source": "path",
         "type": "uuid",
         "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
       },
       {
         "name": "branch_id",
@@ -1515,8 +1521,8 @@
       {
         "name": "request_id",
         "source": "body",
-        "type": "uuid",
-        "required": true
+        "type": "uuid | null",
+        "required": false
       },
       {
         "name": "team_id",
@@ -1538,7 +1544,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,files:[{path:\"Equipe/Guide.txt\",size:5,sha256:\"9dee1c0ed39ef4e2686f974b5d574531fa5091be91e7ea72875e763278293ad4\"}]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,files:[{path:\"Equipe/Guide.txt\",size:5,sha256:\"9dee1c0ed39ef4e2686f974b5d574531fa5091be91e7ea72875e763278293ad4\"}]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $REQUEST_ID\" --json @-"
   },
   {
     "id": "import_zip",
@@ -1547,13 +1553,19 @@
     "en": "Check and reserve the contents of a ZIP archive",
     "route": "POST /api/v1/organizations/{org_id}/imports/zip",
     "status": "201",
-    "output": "BatchDetails · branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
         "source": "path",
         "type": "uuid",
         "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
       },
       {
         "name": "branch_id",
@@ -1576,8 +1588,8 @@
       {
         "name": "request_id",
         "source": "body",
-        "type": "uuid",
-        "required": true
+        "type": "uuid | null",
+        "required": false
       },
       {
         "name": "sha256",
@@ -1605,7 +1617,99 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/zip\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/zip\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $REQUEST_ID\" --json @-"
+  },
+  {
+    "id": "add_import_items",
+    "role": "contributor",
+    "fr": "Ajouter des fichiers à son lot en cours de réception",
+    "en": "Append files to a batch that is still receiving items",
+    "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/items",
+    "status": "201",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "files",
+        "source": "body",
+        "type": "Entry[]",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{files:[{path:\"Equipe/Second.txt\",size:5,sha256:\"f97e9da0e3b879f0a9df979ae260a5f7e1371edb127c1862d4f861981166cdc1\"}]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/items\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+  },
+  {
+    "id": "remove_import_item",
+    "role": "contributor",
+    "fr": "Retirer une ligne avant confirmation du dépôt",
+    "en": "Remove an entry before confirming the upload",
+    "route": "DELETE /api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}",
+    "status": "200",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "position",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/items/$POSITION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "list_import_items",
@@ -1755,7 +1859,7 @@
     "en": "Read batch files, conflicts and live states",
     "route": "GET /api/v1/organizations/{org_id}/imports/{batch_id}",
     "status": "200",
-    "output": "BatchDetails · branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -2044,7 +2148,7 @@
     "en": "Confirm the preview and track the batch using Location",
     "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/commit",
     "status": "202",
-    "output": "BatchDetails · branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -2099,7 +2203,7 @@
     "en": "Send a missing file or select an action",
     "route": "PUT /api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}",
     "status": "200",
-    "output": "ImportItem · collision, document_id, error, existing_document, existing_title, existing_version, identical, path, position, received_bytes, related_path, replaceable, sha256, size, state, target_folder, target_revision, title, upload_id, version",
+    "output": "ImportItem · collision, document_id, error, excluded, existing_document, existing_title, existing_version, identical, path, position, received_bytes, related_path, replaceable, sha256, size, state, target_folder, target_revision, title, upload_id, version",
     "inputs": [
       {
         "name": "org_id",
@@ -2166,7 +2270,7 @@
     "en": "Cancel remaining files and release reserved bytes",
     "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/cancel",
     "status": "200",
-    "output": "BatchDetails · branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",

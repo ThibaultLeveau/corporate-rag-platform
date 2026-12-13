@@ -9,11 +9,13 @@ from service import folders, quotas
 from service.blocks import INLINE_SIZE, LARGE_FORMATS
 from service.errors import Problem
 from service.manifest import (
+    FORMATS,
     BatchDetails,
     BatchInfo,
     ImportFilter,
     ImportItem,
     ImportPage,
+    excluded,
 )
 from service.schemas import Scope
 from service.visibility import AUDIENCE, CURRENT, EDITABLE, Visibility
@@ -149,6 +151,7 @@ def listing(
         text(source + " ORDER BY created DESC,id LIMIT :limit OFFSET :offset"), params
     ).mappings()
     return ImportPage(
+        formats=sorted(FORMATS),
         large_formats=sorted(LARGE_FORMATS),
         inline_mib=min(policy.file_mib, INLINE_SIZE // quotas.MIB),
         items=[BatchInfo.model_validate(r) for r in rows],
@@ -193,9 +196,26 @@ def items(
     ]
     if not values:
         raise Problem()
+    for value in values:
+        if value.state == "skipped" and excluded(value.path):
+            value.excluded = True
     return values
 
 
 def details(db: Session, rights: Visibility, batch: UUID) -> BatchDetails:
     info = summary(db, rights, batch)
-    return BatchDetails(**info.model_dump(), items=items(db, rights, batch))
+    appendable = (
+        info.source == "files"
+        and info.remaining > 0
+        and bool(
+            db.scalar(
+                text(
+                    "SELECT last_position < 500 FROM import_batches WHERE org_id=:org AND id=:batch"
+                ),
+                {"org": rights.org, "batch": batch},
+            )
+        )
+    )
+    return BatchDetails(
+        **info.model_dump(), items=items(db, rights, batch), appendable=appendable
+    )

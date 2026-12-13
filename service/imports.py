@@ -27,7 +27,15 @@ def prepare(
     rights: Visibility,
     data: Manifest | ZipImport,
     members: list[Member] | None = None,
+    *,
+    key: UUID | None = None,
 ) -> BatchDetails:
+    if data.request_id is not None and key is not None and data.request_id != key:
+        raise Problem("conflict", 409)
+    if data.request_id is None:
+        if not key:
+            raise Problem("invalid", 422)
+        data.request_id = key
     depth = len(folders.destination(db, rights, data, data.folder_id))
     params = {
         "org": rights.org,
@@ -43,7 +51,7 @@ def prepare(
     }
     prior = db.execute(
         text("""SELECT id,fingerprint FROM import_batches
-          WHERE org_id=:org AND user_id=:user AND request_id=:request"""),
+          WHERE org_id=:org AND user_id=:user AND source=:source AND request_id=:request"""),
         params,
     ).one_or_none()
     if prior:
@@ -77,16 +85,22 @@ def prepare(
         ],
     )
     batch = db.execute(
-        text("""INSERT INTO import_batches(org_id,user_id,request_id,source,branch_id,team_id,folder_id,fingerprint)
-        VALUES (:org,:user,:request,:source,:branch,:team,:folder,:fingerprint) RETURNING id"""),
-        params,
+        text("""INSERT INTO import_batches(org_id,user_id,request_id,source,branch_id,team_id,folder_id,fingerprint,last_position)
+        VALUES (:org,:user,:request,:source,:branch,:team,:folder,:fingerprint,:last) RETURNING id"""),
+        {**params, "last": len(rows)},
     ).scalar_one()
+    add_rows(db, rights, batch, rows)
+    return import_views.details(db, rights, batch)
+
+
+def add_rows(
+    db: Session, rights: Visibility, batch: UUID, rows: list[dict[str, object]]
+) -> None:
     db.execute(
         text("""INSERT INTO import_items(org_id,batch_id,position,path,title,size,digest,error,staged,state)
              VALUES (:org,:batch,:position,:path,:title,:size,:digest,:error,:staged,:state)"""),
         [{"org": rights.org, "batch": batch, **r} for r in rows],
     )
-    return import_views.details(db, rights, batch)
 
 
 def direct(
