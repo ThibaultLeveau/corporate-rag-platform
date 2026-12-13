@@ -27,7 +27,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     ).toBe(true);
     for (const node of await page
       .locator(
-        ".batchRows,.batchSummary,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport",
+        ".batchRows,.batchSummary,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows",
       )
       .all())
       expect(await node.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
@@ -119,6 +119,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   expect(
     (await (await page.request.get(org + "/documents")).json()).total,
   ).toBe(3);
+  await expect(page.locator(".batchSummary")).toContainText(t.reportPublished);
   await button(t.importCenter).click();
   await button(t.batchNew).click();
   const zipped = {
@@ -154,6 +155,39 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(page.locator(".importEntry")).toHaveCount(1);
   await button(t.retry).focus();
   await capture("import-monitor");
+  await expect(page.locator(".batchSummary")).toContainText(t.reportErrors);
+  await button(t.reportOpen).press("Enter");
+  const batchReport = page.getByRole("dialog", { name: t.reportTitle });
+  const filter = batchReport.getByRole("combobox");
+  await expect(filter).toBeFocused();
+  await expect(filter).toHaveValue("attention");
+  await expect(batchReport.getByRole("listitem")).toHaveCount(1);
+  await expect(batchReport).toContainText("Support/Notice.pdf");
+  await filter.selectOption("ready");
+  await expect(batchReport).toContainText("Support/Agents.txt");
+  await filter.selectOption("failed");
+  await expect(batchReport).toContainText(t.reportErrors);
+  await button("CSV").focus();
+  await capture("import-report");
+  for (const format of ["CSV", "JSON"]) {
+    const waiting = page.waitForEvent("download");
+    await button(format).press("Enter");
+    const file = await waiting;
+    expect(file.suggestedFilename()).toBe("import." + format.toLowerCase());
+    const body = readFileSync(await file.path(), "utf8");
+    expect(body).toContain("Support/Notice.pdf");
+    expect(body).not.toContain("Support/Agents.txt");
+    expect(body).not.toContain("PDF-Broken");
+    if (format === "JSON")
+      expect(JSON.parse(body)).toMatchObject({
+        total: 1,
+        outcome: "with_errors",
+      });
+  }
+  await expect(filter).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(button(t.reportOpen)).toBeFocused();
+  await button(t.retry).focus();
   // Hold the summary read after retry. The PUT receipt already supersedes
   // the failed status, even on a connection with a slow next request.
   let resume = () => {};
@@ -253,4 +287,19 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(jobs).toBeFocused();
   await button(t.importCenter).click();
   await expect(button(t.monitor)).toBeFocused();
+  // A second tab removes the receipt. Refocusing must also invalidate
+  // the list behind the open report, including names and counters.
+  await label(t.batchFilter).selectOption("");
+  await expect(page.locator(".batchLine")).toHaveCount(1);
+  await page.locator(".batchLine").first().click();
+  await button(t.reportOpen).click();
+  await expect(batchReport).toContainText("Support/Agents.txt");
+  const forgotten = await page.request.delete(url, {
+    headers: { "X-CSRF-Token": me.csrf },
+  });
+  expect(forgotten.ok()).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByRole("alert")).toHaveText(t.not_found);
+  await expect(page.locator(".batchSummary,.importEntry")).toHaveCount(0);
+  await expect(page.getByText("Support/Agents.txt")).toHaveCount(0);
 });

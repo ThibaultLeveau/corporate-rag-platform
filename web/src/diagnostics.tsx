@@ -42,7 +42,7 @@ const endpoint = "/api/v1/organizations/{org_id}/ingestion";
 const report =
   "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic";
 const phases = ["integrity", "extraction", "embedding", "publication"] as const;
-const phaseNames = {
+export const phaseNames = {
   integrity: "diagIntegrity",
   extraction: "diagAnalysis",
   embedding: "diagEmbedding",

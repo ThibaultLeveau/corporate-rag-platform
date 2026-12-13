@@ -425,6 +425,19 @@ export const fr: Task[] = [
     fix: "Si le fichier lui-même est invalide, fournissez une nouvelle version corrigée dans Documents. Un fichier refusé avant envoi exige un nouveau lot.",
   },
   {
+    id: "import-report",
+    role: "contributor",
+    title: "Exporter le rapport d’un lot",
+    first:
+      "Dans Documents, choisissez Centre d’import et ouvrez votre lot. Tout publié confirme la publication de chaque fichier. Terminé avec erreurs signale un refus ou un échec.",
+    second:
+      "Choisissez Rapport, filtrez par état et sélectionnez CSV pour un tableur ou JSON pour conserver les chemins d’origine.",
+    caption: "Le filtre des échecs limite le téléchargement au PDF endommagé",
+    result:
+      "Le rapport couvre toutes les pages du filtre encore accessibles. Il précise les étapes mesurées, les pages avec texte et les avertissements disponibles. Gardez cette copie dans un espace protégé.",
+    fix: "Si le bouton est désactivé, choisissez Tous les états. Un transfert, une expiration ou une perte de droits peut retirer un fichier. Reconnectez-vous avec le compte qui a importé le lot.",
+  },
+  {
     id: "ingestion",
     role: "contributor",
     title: "Suivre l’indexation d’une équipe",
@@ -1458,6 +1471,19 @@ export const en: Task[] = [
     result:
       "Only the selected file is retried. Remove from history clears tracking while keeping submitted documents. Your history is private and retained for thirty days.",
     fix: "If a file is invalid, submit a corrected version in Documents. A file rejected before submission needs a new batch.",
+  },
+  {
+    id: "import-report",
+    role: "contributor",
+    title: "Export a batch report",
+    first:
+      "In Documents, choose Import center and open your batch. All published confirms that every file was published. Completed with errors indicates a rejection or failure.",
+    second:
+      "Choose Report, filter by status and select CSV for a spreadsheet or JSON to preserve the original paths.",
+    caption: "Filtering for failures limits the download to the damaged PDF",
+    result:
+      "The report covers all matching pages still accessible. It includes available timings, page counts with text and warnings. Keep this copy in a protected location.",
+    fix: "If the button is disabled, choose All statuses. A transfer, expiry or change in permissions may remove a file. Sign in with the account that uploaded the batch.",
   },
   {
     id: "ingestion",

@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Files,
   FileArchive,
+  FileDown,
   Pause,
   Plus,
   RefreshCw,
@@ -53,6 +54,12 @@ import {
   type LocalSet,
 } from "./import-files";
 import { PickFiles } from "./import-controls";
+import {
+  batchLabel,
+  ImportReport,
+  reportViews,
+  stageNames,
+} from "./import-report";
 import { Processing } from "./diagnostics";
 import { Activity } from "lucide-react";
 
@@ -67,18 +74,6 @@ const stateNames = {
   attention: "batchAttention",
   completed: "batchCompleted",
 } as const satisfies Record<State, keyof Messages>;
-const stageNames = {
-  waiting: "batchWaiting",
-  staged: "batchStaged",
-  skipped: "skippedItem",
-  rejected: "batchRejected",
-  superseded: "superseded",
-  pending: "pending",
-  indexing: "indexing",
-  failed: "failed",
-  review: "review",
-  ready: "ready",
-} as const satisfies Record<Item["state"], keyof Messages>;
 const collisionNames = {
   duplicate: "sameContent",
   title: "sameName",
@@ -309,7 +304,7 @@ export function ImportCenter({
                       </small>
                     </span>
                     <span className={"batchBadge " + item.status}>
-                      {t[stateNames[item.status]]}
+                      {batchLabel(item, t)}
                     </span>
                     <ChevronRight />
                   </button>
@@ -580,6 +575,7 @@ function BatchPage({
   const [confirm, ask] = useState<"cancel" | "forget" | "replace">();
   const [current, processing] = useState<number>();
   const [review, edit] = useState<Model["Document"]>();
+  const [showReport, toggleReport] = useState(false);
   const [errors, report] = useState(new Map<number, string>());
   const [page, move] = useState(0);
   const pause = useRef(false);
@@ -722,9 +718,15 @@ function BatchPage({
             </h2>
             <Destination info={data} folders={folders} editors={editors} />
           </div>
-          <span className={"batchBadge " + data.status}>
-            {t[stateNames[data.status]]}
-          </span>
+          <div className="row batchResult">
+            <span className={"batchBadge " + data.status}>
+              {batchLabel(data, t)}
+            </span>
+            <button disabled={work.busy} onClick={() => toggleReport(true)}>
+              <FileDown />
+              {t.reportOpen}
+            </button>
+          </div>
         </div>
         <progress
           aria-label={t.batchProgress}
@@ -1025,6 +1027,16 @@ function BatchPage({
               ask(undefined);
               void work.run(send);
             }
+          }}
+        />
+      )}
+      {showReport && (
+        <ImportReport
+          path={path}
+          initial={reportViews[filter]}
+          close={() => {
+            toggleReport(false);
+            batch.reload();
           }}
         />
       )}
