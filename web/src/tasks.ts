@@ -177,8 +177,22 @@ export const fr: Task[] = [
     caption:
       "Règles de reconnaissance locale et de validation enregistrées pour Atlas",
     result:
-      "La règle s’applique aux prochaines extractions de l’organisation. Dans Diagnostic, ouvrez Rapport par page. Automatique puis FR+EN indique qu’une lecture bilingue a été conservée. Le seuil par défaut est 80 %. Toutes les versions inclut les fichiers sans OCR.",
+      "La règle s’applique aux prochaines extractions de l’organisation. Dans Diagnostic, ouvrez Rapport par page. Automatique puis FR+EN indique qu’une lecture bilingue a été conservée. Le seuil par défaut est de 80 sur 100. Toutes les versions inclut les fichiers sans OCR.",
     fix: "Si une indexation est en cours, attendez sa fin. Pour les gros scans, répartissez les pages entre plusieurs fichiers.",
+  },
+  {
+    id: "uncertain-value",
+    role: "contributor",
+    title: "Contrôler une date, un montant ou une référence",
+    first:
+      "Dans Documents, choisissez Vérifier le texte sur Facture Atlas. Si plusieurs passages sont signalés, utilisez Passages par score croissant. Le score de la ligne peut masquer un mot mal lu.",
+    second:
+      "Dans Transcription, choisissez Date 14/02/2026. Vérifiez la sélection dans Texte reconnu et comparez-la à la Zone d’origine. Sur mobile, passez d’une vue à l’autre.",
+    caption:
+      "La date obtient 91 sur 100 et la ligne 95. Avec un seuil de 93, la date déclenche la revue.",
+    result:
+      "Si le texte est exact, poursuivez la revue. Sinon, corrigez le passage, indiquez le Motif de la correction et choisissez Enregistrer la correction. Vérifiez chaque ligne avant de choisir Valider la version.",
+    fix: "Si une valeur est illisible, choisissez Relire des pages ou demandez un meilleur original. Un score élevé ne garantit pas la lecture.",
   },
   {
     id: "scan-review",
@@ -1491,8 +1505,22 @@ export const en: Task[] = [
       "Under Review before publication, select All versions with OCR and choose Save rules. To review only uncertain scans, select Below the confidence threshold and enter a percentage.",
     caption: "Local recognition and review rules saved for Atlas",
     result:
-      "The rule applies to future extractions for this organization. In Diagnostics, open Page report. Automatic followed by FR+EN indicates a retained bilingual reading. The default threshold is 80%. All versions includes files with no OCR.",
+      "The rule applies to future extractions for this organization. In Diagnostics, open Page report. Automatic followed by FR+EN indicates a retained bilingual reading. The default threshold is 80 out of 100. All versions includes files with no OCR.",
     fix: "If indexing is in progress, wait for it to finish. Split large scans into smaller files.",
+  },
+  {
+    id: "uncertain-value",
+    role: "contributor",
+    title: "Check a date, amount or reference",
+    first:
+      "In Documents, choose Review text on Atlas invoice. For multiple flagged passages, use Passages by lowest score. A line score can hide an incorrectly read word.",
+    second:
+      "In Transcript, choose Date 14/02/2026. Check the selection in Recognized text against the Original region. On mobile, switch between the two views.",
+    caption:
+      "The date scores 91 out of 100 and the line scores 95. With a threshold of 93, the date triggers review.",
+    result:
+      "If correct, continue reviewing. Otherwise, edit the passage, select a Reason for correction and choose Save correction. Check each line before choosing Approve version.",
+    fix: "If a value is unreadable, choose Reread pages or ask for a clearer original. Even a high score can be wrong.",
   },
   {
     id: "scan-review",

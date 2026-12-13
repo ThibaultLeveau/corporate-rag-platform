@@ -1,6 +1,7 @@
 import { ComparePages, SelectPages } from "./recognition";
 import { CoverageNotice } from "./coverage";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ValueAlerts, ValueLinks } from "./value-alerts";
 import {
   Check,
   ChevronLeft,
@@ -198,6 +199,7 @@ export function Review({
   const { t, number } = copy;
   const work = useWork();
   const [position, choose] = useState(1);
+  const field = useRef<HTMLTextAreaElement>(null);
   const [draft, edit] = useState<Edit>();
   const [original, showOriginal] = useState(false);
   const [decision, decide] = useState<Decision>();
@@ -367,6 +369,14 @@ export function Review({
         {result && passage ? (
           <>
             <CoverageNotice pages={result.excluded_pages} />
+            {result.value_alerts?.length ? (
+              <ValueAlerts
+                alerts={result.value_alerts}
+                position={position}
+                locked={locked}
+                choose={select}
+              />
+            ) : null}
             {result.priorities.length > 0 && (
               <div className="reviewFocus">
                 <div>
@@ -447,11 +457,27 @@ export function Review({
                     <strong>
                       {region.corrected ? t.reviewCorrected : t.reviewText}
                     </strong>
-                    <span>
-                      {t.reviewScore} · {number(region.confidence ?? 0)} %
-                    </span>
+                    {region.confidence != null && (
+                      <span>
+                        {t.reviewScore} · {number(region.confidence)} / 100
+                      </span>
+                    )}
                   </div>
+                  {!dirty &&
+                  !conflict &&
+                  !comparing &&
+                  passage.uncertain_values?.length ? (
+                    <ValueLinks
+                      values={passage.uncertain_values}
+                      body={passage.body}
+                      select={(from, to) => {
+                        field.current?.focus();
+                        field.current?.setSelectionRange(from, to);
+                      }}
+                    />
+                  ) : null}
                   <textarea
+                    ref={field}
                     aria-label={t.reviewText}
                     disabled={work.busy || comparing}
                     maxLength={550}
