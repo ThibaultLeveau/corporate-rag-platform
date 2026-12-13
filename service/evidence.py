@@ -19,17 +19,89 @@ UNITS = {
     "months": ("mois", "month", "months"),
     "years": ("an", "ans", "année", "années", "year", "years"),
     "eur": ("€", "eur", "euros", "euro"),
-    "usd": ("$", "usd", "dollar", "dollars"),
+    "milliseconds": (
+        "ms",
+        "millisecond",
+        "milliseconds",
+        "milliseconde",
+        "millisecondes",
+    ),
+    "kg": ("kg", "kilogram", "kilograms", "kilogramme", "kilogrammes"),
+    "g": ("g", "gram", "grams", "gramme", "grammes"),
+    "mg": ("mg", "milligram", "milligrams", "milligramme", "milligrammes"),
+    "km": (
+        "km",
+        "kilometre",
+        "kilometres",
+        "kilometer",
+        "kilometers",
+        "kilomètre",
+        "kilomètres",
+    ),
+    "m": ("m", "metre", "metres", "meter", "meters", "mètre", "mètres"),
+    "cm": (
+        "cm",
+        "centimetre",
+        "centimetres",
+        "centimeter",
+        "centimeters",
+        "centimètre",
+        "centimètres",
+    ),
+    "mm": (
+        "mm",
+        "millimetre",
+        "millimetres",
+        "millimeter",
+        "millimeters",
+        "millimètre",
+        "millimètres",
+    ),
+    "l": ("l", "litre", "litres", "liter", "liters"),
+    "ml": ("ml", "millilitre", "millilitres", "milliliter", "milliliters"),
+    "kw": ("kw", "kilowatt", "kilowatts"),
+    "kwh": (
+        "kwh",
+        "kilowatt-hour",
+        "kilowatt-hours",
+        "kilowattheure",
+        "kilowattheures",
+    ),
+    "celsius": ("°c", "° c"),
+    "fahrenheit": ("°f", "° f"),
+    # A bare dollar or yen/yuan sign cannot establish an ISO currency.
+    "dollar": ("$", "dollar", "dollars"),
+    "¥": ("¥",),
+    "gbp": ("£", "gbp"),
+    "usd": ("usd",),
+    "cad": ("cad",),
+    "aud": ("aud",),
+    "chf": ("chf",),
+    "jpy": ("jpy",),
+    "cny": ("cny",),
     "percent": ("%", "percent", "per cent", "pour cent"),
 }
 ALIASES = {alias: unit for unit, names in UNITS.items() for alias in names}
+CURRENCY_BEFORE = re.compile(
+    r"([+\-−]?)([€£$¥]|(?<!\w)(?:eur|usd|gbp|cad|aud|chf|jpy|cny))[^\S\n]*\Z",
+    re.IGNORECASE,
+)
 UNIT = re.compile(
     r"[^\S\n]*("
     + "|".join(re.escape(a) for a in sorted(ALIASES, key=len, reverse=True))
     + r")(?!\w)",
     re.IGNORECASE,
 )
-BREAK = re.compile(r"[.!?;,](?:\s+|$)|\n+")
+# Keep coordinated labels and their numbers in separate entries, even in a
+# flattened table. Preserve decimal commas, hyphenated codes and prose like
+# "P1: diagnostic et prise en charge sous 15 minutes".
+BREAK = re.compile(
+    r"[.!?;,](?:\s+|$)|[,;](?=[^\W\d_])|[\n\t|•→]+|[ \u00a0]+[/–—-][ \u00a0]+"
+)
+JOIN = re.compile(
+    r"\s+(?:and|or|but|then|while|whereas|et|ou|mais|puis|contre|alors que|versus|vs\.?)\s+",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -41,16 +113,28 @@ class Amount:
 
 
 def amounts(text: str) -> Iterator[Amount]:
+    previous_end = 0
     for token in TOKENS.finditer(text):
         value = token["amount"]
-        if value is not None:
-            unit = UNIT.match(text, token.end())
-            yield Amount(
-                value.replace("−", "-"),
-                ALIASES[unit[1].lower()] if unit else None,
-                token.start(),
-                unit.end() if unit else token.end(),
-            )
+        if value is None:
+            continue
+        start, end = token.span()
+        # A suffix on the preceding amount must not also prefix this one.
+        prefix = CURRENCY_BEFORE.search(text, previous_end, start)
+        suffix = UNIT.match(text, end)
+        unit = ALIASES.get(suffix[1].lower(), "conflict") if suffix else None
+        if suffix:
+            end = suffix.end()
+        if prefix:
+            start = prefix.start()
+            currency = ALIASES.get(prefix[2].lower(), "conflict")
+            if (unit and currency != unit) or (prefix[1] and value[0] in "+-−"):
+                unit = "conflict"
+            else:
+                unit = currency
+            value = prefix[1] + value
+        previous_end = end
+        yield Amount(value.replace("−", "-"), unit, start, end)
 
 
 def identifiers(text: str) -> set[str]:
@@ -61,39 +145,116 @@ def identifiers(text: str) -> set[str]:
     }
 
 
-def supported(
-    claim: str, quote: str, body: str, *, references: tuple[str, ...] = ()
-) -> bool:
-    required = list(amounts(claim))
-    labels = identifiers(claim) - set(references)
-    if not required and not labels:
-        return quote in body
-    evidence = list(amounts(body))
-    # Limit each quote occurrence to a single statement. A copied paragraph
-    # must not join an identifier from one row with a value from the next.
-    spans = [0, *(delimiter.end() for delimiter in BREAK.finditer(body)), len(body)]
-    for index, (start, end) in enumerate(pairwise(spans)):
-        local = identifiers(body[start:end])
-        if labels and not local and index:
-            # A short incident heading or a table row label can introduce
-            # the following value, but never borrow from another filled row.
-            heading = body[spans[index - 1] : start].strip()
-            if len(heading) <= 96 and not any(amounts(heading)):
-                local = identifiers(heading)
-        if not labels <= local:
+def family(label: str) -> str:
+    return re.sub(r"\d+", "#", label)
+
+
+def ambiguous(labels: set[str]) -> bool:
+    return len({family(label) for label in labels}) != len(labels)
+
+
+def entries(body: str) -> Iterator[tuple[int, int]]:
+    boundaries = [
+        0,
+        *(delimiter.end() for delimiter in BREAK.finditer(body)),
+        len(body),
+    ]
+    for start, end in pairwise(boundaries):
+        for join in JOIN.finditer(body, start, end):
+            left, right = body[start : join.start()], body[join.end() : end]
+            if (
+                identifiers(left)
+                and identifiers(right)
+                and any(amounts(left))
+                and any(amounts(right))
+            ):
+                yield start, join.start()
+                start = join.end()
+        # A PDF may discard even the column separators between "P1: 15 min"
+        # and "P2: 30 min". Require an explicit label before splitting there.
+        for token in TOKENS.finditer(body, start, end):
+            if not token["label"] or not any(c.isdigit() for c in token[0]):
+                continue
+            if body[token.end() : end].lstrip().startswith((":", "=")):
+                before = body[start : token.start()]
+                if identifiers(before) and any(amounts(before)):
+                    yield start, token.start()
+                    start = token.start()
+        yield start, end
+
+
+def required_labels(
+    claim: str, question: str | None, present: set[str], references: tuple[str, ...]
+) -> set[str] | None:
+    # A title or section can supply a reference absent from the passage. When
+    # the code occurs in the body it must agree with the cited entry itself.
+    labels = identifiers(claim) - (set(references) - present)
+    # A provider may omit "P1" from "It takes 15 minutes". Preserve the
+    # requested subject even then. Comparisons need one claim per label.
+    if question is None:
+        return labels
+    requested = identifiers(question)
+    for key in {family(label) for label in requested}:
+        peers = {label for label in present if family(label) == key}
+        if not peers:
             continue
-        for match in re.finditer(re.escape(quote), body):
+        wanted = peers & requested
+        stated = peers & labels
+        if not wanted or stated - wanted or (len(wanted) > 1 and not stated):
+            return None
+        if len(peers) > 1 or not wanted.issubset(references):
+            labels.update(stated or wanted)
+    if not labels and ambiguous(present):
+        return None
+    return labels
+
+
+def supported(
+    claim: str,
+    quote: str,
+    body: str,
+    *,
+    references: tuple[str, ...] = (),
+    question: str = "",
+) -> bool:
+    if not quote or quote not in body:
+        return False
+    required = list(amounts(claim))
+    if any(item.unit == "conflict" for item in required):
+        return False
+    labels = required_labels(
+        claim, question if required else None, identifiers(body), references
+    )
+    if labels is None:
+        return False
+    if not required and not labels:
+        return True
+    evidence = list(amounts(body))
+    quotes = list(re.finditer(re.escape(quote), body))
+    heading: set[str] = set()
+    for start, end in entries(body):
+        entry = body[start:end].strip()
+        if not entry:
+            continue
+        direct = identifiers(entry)
+        local = direct or heading
+        # Only the immediately preceding short, value-free heading may
+        # supply a missing row label. Two competing labels are ambiguous.
+        heading = direct if len(entry) <= 96 and not any(amounts(entry)) else set()
+        if not labels <= local or (required and ambiguous(local)):
+            continue
+        for match in quotes:
             left = max(start, match.start())
             right = min(end, match.end())
             if left >= right:
                 continue
             if all(
                 any(
-                    left <= entry.start
-                    and entry.end <= right
-                    and entry.value == value.value
-                    and entry.unit == value.unit
-                    for entry in evidence
+                    left <= item.start
+                    and item.end <= right
+                    and item.value == value.value
+                    and item.unit == value.unit
+                    for item in evidence
                 )
                 for value in required
             ):

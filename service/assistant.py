@@ -17,7 +17,8 @@ INSTRUCTIONS = """Answer the question in {language}. Return only a JSON object o
 {{"claims":[{{"text":"A short factual sentence","source":1,"quote":"exact supporting substring"}}]}}.
 Use ONLY the supplied numbered passages as evidence. Copy a supporting quote verbatim from the
 corresponding passage, including all quantities, signs and units used in your claim. Keep
-each value tied to the correct identifier. Use one sentence per claim. Do not put
+each value tied to the correct identifier. Use one claim per identifier and repeat the
+requested identifier when comparing values. Use one sentence per claim. Do not put
 citations, brackets, links or markup in text. Use separate claims with separate sources for
 conflicting values and mention the conflict. If evidence is insufficient, return {{"claims":[]}}.
 When present, reference_matches lists the requested identifiers for each passage in order.
@@ -122,6 +123,7 @@ def resolve(
     lang: str,
     *,
     matches: dict[UUID, list[str]] | None = None,
+    question: str = "",
 ) -> tuple[str, list[UUID]]:
     try:
         result = Response.model_validate_json(
@@ -143,6 +145,7 @@ def resolve(
                 quote,
                 passage.body,
                 references=tuple((matches or {}).get(passage.id, [])),
+                question=question,
             )
             or not claim.text.strip()
             or re.search(r"[\[\]\x00]|https?://", claim.text)
@@ -211,7 +214,9 @@ def answer_question(
             INSTRUCTIONS.format(language="French" if lang == "fr" else "English"),
             prompt,
         )
-        answer, citations = resolve(raw, passages, lang, matches=matches)
+        answer, citations = resolve(
+            raw, passages, lang, matches=matches, question=query.question
+        )
     recheck(lock=True)
     return conversations.record(
         db, visibility(db, org, actor), query, answer, citations, used
