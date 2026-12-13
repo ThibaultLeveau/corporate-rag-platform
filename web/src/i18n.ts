@@ -83,6 +83,14 @@ export const fr = {
   sourceBlocks: "Blocs sources",
   sourceBlock: "Bloc",
   pageReport: "Rapport par page",
+  excludedPage: "Page exclue de la recherche ·",
+  excludedPages: "Pages exclues de la recherche ·",
+  partialLimits:
+    "Ces pages restent dans l’original. Elles ne sont pas prises en compte dans les réponses.",
+  partialApproval: "Valider une lecture partielle ?",
+  partialConsent:
+    "Je confirme que seuls les passages lus doivent être indexés.",
+  partialSubmit: "Valider la lecture partielle",
   layerHidden: "Couche de texte invisible écartée",
   layerIncoherent: "Couche de texte incohérente écartée",
   layerCheck: "Comparez la lecture OCR à l’original.",
@@ -1033,6 +1041,14 @@ export const en: typeof fr = {
   sourceBlocks: "Source blocks",
   sourceBlock: "Block",
   pageReport: "Page report",
+  excludedPage: "Page excluded from search ·",
+  excludedPages: "Pages excluded from search ·",
+  partialLimits:
+    "These pages remain in the original file. Answers do not take them into account.",
+  partialApproval: "Approve a partial reading?",
+  partialConsent:
+    "I confirm that only the extracted passages should be indexed.",
+  partialSubmit: "Approve partial reading",
   layerHidden: "Invisible text layer discarded",
   layerIncoherent: "Unreliable text layer discarded",
   layerCheck: "Compare the OCR reading with the original.",

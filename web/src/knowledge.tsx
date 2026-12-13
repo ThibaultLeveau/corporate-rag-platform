@@ -1,3 +1,4 @@
+import { CoverageNotice } from "./coverage";
 import { useEffect, useState, useRef } from "react";
 import {
   ChevronLeft,
@@ -307,6 +308,7 @@ export function Source({
               </small>
             </div>
           </div>
+          <CoverageNotice pages={source.excluded_pages} />
           <Passage value={source} orgId={org.id} illustrated />
           {source.article && (
             <ArticleLink

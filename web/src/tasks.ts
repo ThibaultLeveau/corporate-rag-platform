@@ -236,6 +236,34 @@ export const fr: Task[] = [
     fix: "Si le repère manque, vérifiez la version active et la sélection. Demandez à un contributeur de contrôler le rapport du fichier.",
   },
   {
+    id: "partial-review",
+    role: "contributor",
+    title: "Valider une lecture partielle",
+    first:
+      "Dans Documents, choisissez À vérifier, puis comparez les passages lus avec le fichier. Repérez les pages exclues. Consultez le Rapport par page dans Diagnostic pour comprendre pourquoi elles manquent.",
+    second:
+      "Si les passages restent utiles sans ces pages et que tout l’original est destiné aux lecteurs, choisissez Valider la version. Vérifiez la liste et cochez la confirmation.",
+    caption:
+      "La page 3 reste dans le PDF et sera exclue de la recherche. La page blanche ne figure pas dans cette liste.",
+    result:
+      "Choisissez Valider la lecture partielle. L’ancienne publication reste utilisée jusqu’à la fin de l’indexation. La nouvelle affiche les pages exclues sur la fiche et dans les réponses.",
+    fix: "Si la page manque pour comprendre le texte ou contient des données à retirer, choisissez Refuser et remplacez le fichier. Après une modification concurrente, rouvrez la revue et contrôlez les passages.",
+  },
+  {
+    id: "partial-source",
+    role: "member",
+    title: "Vérifier la portée d’une réponse partielle",
+    first:
+      "Dans Documents, sélectionnez Permanence API et choisissez Interroger la sélection. Demandez le délai P1. Lisez la liste des pages exclues sous la réponse.",
+    second:
+      "Ouvrez la citation [1]. Vérifiez le délai sur la page 1. La page 3, absente de la recherche, peut contenir des précisions.",
+    caption:
+      "La source confirme 15 minutes sur la page 1 et signale que la page 3 reste à consulter.",
+    result:
+      "Choisissez Télécharger le fichier pour contrôler les pages exclues. Le fichier contient toutes les pages. L’avertissement reste visible dans la conversation.",
+    fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
+  },
+  {
     id: "mixed-pdf",
     role: "contributor",
     title: "Contrôler un PDF qui mêle texte et scan",
@@ -1479,6 +1507,34 @@ export const en: Task[] = [
     result:
       "The region faces the reading direction. Its page number matches the original file.",
     fix: "If the location is missing, check the active version and selection. Ask a contributor to inspect the file report.",
+  },
+  {
+    id: "partial-review",
+    role: "contributor",
+    title: "Approve a partial reading",
+    first:
+      "In Documents, choose In review and compare the extracted passages with the file. Identify the excluded pages. Open Page report in Diagnostics to understand why they are missing.",
+    second:
+      "If the passages remain useful without those pages and readers should see the entire original, choose Approve version. Check the list and tick the confirmation box.",
+    caption:
+      "Page 3 remains in the PDF and will be excluded from search. The blank page does not appear on this list.",
+    result:
+      "Choose Approve partial reading. The previous publication remains active until indexing finishes. The new one lists the excluded pages in its details and in answers.",
+    fix: "If a missing page is essential or contains information that must be removed, choose Reject and replace the file. After a concurrent edit, reopen the review and check the passages.",
+  },
+  {
+    id: "partial-source",
+    role: "member",
+    title: "Check the limits of an answer from a partial source",
+    first:
+      "In Documents, select API on-call and choose Ask about selection. Ask for the P1 response time. Read the list of excluded pages under the answer.",
+    second:
+      "Open citation [1]. Check the response time on page 1. Page 3 was excluded from search and may contain more details.",
+    caption:
+      "The source confirms 15 minutes on page 1 and warns that page 3 still needs checking.",
+    result:
+      "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
+    fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
   },
   {
     id: "mixed-pdf",

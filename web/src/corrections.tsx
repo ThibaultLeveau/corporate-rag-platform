@@ -1,3 +1,4 @@
+import { CoverageNotice } from "./coverage";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, History } from "lucide-react";
 import { api, read, useLoad, type Model } from "./client";
@@ -113,6 +114,7 @@ function Comparison({
           <p>{t.correctionEmpty}</p>
         ) : (
           <>
+            <CoverageNotice pages={page.excluded_pages} />
             <div className="correctionMetadata">
               <div>
                 <strong>

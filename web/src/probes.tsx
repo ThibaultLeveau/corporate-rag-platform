@@ -1,3 +1,4 @@
+import { CoverageNotice } from "./coverage";
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
@@ -170,6 +171,7 @@ export function SearchChecks({
             <h3>
               {doc.title} · v{number(doc.published ?? 0)}
             </h3>
+            <CoverageNotice pages={doc.published_excluded_pages} />
             {changed ? (
               <p role="alert" className="error">
                 {t.probeChanged}. {t.probeChangeHint}

@@ -1,3 +1,4 @@
+import { CoverageNotice } from "./coverage";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { api, read, useLoad, type Model } from "./client";
@@ -188,6 +189,7 @@ export function SourceBlocks({
               <strong>{title}</strong>
               <small>v{number(version)}</small>
             </div>
+            <CoverageNotice pages={data.excluded_pages} />
             <div className="blockPager">
               <span aria-live="polite">
                 {t.sourceBlock} {number(block.position)} / {number(data.total)}

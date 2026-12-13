@@ -1,3 +1,4 @@
+import { CoverageNotice } from "./coverage";
 import { useEffect, useRef, useState } from "react";
 import { api, read, useLoad, type Model } from "./client";
 import { useText, type Messages } from "./i18n";
@@ -111,6 +112,7 @@ export function PageReport({
         <strong>
           {title} · v{number(version)}
         </strong>
+        <CoverageNotice pages={data?.excluded_pages} />
         {!data ? (
           <Loading state={state} />
         ) : data.total === null ? (

@@ -1,3 +1,4 @@
+import { CoverageNotice } from "./coverage";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
@@ -180,6 +181,13 @@ export function Assistant({
                 {t.assistant}
               </h3>
               <Answer turn={turn} open={open} />
+              {turn.partial_sources?.map((source) => (
+                <CoverageNotice
+                  key={source.document_id}
+                  title={source.title + " · v" + number(source.version)}
+                  pages={source.excluded_pages}
+                />
+              ))}
             </div>
           </div>
         ))}

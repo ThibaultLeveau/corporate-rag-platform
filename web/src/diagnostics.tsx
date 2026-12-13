@@ -1,3 +1,4 @@
+import { CoverageNotice } from "./coverage";
 import { useState, useRef, useEffect } from "react";
 import {
   ArrowLeft,
@@ -438,6 +439,7 @@ export function Diagnostic({
               ? " · " + t.diagPrevious + " v" + number(data.published)
               : ""}
           </p>
+          <CoverageNotice pages={data.excluded_pages} />
           {data.delayed && <p className="error">{t.diagDelayed}</p>}
           {data.error && <p className="error">{message(t, data.error)}</p>}
           {data.extraction_saved ? (
