@@ -1,3 +1,4 @@
+import { versionDetails } from "./client";
 import { ComparePages, SelectPages } from "./recognition";
 import { CoverageNotice } from "./coverage";
 import { useRef, useState } from "react";
@@ -329,7 +330,8 @@ export function Review({
               {doc.title}
             </h3>
             <small>
-              v{number(doc.latest.number)} · {doc.latest.format.toUpperCase()}
+              v{number(doc.latest.number)} ·{" "}
+              {versionDetails(doc.latest).format.toUpperCase()}
               {doc.published
                 ? " · " + t.activeVersion + " v" + number(doc.published)
                 : ""}

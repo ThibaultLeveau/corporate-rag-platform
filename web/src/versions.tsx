@@ -1,3 +1,4 @@
+import { versionDetails } from "./client";
 import { CoverageNotice } from "./coverage";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
@@ -114,7 +115,9 @@ export function Comparison({
   const result = state.value;
   const canRestore =
     version !== doc.published &&
-    !["pending", "indexing", "review"].includes(doc.latest.state);
+    !["pending", "indexing", "review"].includes(
+      versionDetails(doc.latest).state,
+    );
   const source = "v" + number(version);
   const target = "v" + number(against);
   const restore = t.restore + " " + source;

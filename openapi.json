@@ -8543,6 +8543,17 @@
             "title": "Created",
             "type": "string"
           },
+          "details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VersionDetails"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Use these source attributes when present. The outer fields describe the V1 download and status."
+          },
           "error": {
             "anyOf": [
               {
@@ -8569,59 +8580,8 @@
             "enum": [
               "pdf",
               "docx",
-              "xlsx",
-              "xls",
-              "pptx",
-              "odt",
-              "ods",
-              "odp",
               "md",
-              "txt",
-              "csv",
-              "tsv",
-              "html",
-              "htm",
-              "eml",
-              "msg",
-              "epub",
-              "xhtml",
-              "rtf",
-              "xml",
-              "dita",
-              "ditamap",
-              "json",
-              "jsonl",
-              "yaml",
-              "yml",
-              "toml",
-              "ini",
-              "log",
-              "py",
-              "js",
-              "ts",
-              "tsx",
-              "jsx",
-              "sql",
-              "java",
-              "sh",
-              "css",
-              "go",
-              "rs",
-              "c",
-              "cpp",
-              "h",
-              "cs",
-              "php",
-              "rb",
-              "rst",
-              "adoc",
-              "png",
-              "jpg",
-              "jpeg",
-              "webp",
-              "tif",
-              "tiff",
-              "bmp"
+              "txt"
             ],
             "title": "Format",
             "type": "string"
@@ -8692,7 +8652,6 @@
             "enum": [
               "pending",
               "indexing",
-              "review",
               "ready",
               "failed"
             ],
@@ -8782,6 +8741,88 @@
           "items"
         ],
         "title": "VersionComparison",
+        "type": "object"
+      },
+      "VersionDetails": {
+        "properties": {
+          "format": {
+            "enum": [
+              "pdf",
+              "docx",
+              "xlsx",
+              "xls",
+              "pptx",
+              "odt",
+              "ods",
+              "odp",
+              "md",
+              "txt",
+              "csv",
+              "tsv",
+              "html",
+              "htm",
+              "eml",
+              "msg",
+              "epub",
+              "xhtml",
+              "rtf",
+              "xml",
+              "dita",
+              "ditamap",
+              "json",
+              "jsonl",
+              "yaml",
+              "yml",
+              "toml",
+              "ini",
+              "log",
+              "py",
+              "js",
+              "ts",
+              "tsx",
+              "jsx",
+              "sql",
+              "java",
+              "sh",
+              "css",
+              "go",
+              "rs",
+              "c",
+              "cpp",
+              "h",
+              "cs",
+              "php",
+              "rb",
+              "rst",
+              "adoc",
+              "png",
+              "jpg",
+              "jpeg",
+              "webp",
+              "tif",
+              "tiff",
+              "bmp"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "indexing",
+              "review",
+              "ready",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "state"
+        ],
+        "title": "VersionDetails",
         "type": "object"
       },
       "VersionDifference": {
@@ -21450,6 +21491,18 @@
             "schema": {
               "title": "Version",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Request original bytes for formats added after V1. Otherwise these formats download as UTF-8 passages.",
+            "in": "query",
+            "name": "original",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Request original bytes for formats added after V1. Otherwise these formats download as UTF-8 passages.",
+              "title": "Original",
+              "type": "boolean"
             }
           }
         ],

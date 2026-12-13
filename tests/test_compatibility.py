@@ -11,8 +11,9 @@ from fastapi.testclient import TestClient
 from service import embeddings, generation
 from service.main import app
 from tests import fixtures
-from tests.test_access import organization, pwd, signed
-from tests.test_knowledge import configured, drain, file
+from tests.price_book import workbook
+from tests.test_access import add, create, organization, pwd, signed
+from tests.test_knowledge import assign, configured, drain, file, publish
 
 V1 = "dd68192247b986197e18221edb157b23ea82455b"
 type Object = dict[str, Any]
@@ -80,14 +81,73 @@ def test_v1_client_session_to_citation(
     assert client.get(url).status_code == 401
 
 
-def verify_field(old: Object, new: Object) -> None:
-    """Only allow added enum values, including in nullable filters."""
+def test_mixed_version_projection_and_revocation(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    original = snapshot("openapi.json")
+    owner, org = organization(operator)
+    author = add(owner, org)
+    reader = add(owner, org)
+    team = create(
+        owner, org, "teams", "API", create(owner, org, "branches", "Engineering")
+    )
+    assign(owner, org, author, [team])
+    assign(owner, org, reader, [team])
+    data = workbook()
+    doc = publish(author, org, "Price", data, "xlsx", team_id=team)
+    path = org + "/documents/" + doc
+    versions = path + "/versions"
+    target = versions + "/1/file"
+    for suffix in ("", "?original=true"):
+        assert reader.get(target + suffix).status_code == 404
+    drain()
+    current = reader.get(path).raise_for_status().json()["latest"]
+    strict(original, "Version", current)
+    assert current["format"] == "txt" and current["state"] == "ready"
+    assert current["details"] == {"format": "xlsx", "state": "ready"}
+    assert reader.get(versions).json()[0] == current
+    preview = reader.get(target).raise_for_status()
+    assert preview.headers["content-disposition"].endswith("Price.txt")
+    assert int(preview.headers["content-length"]) == len(preview.content)
+    assert "149 € HT" in preview.content.decode() and "MASKED" not in preview.text
+    native = reader.get(target + "?original=true").raise_for_status()
+    assert native.headers["content-disposition"].endswith("Price.xlsx")
+    assert native.content == data
+    owner.put(org + "/capture", json={"validation": "all"}).raise_for_status()
+    author.post(versions, json=file(b"Not yet approved.")).raise_for_status()
+    drain()
+    pending = author.get(path).raise_for_status().json()["latest"]
+    strict(original, "Version", pending)
+    assert pending["state"] == "pending" and pending["details"] == {
+        "format": "txt",
+        "state": "review",
+    }
+    assert author.get(versions + "/2/file").status_code == 404
+    assert reader.get(target).content == preview.content
+    assign(owner, org, reader, [])
+    for suffix in ("", "?original=true"):
+        assert reader.get(target + suffix).status_code == 404
+    author.post(
+        versions + "/2/review", json={"action": "approve", "revision": 1}
+    ).raise_for_status()
+    drain()
+    assert author.get(versions + "/2/file").content == b"Not yet approved."
+    for suffix in ("", "?original=true"):
+        assert author.get(target + suffix).status_code == 404
+
+
+def verify_field(old: Object, new: Object, *, allow_more: bool = False) -> None:
+    """Only incoming requests may accept more enum values."""
     for key in old.keys() | new.keys():
         if key == "enum":
-            assert set(old[key]) <= set(new[key])
+            if allow_more:
+                assert set(old[key]) <= set(new[key])
+            else:
+                assert set(old[key]) == set(new[key])
         elif key == "anyOf":
             for before, after in zip(old[key], new[key], strict=True):
-                verify_field(before, after)
+                verify_field(before, after, allow_more=allow_more)
         elif key not in {"description", "title", "examples"}:
             assert old[key] == new[key], key
 
@@ -135,7 +195,9 @@ def verify_contract(original: Object, current: Object) -> None:
                     assert old[identifier].get("required", False) == param.get(
                         "required", False
                     )
-                    verify_field(old[identifier]["schema"], param["schema"])
+                    verify_field(
+                        old[identifier]["schema"], param["schema"], allow_more=True
+                    )
                 else:
                     assert not param.get("required", False), identifier
     for name, previous in original["components"]["schemas"].items():
@@ -148,7 +210,11 @@ def verify_contract(original: Object, current: Object) -> None:
             assert previous.get(key) == schema.get(key), name
         for field, definition in previous.get("properties", {}).items():
             assert field in schema["properties"], (name, field)
-            verify_field(definition, schema["properties"][field])
+            verify_field(
+                definition,
+                schema["properties"][field],
+                allow_more=name in {"Upload", "Publication"},
+            )
 
 
 def test_released_operations_and_instructions() -> None:
@@ -178,6 +244,8 @@ def test_released_operations_and_instructions() -> None:
         "property",
         "status",
         "body",
+        "new_state",
+        "new_format",
         "required_header",
         "binary_body",
     ],
@@ -198,6 +266,10 @@ def test_breaking_contract_is_rejected(change: str) -> None:
             schemas["Publication"]["properties"]["format"]["enum"].remove("pdf")
         case "type":
             schemas["Document"]["properties"]["title"]["type"] = "integer"
+        case "new_state" | "new_format":
+            schemas["Version"]["properties"][change.removeprefix("new_")][
+                "enum"
+            ].append("unknown")
         case "property":
             del schemas["Version"]["properties"]["state"]
         case "required_header" | "binary_body":

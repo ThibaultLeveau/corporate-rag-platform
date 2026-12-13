@@ -182,4 +182,4 @@ def test_sources_in_scope(
     drain()
     url = org + "/documents/" + receipt["document_id"]
     assert owner.get(url).json()["published"] == 1
-    assert owner.get(url + "/versions/1/file").content == msg(markup=True)
+    assert owner.get(url + "/versions/1/file?original=true").content == msg(markup=True)

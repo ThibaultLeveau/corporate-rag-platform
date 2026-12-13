@@ -144,7 +144,8 @@ def test_out_of_order_resume_and_confirm_once(operator: TestClient) -> None:
     assert owner.get(batch + "/items").json()["outcome"] == "published"
     doc = org + "/documents/" + results[0]["document_id"]
     assert len(owner.get(doc + "/versions").json()) == 1
-    assert owner.get(doc + "/versions/1/file").content == raw
+    assert owner.get(doc + "/versions/1/file").content == b"Atlas P1 : 15 minutes"
+    assert owner.get(doc + "/versions/1/file?original=true").content == raw
     assert owner.delete(doc).is_success
     ingestion.purge()
     assert not path.exists()

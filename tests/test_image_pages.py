@@ -215,6 +215,8 @@ def test_nonempty_frame_without_text_cannot_be_ignored(operator: TestClient) -> 
         drain()
         sent.assert_not_called()
     result = owner.get(path).json()
-    assert result["latest"]["state"] == "review" and result["published"] is None
+    assert (
+        result["latest"]["details"]["state"] == "review" and result["published"] is None
+    )
     assert result["latest"]["excluded_pages"] == [3]
     assert owner.get(path + "/versions/1/pages").json()["items"][0]["number"] == 3

@@ -450,7 +450,7 @@ export const fr: Task[] = [
     caption:
       "Feuille Atlas, cellule C7, délai de 15 minutes pour un incident P1",
     result:
-      "La cellule citée apparaît sur fond coloré. Télécharger le fichier permet de vérifier la valeur enregistrée dans le classeur original.",
+      "La cellule citée apparaît sur fond coloré. Télécharger le fichier ouvre le classeur d’origine. Un ancien outil peut afficher les passages en texte seul. Pour contrôler le fichier Excel, utilisez le lien dans la source.",
     fix: "Si l’en-tête manque ou si le classeur a changé, vérifiez la version et l’adresse dans le fichier téléchargé. Demandez au contributeur un export recalculé en cas de doute.",
   },
   {
@@ -2131,7 +2131,7 @@ export const en: Task[] = [
     caption:
       "Sheet Atlas, cell C7, with the 15-minute response time for a P1 incident",
     result:
-      "The cited cell is highlighted. Choose Download file to check the saved value in the original workbook.",
+      "The cited cell is highlighted. Download file opens the original workbook. Older tools may show text passages only. Use the link in the source to check the Excel file.",
     fix: "If the heading is missing or the workbook has changed, verify the version and cell address in the downloaded file. Ask the contributor for a recalculated export if needed.",
   },
   {

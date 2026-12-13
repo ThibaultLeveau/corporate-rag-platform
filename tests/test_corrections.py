@@ -132,7 +132,7 @@ def test_each_confirmed_revision_matches_the_original_until_removed(
     assert owner.get(version + "/diagnostic").json()["has_corrections"]
     visual = owner.get(region)
     assert visual.content == original and "no-store" in visual.headers["cache-control"]
-    assert reader.get(version + "/file").content == invoice()
+    assert reader.get(version + "/file?original=true").content == invoice()
     assert reader.get(doc + "/passages").json()[0]["body"] == VALUE
     for actor in (reader, other):
         assert actor.get(log).status_code == actor.get(region).status_code == 404

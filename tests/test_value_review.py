@@ -126,7 +126,7 @@ def test_alerts_are_private_prioritized_and_disappear_after_correction(
     ):
         drain()
         encode.assert_not_called()
-        assert owner.get(doc).json()["latest"]["state"] == "review"
+        assert owner.get(doc).json()["latest"]["details"]["state"] == "review"
         for user in [reader, other]:
             response = user.get(path)
             assert response.status_code == (403 if user is reader else 404)

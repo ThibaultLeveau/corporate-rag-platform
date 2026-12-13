@@ -1,3 +1,4 @@
+import { versionDetails } from "./client";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -755,7 +756,10 @@ function BatchPage({
       }),
     );
     batch.reload();
-    if (doc.latest.state !== "review" || doc.latest.number !== item.version)
+    if (
+      versionDetails(doc.latest).state !== "review" ||
+      doc.latest.number !== item.version
+    )
       throw new Failure("review_conflict");
     edit(doc);
   }

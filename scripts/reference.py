@@ -1029,6 +1029,8 @@ def generate() -> None:
             url += "?revision=$REVISION"
         if action == "preview_attachment":
             url += "?draft_id=$DRAFT_ID&offset=0&limit=20"
+        if action == "download":
+            url += "?original=true"
         if action == "download_attachment":
             url += "?draft_id=$DRAFT_ID"
         if action == "list_reviewers":

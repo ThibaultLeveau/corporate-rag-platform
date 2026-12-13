@@ -256,7 +256,11 @@ def verify(
             assert result.pages_with_text == 1
         else:
             assert [p.body for p in passages] == [files[item.path].decode()]
-        content = client.get(doc + "/versions/1/file").raise_for_status().content
+        content = (
+            client.get(doc + "/versions/1/file?original=true")
+            .raise_for_status()
+            .content
+        )
         assert hashlib.sha256(content).hexdigest() == item.sha256
     assert client.get(org + "/documents").raise_for_status().json()["total"] == 6
 

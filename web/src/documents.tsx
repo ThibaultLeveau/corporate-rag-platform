@@ -1,4 +1,5 @@
 import { CoverageNotice } from "./coverage";
+import { versionDetails } from "./client";
 import { acceptFiles, extension, FormatList } from "./formats";
 import {
   lazy,
@@ -92,7 +93,7 @@ const ImportCenter = lazy(async () => ({
 }));
 
 type Doc = Model["Document"];
-type Stage = Model["Version"]["state"];
+type Stage = Model["VersionDetails"]["state"];
 type Mode =
   | "maintenance"
   | "articles"
@@ -187,7 +188,9 @@ export function Documents({
   );
   const rows = listing.value?.items;
   const active = rows?.some(
-    (d) => d.latest.state === "pending" || d.latest.state === "indexing",
+    (d) =>
+      versionDetails(d.latest).state === "pending" ||
+      versionDetails(d.latest).state === "indexing",
   );
   useRefresh(listing.reload, active ? 1200 : 6000);
   const doc = rows?.find((d) => d.id === dialog?.id);
@@ -579,8 +582,12 @@ export function Documents({
                         : Building2;
                     const checked = picked.includes(d.id);
                     const location = d.folder_name;
-                    const edition =
-                      listing.value?.published_editions?.[d.id] ?? d.latest;
+                    const edition = listing.value?.published_editions?.[
+                      d.id
+                    ] ?? {
+                      created: d.latest.created,
+                      format: versionDetails(d.latest).format,
+                    };
                     const draggable =
                       d.editable && !archived && (!checked || editable);
                     return (
@@ -656,7 +663,8 @@ export function Documents({
                             <Archive />
                             {t.archives}
                           </span>
-                        ) : d.editable && d.latest.state === "review" ? (
+                        ) : d.editable &&
+                          versionDetails(d.latest).state === "review" ? (
                           <button
                             className="reviewPrompt"
                             aria-label={t.reviewOpen + " · " + d.title}
@@ -842,7 +850,7 @@ export function Documents({
       )}
       {doc?.editable &&
         dialog?.mode === "review" &&
-        doc.latest.state === "review" &&
+        versionDetails(doc.latest).state === "review" &&
         doc.latest.number === dialog.version && (
           <Review
             queued={() => {
@@ -885,7 +893,7 @@ export function Documents({
 
 function StageLabel({ version }: { version: Model["Version"] }) {
   const { t } = useText();
-  const stage = version.state;
+  const stage = versionDetails(version).state;
   const Icon = {
     pending: Hourglass,
     indexing: LoaderCircle,
@@ -972,9 +980,13 @@ function Details({
               },
             ),
           ),
-    [section, page, doc.latest.number, doc.latest.state, doc.editable].join(
-      "-",
-    ),
+    [
+      section,
+      page,
+      doc.latest.number,
+      versionDetails(doc.latest).state,
+      doc.editable,
+    ].join("-"),
   );
   const browsing = doc.editable && comparison && !comparison.against;
   if (doc.editable && comparison?.against) {
@@ -1068,7 +1080,7 @@ function Details({
               )}
               {doc.editable && (
                 <div className="docActions">
-                  {doc.latest.state === "review" && (
+                  {versionDetails(doc.latest).state === "review" && (
                     <button
                       className="primary"
                       onClick={() => change("review")}
@@ -1077,33 +1089,34 @@ function Details({
                       {t.reviewOpen}
                     </button>
                   )}
-                  {doc.latest.state === "failed" && doc.latest.retryable && (
-                    <button
-                      disabled={work.busy}
-                      className="primary"
-                      onClick={() =>
-                        work.run(async () => {
-                          await read(
-                            api.POST(
-                              "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
-                              {
-                                params: {
-                                  ...path(org, doc),
-                                  query: {
-                                    expected_latest: doc.latest.number,
+                  {versionDetails(doc.latest).state === "failed" &&
+                    doc.latest.retryable && (
+                      <button
+                        disabled={work.busy}
+                        className="primary"
+                        onClick={() =>
+                          work.run(async () => {
+                            await read(
+                              api.POST(
+                                "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
+                                {
+                                  params: {
+                                    ...path(org, doc),
+                                    query: {
+                                      expected_latest: doc.latest.number,
+                                    },
                                   },
                                 },
-                              },
-                            ),
-                          );
-                          finish();
-                        })
-                      }
-                    >
-                      <RotateCcw />
-                      {t.retry}
-                    </button>
-                  )}
+                              ),
+                            );
+                            finish();
+                          })
+                        }
+                      >
+                        <RotateCcw />
+                        {t.retry}
+                      </button>
+                    )}
                   <button onClick={() => change("maintenance")}>
                     <CalendarClock />
                     {t.policy}
@@ -1113,8 +1126,8 @@ function Details({
                     {t.rename}
                   </button>
                   {doc.article ? (
-                    (doc.latest.state === "ready" ||
-                      doc.latest.state === "failed") && (
+                    (versionDetails(doc.latest).state === "ready" ||
+                      versionDetails(doc.latest).state === "failed") && (
                       <button
                         disabled={work.busy}
                         onClick={() =>
@@ -1169,7 +1182,8 @@ function Details({
                 <div key={v.number} className="versionLine">
                   <div>
                     <strong>
-                      v{number(v.number)} · {v.format.toUpperCase()}
+                      v{number(v.number)} ·{" "}
+                      {versionDetails(v).format.toUpperCase()}
                     </strong>
                     {v.number === doc.published ? " · " + t.activeVersion : ""}
                     <small>{date(v.created)}</small>

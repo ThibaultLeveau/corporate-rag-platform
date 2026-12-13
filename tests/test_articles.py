@@ -382,7 +382,10 @@ def test_article_concurrency_and_review(operator: TestClient) -> None:
     assert sorted(result.status_code for result in decisions) == [202, 404]
     drain()
     docs = owner.get(org + "/documents").json()
-    assert docs["total"] == 1 and docs["items"][0]["latest"]["state"] == "review"
+    assert (
+        docs["total"] == 1
+        and docs["items"][0]["latest"]["details"]["state"] == "review"
+    )
     path = org + "/documents/" + docs["items"][0]["id"]
     assert owner.get(path + "/versions/1/article").status_code == 404
     review = path + "/versions/1/review"
