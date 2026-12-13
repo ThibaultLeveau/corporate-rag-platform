@@ -3,7 +3,9 @@ WORKDIR /build
 COPY web/package*.json ./
 RUN npm ci --ignore-scripts
 COPY web/ .
-RUN npm run build
+# Screenshots captured under a private umask are copied as root.
+# Only the public help images need to be readable by the runtime user.
+RUN npm run build && chmod -R a+rX dist/guide
 
 FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
