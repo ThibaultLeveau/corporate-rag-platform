@@ -86,9 +86,19 @@ Submission embeds referenced images into Markdown. The verified original enters 
 
 The packages, ooxml and odf modules read only required parts in memory. Archives allow 1,500 entries and 32 MiB uncompressed. Duplicate names, traversing paths, symbolic links, VBA projects and ActiveX controls are rejected. Internal relationships determine worksheets and slide order. Repeated blank ODS cells advance coordinates without producing text. Extraction uses saved cell values. Formulas are never recalculated. Speaker notes and Excel sheets marked hidden are excluded from indexing. Those exclusions cannot protect confidential information in an original that authorized readers can download.
 
-Text uses UTF-8 and NFC normalization. CSV and TSV require a consistent column count. The indexer retains column headings and row labels with each value. EML selects the plain text or HTML body without attachments. The HTML reader skips scripts, forms and styles. XML and DITA never resolve external entities or remote references. JSON, JSONL, TOML and INI are validated before splitting. Logs, source code and YAML are read as plain text. Supported types are defined in `service/blocks.py`, checked against OpenAPI and exercised in `tests/test_formats.py`.
+Text uses UTF-8, or UTF-16 and UTF-32 with a byte-order mark. NFC normalization follows decoding. CSV and TSV require a consistent column count. The indexer retains column headings and row labels with each value. EML selects the plain text or HTML body without attachments. The HTML reader skips scripts, forms and styles. XML and DITA never resolve external entities or remote references. JSON, JSONL, TOML and INI are validated before splitting. Logs, source code and YAML are read as plain text. Supported types are defined in `service/blocks.py`, checked against OpenAPI and exercised in `tests/test_formats.py`.
 
 The nullable JSONB column `passages.location` shares the text’s version and audience. Positions start at 1 and identify the worksheet and cell, slide or line range. Existing passages stay unchanged. For an incorrect reference, compare the downloaded file with the current citation on the test instance. Check sheet, order and last saved value before replacing the file. Split the content for `parser_limit`. Keep all document details out of logs.
+
+<!-- publications -->
+## Manuals and correspondence
+
+Migration 0018 adds four formats to versions. The isolated parser still enforces size, time, memory and passage limits. No external link is opened. UTF-16 or UTF-32 text requires a byte-order mark. Invalid sequences are rejected. Publish a new version to refresh existing extractions.
+
+- For DITA and DITAMAP, check the root and title. A common OASIS public declaration is removed before parsing. No DTD is loaded. Declared entities, internal subsets and nesting beyond 64 levels are rejected. Steps and code blocks retain their order. Cross-references to other topics stay unresolved. Upload topics to their intended scope.
+- For EPUB, check the leading ZIP media type, container, manifest and reading order. One book and up to 500 reading references are allowed. The reader follows only local linear XHTML chapters. It excludes navigation and rejects encryption and paths outside the package. A chapter title identifies its section. A standalone XHTML document must declare the XHTML namespace. The static reader excludes scripts and objects.
+- For MSG, `olefile` opens the OLE container in memory. The reader verifies IPM.Note message properties and ignores child storages, including attachments. Limits are 2,048 streams, 64 KiB of properties and 1 MiB per field read. Unicode or ANSI body text takes priority over HTML. An S/MIME message or one containing only compressed RTF requires an authorized plain text export. Verify the section and body with `tests/test_publications.py`.
+- For RTF 1, the reader retains text, line breaks and Unicode escapes with a maximum nesting depth of 128. It skips common fields, objects, images, deletions and hidden groups. ANSI 1252 and 1250, Latin-1 and Mac Roman are supported. Export unusual files as UTF-8. Exclusions during indexing do not remove content from the downloadable original.
 
 <!-- excel -->
 ## Excel workbooks
@@ -223,6 +233,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0017 to 0018, drain work and suspend writes. Back up the database and originals. Apply Alembic and replace the API and worker images together. Check a message and a book. For rollback, `alembic downgrade 0017` refuses versions and waiting or staged items in MSG, EPUB, RTF or XHTML format. In that case restore both backed-up volumes in isolation before restoring the 0017 services.
 
 For 0016 to 0017, suspend writes and back up the database and originals. Apply Alembic and upgrade the API and worker together. Earlier extractions are unchanged. Import a new version to use the new reader. Rebuilding the vector index alone reuses existing passages. For rollback, `alembic downgrade 0016` refuses any XLS version, including failed ones, or any waiting or staged XLS batch item. In that case restore the consistent backup in isolation before restoring the 0016 services. Never delete versions to allow rollback.
 

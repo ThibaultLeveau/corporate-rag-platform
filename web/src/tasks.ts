@@ -218,7 +218,7 @@ export const fr: Task[] = [
     caption: "Formats acceptés et précautions avant l’import d’un classeur",
     result:
       "Les passages sont accessibles dès que le fichier est prêt. L’import conserve la valeur enregistrée de chaque cellule. Le code est lu en texte. Les pièces jointes et les liens ne sont pas suivis.",
-    fix: "En cas de refus, exportez le fichier sans macros ni mot de passe au format DOCX, XLSX, PPTX ou OpenDocument. Pour les fichiers CSV, gardez le même nombre de colonnes à chaque ligne. Les fichiers texte doivent être en UTF-8.",
+    fix: "En cas de refus, exportez le fichier sans macros ni mot de passe au format DOCX, XLSX, PPTX ou OpenDocument. Pour les fichiers CSV, gardez le même nombre de colonnes à chaque ligne. Enregistrez le texte en UTF-8, ou en UTF-16 ou UTF-32 avec marque d’ordre des octets.",
   },
   {
     id: "cell-source",
@@ -260,6 +260,46 @@ export const fr: Task[] = [
     result:
       "Le numéro suit l’ordre de la présentation. Les notes du présentateur sont exclues. Pour le code et les journaux, le repère indique les lignes du fichier.",
     fix: "Vérifiez que le texte est visible sur la diapositive. Les images seules et les notes n’apportent pas de preuve textuelle dans une présentation.",
+  },
+  {
+    id: "topic-source",
+    role: "member",
+    title: "Vérifier les étapes d’une procédure DITA",
+    first:
+      "Dans Documents, cochez le sujet Atlas puis choisissez Interroger. Demandez le délai pour un incident P1.",
+    second:
+      "Ouvrez [1]. Vérifiez l’intitulé de section, l’ordre des consignes et le retrait des lignes de code.",
+    caption:
+      "La procédure Atlas conserve les consignes, le délai et le bloc de code.",
+    result:
+      "Les titres et les étapes proviennent du sujet importé. Une carte DITA fournit ses propres libellés. Elle n’importe pas les fichiers liés.",
+    fix: "Si une étape manque, vérifiez l’original. Demandez au contributeur d’importer séparément les sujets référencés avec leur audience.",
+  },
+  {
+    id: "book-source",
+    role: "member",
+    title: "Retrouver un passage dans un manuel numérique",
+    first:
+      "Dans Documents, sélectionnez Guide, le livre EPUB, puis Interroger. Posez la question sur le délai d’un incident P1.",
+    second:
+      "Ouvrez [1]. Notez le titre Guide et la section Atlas. Utilisez Télécharger le fichier pour retrouver le chapitre.",
+    caption: "La section Atlas du livre contient le délai de 15 minutes.",
+    result:
+      "Les chapitres suivent l’ordre de lecture du livre. Une page XHTML peut aussi être importée séparément.",
+    fix: "En cas d’erreur, demandez une copie autorisée sans chiffrement avec des chapitres XHTML. Les pages uniquement illustrées demandent un import d’images ou un PDF.",
+  },
+  {
+    id: "outlook-source",
+    role: "member",
+    title: "Vérifier le corps d’un message Outlook",
+    first:
+      "Dans Documents, cochez le message Support puis choisissez Interroger et demandez le délai pour un incident P1.",
+    second:
+      "Ouvrez [1]. Comparez l’objet Atlas · Équipe et le texte cité au message d’origine.",
+    caption: "La source Support reprend l’objet du courriel et son corps.",
+    result:
+      "Les fichiers MSG et EML fournissent le corps texte ou HTML. Les pièces jointes restent dans l’original téléchargeable.",
+    fix: "Si l’information est dans une pièce jointe, faites-la importer séparément. Pour un message uniquement en texte enrichi, exportez son corps en RTF ou en texte. Retirez les éléments confidentiels avant tout import.",
   },
   {
     id: "probe-create",
@@ -1124,7 +1164,7 @@ export const en: Task[] = [
     caption: "Supported formats and precautions before uploading a workbook",
     result:
       "Passages become available when the file is ready. Imports use saved cell values. Code is read as text. Attachments and links are ignored.",
-    fix: "If rejected, export the file without macros or a password as DOCX, XLSX, PPTX or OpenDocument. Keep the same number of columns in each CSV row. Encode text files as UTF-8.",
+    fix: "If rejected, export the file without macros or a password as DOCX, XLSX, PPTX or OpenDocument. Keep the same number of columns in each CSV row. Save text as UTF-8, or as UTF-16 or UTF-32 with a byte-order mark.",
   },
   {
     id: "cell-source",
@@ -1165,6 +1205,47 @@ export const en: Task[] = [
     result:
       "Numbers follow presentation order. Speaker notes are excluded. For code and log files, the location gives the line numbers.",
     fix: "Check that the text is visible on the slide. Images alone and presenter notes do not supply text evidence in a presentation.",
+  },
+  {
+    id: "topic-source",
+    role: "member",
+    title: "Check the steps of a DITA procedure",
+    first:
+      "In Documents, check the Atlas topic, then choose Ask. Ask for the response time for a P1 incident.",
+    second:
+      "Open [1]. Check the section heading, the order of instructions and the indentation in the code sample.",
+    caption:
+      "The Atlas procedure retains the instructions, response time and code block.",
+    result:
+      "Headings and steps come from the uploaded topic. A DITA map supplies its own labels. It does not import linked files.",
+    fix: "If a step is missing, check the original. Ask the contributor to upload referenced topics separately with the appropriate audience.",
+  },
+  {
+    id: "book-source",
+    role: "member",
+    title: "Find a passage in a digital handbook",
+    first:
+      "In Documents, select the Guide EPUB book and choose Ask. Ask for the response time for a P1 incident.",
+    second:
+      "Open [1]. Note the title Guide and the Atlas section. Choose Download file to find the chapter.",
+    caption:
+      "The Atlas section of the book gives a response time of 15 minutes.",
+    result:
+      "Chapters follow the reading order of the book. You can also upload a standalone XHTML page.",
+    fix: "If processing fails, ask for an authorized, unencrypted copy with XHTML chapters. For pages consisting entirely of illustrations, upload images or a PDF.",
+  },
+  {
+    id: "outlook-source",
+    role: "member",
+    title: "Check the body of an Outlook message",
+    first:
+      "In Documents, check the Support message and choose Ask. Ask for the response time for a P1 incident.",
+    second:
+      "Open [1]. Compare the subject Atlas · Équipe and the quoted text with the original message.",
+    caption: "The Support source shows the email subject and body.",
+    result:
+      "MSG and EML files supply the plain text or HTML body. Attachments remain in the downloadable original.",
+    fix: "If the information is in an attachment, ask for it to be uploaded separately. For a rich text only message, export the body to RTF or plain text. Remove confidential material before uploading.",
   },
   {
     id: "probe-create",
