@@ -208,6 +208,7 @@ def test_final_identifier_is_encoded_and_found_by_each_ranking_path(
                 **params,
                 "question": query.question,
                 "terms": "urgent",
+                "required": "urgent",
                 "profile": model.fingerprint(),
                 "vectors": json.dumps(vectors),
                 "hybrid": True,

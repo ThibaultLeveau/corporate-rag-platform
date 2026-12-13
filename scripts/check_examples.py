@@ -318,6 +318,9 @@ def exercise(folder: Path) -> None:
         citation["location"]["address"] == "B2"
         and citation["location"]["label"] == "Incident P1"
     )
+    cell_row = run("cited_row")
+    assert cell_row["row"] == 2 and cell_row["range"] == "A2:B2"
+    assert cell_row["items"][cell_row["target"]]["passage_id"] == env["PASSAGE_ID"]
     env["CHECK_ID"] = run("create_search_check")["id"]
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
@@ -834,6 +837,7 @@ def exercise(folder: Path) -> None:
     assert passage["origin"]["attachment"] == ref
     env["PASSAGE_ID"] = passage["id"]
     assert run("get_citation") == passage
+    run("cited_row", 404)
     assert run("version_blocks")["items"][-1]["parts"][0]["attachment"] == ref
     run("article_illustration")
     # Both contributors accepted with the same display name. UUID order is random.

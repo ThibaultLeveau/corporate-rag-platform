@@ -27,11 +27,13 @@ WITH allowed AS MATERIALIZED (
 ), eligible AS MATERIALIZED (
  SELECT p.org_id,p.document_id,p.id,p.position,p.words||d.title_words AS words,
         p.identifiers||d.title_ids AS identifiers,p.embedding,
+        CASE WHEN p.location->>'kind'='cell' THEN p.location END AS cell,
         CASE WHEN d.format='pdf' AND cardinality(d.tags)>0 AND p.position=0 AND p.page=1
            THEN length(p.words)<=3 AND p.body !~ '[[:digit:]]'
            ELSE false END AS possible_cover
  FROM allowed d JOIN passages p ON (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
 ), q AS (SELECT to_tsquery('simple',search_fold(:terms)) AS query,technical_ids(:question) AS ids,
+                 to_tsquery('simple',search_fold(:required)) AS required,
                  to_tsvector('simple',search_fold(:question)) AS question_words),
 exact_matches AS (
  SELECT id, count(*) AS hits FROM eligible,q,
@@ -39,6 +41,18 @@ exact_matches AS (
 ), lexical AS (
  SELECT id,row_number() OVER (ORDER BY ts_rank_cd(words,query) DESC,id) AS position
  FROM eligible,q WHERE words @@ query ORDER BY position LIMIT 30
+), cell_matches AS (
+ -- A price and a date on the same row share a product and year. Require
+ -- support from both axes, with all query terms in this cell's context.
+ -- Do not let a workbook title or another cell supply a missing term.
+ SELECT id,row_number() OVER (ORDER BY ts_rank_cd(words,required) DESC,id) AS position
+ FROM eligible,q
+ WHERE cell IS NOT NULL AND numnode(required)>1
+   AND to_tsvector('simple',search_fold(cell->>'label')) @@ query
+   AND to_tsvector('simple',search_fold(cell->>'heading')) @@ query
+   AND to_tsvector('simple',search_fold(concat_ws(' ',cell->>'sheet',cell->>'label',
+       cell->>'heading',cell->>'value'))) @@ required
+ ORDER BY position LIMIT 30
 ), vectors AS (
  SELECT id,embedding FROM eligible
  UNION ALL
@@ -72,6 +86,7 @@ exact_matches AS (
  SELECT id,sum(score) AS score FROM (
    SELECT id,1.0/(60+position) AS score FROM lexical
    UNION ALL SELECT id,1.0/(60+position) FROM semantic
+   UNION ALL SELECT id,1.0/(60+position) FROM cell_matches
    UNION ALL SELECT id,1.0/(60+position) FROM vocabulary
    UNION ALL SELECT id,hits FROM exact_matches
  ) results GROUP BY id
@@ -199,6 +214,7 @@ def search(
         question=query.question,
         profile=model.fingerprint(),
         terms=" | ".join(tokens),
+        required=" & ".join(tokens),
         hybrid=hybrid,
     )
     rows = db.execute(

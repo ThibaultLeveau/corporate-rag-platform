@@ -7250,6 +7250,55 @@
     "curl": "jq -nc '{question:\"Quel délai pour un incident P1 REF-4260 ?\",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/answers\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "cited_row",
+    "role": "member",
+    "fr": "Afficher les cellules visibles de la ligne citée, par segments",
+    "en": "Read visible cells of the cited row by segment",
+    "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}/row",
+    "status": "200",
+    "output": "CitedRow · items, offset, range, row, sheet, target, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "passage_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer | null",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/citations/$PASSAGE_ID/row?limit=5\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "get_citation",
     "role": "member",
     "fr": "Vérifier le passage cité et son éventuel repère dans l’article",

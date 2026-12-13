@@ -206,6 +206,14 @@ def test_identical_files_keep_distinct_stable_blocks_and_no_duplicates_on_restor
     assert {c["origin"]["attachment"]["id"] for c in cells} == {first, second}
     assert len({c["origin"]["block_id"] for c in cells}) == 2
     assert all(c["origin"]["attachment"]["position"] == 4 for c in cells)
+    for cell in cells:
+        row = (
+            author.get(org + "/citations/" + cell["id"] + "/row")
+            .raise_for_status()
+            .json()
+        )
+        assert row["total"] == 2
+        assert row["items"][1]["passage_id"] == cell["id"]
     with engine.begin() as conn, pytest.raises(IntegrityError), conn.begin_nested():
         conn.execute(
             text("UPDATE passages SET attachment_id=gen_random_uuid() WHERE id=:id"),

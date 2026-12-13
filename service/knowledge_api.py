@@ -46,6 +46,7 @@ from service import (
     recognition,
     retrieval,
     review,
+    sheet_context,
     uploads,
     version_notes,
     versioning,
@@ -815,6 +816,26 @@ def preview_document(
 @router.get(org + "/citations/{passage_id}")
 def get_citation(org_id: UUID, passage_id: UUID, db: Db, user: User) -> s.Passage:
     return library.citation(db, visibility(db, org_id, user, lock=True), passage_id)
+
+
+@router.get(org + "/citations/{passage_id}/row")
+def cited_row(
+    org_id: UUID,
+    passage_id: UUID,
+    db: Db,
+    user: User,
+    offset: Annotated[
+        int | None,
+        Query(
+            ge=0, le=1200, description="Omit to open the page containing the citation."
+        ),
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=20)] = 5,
+) -> sheet_context.CitedRow:
+    identity.limit("cited_row:" + str(user.id), 90)
+    return sheet_context.read(
+        db, visibility(db, org_id, user, lock=True), passage_id, offset, limit
+    )
 
 
 @router.post(org + "/search")

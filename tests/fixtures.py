@@ -67,7 +67,31 @@ async def reply(
         prompt = json.loads(messages[1]["content"])
         english = "in English" in messages[0]["content"]
         claims = []
-        if re.search(r"taux|discount rate", prompt["question"], re.IGNORECASE):
+        if re.search(r"tarif|price", prompt["question"], re.IGNORECASE):
+            # Select stored amounts only when the requested sheet year and
+            # product label are in the same piece of evidence.
+            years = set(re.findall(r"\b\d{4}\b", prompt["question"]))
+            for source in prompt["passages"]:
+                context, _, value = source["text"].partition("\n")
+                if not years or not all(year in context for year in years):
+                    continue
+                labels = context.split(" · ")
+                if (
+                    len(labels) != 3
+                    or labels[1].casefold() not in prompt["question"].casefold()
+                ):
+                    continue
+                match = re.fullmatch(r"\d+(?:\.\d+)? € (?:HT|TTC)", value)
+                if match:
+                    prefix = "The price is " if english else "Le tarif est de "
+                    claims.append(
+                        {
+                            "source": source["source"],
+                            "text": prefix + value + ".",
+                            "quote": value,
+                        }
+                    )
+        elif re.search(r"taux|discount rate", prompt["question"], re.IGNORECASE):
             for source in prompt["passages"]:
                 match = re.search(r"\d+ %", source["text"])
                 if match:

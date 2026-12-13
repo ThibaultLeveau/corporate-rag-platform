@@ -92,11 +92,20 @@ def column_name(index: int) -> str:
     return name
 
 
+def sheet_name(value: str, names: set[str]) -> None:
+    key = clean(value).casefold()
+    if not key.strip() or key in names:
+        raise ValueError("invalid_file")
+    names.add(key)
+
+
 def cells(rows: Iterable[Row], sheet: str | None = None) -> Iterator[Chunk]:
     if sheet is not None:
         sheet = clean(sheet)
     headings: dict[int, str] = {}
-    first = True
+    single: dict[int, str] = {}
+    # A title or a date alone does not establish a set of column names.
+    # Wait for the first populated row spanning more than one visible column.
     for number, raw in rows:
         if not 1 <= number <= MAX_ROW:
             raise ValueError("parser_limit")
@@ -107,8 +116,10 @@ def cells(rows: Iterable[Row], sheet: str | None = None) -> Iterator[Chunk]:
         for column, value in sorted(values.items()):
             # A row identifier and column heading stay beside their value,
             # even if a long cell produces multiple evidence passages.
-            label = values[key][:96] if column != key and not first else None
+            label = values[key][:96] if column != key and headings else None
             heading = headings.get(column)
+            if not headings and len(values) == 1:
+                heading = single.get(column)
             address = column_name(column) + str(number)
             context = " · ".join(item for item in (sheet, label, heading) if item)
             prefix = context + "\n" if context else ""
@@ -130,9 +141,11 @@ def cells(rows: Iterable[Row], sheet: str | None = None) -> Iterator[Chunk]:
                         text=raw[column] if i == 0 else None, start=start
                     ),
                 )
-        if first and len(values) > 1:
+        if not headings and not single and len(values) == 1:
+            # Keep the first label on one-column lists only.
+            single[key] = values[key][:96]
+        if not headings and len(values) > 1:
             headings = {i: value[:96] for i, value in values.items()}
-        first = False
 
 
 def bounded(chunks: Iterable[Chunk]) -> list[Chunk]:

@@ -887,6 +887,12 @@ operations = {
         "Ask a question or continue a conversation in its scope",
         '{question:"Quel délai pour un incident P1 REF-4260 ?",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
     ),
+    "cited_row": (
+        "member",
+        "Afficher les cellules visibles de la ligne citée, par segments",
+        "Read visible cells of the cited row by segment",
+        "",
+    ),
     "get_citation": (
         "member",
         "Vérifier le passage cité et son éventuel repère dans l’article",
@@ -1055,6 +1061,8 @@ def generate() -> None:
             url = url.replace("$REVISION", "$CORRECTION_REVISION")
         if action == "read_review":
             url += "?offset=0&limit=20"
+        if action == "cited_row":
+            url += "?limit=5"
         if action == "list_versions":
             url += "?include_notes=true&offset=0&limit=25"
         if action == "compare_versions":

@@ -1299,6 +1299,37 @@
         "title": "Cell",
         "type": "object"
       },
+      "CellSegment": {
+        "properties": {
+          "cell": {
+            "$ref": "#/components/schemas/Cell"
+          },
+          "passage_id": {
+            "format": "uuid",
+            "title": "Passage Id",
+            "type": "string"
+          },
+          "segment": {
+            "description": "One-based segment within this cell.",
+            "minimum": 1.0,
+            "title": "Segment",
+            "type": "integer"
+          },
+          "segments": {
+            "minimum": 1.0,
+            "title": "Segments",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "passage_id",
+          "cell",
+          "segment",
+          "segments"
+        ],
+        "title": "CellSegment",
+        "type": "object"
+      },
       "Change": {
         "properties": {
           "email": {
@@ -1618,6 +1649,64 @@
           "body"
         ],
         "title": "Chunk",
+        "type": "object"
+      },
+      "CitedRow": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CellSegment"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "offset": {
+            "minimum": 0.0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "range": {
+            "description": "First and last visible addresses, possibly with gaps.",
+            "title": "Range",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "target": {
+            "description": "Zero-based position of the citation in the entire row.",
+            "minimum": 0.0,
+            "title": "Target",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Total visible cell segments, including the cited one.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sheet",
+          "row",
+          "range",
+          "target",
+          "offset",
+          "total",
+          "items"
+        ],
+        "title": "CitedRow",
         "type": "object"
       },
       "Clipboard": {
@@ -15678,6 +15767,193 @@
           }
         ],
         "summary": "Get Citation"
+      }
+    },
+    "/api/v1/organizations/{org_id}/citations/{passage_id}/row": {
+      "get": {
+        "operationId": "cited_row_api_v1_organizations__org_id__citations__passage_id__row_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "passage_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Passage Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Omit to open the page containing the citation.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1200,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omit to open the page containing the citation.",
+              "title": "Offset"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitedRow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Cited Row"
       }
     },
     "/api/v1/organizations/{org_id}/conversations": {
