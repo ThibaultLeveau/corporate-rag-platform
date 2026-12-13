@@ -743,6 +743,38 @@ def upgrade_originals(org: UUID) -> None:
             'schema_version',1,'blocks',jsonb_build_array(),'checksum',repeat('0',64)) WHERE org_id=:org"""),
             keys,
         )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0041")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text("SELECT 1 FROM passages WHERE article_index IS NOT NULL")
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(text("UPDATE passages SET article_index=-1"))
+        conn.execute(
+            text("""INSERT INTO source_blocks(org_id,document_id,version,id,position,kind,method,
+            source_text,normalized,transformations)
+            VALUES(:org,:doc,1,gen_random_uuid(),1,'paragraph','article','legacy','legacy','{}')"""),
+            keys,
+        )
+        conn.execute(
+            text("""UPDATE passages p SET block_id=b.id,source_start=0,source_end=6,article_index=0
+        FROM source_blocks b WHERE (b.org_id,b.document_id,b.version)=(p.org_id,p.document_id,p.version)
+        AND p.document_id=:doc"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="article citation targets"):
+        command.downgrade(config, "0040")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE passages SET block_id=NULL,source_start=NULL,source_end=NULL,article_index=NULL WHERE document_id=:doc"
+            ),
+            keys,
+        )
+        conn.execute(text("DELETE FROM source_blocks WHERE document_id=:doc"), keys)
+    command.downgrade(config, "0040")
     with pytest.raises(DBAPIError, match="article block identities"):
         command.downgrade(config, "0039")
     with engine.begin() as conn:

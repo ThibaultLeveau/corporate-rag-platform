@@ -763,8 +763,8 @@ operations = {
     ),
     "get_citation": (
         "member",
-        "Vérifier le passage exact d’une citation",
-        "Verify the exact passage for a citation",
+        "Vérifier le passage cité et son éventuel repère dans l’article",
+        "Check the cited passage and its optional article target",
         "",
     ),
     "list_conversations": (

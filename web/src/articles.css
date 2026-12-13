@@ -293,6 +293,28 @@ dialog:has(
     max-height: 45dvh;
   }
 }
+.articleReader [data-citation] {
+  border-radius: 3px;
+  background: #fff0c8;
+  box-shadow: 0 0 0 4px #fff0c8;
+}
+.articleReader .articleProse [data-citation]:focus {
+  outline-color: #815009;
+  outline-offset: 4px;
+}
+.articleFallback {
+  grid-column: 1/-1;
+  background: #fff8eb;
+  border: 1px solid #efd9b7;
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.articleFallback pre {
+  max-height: 24dvh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .articleReader .articleSurface {
   border: none;
 }

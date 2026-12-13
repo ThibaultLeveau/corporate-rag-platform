@@ -215,13 +215,16 @@ def publish_version(
         )
         ids = [uuid4() for _ in chunks]
         db.execute(
-            text("""INSERT INTO passages(id,org_id,document_id,version,position,page,section,location,body,embedding,block_id,source_start,source_end)
-          VALUES (:id,:org,:doc,:number,:pos,:page,:section,CAST(:location AS jsonb),:body,CAST(:vector AS vector),:block,:start,:end)"""),
+            text("""INSERT INTO passages(id,org_id,document_id,version,position,page,section,location,body,embedding,block_id,source_start,source_end,article_index)
+          VALUES (:id,:org,:doc,:number,:pos,:page,:section,CAST(:location AS jsonb),:body,CAST(:vector AS vector),:block,:start,:end,:article_index)"""),
             [
                 {
                     **job.model_dump(),
                     **links[i],
                     "id": ids[i],
+                    "article_index": chunk.article_index
+                    if layout is not None and job.format == "article"
+                    else None,
                     "pos": i,
                     "page": chunk.page,
                     "section": chunk.section,
@@ -604,7 +607,9 @@ def ingest_version(job: Job) -> str:
             markdown, _ = edition.unpack(raw)
         except ValueError:
             raise Problem("integrity_failed", 503) from None
-        article_structure.load(layout, markdown)
+        article_map = article_structure.load(layout, markdown)
+    else:
+        article_map = None
     if run:
         progress(job, "extraction")
         try:
@@ -628,6 +633,11 @@ def ingest_version(job: Job) -> str:
             chunks, check_layer, excluded = complete
         else:
             chunks = extract(job.format, raw, policy)
+    if article_map and any(
+        c.article_index is not None and c.article_index >= len(article_map.blocks)
+        for c in chunks
+    ):
+        raise Problem("integrity_failed", 503)
     quality = diagnostics.measure(chunks, policy.threshold)
     if not approved and (
         force_review

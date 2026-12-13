@@ -68,6 +68,9 @@ def verify_article(
         edition["structure"]["schema_version"] == 1 and edition["structure"]["blocks"]
     )
     assert "20 minutes" in markdown
+    ids = {b["id"] for b in edition["structure"]["blocks"]}
+    passages = author.get(path + "/passages").raise_for_status().json()
+    assert passages and all(p["origin"]["article_block_id"] in ids for p in passages)
     digest = markdown.split("](media/")[1].split(")")[0]
     if stage == "prepare":
         author.post(path + "/draft", json={"expected_latest": 2}).raise_for_status()

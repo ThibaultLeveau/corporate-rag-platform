@@ -158,6 +158,17 @@ Les blocs identiques conservent leurs identifiants par ordre d’occurrence apr�
 
 Avant 0040, arrêter les écritures et le worker, sauvegarder la base et les fichiers, migrer et redémarrer les services alignés. Contrôler `SELECT count(*) FROM versions WHERE article_layout IS NOT NULL`, la santé et les essais de reprise. Le retour à 0039 refuse la perte de toute carte. Restaurer les deux volumes précédents ensemble dans ce cas.
 
+Avec 0041, `passages.article_index` indique le rang du bloc de départ dans la carte de la version correspondante, à partir de zéro. Les fenêtres de recherche gardent leur contexte de section. Les cellules partagent le rang de leur tableau et conservent leur adresse. Les anciens passages sans carte restent sans repère. La reprise utilise un nouveau profil d’extraction pour les articles. La lecture autorisée résout l’UUID via l’organisation, le document et la version du passage. Une révocation ou une nouvelle publication retire les citations et les réponses qui en dépendent.
+
+Avant 0041, arrêter les écritures et le worker et sauvegarder ensemble la base et les fichiers. Migrer, redémarrer les services alignés et contrôler la santé. La requête suivante doit renvoyer zéro. Dans le cas contraire, isoler la version, vérifier son original et sa carte avant une nouvelle publication. Pour revenir à 0040, le retrait de la colonne est refusé si des repères sont utilisés. Restaurer alors les deux volumes sauvegardés.
+
+```sql
+SELECT count(*) FROM passages p JOIN versions v
+ON (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)
+WHERE p.article_index IS NOT NULL
+AND (v.article_layout->'blocks'->(p.article_index::integer)->>'id') IS NULL;
+```
+
 `article_drafts` lie l’organisation, l’auteur, l’audience, le dossier et éventuellement le document avec sa version de base. Contrôler les droits de lecture et de publication, y compris pour le responsable. Une révision personnelle par document, 100 brouillons par personne et organisation. Les mises à jour portent un numéro de révision. Une répétition exacte après perte de réponse rend l’état déjà enregistré. Une révision divergente entraîne un conflit. Une autre version déposée entre-temps empêche la soumission. Le client garde le texte local en cas de coupure et propose la comparaison, une copie privée ou le rechargement après un conflit. Une révocation arrête les lectures suivantes. L’archivage masque les brouillons associés. Un déplacement du document dans la même audience suit le dossier, un changement d’audience purge ses révisions privées. Les brouillons de nouveaux articles d’un dossier transféré ou supprimé reviennent à la racine de leur audience initiale. Vérifier la destination avant de soumettre.
 
 `draft_images` stocke jusqu’à 12 PNG par brouillon. Une entrée PNG, JPEG ou WebP respecte 2 Mio, 12 millions de pixels et 12 000 pixels par côté. Le processus isolé refuse les animations, applique l’orientation puis réduit le grand côté à 1 920 pixels au maximum. Le résultat est limité à 2 Mio. Deux validations simultanées par instance API, 8 s CPU et 768 Mio d’espace virtuel sous Linux, délais réels de 10 s pour la conversion et 12 s pour l’article. Ne jamais journaliser texte, empreinte ou chemin d’image. Les octets de Markdown et les PNG, même retirés du texte, restent décomptés jusqu’à l’abandon ou la soumission. Contrôler le volume des brouillons sans en extraire le contenu.

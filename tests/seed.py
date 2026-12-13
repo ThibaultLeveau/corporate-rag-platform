@@ -86,6 +86,8 @@ def seed() -> None:
                 "mobile.concurrency",
                 "desktop.resume",
                 "mobile.resume",
+                "desktop.anchors",
+                "mobile.anchors",
                 "desktop.articles",
                 "mobile.articles",
                 "desktop.maintenance",

@@ -4,6 +4,7 @@ import base64
 import hashlib
 import io
 import re
+from bisect import bisect_right
 from collections.abc import Iterator
 from urllib.parse import urlsplit
 
@@ -164,30 +165,53 @@ def outline(raw: str) -> list[Span]:
     return result
 
 
+def section_chunks(
+    lines: list[tuple[int, str]], section: str | None
+) -> Iterator[Chunk]:
+    # Preserve the ranking text and window boundaries. A continuation can start
+    # inside a later paragraph of the same section, even after a forced cut.
+    offsets: list[int] = []
+    cursor = 0
+    for _, line in lines:
+        offsets.append(cursor)
+        cursor += len(line) + 2
+    body = "\n\n".join(line for _, line in lines)
+    for chunk in split(Block(body, section)):
+        offset = chunk.fragment.start if chunk.fragment else 0
+        index = bisect_right(offsets, offset) - 1
+        yield chunk.model_copy(update={"article_index": lines[index][0]})
+
+
 def chunks(data: bytes) -> Iterator[Chunk]:
     raw, images = unpack(data)
     source = clean(raw)
     if re.search(r"(?i)\]\(\s*(?:javascript|vbscript|file|data)\s*:", source):
         raise ValueError("unsafe_article")
     md = parser()
-    lines: list[str] = []
+    lines: list[tuple[int, str]] = []
+    position = -1
     section = None
     heading = False
     rows: list[Row] = []
     table = False
     for token in md.parse(source):
+        if token.level == 0 and token.nesting >= 0 and token.map:
+            position += 1
+            if position >= MAX_BLOCKS:
+                raise ValueError("parser_limit")
         if token.type == "html_block":
             raise ValueError("unsafe_article")
         if token.type in {"heading_open", "table_open"}:
             if lines:
-                yield from split(Block("\n\n".join(lines), section))
+                yield from section_chunks(lines, section)
                 lines = []
             heading = token.type == "heading_open"
             table = token.type == "table_open"
         elif token.type == "tr_open":
             rows.append((len(rows) + 1, {}))
         elif token.type == "table_close":
-            yield from cells(rows, section)
+            for chunk in cells(rows, section):
+                yield chunk.model_copy(update={"article_index": position})
             table = False
             rows = []
         elif token.type == "inline":
@@ -198,9 +222,9 @@ def chunks(data: bytes) -> Iterator[Chunk]:
             elif value:
                 if heading:
                     section = value[:120]
-                lines.append(value)
+                lines.append((position, value))
             heading = False
-        elif token.type in {"fence", "code_block"}:
-            lines.append(token.content.strip())
+        elif token.type in {"fence", "code_block"} and token.content.strip():
+            lines.append((position, token.content.strip()))
     if lines:
-        yield from split(Block("\n\n".join(lines), section))
+        yield from section_chunks(lines, section)

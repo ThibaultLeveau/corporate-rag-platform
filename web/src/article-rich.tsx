@@ -28,13 +28,15 @@ import {
 import { useText } from "./i18n";
 import { ArticleContents, type Layout } from "./article-contents";
 import { Actions, Modal, Feedback } from "./shared";
-import { api, read, useWork, Failure } from "./client";
+import { api, read, useWork, Failure, type Model } from "./client";
+import { ArticleTarget } from "./article-target";
 import { payload } from "./import-files";
 import { safeHref, mediaURL, safeMarkdown } from "./article-content";
 
 type Props = {
   source: string;
   layout?: Layout;
+  citation?: Model["Passage"];
   focusStart?: boolean;
   media: string;
   change?: (text: string) => void;
@@ -51,6 +53,7 @@ function plainPaste(view: EditorView, event: ClipboardEvent) {
 export default function RichArticle({
   source,
   layout,
+  citation,
   media,
   change,
   draft,
@@ -145,6 +148,14 @@ export default function RichArticle({
     );
   return (
     <div className="articleSurface">
+      {editor && !editable && citation?.origin?.article_block_id && (
+        <ArticleTarget
+          editor={editor}
+          markdown={source}
+          layout={layout}
+          source={citation}
+        />
+      )}
       {editor && !editable && (
         <ArticleContents editor={editor} layout={layout} />
       )}

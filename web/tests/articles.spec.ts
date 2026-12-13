@@ -314,6 +314,10 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
       ),
     )
     .toBe(true);
+  await expect(page.locator(".articleReader [data-citation]")).toHaveText(
+    title2,
+  );
+  await expect(page.locator(".articleReader [data-citation]")).toBeFocused();
   await capture("article-read");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");

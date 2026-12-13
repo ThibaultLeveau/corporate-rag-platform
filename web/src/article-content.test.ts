@@ -1,4 +1,5 @@
 import { test, expect } from "vitest";
+import { coordinates } from "./article-target";
 import { mediaURL, safeHref, safeMarkdown } from "./article-content";
 test("content can reference only an image inside its own draft or edition", () => {
   const base = "/current",
@@ -35,4 +36,11 @@ test("raw HTML never reaches the editor DOM parser and links require HTTPS witho
     expect(safeHref(href)).toBe(false);
   }
   expect(safeHref("https://example.com/atlas/équipe?test=1#about")).toBe(true);
+});
+
+test("translate article table addresses to zero-based row and column", () => {
+  expect(coordinates("D12")).toEqual({ row: 11, column: 3 });
+  expect(coordinates("AB8")).toEqual({ row: 7, column: 27 });
+  expect(coordinates("A0")).toBeUndefined();
+  expect(coordinates("1!D12")).toBeUndefined();
 });

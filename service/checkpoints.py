@@ -29,7 +29,9 @@ class Job(BaseModel):
 def profile(job: Job, policy: CaptureSettings) -> bytes:
     # Change the format revision whenever extraction semantics change.
     schema = b"extraction-v2\0"
-    if job.format == "pdf":
+    if job.format == "article":
+        schema = b"article-anchors-v1\0"
+    elif job.format == "pdf":
         schema = b"pdf-visible-v3\0"
     elif job.format in IMAGE_TYPES:
         schema = b"image-pages-v3\0"

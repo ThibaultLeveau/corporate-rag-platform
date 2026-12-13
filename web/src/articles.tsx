@@ -739,7 +739,9 @@ export function ArticleLink({
   org,
   id,
   version,
+  citation,
 }: {
+  citation?: Model["Passage"];
   org: Org;
   id: string;
   version: number;
@@ -753,7 +755,13 @@ export function ArticleLink({
         {t.articleOpen}
       </button>
       {show && (
-        <Reader org={org} id={id} version={version} close={() => open(false)} />
+        <Reader
+          org={org}
+          id={id}
+          version={version}
+          citation={citation}
+          close={() => open(false)}
+        />
       )}
     </>
   );
@@ -763,8 +771,10 @@ function Reader({
   org,
   id,
   version,
+  citation,
   close,
 }: {
+  citation?: Model["Passage"];
   org: Org;
   id: string;
   version: number;
@@ -790,6 +800,11 @@ function Reader({
             <RichArticle
               source={state.value.markdown}
               layout={state.value.structure}
+              citation={
+                citation?.document_id === id && citation.version === version
+                  ? citation
+                  : undefined
+              }
               media={
                 "/api/v1/organizations/" +
                 org.id +

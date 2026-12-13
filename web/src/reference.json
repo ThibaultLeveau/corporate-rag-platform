@@ -6115,8 +6115,8 @@
   {
     "id": "get_citation",
     "role": "member",
-    "fr": "Vérifier le passage exact d’une citation",
-    "en": "Verify the exact passage for a citation",
+    "fr": "Vérifier le passage cité et son éventuel repère dans l’article",
+    "en": "Check the cited passage and its optional article target",
     "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}",
     "status": "200",
     "output": "Passage · article, body, document_id, excluded_pages, id, location, origin, page, position, section, title, version",
