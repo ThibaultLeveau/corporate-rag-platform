@@ -19,6 +19,8 @@ from service.blocks import (
     ExtractedPage,
     OcrLanguage,
     Region,
+    UncertainValue,
+    ValueKind,
 )
 from service.segments import MAX_CHARS, clean, windows
 
@@ -129,11 +131,60 @@ def straighten(image: Image.Image) -> float:
 
 
 @dataclass(frozen=True)
+class ScoredValue:
+    kind: ValueKind
+    start: int
+    end: int
+    confidence: int
+
+
+@dataclass(frozen=True)
 class Line:
     content: str
     bounds: Pixels
     confidence: int
     languages: OcrLanguage | None = None
+    values: tuple[ScoredValue, ...] = ()
+
+
+CURRENCIES = frozenset(
+    {"€", "$", "£", "¥", "EUR", "USD", "GBP", "CHF", "CAD", "JPY", "AUD"}
+)
+
+
+def value_kind(word: str, previous: str, following: str) -> ValueKind | None:
+    token = word.strip("()[]{}.,;:")
+    if not any(ch.isdigit() for ch in token):
+        if "_" in token and token.isupper():
+            return "reference"
+        return None
+    if re.fullmatch(r"\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}", token):
+        return "date"
+    if (
+        re.search(r"[€$£¥]", token)
+        or re.fullmatch(r"[-+\d.,]+", token)
+        and (
+            previous.upper() in CURRENCIES
+            or following.upper().rstrip(".,;:") in CURRENCIES
+        )
+    ):
+        return "amount"
+    return "reference" if any(ch.isalpha() for ch in token) else "number"
+
+
+def value_scores(tokens: list[str], scores: list[float]) -> Iterator[ScoredValue]:
+    # The normalized content joins TSV words with single spaces. Track offsets while
+    # assembling the line so repeated numbers point to their own occurrence.
+    start = 0
+    for i, (word, score) in enumerate(zip(tokens, scores, strict=True)):
+        kind = value_kind(
+            word,
+            tokens[i - 1] if i else "",
+            tokens[i + 1] if i + 1 < len(tokens) else "",
+        )
+        if word and kind and 0 <= score <= 100:
+            yield ScoredValue(kind, start, start + len(word), round(score))
+        start += len(word) + 1
 
 
 def ocr_command(languages: str) -> list[str]:
@@ -181,9 +232,14 @@ def recognize(image: Image.Image, languages: str) -> list[Line]:
         )
     lines: list[Line] = []
     for group in words.values():
-        content = " ".join(word for word, _, _ in group)
+        tokens = [clean(word) for word, _, _ in group]
+        content = " ".join(tokens)
         boxes = [box for _, box, _ in group]
-        conf = round(sum(c for _, _, c in group) / len(group))
+        scores = [c for _, _, c in group]
+        measured = [score for score in scores if 0 <= score <= 100]
+        if not measured:
+            continue
+        conf = round(sum(measured) / len(measured))
         if conf < 12 or not any(c.isalnum() for c in content):
             continue
         lines.append(
@@ -196,6 +252,7 @@ def recognize(image: Image.Image, languages: str) -> list[Line]:
                     max(b[3] for b in boxes),
                 ),
                 conf,
+                values=tuple(value_scores(tokens, scores)),
             )
         )
     return lines
@@ -414,8 +471,30 @@ def scan(
         text = clean(line.content)
         if len(text) > MAX_CHARS:
             raise ValueError("parser_limit")
-        for _, piece in windows(text, 550, allow_overlap=False):
-            yield Chunk(page=number, body=piece, location=region)
+        pending = iter(
+            value for value in line.values if value.confidence < settings.threshold
+        )
+        word = next(pending, None)
+        for start, piece in windows(text, 550, allow_overlap=False):
+            end = start + len(piece)
+            uncertain = []
+            # An exceptionally long identifier may span a forced cut.
+            while word and word.start < end:
+                if word.end > start:
+                    uncertain.append(
+                        UncertainValue(
+                            kind=word.kind,
+                            start=max(word.start, start) - start,
+                            end=min(word.end, end) - start,
+                            confidence=word.confidence,
+                        )
+                    )
+                if word.end > end:
+                    break
+                word = next(pending, None)
+            yield Chunk(
+                page=number, body=piece, location=region, uncertain_values=uncertain
+            )
 
 
 def highlight(image: Image.Image, region: Region) -> bytes:

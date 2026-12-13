@@ -159,7 +159,26 @@ BlockType = Literal["paragraph", "section", "cell", "slide", "lines", "region"]
 ReadingMethod = Literal["native", "ocr", "corrected", "article"]
 
 
+ValueKind = Literal["amount", "date", "reference", "number"]
+
+
+class UncertainValue(Source):
+    kind: ValueKind
+    start: int = Field(
+        ge=0, lt=550, description="Unicode code points in the passage, inclusive."
+    )
+    end: int = Field(
+        gt=0, le=550, description="Unicode code points in the passage, exclusive."
+    )
+    confidence: int = Field(
+        ge=0, le=100, description="Rounded Tesseract score for the individual word."
+    )
+
+
 class Chunk(Source):
+    uncertain_values: list[UncertainValue] = Field(
+        default_factory=list, max_length=275, exclude_if=lambda items: not items
+    )
     fragment: Fragment | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -167,6 +186,22 @@ class Chunk(Source):
     section: str | None = Field(default=None, max_length=160)
     location: Location | None = None
     body: str = Field(min_length=1, max_length=550)
+
+    def model_post_init(self, context: object) -> None:
+        if not self.uncertain_values:
+            return
+        if (
+            not self.page
+            or not isinstance(self.location, Region)
+            or self.location.corrected
+            or self.location.confidence is None
+        ):
+            raise ValueError("Invalid OCR value origin")
+        previous = 0
+        for word in self.uncertain_values:
+            if not previous <= word.start < word.end <= len(self.body):
+                raise ValueError("Invalid OCR word offset")
+            previous = word.end
 
 
 PageStatus = Literal[

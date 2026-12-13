@@ -186,6 +186,31 @@ dialog:has(.textReview) {
     font-size: 13px;
   }
 }
+.valueLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 116px;
+  overflow: auto;
+  padding: 4px;
+  margin: -4px -4px 8px;
+}
+.valueLinks button {
+  font-size: 13px;
+  min-height: 36px;
+  max-width: 100%;
+  gap: 6px;
+  padding: 6px 9px;
+  background: #fff8ee;
+  color: #733f09;
+  border: 1px solid #d4ae7c;
+}
+.valueLinks strong {
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .reviewFocus {
   display: flex;
   align-items: center;

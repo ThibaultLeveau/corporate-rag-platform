@@ -84,6 +84,17 @@ def mixed_pdf() -> bytes:
     return buffer.getvalue()
 
 
+def flagged_invoice() -> bytes:
+    image = Image.new("L", (1800, 190), "white")
+    ImageDraw.Draw(image).text(
+        (40, 60),
+        "Facture Atlas du 14/02/2026 - 1 159,50 EUR",
+        font=ImageFont.load_default(size=48),
+        fill=0,
+    )
+    return encode(image, "PNG")
+
+
 def partial_pdf() -> bytes:
     writer = PdfWriter()
     first = writer.add_blank_page(595, 842)
@@ -311,7 +322,27 @@ def verify_language(automatic: bool = True) -> None:
     assert edits / count < 0.04
 
 
+def verify_invoice() -> None:
+    from service.review import requires_review
+
+    policy = CaptureSettings(threshold=93)
+    result = parse_image("png", flagged_invoice(), policy, 1)
+    assert len(result.chunks) == 1
+    item = result.chunks[0]
+    assert (
+        isinstance(item.location, Region)
+        and item.location.confidence
+        and item.location.confidence >= policy.threshold
+    )
+    assert requires_review(policy, result.chunks)
+    date = item.uncertain_values[0]
+    assert date.kind == "date" and date.confidence < policy.threshold
+    assert item.body[date.start : date.end] == "14/02/2026"
+    print("Invoice review verified", item.location.confidence, date.confidence)
+
+
 def verify() -> None:
+    verify_invoice()
     verify_language()
     verify_frames()
     verify_layers()

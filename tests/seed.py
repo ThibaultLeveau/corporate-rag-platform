@@ -76,6 +76,8 @@ def seed() -> None:
                 "mobile.partial",
                 "desktop.reread",
                 "mobile.reread",
+                "desktop.values",
+                "mobile.values",
                 "desktop.checks",
                 "mobile.checks",
                 "desktop.imports",

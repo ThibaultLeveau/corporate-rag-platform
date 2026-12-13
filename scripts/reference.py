@@ -365,12 +365,12 @@ operations = {
         "owner",
         "Définir l’OCR local et le contrôle avant publication",
         "Set local OCR and pre-publication review",
-        '{enabled:(env.OCR_DISABLED!="1"),automatic_language:(env.OCR_AUTO=="1"),languages:"fr+en",threshold:80,page_limit:30,validation:"scans"}',
+        '{enabled:(env.OCR_DISABLED!="1"),automatic_language:(env.OCR_AUTO=="1"),languages:"fr+en",threshold:((env.OCR_THRESHOLD // "80")|tonumber),page_limit:30,validation:(env.OCR_REVIEW // "scans")}',
     ),
     "read_review": (
         "contributor",
-        "Examiner les passages prioritaires et obtenir la révision",
-        "Inspect priority passages and get the revision",
+        "Repérer les valeurs incertaines, les passages prioritaires et la révision",
+        "Find uncertain values, priority passages and the revision",
         "",
     ),
     "submit_review": (

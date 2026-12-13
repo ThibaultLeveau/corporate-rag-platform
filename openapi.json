@@ -1194,6 +1194,14 @@
               }
             ],
             "title": "Section"
+          },
+          "uncertain_values": {
+            "items": {
+              "$ref": "#/components/schemas/UncertainValue"
+            },
+            "maxItems": 275,
+            "title": "Uncertain Values",
+            "type": "array"
           }
         },
         "required": [
@@ -6326,6 +6334,13 @@
           "total": {
             "title": "Total",
             "type": "integer"
+          },
+          "value_alerts": {
+            "items": {
+              "$ref": "#/components/schemas/ValueAlert"
+            },
+            "title": "Value Alerts",
+            "type": "array"
           }
         },
         "required": [
@@ -7090,6 +7105,50 @@
         "title": "Turn",
         "type": "object"
       },
+      "UncertainValue": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "description": "Rounded Tesseract score for the individual word.",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "integer"
+          },
+          "end": {
+            "description": "Unicode code points in the passage, exclusive.",
+            "exclusiveMinimum": 0.0,
+            "maximum": 550.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "amount",
+              "date",
+              "reference",
+              "number"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "description": "Unicode code points in the passage, inclusive.",
+            "exclusiveMaximum": 550.0,
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "start",
+          "end",
+          "confidence"
+        ],
+        "title": "UncertainValue",
+        "type": "object"
+      },
       "Upload": {
         "additionalProperties": false,
         "properties": {
@@ -7241,6 +7300,29 @@
           "verified"
         ],
         "title": "UploadStatus",
+        "type": "object"
+      },
+      "ValueAlert": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "integer"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page",
+          "position",
+          "confidence"
+        ],
+        "title": "ValueAlert",
         "type": "object"
       },
       "Version": {

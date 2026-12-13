@@ -676,7 +676,16 @@ class ReviewFocus(BaseModel):
 CorrectionReason = Literal["number", "reference", "wording", "spacing"]
 
 
+class ValueAlert(BaseModel):
+    page: int
+    position: int
+    confidence: int
+
+
 class ReviewPage(BaseModel):
+    value_alerts: list[ValueAlert] = Field(
+        default_factory=list, exclude_if=lambda items: not items
+    )
     recognition_id: UUID | None = None
     physical_pages: int | None = None
     excluded_pages: ExcludedPages = Field(
