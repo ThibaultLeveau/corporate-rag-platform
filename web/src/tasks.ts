@@ -891,6 +891,20 @@ export const fr: Task[] = [
     fix: "En cas de panne, cliquez sur Réessayer. Annuler conserve le texte précédent. Pour un tableau avec des cellules fusionnées, choisissez Texte brut ou séparez les cellules dans le document de départ.",
   },
   {
+    id: "article-internal",
+    role: "contributor",
+    title: "Insérer un lien vers un document interne",
+    first:
+      "Dans Éditeur, placez le curseur, choisissez Insérer un lien puis Document interne. Dans Rechercher par titre, saisissez les premières lettres du titre. Pour un lien externe, gardez Adresse web et indiquez une adresse HTTPS.",
+    second:
+      "Sélectionnez la publication, contrôlez son dossier et sa version, puis cliquez sur Insérer.",
+    caption:
+      "Permanence commerciale est sélectionné. Les lecteurs devront avoir accès à cet article pour l’ouvrir.",
+    result:
+      "L’article affiche Document lié. Le titre et le contenu du document restent séparés de votre texte et de son index. Utilisez Aperçu pour vérifier le lien.",
+    fix: "Si la publication manque, vérifiez l’organisation, vos droits et l’état du document. Si la sélection a changé, fermez le dialogue et replacez le curseur.",
+  },
+  {
     id: "article-callout",
     role: "contributor",
     title: "Présenter une consigne et un bloc de code",
@@ -1036,6 +1050,20 @@ export const fr: Task[] = [
     result:
       "Vous consultez la version publiée dans votre audience. Le fichier téléchargé contient le Markdown et ses images.",
     fix: "Si l’article n’est plus disponible, contrôlez l’organisation et vos accès. Posez une nouvelle question pour retrouver la version active.",
+  },
+  {
+    id: "article-linked",
+    role: "member",
+    title: "Lire un document lié à un article",
+    first:
+      "Dans Lire l’article ou dans Aperçu, choisissez Document lié. Au clavier, utilisez Tab puis Entrée.",
+    second:
+      "Contrôlez le titre et la version de la publication. Consultez le passage, choisissez Lire l’article si disponible ou Télécharger le fichier.",
+    caption:
+      "Le lecteur habilité retrouve la consigne de permanence dans sa publication d’origine.",
+    result:
+      "Le lien ouvre la version publiée au moment de la consultation. Échap vous ramène à l’article de départ.",
+    fix: "Si le document est indisponible, contrôlez votre organisation active et vérifiez vos accès avec le responsable. L’accès à l’article de départ ne donne aucun droit sur le document lié.",
   },
   {
     id: "article-anchor",
@@ -2388,6 +2416,20 @@ export const en: Task[] = [
     fix: "On failure choose Retry. Cancel keeps your earlier text. For a table with merged cells choose Plain text or split the cells in the original.",
   },
   {
+    id: "article-internal",
+    role: "contributor",
+    title: "Insert a link to an internal document",
+    first:
+      "In Editor, place the cursor, choose Insert link and then Internal document. In Search by title, enter the first few letters of the title. For an external link, keep Web address and enter an HTTPS address.",
+    second:
+      "Select the publication, check its folder and version, then choose Insert.",
+    caption:
+      "Sales on-call is selected. Readers need access to this article to open it.",
+    result:
+      "The article shows Linked document. The document title and contents stay separate from your text and its index. Choose Preview to check the link.",
+    fix: "If the publication is missing, check your organization, access and the document status. If the selection changed, close the dialog and place the cursor again.",
+  },
+  {
     id: "article-callout",
     role: "contributor",
     title: "Present a callout and a code block",
@@ -2530,6 +2572,20 @@ export const en: Task[] = [
     result:
       "You see the version published to your audience. The downloaded file includes Markdown and images.",
     fix: "If the article is unavailable, check your organization and access. Ask a new question to find the active version.",
+  },
+  {
+    id: "article-linked",
+    role: "member",
+    title: "Read a document linked from an article",
+    first:
+      "In Read article or Preview, choose Linked document. On a keyboard, use Tab and Enter.",
+    second:
+      "Check the publication title and version. Inspect the passage, choose Read article if available or Download file.",
+    caption:
+      "A reader with access can check the on-call instruction in its original publication.",
+    result:
+      "The link opens the version published at the time of reading. Escape takes you back to the original article.",
+    fix: "If the document is unavailable, check your active organization and review access with the owner. Access to the original article grants no rights to the linked document.",
   },
   {
     id: "article-anchor",

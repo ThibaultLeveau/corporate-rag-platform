@@ -231,6 +231,10 @@ Avec 0043, après une coupure en publiant un article, choisissez **Renvoyer la d
 
 With 0043, select **Resend request** to recover the same version after a connection loss while publishing an article. Keep `Idempotency-Key` and follow `Location` for that version’s diagnostic. `make check` covers concurrent requests, transfers and a lost response. Back up the database and files before migrating. Restore both to roll back if receipts exist.
 
+Avec 0044, **Insérer un lien → Document interne** conserve un repère opaque. **Document lié** contrôle la publication à l’ouverture. `make check` couvre les refus, la perte d’accès pendant la lecture et l’absence de texte de la cible dans l’index de l’article. Sauvegardez les deux volumes avant migration. En présence d’articles ou de liens dans les brouillons, restaurez les deux ensemble pour revenir à 0043.
+
+With 0044, **Insert link → Internal document** stores an opaque reference. **Linked document** checks the publication on opening. `make check` covers denials, revocation during reading and the absence of target text in the article index. Back up both volumes before migrating. With articles or linked drafts, restore both together to return to 0043.
+
 ### Suivi des contenus / Content reviews
 
 La migration 0014 ajoute aux documents et articles une attribution facultative, une échéance de révision et une expiration à la seconde. Dans **Documents → Révisions**, les contributeurs peuvent filtrer par responsable, vérifier une version précise puis fixer une autre date en UTC. Une échéance de révision laisse le contenu disponible. L’expiration coupe l’accès aux sources et aux réponses dépendantes, même si le worker est arrêté. Un renouvellement explicite peut rétablir les liens de la même version. Une archive reste archivée. Sauvegardez ensemble la base et les fichiers, appliquez la migration et actualisez API et worker ensemble. `make check` couvre les conflits, les transferts, l’expiration pendant la génération et le refus après restauration.

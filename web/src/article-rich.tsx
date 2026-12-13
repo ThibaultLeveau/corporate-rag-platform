@@ -6,6 +6,11 @@ import { Image } from "@tiptap/extension-image";
 import { Markdown } from "@tiptap/markdown";
 import { PasteReview, type Paste } from "./article-paste";
 import {
+  LinkedDocument,
+  ReferencePicker,
+  referenceNode,
+} from "./article-links";
+import {
   Bold,
   CodeXml,
   TextQuote,
@@ -71,6 +76,7 @@ export default function RichArticle({
   const [, refresh] = useState(0);
   const [failed, fail] = useState(false);
   const [paste, setPaste] = useState<Paste>();
+  const [reference, openLink] = useState<string>();
   const [picture, receive] = useState<PastedImage>();
   const [imageError, rejectFile] = useState("");
   const [limit, tooLong] = useState(false);
@@ -116,6 +122,7 @@ export default function RichArticle({
                 : ["span", { class: "error" }, t.unsafe_article];
             },
           }).configure({ inline: true }),
+          referenceNode(t.referenceOpen, editable),
           Markdown,
         ],
         editorProps: {
@@ -127,6 +134,22 @@ export default function RichArticle({
               }
             : { role: "article", "aria-label": t.article },
           handleDOMEvents: {
+            click(_, event) {
+              const button =
+                event.target instanceof Element
+                  ? event.target.closest("button[data-reference]")
+                  : null;
+              if (
+                !editable &&
+                button instanceof HTMLButtonElement &&
+                button.dataset.reference
+              ) {
+                event.preventDefault();
+                openLink(button.dataset.reference);
+                return true;
+              }
+              return false;
+            },
             paste(view, event) {
               event.preventDefault();
               if (!editable) return true;
@@ -196,12 +219,20 @@ export default function RichArticle({
       )}
       {editor && editable && imageTarget && (
         <Tools
+          orgId={orgId}
           editor={editor}
           imageTarget={imageTarget}
           saved={!!media}
           picture={picture}
           saving={saving}
           clear={() => receive(undefined)}
+        />
+      )}
+      {reference && !editable && (
+        <LinkedDocument
+          orgId={orgId}
+          reference={reference}
+          close={() => openLink(undefined)}
         />
       )}
       {imageError && (
@@ -234,6 +265,7 @@ export default function RichArticle({
 }
 
 function Tools({
+  orgId,
   editor: e,
   imageTarget,
   saved,
@@ -241,6 +273,7 @@ function Tools({
   clear,
   saving,
 }: {
+  orgId: string;
   editor: Editor;
   imageTarget: ImageTarget;
   saved: boolean;
@@ -255,7 +288,7 @@ function Tools({
     if (picture) altField.current?.focus();
   }, [picture]);
   const [fileName, chooseFile] = useState("");
-  const [picked, show] = useState<"image" | "link">();
+  const [picked, show] = useState<"image" | "link" | "internal">();
   const tool = picture ? "image" : picked;
   const work = useWork();
   const close = () => {
@@ -404,122 +437,159 @@ function Tools({
           close={close}
           title={tool === "image" ? t.articlePicture : t.articleLink}
           busy={work.busy}
+          focusSearch={tool === "internal"}
         >
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              const data = new FormData(event.currentTarget);
-              void work.run(async () => {
-                if (tool === "link") {
-                  const href = String(data.get("link")).trim();
-                  if (!safeHref(href)) throw new Failure("articleLinkInvalid");
-                  if (e.state.selection.empty && !e.isActive("link")) {
-                    e.chain()
-                      .focus()
-                      .insertContent({
-                        type: "text",
-                        text: href,
-                        marks: [{ type: "link", attrs: { href } }],
-                      })
-                      .run();
-                  } else {
-                    e.chain()
-                      .focus()
-                      .extendMarkRange("link")
-                      .setLink({ href })
-                      .run();
-                  }
-                } else {
-                  await insertImage(e, imageTarget, data, picture);
-                }
-                close();
-              });
-            }}
-          >
-            {tool === "link" ? (
-              <label>
-                {t.articleUrl}
-                <input
-                  type="url"
-                  name="link"
-                  defaultValue={
-                    typeof activeLink === "string" ? activeLink : ""
-                  }
-                  maxLength={2048}
-                  required
-                />
-              </label>
-            ) : (
-              <>
-                {picture ? (
-                  <div className="articlePick pasted">
-                    <ImagePlus size={16} />
-                    <span>{t.articlePastedImage}</span>
-                    <small>
-                      {imageFormat(picture.file)?.toUpperCase()} ·{" "}
-                      {fileSize(picture.file.size)}
-                    </small>
-                  </div>
-                ) : (
-                  <label>
-                    <span className="articlePick">
-                      <ImagePlus size={16} /> {fileName || t.articlePicture}
-                      <input
-                        type="file"
-                        onChange={(event) =>
-                          chooseFile(event.target.files?.[0]?.name ?? "")
-                        }
-                        name="image"
-                        aria-label={t.articlePicture}
-                        aria-describedby="article-image-limit"
-                        required
-                        accept=".png,.jpeg,.jpg,.webp"
-                      />
-                    </span>
-                    <small id="article-image-limit">{t.articleImageHelp}</small>
-                  </label>
-                )}
-                <label>
-                  {t.articleAlt}
-                  <textarea
-                    className="imageDescription"
-                    ref={altField}
-                    rows={2}
-                    name="alt"
-                    value={description}
-                    onChange={(event) =>
-                      describe(event.target.value.replace(/[\r\n]+/g, " "))
-                    }
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === "Enter" &&
-                        !event.nativeEvent.isComposing
-                      ) {
-                        event.preventDefault();
-                        event.currentTarget.form?.requestSubmit();
-                      }
+          {tool !== "image" &&
+            !e.isActive("link") &&
+            !e.isActive("codeBlock") && (
+              <div
+                className="articleModes referenceTabs"
+                role="group"
+                aria-label={t.referenceKind}
+              >
+                {(["link", "internal"] as const).map((mode) => (
+                  <button
+                    type="button"
+                    key={mode}
+                    disabled={work.busy}
+                    aria-pressed={tool === mode}
+                    onClick={() => {
+                      work.clear();
+                      show(mode);
                     }}
-                    aria-label={t.articleAlt}
-                    aria-describedby="article-alt-help"
-                    required
-                    maxLength={160}
-                  />
-                  <small id="article-alt-help">{t.articleAltHelp}</small>
-                </label>
-              </>
+                  >
+                    {mode === "link" ? t.referenceWeb : t.referenceInternal}
+                  </button>
+                ))}
+              </div>
             )}
-            <Feedback work={work} />
-            <Actions
-              busy={work.busy}
+          {tool === "internal" ? (
+            <ReferencePicker
+              orgId={orgId}
+              editor={e}
+              work={work}
               close={close}
-              disabled={
-                tool === "image" &&
-                (!description.trim() || (!picture && !fileName) || saving)
-              }
+            />
+          ) : (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                void work.run(async () => {
+                  if (tool === "link") {
+                    const href = String(data.get("link")).trim();
+                    if (!safeHref(href))
+                      throw new Failure("articleLinkInvalid");
+                    if (e.state.selection.empty && !e.isActive("link")) {
+                      e.chain()
+                        .focus()
+                        .insertContent({
+                          type: "text",
+                          text: href,
+                          marks: [{ type: "link", attrs: { href } }],
+                        })
+                        .run();
+                    } else {
+                      e.chain()
+                        .focus()
+                        .extendMarkRange("link")
+                        .setLink({ href })
+                        .run();
+                    }
+                  } else {
+                    await insertImage(e, imageTarget, data, picture);
+                  }
+                  close();
+                });
+              }}
             >
-              {t.articleInsert}
-            </Actions>
-          </form>
+              {tool === "link" ? (
+                <label>
+                  {t.articleUrl}
+                  <input
+                    type="url"
+                    name="link"
+                    defaultValue={
+                      typeof activeLink === "string" ? activeLink : ""
+                    }
+                    maxLength={2048}
+                    required
+                  />
+                </label>
+              ) : (
+                <>
+                  {picture ? (
+                    <div className="articlePick pasted">
+                      <ImagePlus size={16} />
+                      <span>{t.articlePastedImage}</span>
+                      <small>
+                        {imageFormat(picture.file)?.toUpperCase()} ·{" "}
+                        {fileSize(picture.file.size)}
+                      </small>
+                    </div>
+                  ) : (
+                    <label>
+                      <span className="articlePick">
+                        <ImagePlus size={16} /> {fileName || t.articlePicture}
+                        <input
+                          type="file"
+                          onChange={(event) =>
+                            chooseFile(event.target.files?.[0]?.name ?? "")
+                          }
+                          name="image"
+                          aria-label={t.articlePicture}
+                          aria-describedby="article-image-limit"
+                          required
+                          accept=".png,.jpeg,.jpg,.webp"
+                        />
+                      </span>
+                      <small id="article-image-limit">
+                        {t.articleImageHelp}
+                      </small>
+                    </label>
+                  )}
+                  <label>
+                    {t.articleAlt}
+                    <textarea
+                      className="imageDescription"
+                      ref={altField}
+                      rows={2}
+                      name="alt"
+                      value={description}
+                      onChange={(event) =>
+                        describe(event.target.value.replace(/[\r\n]+/g, " "))
+                      }
+                      onKeyDown={(event) => {
+                        if (
+                          event.key === "Enter" &&
+                          !event.nativeEvent.isComposing
+                        ) {
+                          event.preventDefault();
+                          event.currentTarget.form?.requestSubmit();
+                        }
+                      }}
+                      aria-label={t.articleAlt}
+                      aria-describedby="article-alt-help"
+                      required
+                      maxLength={160}
+                    />
+                    <small id="article-alt-help">{t.articleAltHelp}</small>
+                  </label>
+                </>
+              )}
+              <Feedback work={work} />
+              <Actions
+                busy={work.busy}
+                close={close}
+                disabled={
+                  tool === "image" &&
+                  (!description.trim() || (!picture && !fileName) || saving)
+                }
+              >
+                {t.articleInsert}
+              </Actions>
+            </form>
+          )}
         </Modal>
       )}
     </>
