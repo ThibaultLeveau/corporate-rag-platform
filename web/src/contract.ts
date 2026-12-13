@@ -1842,6 +1842,12 @@ export interface components {
     /** CaptureSettings */
     CaptureSettings: {
       /**
+       * Automatic Language
+       * @description Start with the bilingual engine and evaluate a single language on unambiguous regions.
+       * @default false
+       */
+      automatic_language: boolean;
+      /**
        * Enabled
        * @default true
        */
@@ -3022,6 +3028,8 @@ export interface components {
     };
     /** PageResult */
     PageResult: {
+      /** Automatic Language */
+      automatic_language: boolean | null;
       /** Characters */
       characters: number;
       /** Confidence Min */
@@ -3040,6 +3048,8 @@ export interface components {
       passages: number;
       /** Reading Rotation */
       reading_rotation: number | null;
+      /** Recognized Languages */
+      recognized_languages: ("fr" | "en" | "fr+en")[];
       /** Reused */
       reused: boolean;
       /** Scanned */
@@ -3547,6 +3557,8 @@ export interface components {
       kind: "region";
       /** Left */
       left: number;
+      /** Ocr Languages */
+      ocr_languages?: ("fr" | "en" | "fr+en") | null;
       /** Right */
       right: number;
       /**

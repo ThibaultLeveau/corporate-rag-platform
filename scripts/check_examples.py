@@ -199,7 +199,10 @@ def exercise(folder: Path) -> None:
     assert run("get_import_limits")["used_bytes"] == 0
     assert run("set_import_limits")["limits"]["batch_files"] == 250
     assert run("get_capture")["enabled"]
+    env["OCR_AUTO"] = "1"
     assert run("set_capture")["validation"] == "scans"
+    assert run("get_capture")["automatic_language"]
+    del env["OCR_AUTO"]
     assert not run("generation_settings")["configured"]
     assert run("configure")["configured"]
     env["DEMO_KEY"] = "second-fictional-value"
@@ -364,6 +367,8 @@ def exercise(folder: Path) -> None:
         header, line = pending["items"]
         coverage = run("version_pages")
         assert coverage["total"] == coverage["processed"] == 1
+        assert coverage["items"][0]["automatic_language"]
+        assert coverage["items"][0]["recognized_languages"] == ["fr+en"]
         if source == "png":
             assert coverage["items"][0]["status"] == "ocr"
             assert abs(coverage["items"][0]["reading_rotation"]) <= 1

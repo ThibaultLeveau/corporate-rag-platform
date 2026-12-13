@@ -4,14 +4,22 @@ import csv
 import io
 import itertools
 import math
+import re
 import subprocess
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import BinaryIO
 
 from PIL import Image, ImageDraw, ImageOps
 
-from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk, ExtractedPage, Region
+from service.blocks import (
+    IMAGE_TYPES,
+    CaptureSettings,
+    Chunk,
+    ExtractedPage,
+    OcrLanguage,
+    Region,
+)
 from service.segments import MAX_CHARS, clean, windows
 
 BINARY = "/usr/bin/tesseract"
@@ -125,6 +133,7 @@ class Line:
     content: str
     bounds: Pixels
     confidence: int
+    languages: OcrLanguage | None = None
 
 
 def ocr_command(languages: str) -> list[str]:
@@ -192,10 +201,146 @@ def recognize(image: Image.Image, languages: str) -> list[Line]:
     return lines
 
 
+# Keep this choice conservative on acronyms, short labels and mixed tables.
+# A second pass uses only the winning orientation of the bilingual reading.
+FRENCH = frozenset(
+    [
+        "le",
+        "la",
+        "les",
+        "un",
+        "une",
+        "des",
+        "du",
+        "de",
+        "dans",
+        "pour",
+        "au",
+        "aux",
+        "sur",
+        "avec",
+        "sous",
+        "sans",
+        "par",
+        "et",
+        "ou",
+        "à",
+        "est",
+        "sont",
+        "cette",
+        "ces",
+        "ce",
+        "délai",
+        "jours",
+        "heures",
+        "lors",
+        "mois",
+        "entre",
+        "doit",
+        "après",
+        "avant",
+        "votre",
+        "vous",
+        "chaque",
+        "plus",
+    ]
+)
+ENGLISH = frozenset(
+    [
+        "the",
+        "this",
+        "these",
+        "those",
+        "for",
+        "with",
+        "without",
+        "within",
+        "before",
+        "after",
+        "of",
+        "an",
+        "from",
+        "per",
+        "and",
+        "or",
+        "in",
+        "to",
+        "by",
+        "must",
+        "shall",
+        "is",
+        "are",
+        "was",
+        "were",
+        "on",
+        "your",
+        "you",
+        "days",
+        "day",
+        "hours",
+        "between",
+        "each",
+        "than",
+    ]
+)
+
+
+def language_hint(lines: list[Line]) -> OcrLanguage:
+    words = set(
+        re.findall(
+            r"[^\W\d_]+",
+            " ".join(
+                line.content for line in lines if line.confidence >= 60
+            ).casefold(),
+        )
+    )
+    fr, en = len(words & FRENCH), len(words & ENGLISH)
+    if fr >= 2 and not en:
+        return "fr"
+    if en >= 2 and not fr:
+        return "en"
+    return "fr+en"
+
+
+def critical(text: str) -> list[tuple[int, str]]:
+    # Currency, sign and unit may be standalone OCR tokens. Preserve their
+    # position as well as that of the digits in a language-specific retry.
+    words = text.split()
+    protected: set[int] = set()
+    for i, word in enumerate(words):
+        if any(ch.isdigit() for ch in word):
+            protected.update((i - 1, i, i + 1))
+        elif word.isupper() or "_" in word:
+            protected.add(i)
+    return [(i, word) for i, word in enumerate(words) if i in protected]
+
+
+def compatible(before: Line, after: Line) -> bool:
+    return (
+        after.confidence >= before.confidence
+        and len(after.content.split()) == len(before.content.split())
+        and critical(before.content) == critical(after.content)
+        and abs(len(after.content) - len(before.content))
+        <= max(1, len(before.content) // 10)
+    )
+
+
+def select_language(image: Image.Image, lines: list[Line]) -> list[Line]:
+    choice = language_hint(lines)
+    if choice != "fr+en":
+        candidate = recognize(image, choice)
+        if len(candidate) == len(lines) and all(
+            compatible(old, new) for old, new in zip(lines, candidate, strict=True)
+        ):
+            return [replace(line, languages=choice) for line in candidate]
+    return [replace(line, languages="fr+en") for line in lines]
+
+
 def orient(
     image: Image.Image, settings: CaptureSettings
 ) -> tuple[list[Line], float, tuple[int, int]]:
     best: tuple[list[Line], float, tuple[int, int]] = ([], 0, image.size)
+    selected = image
     score = 0.0
     for right_angle in (0, 90, 270, 180):
         aligned = image.rotate(right_angle, expand=True, fillcolor=255)
@@ -214,8 +359,11 @@ def orient(
             if quality > score:
                 score = quality
                 best = lines, right_angle + skew, aligned.size
+                selected = aligned
             if confidence >= 85 and count >= 8:
                 break
+    if settings.automatic_language:
+        return select_language(selected, best[0]), best[1], best[2]
     return best
 
 
@@ -243,6 +391,7 @@ def page_region(
         top=min(ys),
         bottom=max(ys),
         confidence=line.confidence,
+        ocr_languages=line.languages,
         rotation=angle,
     )
 

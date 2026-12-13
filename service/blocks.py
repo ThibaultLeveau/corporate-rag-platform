@@ -102,7 +102,13 @@ class Lines(Source):
     end: int = Field(ge=1)
 
 
+OcrLanguage = Literal["fr", "en", "fr+en"]
+
+
 class Region(Source):
+    ocr_languages: OcrLanguage | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     kind: Literal["region"] = "region"
     left: float = Field(ge=0, lt=1)
     top: float = Field(ge=0, lt=1)
@@ -119,10 +125,19 @@ class Region(Source):
 
 class CaptureSettings(Source):
     enabled: bool = True
-    languages: Literal["fr", "en", "fr+en"] = "fr+en"
+    languages: OcrLanguage = "fr+en"
+    automatic_language: bool = Field(
+        default=False,
+        exclude_if=lambda value: not value,
+        description="Start with the bilingual engine and evaluate a single language on unambiguous regions.",
+    )
     validation: Literal["uncertain", "scans", "all"] = "uncertain"
     threshold: int = Field(default=80, ge=1, le=100)
     page_limit: int = Field(default=30, ge=1, le=100)
+
+    def model_post_init(self, context: object) -> None:
+        if self.automatic_language and self.languages != "fr+en":
+            raise ValueError("Automatic recognition needs both language packs")
 
 
 Location = Annotated[Cell | Slide | Lines | Region, Field(discriminator="kind")]

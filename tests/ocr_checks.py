@@ -261,7 +261,58 @@ def verify_frames() -> None:
     assert edits / characters < 0.05
 
 
+def verify_language(automatic: bool = True) -> None:
+    from statistics import median
+
+    cases = [
+        ("Le contrat est de 15 mois", 0, "fr"),
+        ("La remise est de 24 euros", 90, "fr"),
+        ("The fee is 149 euros", 0, "en"),
+        ("Send the report within 8 days", 270, "en"),
+        ("Le total est de 16 euros per day", 0, "fr+en"),
+        ("P1 - 15 minutes", 0, "fr+en"),
+        ("INC-0427", 0, "fr+en"),
+    ]
+    elapsed = []
+    edits = count = digits = 0
+    policy = (
+        CaptureSettings(automatic_language=True) if automatic else CaptureSettings()
+    )
+    for truth, angle, expected in cases:
+        data = encode(page(truth, angle), "PNG")
+        start = monotonic()
+        result = parse_image("png", data, policy, 1)
+        elapsed.append(round(1000 * (monotonic() - start)))
+        actual = " ".join(c.body for c in result.chunks)
+        edits += errors(truth, actual)
+        count += len(truth)
+        assert re.findall(r"\d+", actual) == re.findall(r"\d+", truth)
+        digits += len(re.findall(r"\d+", truth))
+        if automatic:
+            assert all(
+                isinstance(c.location, Region) and c.location.ocr_languages == expected
+                for c in result.chunks
+            )
+    print(
+        "Language verified",
+        automatic,
+        len(elapsed),
+        "edits",
+        edits,
+        count,
+        "numbers",
+        digits,
+        "median/p95 ms",
+        median(elapsed),
+        max(elapsed),
+        "total",
+        sum(elapsed),
+    )
+    assert edits / count < 0.04
+
+
 def verify() -> None:
+    verify_language()
     verify_frames()
     verify_layers()
     for fmt, codec in IMAGE_TYPES.items():
