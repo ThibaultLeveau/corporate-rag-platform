@@ -194,6 +194,15 @@ Le serveur vérifie les chiffres dans la citation littérale et leur association
 
 Dans `service/evidence.py`, les séparateurs de colonnes et les conjonctions entre couples libellé et valeur permettent de distinguer plusieurs entrées sur la même ligne. Le serveur compare les identifiants alphanumériques demandés et cités. S’il en trouve plusieurs de la même forme, comme P1 et P2, il exige une attribution vérifiable par affirmation. Une quantité sans sujet identifiable, un nombre tronqué ou une association incompatible entraîne une abstention pour toute la réponse. Les phrases complexes peuvent exiger une question plus précise. Exécuter `tests/test_evidence.py` pour contrôler les deux ordres, l’historique et la révocation. Aucun changement de base. Les tours déjà enregistrés restent inchangés.
 
+<!-- vocabulary -->
+## Vocabulaire des équipes
+
+La migration 0019 relance les questions témoins d’une publication après modification effective des étiquettes, y compris si un travail plus ancien est en cours. Les contrôles inchangés ne sont pas relancés. Ces appels au modèle d’embedding peuvent être facturés. Les vecteurs des passages sont conservés.
+
+Le serveur compare les étiquettes des seuls documents admissibles aux mots de la question avec la configuration PostgreSQL simple. Les accents latins et la casse sont neutralisés, l’ordre et la proximité immédiate des mots comptent. Il ne faut pas utiliser une étiquette pour affirmer une valeur métier. Elle n’entre ni dans les références techniques vérifiées ni dans les extraits transmis au modèle. Une étiquette fréquente peut rapprocher des documents sans rapport. Demander des termes précis aux contributeurs et tester avec des questions témoins.
+
+Le classement additionne un seul score supplémentaire par publication correspondante. Le passage est choisi selon le rang lexical, puis la distance vectorielle et la position d’origine. Les trente premiers, ordonnés d’abord par spécificité de l’expression, apportent 1 / (60 + rang) chacun. Contrôler `tests/test_tag_search.py` et les exemples de recherche avec SEARCH_TERM. Sauvegarder la base et les fichiers, suspendre les écritures, appliquer Alembic et remplacer les images de l’API et du worker. Pour revenir en arrière, arrêter les traitements, exécuter `alembic downgrade 0018` et rétablir les deux images précédentes. Les étiquettes sont conservées.
+
 <!-- retrieval-checks -->
 ## Questions témoins et découpage
 

@@ -706,6 +706,20 @@ export const fr: Task[] = [
     fix: "Changer de dossier réinitialise les cases cochées. Pour quitter une restriction devenue inaccessible, choisissez Documents puis Tout le périmètre et vérifiez le nouveau choix.",
   },
   {
+    id: "tag-query",
+    role: "member",
+    title: "Retrouver une procédure par son étiquette",
+    first:
+      "Dans Documents, vérifiez que la procédure P1 porte l’étiquette support. Dans Assistant, ouvrez le dossier Opérations avec ses sous-dossiers.",
+    second:
+      "Saisissez « Quel délai annonce le support ? » puis appuyez sur Entrée. Comparez avec la question qui utilise le code P1.",
+    caption:
+      "L’assistant retrouve les 15 minutes du document P1 à partir du terme support.",
+    result:
+      "Une étiquette complète aide à classer un passage par publication autorisée. Ouvrez [1] pour vérifier le délai dans la procédure elle-même.",
+    fix: "Pour une étiquette composée, gardez tous les mots dans l’ordre. Si une autre procédure est mieux classée, cochez le bon fichier dans Documents puis choisissez Interroger.",
+  },
+  {
     id: "transfer",
     role: "contributor",
     title: "Vérifier les accès avant un déplacement",
@@ -1641,6 +1655,20 @@ export const en: Task[] = [
     result:
       "The folder name and subfolder setting stay visible above the question. History resumes the same restrictions.",
     fix: "Changing folders clears the checked rows. To leave a restriction that has become unavailable, choose Documents then Entire scope and check the new selection.",
+  },
+  {
+    id: "tag-query",
+    role: "member",
+    title: "Find a procedure by its tag",
+    first:
+      "In Documents, check that the P1 procedure has the support tag. In Assistant, open the Opérations folder including its subfolders.",
+    second:
+      "Enter “What delay does support specify?” and press Enter. Compare with the question using the P1 code.",
+    caption:
+      "The assistant finds 15 minutes in the P1 document using the term support.",
+    result:
+      "A complete tag helps rank one passage per authorized publication. Open [1] to check the response time in the procedure itself.",
+    fix: "For a multiword tag, keep all words in order. If another procedure ranks higher, check the right file in Documents and choose Ask.",
   },
   {
     id: "transfer",

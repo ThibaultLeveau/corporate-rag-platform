@@ -124,7 +124,25 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await button(t.newChat).click();
   await button(t.past).click();
   await dialog.locator(".historyItem button").first().click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".answer")).toContainText("15 minutes");
   await expect(page.locator(".folderSummary")).toContainText(t.withChildren);
+  // Only the contributor's tag connects "support" to the P1 procedure.
+  const question =
+    t === fr
+      ? "Quel délai annonce le support ?"
+      : "What delay does support specify?";
+  await label(t.question).fill(question);
+  await label(t.question).press("Enter");
+  await expect(page.locator(".answer")).toHaveCount(2);
+  const answer = page.locator(".answer").last();
+  await expect(answer).toContainText("15 minutes");
+  await screen("tag-query");
+  await answer.locator(".cite").press("Enter");
+  await expect(dialog).toContainText("Procédure P1");
+  await expect(dialog).toContainText("Incident P1 : 15 minutes.");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   await nav(t.documents);
   await tree(t.folderOptions + " · Opérations");
   await button(t.transfer).press("Enter");
