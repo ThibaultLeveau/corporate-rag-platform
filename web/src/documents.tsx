@@ -2,6 +2,7 @@ import { acceptFiles, extension, FormatList } from "./formats";
 import { useEffect, useState, useRef, type DragEvent } from "react";
 import {
   Inbox,
+  FilePenLine,
   FolderPlus,
   FolderInput,
   Tags,
@@ -70,12 +71,14 @@ import { FilingDialog, type Batch, type Filing } from "./filing";
 import { ImportCenter, type Initial } from "./imports";
 import { dropped as dropFiles, payload } from "./import-files";
 import { SearchChecks } from "./probes";
+import { Articles, ArticleLink } from "./articles";
 import { Review } from "./review";
 import { Comparison } from "./versions";
 
 type Doc = Model["Document"];
 type Stage = Model["Version"]["state"];
 type Mode =
+  | "articles"
   | "review"
   | "preview"
   | "more"
@@ -107,6 +110,7 @@ export function Documents({
   const [page, move] = useState(0);
   const [dialog, open] = useState<{
     mode: Mode;
+    draft?: Model["ArticleDraft"];
     id?: string;
     version?: number;
     files?: File[];
@@ -263,9 +267,18 @@ export function Documents({
               <Inbox />
               <span>{t.importCenter}</span>
             </button>
-            <button onClick={() => file({ action: "new", parent: current })}>
+            <button
+              className="newDirectory"
+              aria-label={t.newFolder}
+              title={t.newFolder}
+              onClick={() => file({ action: "new", parent: current })}
+            >
               <FolderPlus />
-              {t.newFolder}
+              <span>{t.newFolder}</span>
+            </button>
+            <button onClick={() => open({ mode: "articles" })}>
+              <FilePenLine />
+              {t.articles}
             </button>
             <button
               className="primary"
@@ -537,7 +550,7 @@ export function Documents({
                               }
                             />
                           </label>
-                          <FileText />
+                          {d.article ? <FilePenLine /> : <FileText />}
                           <div className="grow">
                             {archived ? (
                               <strong>{d.title}</strong>
@@ -555,8 +568,10 @@ export function Documents({
                               </button>
                             )}
                             <small>
-                              {d.latest.format.toUpperCase()} ·{" "}
-                              {date(d.latest.created)}
+                              {d.article
+                                ? t.article
+                                : d.latest.format.toUpperCase()}{" "}
+                              · {date(d.latest.created)}
                               {location && location.id !== folder
                                 ? " · " + location.name
                                 : ""}
@@ -675,6 +690,24 @@ export function Documents({
           }}
         />
       )}
+      {dialog?.mode === "articles" && editors.length > 0 && (
+        <Articles
+          org={org}
+          editors={editors}
+          scope={scope}
+          folder={current}
+          initial={dialog.draft}
+          close={close}
+          finish={() => {
+            search("");
+            filterTag("");
+            setStatus(undefined);
+            move(0);
+            finish();
+            work.setNotice("articleSubmitted");
+          }}
+        />
+      )}
       {dialog?.mode === "import" && (
         <UploadDialog
           org={org}
@@ -709,6 +742,7 @@ export function Documents({
       )}
       {doc && dialog?.mode === "more" && (
         <Details
+          editArticle={(draft) => open({ mode: "articles", draft })}
           org={org}
           doc={doc}
           close={close}
@@ -794,12 +828,18 @@ function StageLabel({ version }: { version: Model["Version"] }) {
 }
 
 function Details({
+  editArticle,
   org,
   doc,
   close,
   change,
   finish,
-}: Props & { close: Close; change: (mode: Mode) => void; finish: Close }) {
+}: Props & {
+  editArticle: (entry: Model["ArticleDraft"]) => void;
+  close: Close;
+  change: (mode: Mode) => void;
+  finish: Close;
+}) {
   const { t, date, number } = useText();
   const work = useWork();
   const [page, move] = useState(0);
@@ -890,10 +930,37 @@ function Details({
                 <PenLine />
                 {t.rename}
               </button>
-              <button onClick={() => change("replaceFile")}>
-                <Replace />
-                {t.replaceFile}
-              </button>
+              {doc.article ? (
+                (doc.latest.state === "ready" ||
+                  doc.latest.state === "failed") && (
+                  <button
+                    disabled={work.busy}
+                    onClick={() =>
+                      void work.run(async () =>
+                        editArticle(
+                          await read(
+                            api.POST(
+                              "/api/v1/organizations/{org_id}/documents/{document_id}/draft",
+                              {
+                                params: path(org, doc),
+                                body: { expected_latest: doc.latest.number },
+                              },
+                            ),
+                          ),
+                        ),
+                      )
+                    }
+                  >
+                    <FilePenLine />
+                    {t.articleEdit}
+                  </button>
+                )
+              ) : (
+                <button onClick={() => change("replaceFile")}>
+                  <Replace />
+                  {t.replaceFile}
+                </button>
+              )}
               <button className="textDanger" onClick={() => change("delete")}>
                 <Trash2 />
                 {t.delete}
@@ -1022,6 +1089,9 @@ function Preview({
             </span>
             <FileLink org={org} id={doc.id} version={doc.published} />
           </div>
+          {doc.article && (
+            <ArticleLink org={org} id={doc.id} version={doc.published} />
+          )}
           {doc.editable && (
             <button onClick={() => show(true)}>
               <SearchCheck />

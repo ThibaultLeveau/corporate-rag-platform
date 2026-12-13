@@ -19,6 +19,7 @@ import {
   type Model,
   type Org,
 } from "./client";
+import { ArticleLink } from "./articles";
 import { CellEvidence, RegionImage, sourceLabel } from "./formats";
 import { useText } from "./i18n";
 import { Feedback, Loading, Modal, type Close } from "./shared";
@@ -279,6 +280,13 @@ export function Source({
             </div>
           </div>
           <Passage value={source} orgId={org.id} illustrated />
+          {source.article && (
+            <ArticleLink
+              org={org}
+              id={source.document_id}
+              version={source.version}
+            />
+          )}
           <FileLink
             org={org}
             id={source.document_id}

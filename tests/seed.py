@@ -36,6 +36,15 @@ def seed() -> None:
           CREATE TRIGGER stable_check_time BEFORE UPDATE ON search_checks
           FOR EACH ROW WHEN (NEW.checked IS NOT NULL) EXECUTE FUNCTION fixture_check_time()""")
         )
+        db.execute(
+            text("""CREATE FUNCTION fixture_draft_time() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            NEW.updated='2026-03-17 09:40:00+00';
+            RETURN NEW;
+          END $$;
+          CREATE TRIGGER stable_draft_time BEFORE INSERT OR UPDATE ON article_drafts
+          FOR EACH ROW EXECUTE FUNCTION fixture_draft_time()""")
+        )
         for locale in ("fr", "en"):
             for device in (
                 "mobile",
@@ -50,6 +59,8 @@ def seed() -> None:
                 "mobile.checks",
                 "desktop.imports",
                 "mobile.imports",
+                "desktop.articles",
+                "mobile.articles",
             ):
                 project = f"{locale}-{device}"
                 domain = f"{project}.atlas.example.com"
