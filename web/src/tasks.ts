@@ -32,7 +32,7 @@ export const fr: Task[] = [
     caption: "Connexion avec un compte existant",
     result:
       "L’écran présente uniquement l’organisation choisie. Ouvrez Mes accès pour contrôler vos équipes. Utilisez Se déconnecter sur un appareil partagé.",
-    fix: "Une organisation manque ? Faites vérifier votre appartenance active et l’adresse invitée.",
+    fix: "Si la session expire ou si vous avez changé votre mot de passe ailleurs, reconnectez-vous. Vérifiez l’organisation et vos équipes dans Mes accès avant de reprendre. Si une organisation manque, faites vérifier votre appartenance et l’adresse invitée.",
   },
   {
     id: "scope",
@@ -1007,7 +1007,7 @@ export const en: Task[] = [
     caption: "Signing in with an existing account",
     result:
       "Only the selected organization appears. Open My access to check your teams. Sign out on shared devices.",
-    fix: "Missing an organization? Ask your administrator to check your active membership and invited address.",
+    fix: "If your session expires or you changed your password elsewhere, sign in again. Check the organization and your teams in My access before resuming. If an organization is missing, ask your administrator to verify your membership and invited address.",
   },
   {
     id: "scope",

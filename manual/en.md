@@ -19,6 +19,10 @@ The first operator is created once locally. Operators create organizations and i
 
 Only the active owner manages the models, connections, keys, language and name of their active organization. Administrators manage members, grants, invitations, branches and teams without changing the owner role. Members view their access and set their own language. Suspension preserves their other organizations. Branch access requires membership in a direct or descendant team. Elevated roles and grants do not open restricted teams. Server checks still apply to open sessions.
 
+When investigating a denial, record `X-Request-ID` and the HTTP status. Match them to `request`, `status` and `reason` in the logs without collecting the cookie or token. Check the session for `401 unauthorized`, the cookie and token pair for `403 csrf`, and the role for `403 forbidden`. Keep the same scope after `404 not_found`.
+
+On a disposable instance, `make check` compares the served contract with the reference and replays private requests without a session and after logout. It also checks writes without a token and cross-organization requests with the example resource IDs. Each denial must have a distinct request ID and prohibit caching.
+
 <!-- config -->
 ## Configuration and secrets
 

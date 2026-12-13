@@ -4,6 +4,8 @@ From a clone containing revision `dd68192247b986197e18221edb157b23ea82455b`, fol
 
 Help and API paths below are relative to your instance origin. Open them after signing in with the role specified in the guide. Use fictional data only. For each issue record the Git revision, scenario, language, dimensions, HTTP status and correlation ID if available. Keep questions, excerpts and secrets out of the report. Separately check the configured embedding and generation models before an authorized deployment.
 
+For each new operation, verify the [access policy](../../tests/test_api_policy.py) and [cURL workflow](../../scripts/check_examples.py). Replaying a private request without a session or with a revoked session must return 401. Expect 403 for a write without a CSRF token and 404 for requests targeting another organization’s resources. Verify the error code and request ID without saving request bodies.
+
 ## 1. Replay version 1.2 requests
 
 Sign in, publish a TXT file without metadata and ask about P1. Find the conversation and open its source. A strict client accepts the document without empty filing fields. A signed-out session can no longer read it.
