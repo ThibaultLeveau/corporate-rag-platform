@@ -15,9 +15,9 @@ from service import schemas as s
 SOURCE = b"Incident P1 P1 P1 P1 : 5 minutes"
 
 
-def sign_in(client: httpx2.Client, account: str) -> str:
+def sign_in(client: httpx2.Client, account: str, *, group: str = "") -> str:
     credentials = {
-        "email": f"{account}@fr-mobile.atlas.example.com",
+        "email": f"{account}@fr-mobile.{group}atlas.example.com",
         "password": os.environ["TEST_PASSWORD"],
     }
     profile = s.Profile.model_validate(
@@ -39,6 +39,40 @@ def wait_for_publication(client: httpx2.Client, document: str, expected: int) ->
         assert row.latest.state != "failed"
         time.sleep(0.25)
     raise TimeoutError("publication")
+
+
+def verify_article(
+    stage: Literal["prepare", "verify"], author: httpx2.Client, outsider: httpx2.Client
+) -> None:
+    org = sign_in(author, "lea", group="articles.")
+    assert sign_in(outsider, "camille", group="articles.") == org
+    (document,) = s.Library.model_validate(
+        author.get(org + "/documents").raise_for_status().json()
+    ).items
+    assert document.article and document.published == 2
+    path = f"{org}/documents/{document.id}"
+    article = path + "/versions/2/article"
+    markdown = author.get(article).raise_for_status().json()["markdown"]
+    assert "20 minutes" in markdown
+    digest = markdown.split("](media/")[1].split(")")[0]
+    if stage == "prepare":
+        author.post(path + "/draft", json={"expected_latest": 2}).raise_for_status()
+    drafts = org + "/article-drafts"
+    (entry,) = author.get(drafts).raise_for_status().json()["items"]
+    draft = drafts + "/" + entry["id"]
+    assert author.get(draft).raise_for_status().json()["markdown"] == markdown
+    for target in [draft, article]:
+        image = target + "/images/" + digest
+        assert (
+            hashlib.sha256(author.get(image).raise_for_status().content).hexdigest()
+            == digest
+        )
+        assert (
+            outsider.get(target).status_code == outsider.get(image).status_code == 404
+        )
+    assert outsider.get(drafts).raise_for_status().json()["total"] == 0
+    for client in (author, outsider):
+        client.delete("session").raise_for_status()
 
 
 def exercise(stage: Literal["prepare", "verify"]) -> None:
@@ -252,8 +286,9 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         ]
         for client in (owner, lea):
             client.delete("session").raise_for_status()
+        verify_article(stage, lea, owner)
     print(
-        f"Recovery {stage}: history, citation, bytes, search and revocation verified."
+        f"Recovery {stage}: history, citation, bytes, articles, drafts, search and revocation verified."
     )
 
 

@@ -48,7 +48,10 @@ def exercise(folder: Path) -> None:
         )
         actual = int(result.stdout)
         assert actual == (expected or int(entry["status"])), (name, actual)
-        if name == "show_region" and not expected:
+        if (
+            name in {"show_region", "draft_illustration", "article_illustration"}
+            and not expected
+        ):
             assert out.read_bytes().startswith(b"\x89PNG")
             ran.add(name)
             return None
@@ -245,6 +248,27 @@ def exercise(folder: Path) -> None:
     assert run("get_import")["items"][0]["state"] == "staged"
     assert run("cancel_import")["skipped"] == 1
     run("forget_import")
+    env.update(
+        DRAFT_ID=run("create_draft")["id"],
+        IMAGE_SHA256=hashlib.sha256(base64.b64decode(env["IMAGE_BASE64"])).hexdigest(),
+    )
+    assert run("list_drafts")["total"] == 1
+    env["REVISION"] = str(run("read_draft")["revision"])
+    env["DIGEST"] = run("upload_illustration")["sha256"]
+    run("draft_illustration")
+    env["REVISION"] = str(run("save_draft")["revision"])
+    env.update(
+        DOCUMENT_ID=run("publish_article")["id"], VERSION="1", LATEST_VERSION="1"
+    )
+    run("draft_illustration", 404)
+    ready()
+    assert env["DIGEST"] in run("read_article")["markdown"]
+    run("article_illustration")
+    current = run("edit_article")
+    env.update(DRAFT_ID=current["id"], REVISION=str(current["revision"]))
+    run("discard_draft")
+    assert run("list_drafts")["total"] == 0
+    run("delete_document")
     run("get_import_limits", 403)
     run("logout")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, EMAIL=env["OWNER_EMAIL"])

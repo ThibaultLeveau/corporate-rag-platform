@@ -330,6 +330,62 @@ def main() -> None:
         assert member.get(
             org + "/documents/" + progress["items"][0]["document_id"]
         ).is_success
+        drafts = org + "/article-drafts"
+        draft = (
+            member.post(drafts, json={"team_id": team["id"], "title": "Support"})
+            .raise_for_status()
+            .json()
+        )
+        working = drafts + "/" + draft["id"]
+        assert owner.get(working).status_code == 404
+        digest = (
+            member.post(
+                working + "/images",
+                json={
+                    "format": "png",
+                    "content": base64.b64encode(image).decode(),
+                    "sha256": hashlib.sha256(image).hexdigest(),
+                },
+            )
+            .raise_for_status()
+            .json()["sha256"]
+        )
+        body = f"# Support\n\nIncident P1. 15 minutes.\n\n![Atlas](media/{digest})"
+        saved = (
+            member.put(
+                working,
+                json={
+                    "revision": draft["revision"],
+                    "title": "Support",
+                    "markdown": body,
+                },
+            )
+            .raise_for_status()
+            .json()
+        )
+        submitted = (
+            member.post(working + "/publish", json={"revision": saved["revision"]})
+            .raise_for_status()
+            .json()
+        )
+        article = org + "/documents/" + submitted["id"]
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            state = member.get(article).raise_for_status().json()
+            if state["published"] == 1:
+                break
+            assert state["latest"]["state"] in ("pending", "indexing")
+            time.sleep(0.25)
+        else:
+            raise TimeoutError("Article deadline exceeded")
+        source = article + "/versions/1/article"
+        assert member.get(source).raise_for_status().json()["markdown"] == body
+        picture = source + "/images/" + digest
+        assert (
+            hashlib.sha256(member.get(picture).raise_for_status().content).hexdigest()
+            == digest
+        )
+        assert owner.get(picture).status_code == 404
         for client in (member, owner, operator):
             client.delete("session").raise_for_status()
         print("Team, answer, citation, comparison, restoration and denials verified.")

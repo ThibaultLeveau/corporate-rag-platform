@@ -217,6 +217,23 @@ def upgrade_originals(org: UUID) -> None:
         )
     with pytest.raises(DBAPIError, match="import receipts"):
         command.downgrade(config, "0011")
+    command.upgrade(config, "0013")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text("SELECT article FROM documents WHERE id=:doc"), keys
+        )
+        assert not conn.scalar(text("SELECT 1 FROM article_drafts"))
+    command.downgrade(config, "0012")
+    command.upgrade(config, "0013")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO article_drafts(org_id,user_id,title) VALUES (:org,:user,'Atlas')"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="articles and drafts"):
+        command.downgrade(config, "0012")
     command.upgrade(config, "head")
     with engine.begin() as conn:
         assert conn.scalar(text("SELECT 1 FROM search_checks WHERE org_id=:org"), keys)

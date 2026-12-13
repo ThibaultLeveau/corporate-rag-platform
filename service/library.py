@@ -14,7 +14,7 @@ from service.errors import Problem
 from service.visibility import VISIBLE, Visibility
 
 FILES = Path(os.getenv("FILES_DIR", "/private-files"))
-FIELDS = """d.id,d.title,d.branch_id,d.team_id,d.published,d.folder_id,d.tags,d.archived,
+FIELDS = """d.id,d.title,d.article,d.branch_id,d.team_id,d.published,d.folder_id,d.tags,d.archived,
  json_build_object('number',v.number,'created',v.created,'format',v.format,'size',v.size,
  'state',v.state,'error',v.error,'restored_from',CASE WHEN v.restored_from>=d.first_visible THEN v.restored_from END,
  'passage_count',v.passage_count,'reused_count',v.reused_count,'ocr_count',v.ocr_count,'corrected_count',v.corrected_count) AS latest"""
@@ -23,7 +23,7 @@ SOURCE = (
  WHERE """
     + VISIBLE
 )
-PASSAGE = """p.id,p.position+1 AS position,p.document_id,d.title,p.version,p.page,p.section,p.location,p.body"""
+PASSAGE = """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body"""
 ACTIVE = (
     """ FROM documents d JOIN passages p ON
     (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published) WHERE """
@@ -183,6 +183,8 @@ def enqueue(
         )
         return insert_version(db, rights, doc, 1, data.format, raw, digest, None)
     previous = document(db, rights, doc, edit=True)
+    if previous.article:
+        raise Problem("article_required", 409)
     raw, digest = decode(data)
     return append_version(db, rights, previous, data.format, raw, digest)
 

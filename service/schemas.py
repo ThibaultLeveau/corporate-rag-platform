@@ -417,6 +417,7 @@ class VersionComparison(BaseModel):
 
 
 class Document(Destination, Title):
+    article: bool = False
     tags: list[str]
     archived: bool
     id: UUID
@@ -431,6 +432,7 @@ class Library(BaseModel):
 
 
 class Passage(BaseModel):
+    article: bool = False
     position: int | None = None
     id: UUID
     document_id: UUID

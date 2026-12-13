@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 
 from service import (
+    articles,
     assistant,
     conversations,
     embeddings,
@@ -673,3 +674,124 @@ def show_region(
     )
     visibility(db, org_id, user)
     return Response(content=data, media_type="image/png")
+
+
+drafts = org + "/article-drafts"
+draft = drafts + "/{draft_id}"
+article = doc + "/versions/{version}/article"
+ImageDigest = Annotated[str, Path(pattern=r"^[a-f0-9]{64}$")]
+DraftNumber = Annotated[int, Query(ge=1, le=2147483647)]
+PNG: dict[int | str, dict[str, object]] = {
+    200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}
+}
+
+
+@router.get(drafts)
+def list_drafts(
+    org_id: UUID, db: Db, user: User, offset: Offset = 0, limit: Limit = 25
+) -> articles.DraftPage:
+    return articles.listing(db, visibility(db, org_id, user, lock=True), offset, limit)
+
+
+@router.post(drafts, status_code=201)
+def create_draft(
+    org_id: UUID, data: articles.ArticleStart, db: Db, user: User
+) -> articles.ArticleDraft:
+    identity.limit("draft:" + str(user.id), 30)
+    return articles.start(db, visibility(db, org_id, user, lock=True), data)
+
+
+@router.get(draft)
+def read_draft(
+    org_id: UUID, draft_id: UUID, db: Db, user: User
+) -> articles.ArticleDraft:
+    return articles.read(db, visibility(db, org_id, user, lock=True), draft_id)
+
+
+@router.put(draft)
+def save_draft(
+    org_id: UUID, draft_id: UUID, data: articles.DraftUpdate, db: Db, user: User
+) -> articles.ArticleDraft:
+    identity.limit("save:" + str(user.id), 120)
+    return articles.save(db, visibility(db, org_id, user, lock=True), draft_id, data)
+
+
+@router.delete(draft)
+def discard_draft(
+    org_id: UUID, draft_id: UUID, revision: DraftNumber, db: Db, user: User
+) -> s.Done:
+    articles.discard(db, visibility(db, org_id, user, lock=True), draft_id, revision)
+    return s.Done()
+
+
+@router.post(draft + "/images", status_code=201)
+def upload_illustration(
+    org_id: UUID, draft_id: UUID, data: articles.ArticleImage, db: Db, user: User
+) -> articles.ImageReference:
+    identity.limit("image:" + str(user.id), 24)
+    articles.read(db, visibility(db, org_id, user), draft_id)
+    raw = articles.normalized(data)
+    rights = visibility(db, org_id, user, lock=True)
+    articles.read(db, rights, draft_id)
+    return articles.store(db, rights, draft_id, raw)
+
+
+@router.get(draft + "/images/{digest}", response_class=Response, responses=PNG)
+def draft_illustration(
+    org_id: UUID, draft_id: UUID, digest: ImageDigest, db: Db, user: User
+) -> Response:
+    identity.limit("illustration:" + str(user.id), 180)
+    raw = articles.image(db, visibility(db, org_id, user, lock=True), draft_id, digest)
+    return Response(content=raw, media_type="image/png")
+
+
+@router.post(draft + "/publish", status_code=202)
+def publish_article(
+    org_id: UUID, draft_id: UUID, data: articles.DraftRevision, db: Db, user: User
+) -> s.Document:
+    identity.limit("upload:" + str(user.id), 30)
+    snapshot, raw = articles.prepare(
+        db, visibility(db, org_id, user), draft_id, data.revision
+    )
+    return articles.submit(db, visibility(db, org_id, user, lock=True), snapshot, raw)
+
+
+@router.post(doc + "/draft")
+def edit_article(
+    org_id: UUID, document_id: UUID, data: s.RestoreVersion, db: Db, user: User
+) -> articles.ArticleDraft:
+    identity.limit("draft:" + str(user.id), 30)
+    return articles.edit(
+        db, visibility(db, org_id, user, lock=True), document_id, data.expected_latest
+    )
+
+
+@router.get(article)
+def read_article(
+    org_id: UUID, document_id: UUID, version: VersionNumber, db: Db, user: User
+) -> articles.ArticleSource:
+    identity.limit("download:" + str(user.id), 60)
+    data, _ = articles.published(
+        db, visibility(db, org_id, user, lock=True), document_id, version
+    )
+    visibility(db, org_id, user)
+    return data
+
+
+@router.get(article + "/images/{digest}", response_class=Response, responses=PNG)
+def article_illustration(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    digest: ImageDigest,
+    db: Db,
+    user: User,
+) -> Response:
+    identity.limit("illustration:" + str(user.id), 180)
+    _, images = articles.published(
+        db, visibility(db, org_id, user, lock=True), document_id, version
+    )
+    visibility(db, org_id, user)
+    if digest not in images:
+        raise Problem()
+    return Response(content=images[digest], media_type="image/png")
