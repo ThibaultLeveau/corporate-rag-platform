@@ -84,11 +84,18 @@ La publication incorpore les images présentes dans le Markdown. L’original v�
 <!-- structured -->
 ## Extraction structurée
 
-Les modules packages, ooxml et odf ouvrent uniquement les parties nécessaires en mémoire. Les archives sont limitées à 1 500 entrées et 32 Mio décompressés, sans doublons de noms, chemins relatifs sortants, liens symboliques, projets VBA ni contrôles ActiveX. Les relations internes déterminent les feuilles et l’ordre des diapositives. Les répétitions vides ODS déplacent les coordonnées sans produire de texte. Seule la valeur enregistrée de la cellule est lue, sans calcul ni application des formats d’affichage Excel. Les notes de présentation et les feuilles Excel déclarées masquées sont ignorées à l’indexation. Ces exclusions ne protègent pas un secret dans l’original, que tout lecteur autorisé peut télécharger.
+Les modules packages, ooxml et odf ouvrent uniquement les parties nécessaires en mémoire. Les archives sont limitées à 1 500 entrées et 32 Mio décompressés, sans doublons de noms, chemins relatifs sortants, liens symboliques, projets VBA ni contrôles ActiveX. Les relations internes déterminent les feuilles et l’ordre des diapositives. Les répétitions vides ODS déplacent les coordonnées sans produire de texte. Seule la valeur enregistrée de la cellule est lue. Aucune formule n’est recalculée. Les notes de présentation et les feuilles Excel déclarées masquées sont ignorées à l’indexation. Ces exclusions ne protègent pas un secret dans l’original, que tout lecteur autorisé peut télécharger.
 
 Les textes utilisent UTF-8 et la normalisation NFC. Les tableaux CSV et TSV exigent des lignes de largeur constante. L’indexeur conserve les en-têtes et le libellé de ligne avec chaque valeur. EML sélectionne le corps texte ou HTML, sans pièce jointe. Le lecteur HTML ignore scripts, formulaires et styles. XML et DITA ne résolvent ni entités externes ni références distantes. JSON, JSONL, TOML et INI sont validés avant découpage. Les journaux, le code et YAML sont lus comme du texte. Les types supportés sont définis dans `service/blocks.py`, contrôlés par OpenAPI et exercés dans `tests/test_formats.py`.
 
 La colonne JSONB nullable `passages.location` est attachée à la même version et à la même audience que le texte. Les coordonnées commencent à 1 et identifient la feuille et la cellule, la diapositive ou l’intervalle de lignes. Les anciens passages restent inchangés. Pour un mauvais repère, comparer le fichier téléchargé et la citation de la version courante sur l’instance de test. Vérifier la feuille, l’ordre et la dernière valeur enregistrée avant remplacement. Pour `parser_limit`, fractionner le contenu. Aucun détail du document ne doit figurer dans le journal.
+
+<!-- excel -->
+## Classeurs Excel
+
+La migration 0017 accepte les fichiers XLS à signature OLE. Le lecteur `xlrd` vérifie le flux Workbook ou Book en mémoire, dans le processus isolé avec les mêmes plafonds de calcul, de durée et de mémoire que les autres textes. Il ignore les formules sans résultat, les erreurs, feuilles, lignes et colonnes masquées. Un flux chiffré, un répertoire VBA identifié, un fichier corrompu ou un type incohérent échoue avant publication. Le fichier original reste accessible aux lecteurs autorisés. Retirer les secrets avant l’import. `xlwt` est une dépendance de développement pour fabriquer les exemples de contrôle. Le worker n’utilise aucun logiciel bureautique.
+
+Pour chaque nouvelle extraction, `service/excel.py` normalise les valeurs usuelles XLS et XLSX à la seconde, sans conversion de fuseau. Le calendrier 1904 est pris en charge. Le jour fictif 60 du calendrier 1900 est refusé pour les dates. Les formats usuels de pourcentage et de monnaie explicite sont arrondis au nombre de décimales du style. Les codes entiers de 2 à 32 zéros conservent leur largeur. Les cellules masquées par un format vide à quatre sections sont ignorées. Les formats conditionnels, symboles régionaux implicites et motifs complexes peuvent laisser la valeur enregistrée sans son habillage. Comparer les chiffres sensibles à l’original. Si nécessaire, exporter des valeurs explicites en CSV. Tester `tests/test_excel.py` et le scénario navigateur sur Tarifs.xls avec la cellule B2 à 15 %.
 
 <!-- capture -->
 ## OCR local et contrôle humain
@@ -214,6 +221,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour 0016 vers 0017, suspendre les écritures et sauvegarder base et originaux. Appliquer Alembic et mettre à niveau l’API et le worker ensemble. Les anciennes extractions restent inchangées. Importer à nouveau une version pour appliquer le nouveau lecteur, une reconstruction vectorielle seule réutilise les passages existants. Pour revenir en arrière, `alembic downgrade 0016` refuse la présence d’une version XLS, même en échec, ou d’un XLS en attente ou préparé dans un lot. Dans ce cas restaurer la sauvegarde cohérente en isolation avant de rétablir les services 0016. Ne supprimer aucune version pour permettre le retour.
 
 Pour 0015 vers 0016, arrêter les écritures et laisser finir les traitements. Sauvegarder la base et les originaux ensemble. Prévoir sur PostgreSQL 17 un verrou exclusif et un espace temporaire suffisant pour la réécriture des colonnes générées et des index. Migrer, mettre à jour l’API et le worker ensemble et vérifier une recherche par titre et la liste des contrôles. Les passages et vecteurs sont conservés. Pour revenir en arrière, arrêter les deux services, exécuter `alembic downgrade 0015` dans les mêmes conditions puis réinstaller les deux versions précédentes. Les contrôles relancés peuvent demander une nouvelle exécution.
 

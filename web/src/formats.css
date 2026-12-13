@@ -25,6 +25,19 @@
 .formats p {
   margin: 0;
 }
+@media (max-width: 640px) {
+  form:has(> .formats[open]) {
+    gap: 12px;
+  }
+  .formats[open] {
+    line-height: 1.4;
+  }
+  .formats dl {
+    gap: 7px;
+    margin: 9px 0;
+  }
+}
+
 .cellEvidence {
   width: 100%;
   table-layout: fixed;

@@ -218,7 +218,7 @@ export const fr: Task[] = [
     caption: "Formats acceptés et précautions avant l’import d’un classeur",
     result:
       "Les passages sont accessibles dès que le fichier est prêt. L’import conserve la valeur enregistrée de chaque cellule. Le code est lu en texte. Les pièces jointes et les liens ne sont pas suivis.",
-    fix: "Exportez les anciens fichiers bureautiques au format DOCX, XLSX, PPTX ou OpenDocument. Pour les fichiers CSV, gardez le même nombre de colonnes à chaque ligne. Les fichiers texte doivent être en UTF-8.",
+    fix: "En cas de refus, exportez le fichier sans macros ni mot de passe au format DOCX, XLSX, PPTX ou OpenDocument. Pour les fichiers CSV, gardez le même nombre de colonnes à chaque ligne. Les fichiers texte doivent être en UTF-8.",
   },
   {
     id: "cell-source",
@@ -233,6 +233,19 @@ export const fr: Task[] = [
     result:
       "La cellule citée apparaît sur fond coloré. Télécharger le fichier permet de vérifier la valeur enregistrée dans le classeur original.",
     fix: "Si l’en-tête manque ou si le classeur a changé, vérifiez la version et l’adresse dans le fichier téléchargé. Demandez au contributeur un export recalculé en cas de doute.",
+  },
+  {
+    id: "excel-rate",
+    role: "member",
+    title: "Vérifier un taux dans un classeur Excel",
+    first:
+      "Dans Documents, cochez le classeur Tarifs puis choisissez Interroger. Saisissez « Quel taux pour l’incident P1 ? » et envoyez la question.",
+    second:
+      "Ouvrez [1]. Contrôlez la feuille Atlas et la cellule B2 à l’intersection de la ligne Incident P1 et de la colonne Taux.",
+    caption: "La cellule B2 indique 15 % dans le classeur XLS.",
+    result:
+      "Les classeurs XLS et XLSX conservent les taux usuels, les dates au format année-mois-jour et les codes à zéros initiaux. Les formules utilisent le dernier résultat enregistré.",
+    fix: "Utilisez Télécharger le fichier pour vérifier un format inhabituel. Pour corriger une ancienne extraction, demandez au contributeur d’enregistrer un classeur recalculé et de remplacer la version.",
   },
   {
     id: "slide-source",
@@ -1111,7 +1124,7 @@ export const en: Task[] = [
     caption: "Supported formats and precautions before uploading a workbook",
     result:
       "Passages become available when the file is ready. Imports use saved cell values. Code is read as text. Attachments and links are ignored.",
-    fix: "Export legacy Office files as DOCX, XLSX, PPTX or OpenDocument. Keep the same number of columns in each CSV row. Encode text files as UTF-8.",
+    fix: "If rejected, export the file without macros or a password as DOCX, XLSX, PPTX or OpenDocument. Keep the same number of columns in each CSV row. Encode text files as UTF-8.",
   },
   {
     id: "cell-source",
@@ -1126,6 +1139,19 @@ export const en: Task[] = [
     result:
       "The cited cell is highlighted. Choose Download file to check the saved value in the original workbook.",
     fix: "If the heading is missing or the workbook has changed, verify the version and cell address in the downloaded file. Ask the contributor for a recalculated export if needed.",
+  },
+  {
+    id: "excel-rate",
+    role: "member",
+    title: "Check a rate in an Excel workbook",
+    first:
+      "In Documents, check the Tarifs workbook and choose Ask. Enter “What discount rate does the Taux column give for P1?” and submit the question.",
+    second:
+      "Open [1]. Check the Atlas sheet and cell B2 where the Incident P1 row meets the Taux column.",
+    caption: "Cell B2 shows 15 % in the XLS workbook.",
+    result:
+      "XLS and XLSX workbooks retain common percentage formats, dates in year-month-day order and codes with leading zeroes. Formulas use the last saved result.",
+    fix: "Choose Download file to check an unusual format. To correct an older extraction, ask the contributor to save a recalculated workbook and replace the version.",
   },
   {
     id: "slide-source",
