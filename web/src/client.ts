@@ -2,6 +2,11 @@ import createClient from "openapi-fetch";
 import type { components, paths } from "./contract";
 import { useEffect, useState } from "react";
 export type Model = components["schemas"];
+export function versionDetails(
+  version: Model["Version"],
+): Model["VersionDetails"] {
+  return version.details ?? version;
+}
 export type Profile = Model["Profile"];
 export type Org = Model["Membership"];
 export type Update = (profile: Profile | null) => void;

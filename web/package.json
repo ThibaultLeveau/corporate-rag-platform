@@ -5,8 +5,9 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "test": "vitest run src",
-    "format": "prettier --write src tests *.ts *.js *.json index.html",
-    "check": "prettier --check src tests *.ts *.js *.json index.html && eslint src tests && npm test && npm run build",
+    "legacy": "node check-v1.js",
+    "format": "prettier --write src tests compat *.ts *.js *.json index.html",
+    "check": "prettier --check src tests compat *.ts *.js *.json index.html && eslint src tests compat && npm test && npm run build",
     "e2e": "playwright test",
     "types": "node generate-contract.js && prettier --write src/contract.ts"
   },

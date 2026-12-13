@@ -1,3 +1,4 @@
+import { versionDetails } from "./client";
 import { CoverageNotice } from "./coverage";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -421,7 +422,10 @@ export function Diagnostic({
         params: { path },
       }),
     );
-    if (item.latest.number !== version || item.latest.state !== "review")
+    if (
+      item.latest.number !== version ||
+      versionDetails(item.latest).state !== "review"
+    )
       throw new Failure("review_conflict");
     edit(item);
   };

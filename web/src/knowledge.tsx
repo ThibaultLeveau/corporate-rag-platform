@@ -230,7 +230,10 @@ export function FileLink({
     const result = await api.GET(
       "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/file",
       {
-        params: { path: { org_id: org.id, document_id: id, version } },
+        params: {
+          path: { org_id: org.id, document_id: id, version },
+          query: { original: true },
+        },
         parseAs: "blob",
       },
     );
@@ -263,7 +266,7 @@ export function FileLink({
           id +
           "/versions/" +
           version +
-          "/file"
+          "/file?original=true"
         }
       >
         <Download size={16} />

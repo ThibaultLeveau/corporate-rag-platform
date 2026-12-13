@@ -85,6 +85,9 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(page.locator(".docRow .green")).toHaveCount(6, {
     timeout: 15000,
   });
+  await expect(
+    page.locator(".docRow").filter({ hasText: "Astreinte" }),
+  ).toContainText("XLSX");
   for (const [title, answer, artifact] of [
     ["Astreinte", "15 minutes", book],
     ["Consignes", "21 minutes", deck],
@@ -112,7 +115,7 @@ test("Structured evidence opens the exact cell and slide within a selection", as
     await expect(dialog).toContainText(title);
     await expect(dialog).not.toContainText("MASKED");
     const url = await dialog.getByRole("link").getAttribute("href");
-    expect(url).toBeTruthy();
+    expect(url).toContain("?original=true");
     if (title === "Astreinte") {
       expect((await request.get(url ?? "")).status()).toBe(401);
       const login = await request.post("/api/v1/session", {

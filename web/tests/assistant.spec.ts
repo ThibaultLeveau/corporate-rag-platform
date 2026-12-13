@@ -386,7 +386,7 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   await screen("source");
   const link = dialog.getByRole("link");
   await page.route(
-    "**/versions/*/file",
+    "**/versions/*/file?original=true",
     (route) =>
       route.fulfill({ status: 503, json: { code: "integrity_failed" } }),
     { times: 1 },

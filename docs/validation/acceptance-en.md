@@ -10,7 +10,7 @@ In `/docs/api?lang=en`, search for `document_ids /answers` and press Tab followe
 
 ## 1. Replay version 1.2 requests
 
-Sign in, publish a TXT file without metadata and ask about P1. Find the conversation and open its source. A strict client accepts the document without empty filing fields. A signed-out session can no longer read it.
+Sign in, publish a TXT file without metadata and ask about P1. Find the conversation and open its source. A strict client accepts the document without empty filing fields. A signed-out session can no longer read it. On the test stack also check the [V1 client build](../../web/check-v1.js) and its [execution](../../web/compat/consumer.ts). The same library contains an XLSX rendered as text with 149 € HT and a pending scan which cannot be downloaded. In the current application the workbook retains its format and bytes.
 
 `/aide?lang=en#history` · `/docs/api?lang=en#ask` · [Server](../../tests/test_compatibility.py) · [Browser](../../web/tests/assistant.spec.ts)
 
