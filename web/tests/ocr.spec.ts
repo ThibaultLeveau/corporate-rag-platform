@@ -102,8 +102,23 @@ test("Review scans before indexing, compare with the original and open a protect
   await expect(button(t.reviewOpen)).toBeVisible();
   await page.keyboard.press("Escape");
   await button(t.importCenter).click();
-  await page.locator(".importCenter .batchBack").click();
-  await open.press("Enter");
+  await expect(button(t.monitor)).toBeFocused();
+  // Simulate moving directly to the document before the next browser paint.
+  await page.locator(".importCenter .batchBack").evaluate(async (back) => {
+    if (!(back instanceof HTMLButtonElement))
+      throw new Error("Missing back button");
+    back.focus();
+    back.click();
+    await Promise.resolve();
+    if (!document.activeElement?.classList.contains("openImports"))
+      throw new Error("Missing focus on return to Documents");
+    const next = document.querySelector<HTMLButtonElement>(".reviewPrompt");
+    if (!next) throw new Error("Missing review action");
+    next.focus();
+    await new Promise<void>((done) => requestAnimationFrame(() => done()));
+  });
+  await expect(open).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(label(t.reviewText)).toHaveValue("Intervention Atlas");
   await dialog
     .getByRole("button", { name: t.next, exact: true })
@@ -155,7 +170,19 @@ test("Review scans before indexing, compare with the original and open a protect
       : "What is the response time for a P1 incident?",
   );
   await expect(button(t.send)).toBeEnabled();
+  await expect(button(t.chooseDocuments + " (1)")).toBeVisible();
+  // Distinguish a missing submission or server failure from a rendering delay.
+  // The actual request includes retrieval and generation, both time-bounded.
+  const posted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/answers"),
+    { timeout: 35000 },
+  );
   await label(t.question).press("Enter");
+  const reply = await posted;
+  expect(reply.status()).toBe(200);
+  expect(await reply.finished()).toBeNull();
   await expect(page.locator(".answer")).toContainText("15 minutes");
   await button(t.seeSource + " 1").press("Enter");
   await expect(dialog.locator("blockquote")).toHaveText(

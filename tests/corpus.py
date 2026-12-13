@@ -46,10 +46,12 @@ if __name__ == "__main__":
     import os
     from pathlib import Path
 
+    from tests.excel import binary
     from tests.office import deck, spreadsheet
 
     target = Path(os.environ["FILES_DIR"])
     (target / "schedule.xlsx").write_bytes(spreadsheet())
+    (target / "rates.xls").write_bytes(binary(mac=True))
     (target / "guidance.pptx").write_bytes(deck())
     (target / "atlas.pdf").write_bytes(pdf())
     (target / "scan.pdf").write_bytes(pdf(None))

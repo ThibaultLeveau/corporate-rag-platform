@@ -52,7 +52,19 @@ async def reply(
         prompt = json.loads(messages[1]["content"])
         english = "in English" in messages[0]["content"]
         claims = []
-        if re.search(
+        if re.search(r"taux|discount rate", prompt["question"], re.IGNORECASE):
+            for source in prompt["passages"]:
+                match = re.search(r"\d+ %", source["text"])
+                if match:
+                    prefix = "The P1 rate is " if english else "Le taux P1 est de "
+                    claims.append(
+                        {
+                            "source": source["source"],
+                            "text": prefix + match[0] + ".",
+                            "quote": match[0],
+                        }
+                    )
+        elif re.search(
             r"p1|urgent|délai|delay|priority", prompt["question"], re.IGNORECASE
         ):
             for source in prompt["passages"]:

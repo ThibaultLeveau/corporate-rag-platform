@@ -51,6 +51,8 @@ test("accepted files follow OpenAPI and structured evidence stays inert", () => 
   ).toEqual(contract.components.schemas.Upload.properties.format.enum.sort());
   expect(extension("report.V2.XLSX")).toBe("xlsx");
   expect(extension("xlsx")).toBeUndefined();
+  expect(extension("Tarifs.XLS")).toBe("xls");
+  expect(extension("Tarifs.xlsm")).toBeUndefined();
   expect(extension("report.docm")).toBeUndefined();
   const common = {
     id: "p",

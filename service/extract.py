@@ -18,7 +18,7 @@ import pypdfium2 as pdfium  # type: ignore[import-untyped]
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from service import edition, markup, odf, ooxml
+from service import binary_excel, edition, markup, odf, ooxml
 from service.blocks import (
     IMAGE_TYPES,
     PACKAGES,
@@ -88,6 +88,8 @@ def chunks(fmt: str, data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
             raise ValueError("ocr_disabled")
         for number, image in frames(fmt, data, settings.page_limit):
             yield from scan(image, number, settings)
+    elif fmt == "xls":
+        yield from binary_excel.workbook(data)
     elif fmt in PACKAGES:
         with office_package(data) as archive:
             if fmt in odf.MEDIA:

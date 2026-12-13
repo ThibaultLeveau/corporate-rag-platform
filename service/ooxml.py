@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from xml.etree.ElementTree import Element
 from zipfile import ZipFile
 
+from service import excel
 from service.blocks import Chunk
 from service.packages import part, valid_path
 from service.segments import MAX_COL, Block, Row, cells, split
@@ -96,7 +97,13 @@ def rich_text(node: Element) -> str:
     return "".join(text.text or "" for text in node.iter(S + "t"))
 
 
-def xlsx_value(cell: Element, shared: list[str]) -> str:
+def xlsx_value(
+    cell: Element, shared: list[str], styles: list[str], mac: bool, fallback: str
+) -> str:
+    index = cell.get("s", fallback)
+    if not index.isdecimal() or int(index) >= len(styles):
+        raise ValueError("invalid_file")
+    code = styles[int(index)]
     kind = cell.get("t", "n")
     value = cell.findtext(S + "v") or ""
     if kind == "e":
@@ -104,31 +111,39 @@ def xlsx_value(cell: Element, shared: list[str]) -> str:
     if cell.find(S + "f") is not None and not value:
         return ""
     if kind == "inlineStr":
-        return rich_text(cell)
+        return excel.visible_text(rich_text(cell), code)
     if kind == "s":
         if not value.isdecimal():
             raise ValueError("invalid_file")
-        return shared[int(value)]
+        return excel.visible_text(shared[int(value)], code)
     if kind == "b" and value in ("0", "1"):
-        return "TRUE" if value == "1" else "FALSE"
-    return value
+        return excel.visible_text("TRUE" if value == "1" else "FALSE", code)
+    if kind == "n":
+        return excel.formatted(value, code, mac)
+    return excel.visible_text(value, code)
 
 
-def xlsx_rows(root: Element, shared: list[str]) -> Iterator[Row]:
+def xlsx_rows(
+    root: Element, shared: list[str], styles: list[str], mac: bool
+) -> Iterator[Row]:
     hidden: set[int] = set()
+    columns: dict[int, str] = {}
     for col in root.iter(S + "col"):
-        if col.get("hidden") in ("1", "true"):
-            lower, upper = int(col.attrib["min"]), int(col.attrib["max"])
-            if not 1 <= lower <= upper <= MAX_COL:
-                raise ValueError("invalid_file")
-            hidden.update(range(lower, upper + 1))
+        lower, upper = int(col.attrib["min"]), int(col.attrib["max"])
+        if not 1 <= lower <= upper <= MAX_COL:
+            raise ValueError("invalid_file")
+        area = range(lower, upper + 1)
+        if col.get("hidden") in ("1", "true") or float(col.get("width", "1")) <= 0:
+            hidden.update(area)
+        if "style" in col.attrib:
+            columns.update(dict.fromkeys(area, col.attrib["style"]))
     row_number = 0
     for row in root.findall(S + "sheetData/" + S + "row"):
         previous = row_number
         row_number = int(row.get("r", str(previous + 1)))
         if row_number <= previous:
             raise ValueError("invalid_file")
-        if row.get("hidden") in ("1", "true"):
+        if row.get("hidden") in ("1", "true") or float(row.get("ht", "1")) <= 0:
             continue
         values: dict[int, str] = {}
         index = 0
@@ -147,12 +162,25 @@ def xlsx_rows(root: Element, shared: list[str]) -> Iterator[Row]:
             else:
                 index += 1
             if index not in hidden:
-                values[index] = xlsx_value(cell, shared)
+                fallback = row.get("s", columns.get(index, "0"))
+                values[index] = xlsx_value(cell, shared, styles, mac, fallback)
         yield row_number, values
 
 
 def workbook(archive: ZipFile, root: Element) -> Iterator[Chunk]:
     references = relationships(archive, "xl/workbook.xml", "worksheet")
+    props = root.find(S + "workbookPr")
+    mac = props is not None and props.get("date1904") in ("1", "true")
+    styles = [""]
+    if "xl/styles.xml" in archive.namelist():
+        content = part(archive, "xl/styles.xml", S + "styleSheet")
+        codes = excel.BUILTIN.copy()
+        for item in content.findall(S + "numFmts/" + S + "numFmt"):
+            codes[int(item.attrib["numFmtId"])] = item.attrib["formatCode"]
+        styles = [
+            codes.get(int(xf.get("numFmtId", "0")), "")
+            for xf in content.findall(S + "cellXfs/" + S + "xf")
+        ] or [""]
     shared: list[str] = []
     if "xl/sharedStrings.xml" in archive.namelist():
         strings = part(archive, "xl/sharedStrings.xml", S + "sst")
@@ -162,7 +190,7 @@ def workbook(archive: ZipFile, root: Element) -> Iterator[Chunk]:
             continue
         key = sheet.attrib["{" + REL + "}id"]
         data = part(archive, references[key], S + "worksheet")
-        yield from cells(xlsx_rows(data, shared), sheet.attrib["name"])
+        yield from cells(xlsx_rows(data, shared, styles, mac), sheet.attrib["name"])
 
 
 def presentation(archive: ZipFile, root: Element) -> Iterator[Chunk]:

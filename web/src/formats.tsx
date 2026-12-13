@@ -18,6 +18,7 @@ const groups = {
     "pdf",
     "docx",
     "xlsx",
+    "xls",
     "pptx",
     "odt",
     "ods",

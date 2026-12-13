@@ -14,6 +14,7 @@ test("Structured evidence opens the exact cell and slide within a selection", as
     page.getByRole("button", { name, exact: true });
   const dialog = page.getByRole("dialog");
   const book = readFileSync(process.env.FILES_DIR + "/schedule.xlsx");
+  const rates = readFileSync(process.env.FILES_DIR + "/rates.xls");
   const deck = readFileSync(process.env.FILES_DIR + "/guidance.pptx");
   async function documents() {
     if (mobile) await button(t.menu).click();
@@ -46,8 +47,12 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await label(t.audience).selectOption({ label: t.team + " · API" });
   const summary = dialog.locator("summary");
   await summary.press("Enter");
-  await expect(dialog).toContainText("XLSX");
+  await expect(dialog).toContainText("XLSX, XLS,");
   await expect(dialog).toContainText("DITAMAP");
+  // Both decision buttons must fit below the expanded list at the guide sizes.
+  await expect(
+    dialog.getByRole("button", { name: t.import, exact: true }),
+  ).toBeInViewport({ ratio: 1 });
   await screen("file-formats");
   await summary.press("Enter");
   await label(t.files).setInputFiles([
@@ -63,25 +68,31 @@ test("Structured evidence opens the exact cell and slide within a selection", as
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       buffer: deck,
     },
+    { name: "Tarifs.xls", mimeType: "application/vnd.ms-excel", buffer: rates },
   ]);
   await dialog.getByRole("button", { name: t.import, exact: true }).click();
-  await expect(page.locator(".docRow .green")).toHaveCount(2, {
+  await expect(page.locator(".docRow .green")).toHaveCount(3, {
     timeout: 15000,
   });
-  for (const [title, delay, artifact] of [
-    ["Astreinte", "15", book],
-    ["Consignes", "21", deck],
+  for (const [title, answer, artifact] of [
+    ["Astreinte", "15 minutes", book],
+    ["Consignes", "21 minutes", deck],
+    ["Tarifs", "15 %", rates],
   ] as const) {
     await label(t.pickFile + " · " + title).check();
     await button(t.askFrom).press("Enter");
     await label(t.question).fill(
-      t === fr
-        ? "Quel est le délai pour un incident P1 ?"
-        : "What is the response time for a P1 incident?",
+      title === "Tarifs"
+        ? t === fr
+          ? "Quel taux pour l’incident P1 ?"
+          : "What discount rate does the Taux column give for P1?"
+        : t === fr
+          ? "Quel est le délai pour un incident P1 ?"
+          : "What is the response time for a P1 incident?",
     );
     await expect(button(t.send)).toBeEnabled();
     await label(t.question).press("Enter");
-    await expect(page.locator(".answer")).toContainText(delay + " minutes");
+    await expect(page.locator(".answer")).toContainText(answer);
     await expect(page.locator(".cite")).toHaveCount(1);
     await button(t.seeSource + " 1").press("Enter");
     await expect(dialog).toContainText(title);
@@ -108,6 +119,15 @@ test("Structured evidence opens the exact cell and slide within a selection", as
       await expect(table.getByRole("rowheader")).toHaveText("Incident P1");
       await expect(dialog).toContainText("Atlas · " + t.cell + " C7");
       await screen("cell-source");
+    } else if (title === "Tarifs") {
+      const table = dialog.getByRole("table", { name: t.cell + " B2" });
+      await expect(table.getByRole("cell")).toHaveText("15 %");
+      await expect(table.getByRole("rowheader")).toHaveText("Incident P1");
+      await expect(
+        table.getByRole("columnheader", { name: "Taux" }),
+      ).toBeVisible();
+      await expect(dialog).toContainText("Atlas · " + t.cell + " B2");
+      await screen("excel-rate");
     } else {
       await expect(dialog).toContainText(t.slide + " 2");
       await expect(dialog.locator("blockquote")).toHaveText(

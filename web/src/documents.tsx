@@ -46,6 +46,7 @@ import {
   Actions,
   SearchBox,
   Header,
+  useReturnFocus,
   type Close,
 } from "./shared";
 import {
@@ -128,6 +129,15 @@ export function Documents({
   const [reviews, showReviews] = useState(false);
   const [center, showCenter] = useState<Initial>();
   const centerButton = useRef<HTMLButtonElement>(null);
+  useReturnFocus(!!center, () => centerButton.current);
+  useReturnFocus(reviews, () => {
+    const menu = document.querySelector<HTMLButtonElement>(".folderToggle");
+    return menu?.offsetWidth
+      ? menu
+      : document.querySelector<HTMLButtonElement>(
+          ".railItem[aria-pressed=true]",
+        );
+  });
   const [picked, pick] = useState<string[]>([]);
   const dragging = useRef<Batch | undefined>(undefined);
   const [dropping, showDrop] = useState(false);
@@ -250,17 +260,6 @@ export function Documents({
         close={() => {
           showReviews(false);
           finish();
-          requestAnimationFrame(() => {
-            const menu =
-              document.querySelector<HTMLButtonElement>(".folderToggle");
-            if (menu?.offsetWidth) menu.focus();
-            else
-              document
-                .querySelector<HTMLButtonElement>(
-                  ".railItem[aria-pressed=true]",
-                )
-                ?.focus();
-          });
         }}
       />
     );
@@ -277,7 +276,6 @@ export function Documents({
           showCenter(undefined);
           folders.reload();
           finish();
-          requestAnimationFrame(() => centerButton.current?.focus());
         }}
       />
     );

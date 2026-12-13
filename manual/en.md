@@ -84,11 +84,18 @@ Submission embeds referenced images into Markdown. The verified original enters 
 <!-- structured -->
 ## Structured extraction
 
-The packages, ooxml and odf modules read only required parts in memory. Archives allow 1,500 entries and 32 MiB uncompressed. Duplicate names, traversing paths, symbolic links, VBA projects and ActiveX controls are rejected. Internal relationships determine worksheets and slide order. Repeated blank ODS cells advance coordinates without producing text. Extraction uses saved cell values without recalculation or Excel display formats. Speaker notes and Excel sheets marked hidden are excluded from indexing. Those exclusions cannot protect confidential information in an original that authorized readers can download.
+The packages, ooxml and odf modules read only required parts in memory. Archives allow 1,500 entries and 32 MiB uncompressed. Duplicate names, traversing paths, symbolic links, VBA projects and ActiveX controls are rejected. Internal relationships determine worksheets and slide order. Repeated blank ODS cells advance coordinates without producing text. Extraction uses saved cell values. Formulas are never recalculated. Speaker notes and Excel sheets marked hidden are excluded from indexing. Those exclusions cannot protect confidential information in an original that authorized readers can download.
 
 Text uses UTF-8 and NFC normalization. CSV and TSV require a consistent column count. The indexer retains column headings and row labels with each value. EML selects the plain text or HTML body without attachments. The HTML reader skips scripts, forms and styles. XML and DITA never resolve external entities or remote references. JSON, JSONL, TOML and INI are validated before splitting. Logs, source code and YAML are read as plain text. Supported types are defined in `service/blocks.py`, checked against OpenAPI and exercised in `tests/test_formats.py`.
 
 The nullable JSONB column `passages.location` shares the text’s version and audience. Positions start at 1 and identify the worksheet and cell, slide or line range. Existing passages stay unchanged. For an incorrect reference, compare the downloaded file with the current citation on the test instance. Check sheet, order and last saved value before replacing the file. Split the content for `parser_limit`. Keep all document details out of logs.
+
+<!-- excel -->
+## Excel workbooks
+
+Migration 0017 accepts XLS files with an OLE signature. The `xlrd` reader checks the Workbook or Book stream in memory in the isolated process with the same CPU, time and memory limits as other text parsers. It ignores formulas without a cached result, errors and hidden sheets, rows and columns. An encrypted stream, detected VBA directory, corrupt file or type mismatch fails before publication. Authorized readers can download the original file. Remove secrets before uploading. `xlwt` is a development dependency for producing test workbooks. The worker runs no office software.
+
+For each new extraction, `service/excel.py` normalizes common XLS and XLSX values to the nearest second without time zone conversion. The 1904 date system is supported. Dates using fictional day 60 in the 1900 system are rejected. Common percentage and explicit currency formats round to the number of decimal places specified by the style. Integer masks of 2 to 32 zeroes retain their width. Cells hidden by an empty four-section format are skipped. Conditional formats, implicit regional symbols and complex patterns may retain the stored value without styling. Compare sensitive figures with the original. If necessary, export explicit values to CSV. Run `tests/test_excel.py` and the browser scenario on Tarifs.xls with 15 % in B2.
 
 <!-- capture -->
 ## Local OCR and human review
@@ -100,6 +107,8 @@ The trusted subprocess sends only PGM pixels to Tesseract over standard input. F
 Only the active owner configures `organizations.capture_settings`. Defaults are bilingual OCR enabled, 30 pages for recognition (1 to 100), review below 80 out of 100. The `scans` mode requires review for any recognized text and `all` for all extractions. Changes wait for active jobs to finish. Pending reviews remain pending. The `review` state releases the lease before embedding. The `versions.working_copy` JSONB data and received bytes stay private. Each correction checks contribution rights and revision. Read the copy again on conflict. Rejection discards working text. Approval queues a job that checks both author and reviewer before each batch and at publication. Manually restarting a failed approved copy requires new approval. Replacing or deleting the version discards the copy. Monitor `ocr_count`, `corrected_count`, states and error codes without logging content.
 
 For `ocr_missing` or `ocr_failed`, check both languages in the worker image and run `tests/ocr_checks.py` via `make test` on a disposable instance. For `parser_limit`, check dimensions, page counts and timeouts, then split the file. Each OCR call is limited to 10 seconds. Visual parsing allows 42 CPU seconds and 55 seconds overall, previews allow 8 seconds. OCR never changes the original.
+
+If Enter reopens the import center after returning to Documents, check focus restoration in `useReturnFocus`. Navigation restores the button immediately on return. The `web/tests/ocr.spec.ts` test moves focus directly to the document and verifies keyboard access to the intended region. Also check read access to that version and its `review` state.
 
 <!-- versions -->
 ## Comparison and restoration
@@ -214,6 +223,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0016 to 0017, suspend writes and back up the database and originals. Apply Alembic and upgrade the API and worker together. Earlier extractions are unchanged. Import a new version to use the new reader. Rebuilding the vector index alone reuses existing passages. For rollback, `alembic downgrade 0016` refuses any XLS version, including failed ones, or any waiting or staged XLS batch item. In that case restore the consistent backup in isolation before restoring the 0016 services. Never delete versions to allow rollback.
 
 For 0015 to 0016, suspend writes and drain active jobs. Back up the database and originals together. Allow for an exclusive lock on PostgreSQL 17 and enough temporary space to rewrite the generated columns and indexes. Migrate, upgrade the API and worker together and verify a title query and the check list. Passages and vectors are preserved. To roll back, stop both services, run `alembic downgrade 0015` under the same conditions and restore the previous versions of both services. Rescheduled checks may need another run.
 

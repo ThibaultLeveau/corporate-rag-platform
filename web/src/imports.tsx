@@ -32,6 +32,7 @@ import {
   Header,
   Loading,
   Submit,
+  useReturnFocus,
   type Close,
 } from "./shared";
 import { useText, message, type Messages } from "./i18n";
@@ -144,6 +145,7 @@ export function ImportCenter({
   const handle = useRef<HTMLButtonElement>(null);
   const [processing, track] = useState(false);
   const monitor = useRef<HTMLButtonElement>(null);
+  useReturnFocus(processing, () => monitor.current);
   const scopes = useFolders(org);
   const history = useLoad(
     () =>
@@ -184,7 +186,6 @@ export function ImportCenter({
         close={() => {
           track(false);
           history.reload();
-          requestAnimationFrame(() => monitor.current?.focus());
         }}
       />
     );
