@@ -75,6 +75,20 @@ export const fr: Task[] = [
     fix: "Si le modèle est indisponible, conservez la question et réessayez. Pour un modèle non configuré, contactez le responsable de l’organisation.",
   },
   {
+    id: "reference-source",
+    role: "member",
+    title: "Vérifier une référence exacte",
+    first:
+      "Dans Assistant, choisissez le périmètre de la fiche Atlas. Saisissez « Quel délai pour REF-4260 ? » dans Votre question et appuyez sur Entrée.",
+    second:
+      "Ouvrez [1]. Comparez la référence complète du titre au code demandé, puis vérifiez le chiffre et son unité dans le passage.",
+    caption:
+      "Le titre identifie la fiche REF-4260. Le passage indique 20 minutes pour un incident P1.",
+    result:
+      "Le code peut figurer uniquement dans le titre ou la section. La réponse doit s’appuyer sur le texte cité.",
+    fix: "Sans source pour REF-42600, l’assistant s’abstient. Vérifiez le dernier chiffre ainsi que les tirets, le périmètre et la version publiée.",
+  },
+  {
     id: "source",
     role: "member",
     title: "Vérifier une citation",
@@ -245,7 +259,7 @@ export const fr: Task[] = [
     caption:
       "Question sur la référence REF-7421 et passage attendu avant enregistrement",
     result:
-      "Vous seul voyez ce contrôle. Chaque publication de la source ou réindexation relance la recherche. Le service d’indexation peut facturer les vérifications.",
+      "Vous seul voyez ce contrôle. La recherche se relance quand la source change de titre, qu’une version est publiée ou que l’index est reconstruit. Le service d’indexation peut facturer les vérifications.",
     fix: "Si le document est exclu, corrigez votre sélection. Vérifiez le droit de contribution et la limite de 50 questions par organisation.",
   },
   {
@@ -956,6 +970,20 @@ export const en: Task[] = [
     fix: "If the model is unavailable, keep your question and retry. If it is not configured, contact your organization owner.",
   },
   {
+    id: "reference-source",
+    role: "member",
+    title: "Check an exact reference",
+    first:
+      "In Assistant, choose the scope containing the Atlas record. Enter “What is the P1 delay for REF-4260?” in Your question and press Enter.",
+    second:
+      "Open [1]. Compare the full reference in the title with the code you requested, then check the figure and its unit in the passage.",
+    caption:
+      "The title identifies record REF-4260. The passage gives 20 minutes for a P1 incident.",
+    result:
+      "A code may appear only in the title or section. The answer must be supported by the quoted text.",
+    fix: "Without a source for REF-42600 the assistant abstains. Check the last digit, hyphens, scope and published version.",
+  },
+  {
     id: "source",
     role: "member",
     title: "Verify a citation",
@@ -1123,7 +1151,7 @@ export const en: Task[] = [
     caption:
       "Question about reference REF-7421 and expected passage before saving",
     result:
-      "Only you can see this check. Each source publication or reindexing runs the search again. Your indexing service may charge for checks.",
+      "Only you can see this check. The search runs again when the source is renamed, a new version is published or the index is rebuilt. Your indexing service may charge for checks.",
     fix: "If the document is excluded, correct your selection. Check your contribution rights and the limit of 50 questions per organization.",
   },
   {

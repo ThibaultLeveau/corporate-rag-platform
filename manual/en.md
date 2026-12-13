@@ -164,6 +164,15 @@ Global is confined to the organization. Branches include accessible descendants,
 
 conversations binds account and scope. dependencies retains all versions used for context, including inherited turns. Rights are recalculated before generation, before returning results and on every read. Replaced, removed or newly inaccessible versions hide affected turns and previews. No shared answer cache. Per account per minute, allow up to 30 uploads or retries, 30 searches, 15 questions and 60 downloads. Never log document or query content.
 
+<!-- relevance -->
+## References and numeric evidence
+
+Migration 0016 normalizes ordinary words in the title, section and body to NFC and folds Latin accents with `search_fold`. Sections carry weight C. Titles and bodies carry PostgreSQL weight D. Technical identifiers retain separators. The eligible set is materialized before both ranking passes and the exact reference bonus. Ranking combines the top 30 results from each method with reciprocal weights of 1 / (60 + rank), adds one point per distinct matching code and keeps eight passages. Renaming a source immediately affects retrieval and reschedules test questions on that source without recomputing vectors.
+
+For answers, technical codes containing a hyphen, underscore or slash require an exact match. If any requested code is missing, the server abstains before generation. Only passages matching a requested code and identifiers already supplied by the user accompany the question and authorized history. Titles stay out of the message. Access, versions and matches are checked again before the call and before returning the answer. Losing a reference during the call results in a generic denial.
+
+The server checks figures against the verbatim quote and checks associated identifiers within a single statement. A short heading or row label with no amount may introduce the next value when it has no other identifier. It preserves signs, decimals and thousands separators. Recognized units include durations, euros, dollars and percentages in English and French. Paraphrases or calculations may be rejected. This check cannot prove the meaning of a sentence or a unit conversion. Inspect the source manually. In `tests/test_relevance.py`, Recall@5 goes from 0 to 1 for the two title and section queries competing with forty similar references. Also check denials, renames during generation and missing matches.
+
 <!-- retrieval-checks -->
 ## Test questions and segmentation
 
@@ -171,7 +180,7 @@ Migration 0011 keeps each passage UUID. The first representation stays in `passa
 
 Each window stays within its page, section, cell, slide or region. Splitting favors sentence and line breaks. Forced cuts repeat a few words. Reuse requires the same document, text and embedding space. For groups, the vector count and input digest must match. Passage distance is the minimum across its windows and the question’s windows. A passage receives one rank per method. A complete technical reference such as REF-7421 adds one point per distinct identifier before the final limit. It must contain at least four characters, one letter and one digit. Internal dots, hyphens, slashes and underscores are part of the reference. Only case is ignored. Check Recall@5 with `tests/test_probes.py` and the reference corpus.
 
-`search_checks` stores the contributor’s question and original reference. Selected documents are in `check_documents`. The server verifies their count, published versions, permissions and scope before display, before calling the service and before returning results. Publishing a new version of the checked document or switching indexes invalidates the lease and queues another check. Deleting a selected document deletes the check. The replacement passage must preserve text, section, type and cell address. The worker prefers the same location and then the nearest position. Only ranks 1–5 are recorded. Never log the question, text or competing documents.
+`search_checks` stores the contributor’s question and original reference. Selected documents are in `check_documents`. The server verifies their count, published versions, permissions and scope before display, before calling the service and before returning results. Publishing or renaming the checked document or switching indexes invalidates the lease and queues another check. Deleting a selected document deletes the check. The replacement passage must preserve text, section, type and cell address. The worker prefers the same location and then the nearest position. Only ranks 1–5 are recorded. Never log the question, text or competing documents.
 
 Monitor `SELECT state,count(*) FROM search_checks GROUP BY state`. The lease lasts 90 seconds. Interruptions and embedding errors allow three attempts in total, five seconds apart. For failed, verify connectivity, permissions and limits, then rerun the check in Documents. For changed, choose a new passage. For miss, verify extraction and scope. Each check may incur embedding charges, with no generation call.
 
@@ -205,6 +214,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0015 to 0016, suspend writes and drain active jobs. Back up the database and originals together. Allow for an exclusive lock on PostgreSQL 17 and enough temporary space to rewrite the generated columns and indexes. Migrate, upgrade the API and worker together and verify a title query and the check list. Passages and vectors are preserved. To roll back, stop both services, run `alembic downgrade 0015` under the same conditions and restore the previous versions of both services. Rescheduled checks may need another run.
 
 For 0014 to 0015, finish active work, stop writes and back up the database and originals together. Apply Alembic and update the API and worker together. Check an extraction, timings, lease recovery and purges. With writes stopped, `alembic downgrade 0014` removes measurements and failure counters. Purge requests remain. Revert to the 0014 images. To retain diagnostics, restore both compatible volumes on an isolated instance and verify measurements and denials.
 
