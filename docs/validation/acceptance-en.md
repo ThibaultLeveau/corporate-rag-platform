@@ -6,6 +6,8 @@ Help and API paths below are relative to your instance origin. Open them after s
 
 For each new operation, verify the [access policy](../../tests/test_api_policy.py) and [cURL workflow](../../scripts/check_examples.py). Replaying a private request without a session or with a revoked session must return 401. Expect 403 for a write without a CSRF token and 404 for requests targeting another organization’s resources. Verify the error code and request ID without saving request bodies.
 
+In `/docs/api?lang=en`, search for `document_ids /answers` and press Tab followed by Enter. The title receives focus. Verify the path parameter `org_id`, required `question` field and optional `document_ids` selection. Switch to French and check that the operation remains selected. See the [scenario](../../web/tests/api-guide.spec.ts), [desktop view](api-en-desktop.png) and [mobile view](api-en-mobile.png).
+
 ## 1. Replay version 1.2 requests
 
 Sign in, publish a TXT file without metadata and ask about P1. Find the conversation and open its source. A strict client accepts the document without empty filing fields. A signed-out session can no longer read it.

@@ -1,4 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  referenceText,
+  ParameterList,
+  TopicPage,
+  type Topic,
+} from "./guide-reference";
 import { ArrowLeft, ArrowRight, ZoomIn } from "lucide-react";
 import { Brand } from "./status";
 import { type Lang, Language, useText } from "./i18n";
@@ -56,6 +62,9 @@ const copy = {
       "Les passages de search, de la consultation, de la comparaison et des citations conservent page, section et body. Le champ location est facultatif. Pour kind=cell, contrôlez sheet, address, label, heading et value. Dans les exemples cURL et Python, B2 contient 15 minutes. Pour kind=slide, number suit l’ordre de la présentation. Pour kind=lines, start et end délimitent les lignes incluses. Tous les repères commencent à 1. Une référence retirée renvoie 404, même si vous connaissez son UUID.",
     public: "Accès public",
     parameters: "Paramètres et corps",
+    clear: "Effacer la recherche",
+    noResults: "Aucune rubrique trouvée.",
+    errorLink: "Consulter les codes d’erreur",
     groups: {
       accept: "Premiers pas",
       scope: "Choisir un périmètre",
@@ -91,8 +100,9 @@ const copy = {
     answer: "Réponse",
     errors: "Erreurs possibles",
     toc: "Sommaire",
+    find: "Recherchez un code HTTP, un paramètre ou une route. Combinez le nom d’un champ et la fin de la route pour cibler une opération. Un champ facultatif peut être omis. Seuls les types qui incluent null acceptent explicitement cette valeur.",
     instructions:
-      "Avec Bash, jq et cURL 7.82 ou ultérieur, préparez un répertoire privé et des valeurs fictives. Utilisez un compte de test existant. Les exemples sont indépendants et modifient réellement les données de l’instance ciblée.",
+      "Avec Bash, jq et cURL 7.82 ou ultérieur, préparez un répertoire privé et des valeurs fictives. Utilisez un compte de test existant. Les exemples d’écriture modifient réellement les données de l’instance ciblée.",
     compatibility:
       "Clients V1. La version 1.3 conserve les chemins /api/v1 et les requêtes de la version 1.2. Les documents ordinaires sans classement et les conversations sans restriction supplémentaire conservent leurs champs d’origine. Lorsque les valeurs manquent, lisez tags comme une liste vide, folder_id et document_ids comme null, article, archived et include_subfolders comme false. Un document peut désormais porter un nouveau format ou l’état review. Avant d’activer ces fonctions, régénérez les clients qui rejettent les champs ou les valeurs inconnus depuis /api/v1/openapi.json. Conservez chaque restriction renvoyée avec la conversation. Si votre client ne la comprend pas, interrompez la reprise du fil.",
     auth: "Exécutez « Ouvrir une session de 12 h », puis extrayez les variables ci-dessous. Après connexion, acceptation d’une invitation ou changement de mot de passe, conservez ensemble le cookie et la nouvelle valeur de csrf. Envoyez les deux pour chaque écriture privée, avec csrf dans l’en-tête X-CSRF-Token.",
@@ -154,6 +164,9 @@ const copy = {
       "Passages from search, preview, comparison and citations retain page, section and body. The location field is optional. For kind=cell, check sheet, address, label, heading and value. The cURL and Python examples retrieve 15 minutes in B2. For kind=slide, number follows presentation order. For kind=lines, start and end are inclusive. All positions start at 1. A withdrawn reference returns 404 even with a known UUID.",
     public: "Public access",
     parameters: "Parameters and body",
+    clear: "Clear search",
+    noResults: "No matching section.",
+    errorLink: "Look up error codes",
     groups: {
       accept: "Getting started",
       scope: "Choose a scope",
@@ -189,8 +202,9 @@ const copy = {
     answer: "Response",
     errors: "Possible errors",
     toc: "Contents",
+    find: "Search for a status code, parameter or route. Combine a field name and the end of a route to narrow the results. You can omit optional fields. Only types that include null accept it as an explicit value.",
     instructions:
-      "Using Bash, jq and cURL 7.82 or later, prepare a private directory and fictitious values. Use an existing test account. The examples are independent and actually modify data on your chosen instance.",
+      "Using Bash, jq and cURL 7.82 or later, prepare a private directory and fictitious values. Use an existing test account. Write examples modify data on your chosen instance.",
     compatibility:
       "V1 clients. Version 1.3 keeps the /api/v1 paths and requests from version 1.2. Ordinary unfiled documents and conversations without extra restrictions keep their original fields. Treat absent tags as an empty list, folder_id and document_ids as null, and article, archived and include_subfolders as false. Documents may now use new formats or the review state. Before using these features, regenerate clients that reject unknown fields or values from /api/v1/openapi.json. Preserve every scope restriction returned with a conversation. If a client cannot interpret one, stop before resuming the conversation.",
     auth: "Run “Start a 12-hour session” and extract the variables below. After signing in, accepting an invitation or changing your password, keep the cookie and new csrf value together. Send both with every private write, using the X-CSRF-Token header for csrf.",
@@ -249,71 +263,327 @@ function Procedure({ task }: { task: Task }) {
   );
 }
 
-function Setup() {
-  const { lang } = useText(),
-    c = copy[lang];
-  return (
-    <>
-      <p>{c.instructions}</p>
-      <p>{c.compatibility}</p>
-      <pre>{`umask 077
+export function topics(lang: Lang): Topic[] {
+  const c = copy[lang],
+    s = referenceText[lang];
+  return [
+    {
+      id: "setup",
+      title: c.setup,
+      sections: [
+        {
+          heading: s.prepare,
+          text: [c.find, c.instructions],
+          code: `umask 077
 export BASE_URL=http://127.0.0.1:8417
 export JAR=$(mktemp) OUT=$(mktemp)
 export EMAIL=operator@example.com
 export OWNER_EMAIL=owner@example.com MEMBER_EMAIL=member@example.com
-read -rs PASSWORD && export PASSWORD`}</pre>
-      <p>{c.auth}</p>
-      <pre>{`export CSRF=$(jq -r '.csrf' "$OUT")
-export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
-      <p>{c.params}</p>
-      <p>{c.settings}</p>
-      <pre>
-        export PROVIDER=Alpha MODEL=alpha PURPOSE=generation
-        DEMO_KEY=fictional-value
-      </pre>
-      <p>{c.lists}</p>
-      <p>{c.resources}</p>
-      <p>{c.selection}</p>
-      <p>{c.relevance}</p>
-      <p>{c.checks}</p>
-      {c.diagnostics.map((p) => (
-        <p key={p}>{p}</p>
-      ))}
-      {c.maintenance.map((p) => (
-        <p key={p}>{p}</p>
-      ))}
-      {c.articles.map((p) => (
-        <p key={p}>{p}</p>
-      ))}
-      <pre>{`export IMAGE_BASE64=$(openssl base64 -A -in Atlas.png)
-export IMAGE_SHA256=$(openssl dgst -sha256 -r Atlas.png | cut -d ' ' -f1)`}</pre>
-      {c.imports.map((p) => (
-        <p key={p}>{p}</p>
-      ))}
-      <pre>{`export REQUEST_ID=$(python3 -c 'from uuid import uuid4; print(uuid4())')
+read -rs PASSWORD && export PASSWORD`,
+        },
+        {
+          heading: s.credentials,
+          text: [c.auth],
+          code: `export CSRF=$(jq -r '.csrf' "$OUT")
+export ORG_ID=$(jq -r '.selected' "$OUT")`,
+        },
+        {
+          heading: s.python,
+          text: [c.python],
+          code: "BASE_URL=http://127.0.0.1:18417 uv run --frozen python examples/administration.py",
+        },
+      ],
+      links: [
+        "health",
+        "login",
+        "session",
+        "logout",
+        "password",
+        "preview_invitation",
+        "accept",
+        "access",
+      ],
+    },
+    {
+      id: "guide-errors",
+      title: s.errors,
+      sections: [{ text: [c.recovery, c.fail] }],
+      links: ["session", "access", "health", "get_document", "get_citation"],
+    },
+    {
+      id: "guide-client",
+      title: s.client,
+      sections: [{ text: [c.compatibility, c.lists] }],
+      links: ["list_documents", "list_versions", "list_conversations"],
+    },
+    {
+      id: "guide-access",
+      title: s.access,
+      sections: [{ text: [c.params, c.resources, c.selection] }],
+      links: [
+        "organizations",
+        "create_organization",
+        "renew_owner_invitation",
+        "choose",
+        "preference",
+        "access",
+        "read_directory",
+        "create_node",
+        "preview_move",
+        "update_node",
+        "delete_node",
+        "invite",
+        "revoke",
+        "update_member",
+        "defaults",
+        "list_documents",
+        "search",
+        "ask",
+        "list_conversations",
+        "get_conversation",
+        "delete_conversation",
+        "delete_document",
+      ],
+    },
+    {
+      id: "guide-models",
+      title: s.providers,
+      sections: [
+        {
+          text: [c.settings],
+          code: "export PROVIDER=Alpha MODEL=alpha PURPOSE=generation DEMO_KEY=fictional-value",
+        },
+      ],
+      links: [
+        "generation_settings",
+        "configure",
+        "discover_models",
+        "test_connection",
+        "remove_key",
+        "connect_provider",
+        "provider_models",
+        "test_provider",
+        "disconnect_provider",
+        "organization_index",
+        "change_index",
+        "cancel_index",
+        "embedding_options",
+        "choose_embedding",
+      ],
+    },
+    {
+      id: "guide-folders",
+      title: s.folders,
+      sections: [{ text: [c.library, c.filing] }],
+      links: [
+        "list_folders",
+        "create_folder",
+        "rename_folder",
+        "delete_folder",
+        "list_tags",
+        "update_tags",
+        "preview_transfer",
+        "move_resources",
+        "update_archive",
+        "list_documents",
+        "upload_document",
+        "search",
+        "ask",
+      ],
+    },
+    {
+      id: "guide-files",
+      title: s.files,
+      sections: [
+        {
+          text: [c.formats],
+          code: `export XLS_BASE64=$(openssl base64 -A -in Tarifs.xls)`,
+        },
+        {
+          text: [c.integrity],
+          code: `export SOURCE_FORMAT=msg
+export SOURCE_BASE64=$(openssl base64 -A -in Support.msg)`,
+        },
+      ],
+      links: [
+        "upload_document",
+        "replace_document",
+        "retry_index",
+        "preview_document",
+        "download",
+      ],
+    },
+    {
+      id: "guide-imports",
+      title: s.imports,
+      sections: [
+        {
+          text: c.imports,
+          code: `export REQUEST_ID=$(python3 -c 'from uuid import uuid4; print(uuid4())')
 export ZIP_BASE64=$(openssl base64 -A -in Support.zip)
-export ZIP_SHA256=$(openssl dgst -sha256 -r Support.zip | cut -d ' ' -f1)`}</pre>
-      <p>{c.library}</p>
-      <p>{c.filing}</p>
-      <p>{c.async}</p>
-      <p>{c.formats}</p>
-      <pre>{`export XLS_BASE64=$(openssl base64 -A -in Tarifs.xls)`}</pre>
-      <pre>{`export SOURCE_FORMAT=msg
-export SOURCE_BASE64=$(openssl base64 -A -in Support.msg)`}</pre>
-      <p>{c.locations}</p>
-      <p>{c.capture}</p>
-      <p>{c.review}</p>
-      <p>{c.integrity}</p>
-      <p>{c.versioning}</p>
-      <p>{c.fail}</p>
-      <p>{c.recovery}</p>
-      <p>{c.python}</p>
-      <pre>
-        BASE_URL=http://127.0.0.1:18417 uv run --frozen python
-        examples/administration.py
-      </pre>
-    </>
-  );
+export ZIP_SHA256=$(openssl dgst -sha256 -r Support.zip | cut -d ' ' -f1)`,
+        },
+      ],
+      links: [
+        "get_import_limits",
+        "set_import_limits",
+        "list_imports",
+        "create_import",
+        "import_zip",
+        "get_import",
+        "submit_item",
+        "cancel_import",
+        "forget_import",
+      ],
+    },
+    {
+      id: "guide-ocr",
+      title: s.recognition,
+      sections: [{ text: [c.capture, c.review] }],
+      links: [
+        "get_capture",
+        "set_capture",
+        "read_review",
+        "show_region",
+        "submit_review",
+        "upload_document",
+        "replace_document",
+        "get_citation",
+        "get_document",
+        "list_versions",
+      ],
+    },
+    {
+      id: "guide-articles",
+      title: s.articles,
+      sections: [
+        {
+          text: c.articles,
+          code: `export IMAGE_BASE64=$(openssl base64 -A -in Atlas.png)
+export IMAGE_SHA256=$(openssl dgst -sha256 -r Atlas.png | cut -d ' ' -f1)`,
+        },
+      ],
+      links: [
+        "list_drafts",
+        "create_draft",
+        "read_draft",
+        "upload_illustration",
+        "draft_illustration",
+        "save_draft",
+        "publish_article",
+        "read_article",
+        "article_illustration",
+        "edit_article",
+        "discard_draft",
+      ],
+    },
+    {
+      id: "guide-index",
+      title: s.index,
+      sections: [{ text: [c.async, ...c.diagnostics] }],
+      links: [
+        "ingestion_queue",
+        "version_diagnostic",
+        "retry_index",
+        "get_document",
+        "upload_document",
+        "replace_document",
+      ],
+    },
+    {
+      id: "guide-versions",
+      title: s.versions,
+      sections: [{ text: [c.versioning] }],
+      links: [
+        "list_versions",
+        "compare_versions",
+        "restore_version",
+        "replace_document",
+        "delete_document",
+      ],
+    },
+    {
+      id: "guide-reviews",
+      title: s.reviews,
+      sections: [{ text: c.maintenance }],
+      links: [
+        "list_maintenance",
+        "read_maintenance",
+        "list_contributors",
+        "schedule_maintenance",
+        "confirm_review",
+        "expire_document",
+        "delete_document",
+      ],
+    },
+    {
+      id: "guide-search",
+      title: s.retrieval,
+      sections: [
+        { text: [c.relevance, c.locations] },
+        { heading: s.checks, text: [c.checks] },
+      ],
+      links: [
+        "search",
+        "ask",
+        "get_citation",
+        "create_search_check",
+        "list_search_checks",
+        "run_search_check",
+        "delete_search_check",
+        "rename_document",
+        "change_index",
+        "preview_document",
+        "compare_versions",
+        "list_conversations",
+        "get_conversation",
+        "delete_conversation",
+      ],
+    },
+  ];
+}
+
+type Chapter = {
+  id: string;
+  title: string;
+  role: string;
+  terms: string;
+  group?: string;
+  method?: string;
+};
+
+function normalize(text: string) {
+  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+function apiChapters(lang: Lang, guides: Topic[]): Chapter[] {
+  const labels = referenceText[lang],
+    groups = new Map(Object.entries(labels.operationGroups));
+  return [
+    ...guides.map(({ id, title, sections }, i) => ({
+      id,
+      title,
+      role: "guide",
+      group: i === 0 ? labels.topics : undefined,
+      terms: sections.flatMap((s) => [s.heading, ...s.text, s.code]).join(" "),
+    })),
+    ...operations.map((op) => ({
+      id: op.id,
+      title: op[lang],
+      role: op.role,
+      group: groups.get(op.id),
+      method: op.route.split(" ")[0],
+      // Common error statuses are explained in guide-errors. Indexing the same
+      // list on every endpoint would drown out that explanation.
+      terms: [
+        op.id,
+        op.route,
+        ...op.inputs.map((field) => field.name),
+        op.output,
+        op.status,
+      ].join(" "),
+    })),
+  ];
 }
 
 function Book({ api }: { api: boolean }) {
@@ -330,16 +600,44 @@ function Book({ api }: { api: boolean }) {
     window.addEventListener("hashchange", event);
     return () => window.removeEventListener("hashchange", event);
   }, []);
-  const chapters = api
-    ? [
-        { id: "setup", title: c.setup, role: "public" },
-        ...operations.map((op) => ({
-          id: op.id,
-          title: op[lang],
-          role: op.role,
-        })),
-      ]
-    : tasks;
+  const guides = api ? topics(lang) : [];
+  const groups = new Map(Object.entries(c.groups));
+  const chapters: Chapter[] = api
+    ? apiChapters(lang, guides)
+    : tasks.map((item) => ({
+        ...item,
+        terms: Object.values(item).join(" "),
+        group: groups.get(item.id),
+      }));
+  const nav = useRef<HTMLElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+
+  function reveal() {
+    const list = nav.current;
+    const link = list?.querySelector('[aria-current="page"]');
+    if (list && link) {
+      // Only scroll the contents pane itself, even when it sits above a mobile article.
+      const bounds = list.getBoundingClientRect(),
+        selected = link.getBoundingClientRect();
+      if (selected.bottom > bounds.bottom || selected.top < bounds.top)
+        list.scrollTop +=
+          selected.top - bounds.top - (bounds.height - selected.height) / 2;
+    }
+    title.current?.focus({ preventScroll: true });
+    title.current?.closest("article")?.scrollIntoView({ block: "start" });
+  }
+
+  useLayoutEffect(() => {
+    if (hash) reveal();
+  }, [hash]);
+
+  const words = normalize(query.trim()).split(/\s+/);
+  const results = chapters
+    .map((item, i) => ({ item, i }))
+    .filter(({ item }) => {
+      const text = normalize(item.title + " " + item.terms);
+      return words.every((word) => text.includes(word));
+    });
   const index = Math.max(
       0,
       chapters.findIndex((x) => x.id === hash),
@@ -349,8 +647,10 @@ function Book({ api }: { api: boolean }) {
   const previous = chapters[index - 1],
     next = chapters[index + 1],
     task = tasks.find((x) => x.id === chapter.id),
+    topic = guides.find((x) => x.id === chapter.id),
     op = operations.find((x) => x.id === chapter.id);
   function role(r: string) {
+    if (r === "guide") return referenceText[lang].guide;
     if (r === "contributor") return t.contributor;
     return r === "public"
       ? c.public
@@ -384,50 +684,63 @@ function Book({ api }: { api: boolean }) {
           <h2>{api ? t.api : t.help}</h2>
           {api && <a href="/api/v1/openapi.json">OpenAPI</a>}
           <SearchBox label={t.search} value={query} change={search} />
-          <nav aria-label={c.toc}>
-            {chapters.map((item, i) => {
-              const group = api
-                ? undefined
-                : Object.entries(c.groups).find(
-                    ([key]) => key === item.id,
-                  )?.[1];
-              const haystack = api
-                ? item.title +
-                  " " +
-                  (operations.find((o) => o.id === item.id)?.route ?? "")
-                : Object.values(item).join(" ");
-              return haystack
-                .toLocaleLowerCase(lang)
-                .includes(query.trim().toLocaleLowerCase(lang)) ? (
-                <div key={item.id}>
-                  {group && !query && (
-                    <strong className="bookGroup">{group}</strong>
+          <nav ref={nav} aria-label={c.toc}>
+            {!results.length && (
+              <div className="bookEmpty">
+                <p role="status">{c.noResults}</p>
+                <button
+                  onClick={() => {
+                    search("");
+                    nav.current
+                      ?.closest("aside")
+                      ?.querySelector("input")
+                      ?.focus();
+                  }}
+                >
+                  {c.clear}
+                </button>
+              </div>
+            )}
+            {results.map(({ item, i }) => (
+              <div key={item.id}>
+                {item.group && !query.trim() && (
+                  <strong className="bookGroup">{item.group}</strong>
+                )}
+                <a
+                  aria-current={index === i ? "page" : undefined}
+                  href={"#" + item.id}
+                  onClick={() => {
+                    if (hash === item.id) {
+                      search("");
+                      requestAnimationFrame(reveal);
+                    }
+                  }}
+                >
+                  {item.method ? (
+                    <span className="guideMethod">{item.method}</span>
+                  ) : (
+                    !api && number(i + 1) + ". "
                   )}
-                  <a
-                    aria-current={index === i ? "page" : undefined}
-                    href={"#" + item.id}
-                    onClick={() => search("")}
-                  >
-                    {number(i + 1)}. {item.title}
-                  </a>
-                </div>
-              ) : null;
-            })}
+                  {item.title}
+                </a>
+              </div>
+            ))}
           </nav>
         </aside>
         <article className="box" id={chapter.id} key={chapter.id}>
           <span className="pill">{role(chapter.role)}</span>
-          <h1>
-            {number(index + 1)}. {chapter.title}
+          <h1 ref={title} tabIndex={-1}>
+            {!api && number(index + 1) + ". "}
+            {chapter.title}
           </h1>
           {api ? (
             op ? (
               <>
                 <code>{op.route}</code>
-                {op.arguments.length > 0 && (
+                {op.inputs.length > 0 && (
                   <>
-                    <h3>{c.parameters}</h3>
-                    <code>{op.arguments.join(", ")}</code>
+                    <h3 id="parameters">{c.parameters}</h3>
+                    <ParameterList operation={op} />
                   </>
                 )}
                 <h3>cURL</h3>
@@ -437,91 +750,27 @@ function Book({ api }: { api: boolean }) {
                   {op.status} · {op.output}
                 </code>
                 <h3>{c.errors}</h3>
-                <p>{op.errors.join(", ")}</p>
-                {[
-                  "upload_document",
-                  "replace_document",
-                  "retry_index",
-                ].includes(op.id) && <p>{c.formats}</p>}
-                {[
-                  "preview_document",
-                  "compare_versions",
-                  "get_citation",
-                  "ask",
-                  "search",
-                ].includes(op.id) && <p>{c.locations}</p>}
-                {[
-                  "upload_document",
-                  "replace_document",
-                  "retry_index",
-                  "download",
-                ].includes(op.id) && <p>{c.integrity}</p>}
-                {[
-                  "list_versions",
-                  "compare_versions",
-                  "restore_version",
-                  "replace_document",
-                ].includes(op.id) && <p>{c.versioning}</p>}
-                {[
-                  "list_documents",
-                  "search",
-                  "ask",
-                  "list_conversations",
-                  "get_conversation",
-                  "delete_document",
-                ].includes(op.id) && <p>{c.selection}</p>}
-                {(/\/(folders|library)\b/.test(op.route) ||
-                  [
-                    "list_documents",
-                    "upload_document",
-                    "search",
-                    "ask",
-                  ].includes(op.id)) && <p>{c.library}</p>}
-                {/\/library\/(moves|archive)/.test(op.route) && (
-                  <p>{c.filing}</p>
-                )}
-                {[
-                  "get_capture",
-                  "set_capture",
-                  "upload_document",
-                  "replace_document",
-                ].includes(op.id) && <p>{c.capture}</p>}
-                {[
-                  "read_review",
-                  "submit_review",
-                  "show_region",
-                  "get_citation",
-                  "get_document",
-                  "list_versions",
-                  "set_capture",
-                ].includes(op.id) && <p>{c.review}</p>}
-                {[
-                  "ingestion_queue",
-                  "version_diagnostic",
-                  "retry_index",
-                ].includes(op.id) &&
-                  c.diagnostics.map((p) => <p key={p}>{p}</p>)}
-                {(op.route.includes("/maintenance") ||
-                  op.id === "delete_document") &&
-                  c.maintenance.map((p) => <p key={p}>{p}</p>)}
-                {(op.route.includes("/article") ||
-                  op.route.endsWith("/draft")) &&
-                  c.articles.map((p) => <p key={p}>{p}</p>)}
-                {op.route.includes("/import") &&
-                  c.imports.map((p) => <p key={p}>{p}</p>)}
-                {[
-                  "search",
-                  "ask",
-                  "create_search_check",
-                  "rename_document",
-                ].includes(op.id) && <p>{c.relevance}</p>}
-                {(op.route.includes("/search-checks") ||
-                  op.id === "search" ||
-                  op.id === "change_index") && <p>{c.checks}</p>}
-                <a href="#setup">{c.setup}</a>
+                <p>
+                  {op.errors.join(", ")} ·{" "}
+                  <a href="#guide-errors">{c.errorLink}</a>
+                </p>
+                <h3>{referenceText[lang].topics}</h3>
+                <ul className="guideLinks">
+                  {guides
+                    .filter(
+                      (guide) =>
+                        guide.id !== "guide-errors" &&
+                        guide.links.includes(op.id),
+                    )
+                    .map((guide) => (
+                      <li key={guide.id}>
+                        <a href={"#" + guide.id}>{guide.title}</a>
+                      </li>
+                    ))}
+                </ul>
               </>
             ) : (
-              <Setup />
+              topic && <TopicPage topic={topic} />
             )
           ) : task ? (
             <Procedure task={task} />

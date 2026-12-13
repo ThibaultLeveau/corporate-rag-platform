@@ -37,9 +37,6 @@
   max-height: calc(100dvh - 220px);
   overflow: auto;
 }
-.book aside nav:empty::after {
-  content: "—";
-}
 .book aside a {
   padding: 9px;
   text-decoration: none;
@@ -48,8 +45,12 @@
   border-radius: 6px;
   line-height: 1.4;
 }
-.book aside a[aria-current],
 .book aside a:hover {
+  background: #eff4f6;
+  color: var(--accent);
+}
+.book aside a[aria-current] {
+  box-shadow: inset 3px 0 var(--accent);
   color: var(--accent);
   background: var(--faint);
 }
@@ -146,6 +147,7 @@
     max-height: 128px;
   }
   .book article {
+    scroll-margin-top: 12px;
     padding: 18px;
   }
   .book header nav {
@@ -165,4 +167,104 @@
 }
 .book aside nav a {
   display: block;
+}
+.bookEmpty,
+.guideSection {
+  display: grid;
+  gap: 14px;
+}
+.bookEmpty button {
+  justify-self: start;
+}
+.book article h1:focus-visible {
+  outline-width: 2px;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.guideSection + .guideSection {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.guideLinks {
+  margin: 0;
+  padding-left: 20px;
+}
+.guideMethod {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--accent);
+  margin-right: 7px;
+}
+.guideInputs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+  table-layout: fixed;
+}
+.guideInputs td,
+.guideInputs th {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 6px;
+  text-align: left;
+}
+.guideInputs thead th {
+  background: #f6f9fa;
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 12px;
+}
+.guideInputs thead th:first-child {
+  width: 35%;
+}
+.guideInputs thead th:nth-child(2) {
+  width: 25%;
+}
+.guideInputs td {
+  color: var(--muted);
+}
+.guideInputs tbody th,
+.guideType {
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+}
+.guideInputs tbody th {
+  font-weight: 600;
+}
+.guideInputs .guideRequired {
+  font-weight: 600;
+  color: var(--accent);
+}
+@media (max-width: 1000px) {
+  .guideInputs thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .guideInputs tbody {
+    display: block;
+  }
+  .guideInputs tbody tr {
+    display: grid;
+    padding: 9px 0;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 2px 6px;
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+  }
+  .guideInputs td,
+  .guideInputs th {
+    border: none;
+    padding: 0;
+  }
+  .guideInputs td:nth-child(even) {
+    text-align: right;
+  }
+  .guideInputs td {
+    font-size: 12px;
+  }
 }
