@@ -5564,6 +5564,12 @@
         "required": true
       },
       {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
         "name": "revision",
         "source": "body",
         "type": "integer",
@@ -5583,7 +5589,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{revision:(env.REVISION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/publish\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{revision:(env.REVISION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/publish\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "read_article",

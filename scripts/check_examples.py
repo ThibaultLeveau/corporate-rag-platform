@@ -689,6 +689,15 @@ def exercise(folder: Path) -> None:
     env.update(
         DOCUMENT_ID=run("publish_article")["id"], VERSION="1", LATEST_VERSION="1"
     )
+    assert run("publish_article")["id"] == env["DOCUMENT_ID"]
+    with (folder / "response.headers").open("rb") as headers_file:
+        headers_file.readline()
+        assert parse_headers(headers_file)["Location"].endswith(
+            f"/documents/{env['DOCUMENT_ID']}/versions/1/diagnostic"
+        )
+    env["REVISION"] = "1"
+    run("publish_article", 409)
+    env["REVISION"] = saved_revision
     run("draft_illustration", 404)
     ready()
     edition = run("read_article")

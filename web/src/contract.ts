@@ -7106,7 +7106,9 @@ export interface operations {
   publish_article_api_v1_organizations__org_id__article_drafts__draft_id__publish_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         draft_id: string;
@@ -7122,6 +7124,8 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
+          /** @description Diagnostic for this exact submission, even after later edits. Poll every two seconds until ready or failed. */
+          Location?: string;
           [name: string]: unknown;
         };
         content: {
