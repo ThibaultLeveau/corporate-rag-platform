@@ -421,6 +421,20 @@ def upgrade_originals(org: UUID) -> None:
         conn.execute(
             text("DELETE FROM folders WHERE org_id=:org AND name='Root'"), keys
         )
+    command.upgrade(config, "0020")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0021")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text("SELECT language IS NULL FROM documents WHERE id=:doc"), keys
+        )
+        conn.execute(text("UPDATE documents SET language='fr' WHERE id=:doc"), keys)
+    with pytest.raises(DBAPIError, match="language declarations"):
+        command.downgrade(config, "0020")
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE documents SET language=NULL WHERE id=:doc"), keys)
+    command.downgrade(config, "0020")
     command.upgrade(config, "head")
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200

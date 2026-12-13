@@ -53,6 +53,7 @@ type Props = {
   close: Close;
   finish: Close;
   initial?: Data;
+  startNew?: boolean;
   scope: string;
   folder?: Directory;
 };
@@ -88,11 +89,12 @@ export function Articles({
   close,
   finish,
   initial,
+  startNew = false,
 }: Props) {
   const { t, date } = useText();
   const work = useWork();
   const [current, edit] = useState(initial);
-  const [creating, create] = useState(false);
+  const [creating, create] = useState(startNew);
   const [page, move] = useState(0);
   const [version, remount] = useState(0);
   const listing = useLoad(
@@ -143,7 +145,7 @@ export function Articles({
         scope={scope}
         folder={folder}
         open={open}
-        close={() => create(false)}
+        close={startNew ? close : () => create(false)}
       />
     );
   const items = listing.value?.items;

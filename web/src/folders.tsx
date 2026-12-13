@@ -1,6 +1,10 @@
 import { useState, type DragEvent } from "react";
 import {
   Archive,
+  Clock3,
+  CalendarCheck2,
+  FilePenLine,
+  ScanText,
   CalendarClock,
   ChevronDown,
   ChevronRight,
@@ -13,6 +17,7 @@ import {
 import { api, read, useLoad, type Org, type Model } from "./client";
 import { useText } from "./i18n";
 import { Pager, scopeKey, scopeOf, useRefresh } from "./knowledge";
+import type { View } from "./catalogue";
 import { Loading } from "./shared";
 
 export type Directory = Model["Folder"];
@@ -88,37 +93,6 @@ export function useFolderPath(org: Org, scope: string, folder: string) {
       state.reload();
     },
   };
-}
-export function useTags(
-  org: Org,
-  scope: string,
-  folder: string,
-  recursive: boolean,
-  archived: boolean,
-) {
-  const query = {
-    ...scopeOf(scope),
-    folder_id: folder || undefined,
-    include_subfolders: !!folder && recursive,
-  };
-  const state = useLoad<string[]>(
-    () =>
-      archived
-        ? Promise.resolve([])
-        : pages((offset) =>
-            read(
-              api.GET("/api/v1/organizations/{org_id}/library/tags", {
-                params: {
-                  path: { org_id: org.id },
-                  query: { ...query, offset, limit: 100 },
-                },
-              }),
-            ),
-          ),
-    JSON.stringify([org.id, query, archived]),
-  );
-  useRefresh(state.reload);
-  return state;
 }
 export function folderTrail(items: Directory[], id: string) {
   const path: Directory[] = [];
@@ -219,6 +193,9 @@ export function FolderRail({
   folder,
   archived,
   editing,
+  view,
+  switchView,
+  drafts,
   reviews,
   choose,
   actions,
@@ -232,6 +209,9 @@ export function FolderRail({
   folder: string;
   archived: boolean;
   editing: boolean;
+  view: View;
+  switchView: (view: View) => void;
+  drafts: () => void;
   reviews: () => void;
   choose: (id: string, archive: boolean) => void;
   actions: (folder: Directory) => void;
@@ -247,6 +227,16 @@ export function FolderRail({
   function name(node: Directory) {
     return node.root && !scopeKey(node) ? t.commonOnly : node.name;
   }
+  const titles = {
+    all: t.allDocs,
+    recent: t.catalogueRecent,
+    attention: t.catalogueAttention,
+    due: t.catalogueReview,
+  };
+  function showView(next: View) {
+    switchView(next);
+    show(false);
+  }
   const label = selected
     ? name(selected)
     : folder
@@ -254,8 +244,8 @@ export function FolderRail({
         ? t.not_found
         : t.loading
       : archived
-        ? t.archives
-        : t.allDocs;
+        ? t.catalogueArchive
+        : titles[view];
   function visit(id: string, archive = false) {
     setExpanded((prev) => ({
       ...prev,
@@ -383,12 +373,44 @@ export function FolderRail({
       <div className={"folderMenu" + (shown ? " shown" : "")}>
         <button
           className="railItem"
-          aria-pressed={!folder && !archived}
+          aria-pressed={!folder && !archived && view === "all"}
           onClick={() => visit("")}
         >
           <Files />
           {t.allDocs}
         </button>
+        <button
+          className="railItem"
+          aria-pressed={view === "recent"}
+          onClick={() => showView("recent")}
+        >
+          <Clock3 />
+          {t.catalogueRecent}
+        </button>
+        {editing && (
+          <>
+            <button className="railItem" onClick={drafts}>
+              <FilePenLine />
+              {t.drafts}
+            </button>
+            <button
+              className="railItem"
+              aria-pressed={view === "attention"}
+              onClick={() => showView("attention")}
+            >
+              <ScanText />
+              {t.catalogueAttention}
+            </button>
+            <button
+              className="railItem"
+              aria-pressed={view === "due"}
+              onClick={() => showView("due")}
+            >
+              <CalendarCheck2 />
+              {t.catalogueReview}
+            </button>
+          </>
+        )}
         {editing && (
           <button className="railItem" onClick={reviews}>
             <CalendarClock />
@@ -402,7 +424,7 @@ export function FolderRail({
             onClick={() => visit("", true)}
           >
             <Archive />
-            {t.archives}
+            {t.catalogueArchive}
           </button>
         )}
         <h2>{archived ? t.archives : t.folders}</h2>

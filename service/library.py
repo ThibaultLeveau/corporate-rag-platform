@@ -34,51 +34,18 @@ ACTIVE = ACTIVE_FROM + " WHERE " + VISIBLE
 
 def as_document(row: dict[str, object], rights: Visibility) -> s.Document:
     audience = s.Scope.model_validate({k: row[k] for k in ("branch_id", "team_id")})
-    return s.Document.model_validate({**row, "editable": rights.can_edit(audience)})
+    doc = s.Document.model_validate({**row, "editable": rights.can_edit(audience)})
+    return doc.model_copy(update={"latest": version_for(doc, doc.latest)})
 
 
-def documents(
-    db: Session,
-    rights: Visibility,
-    scope: s.Selection,
-    title: str,
-    state: s.Stage | None,
-    offset: int,
-    limit: int,
-    *,
-    published_only: bool = False,
-    common_only: bool = False,
-    archived: bool = False,
-    tag: str | None = None,
-) -> s.Library:
-    params = {
-        **rights.filter(db, scope, archived=archived, common_only=common_only),
-        "tag": tag.lower() if tag else None,
-        "published_only": published_only,
-        "query": title,
-        "state": state,
-        "offset": offset,
-        "limit": limit,
-    }
-    source = (
-        SOURCE
-        + """ AND (NOT :published_only OR d.published IS NOT NULL)
-                AND (CAST(:tag AS text) IS NULL OR d.tags @> ARRAY[CAST(:tag AS text)])
-                AND strpos(lower(d.title),lower(:query))>0
-                AND (CAST(:state AS text) IS NULL OR v.state=:state)"""
-    )
-    total = db.scalar(text("SELECT count(*)" + source), params)
-    rows = db.execute(
-        text(
-            "SELECT "
-            + FIELDS
-            + source
-            + " ORDER BY d.updated DESC,d.title,d.id LIMIT :limit OFFSET :offset"
-        ),
-        params,
-    ).mappings()
-    return s.Library(
-        items=[as_document(dict(row), rights) for row in rows], total=total
+def version_for(doc: s.Document, version: s.Version) -> s.Version:
+    if doc.editable:
+        return version
+    # Keep the V1 fields and state while hiding processing internals.
+    return version.model_copy(
+        update=dict.fromkeys(
+            ("error", "passage_count", "reused_count", "ocr_count", "corrected_count")
+        )
     )
 
 

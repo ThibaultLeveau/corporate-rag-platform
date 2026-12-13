@@ -10,6 +10,7 @@ from sqlalchemy import text
 from service import (
     articles,
     assistant,
+    catalogue,
     conversations,
     diagnostics,
     embeddings,
@@ -265,47 +266,38 @@ def forget_import(org_id: UUID, batch_id: UUID, db: Db, user: User) -> s.Done:
 
 @router.get(docs)
 def list_documents(
+    org_id: UUID, db: Db, user: User, filters: Annotated[catalogue.Filters, Query()]
+) -> s.Library:
+    return catalogue.documents(db, visibility(db, org_id, user, lock=True), filters)
+
+
+@router.get(org + "/library/facets")
+def list_facets(
     org_id: UUID,
     db: Db,
     user: User,
-    title: Annotated[str, Query(max_length=96)] = "",
-    branch_id: UUID | None = None,
-    team_id: UUID | None = None,
-    document_ids: Annotated[
-        list[UUID] | None, Query(min_length=1, max_length=s.MAX_SELECTION)
-    ] = None,
-    published_only: bool = False,
-    common_only: bool = False,
-    folder_id: UUID | None = None,
-    include_subfolders: bool = False,
-    archived: bool = False,
-    tag: s.Tag | None = None,
-    state: s.Stage | None = None,
-    offset: Offset = 0,
-    limit: Limit = 25,
-) -> s.Library:
-    try:
-        selected = s.Selection(
-            branch_id=branch_id,
-            team_id=team_id,
-            document_ids=document_ids,
-            folder_id=folder_id,
-            include_subfolders=include_subfolders,
-        )
-    except ValidationError:
-        raise Problem("invalid", 422) from None
-    return library.documents(
-        db,
-        visibility(db, org_id, user, lock=True),
-        selected,
-        title,
-        state,
-        offset,
-        limit,
-        published_only=published_only,
-        common_only=common_only,
-        tag=tag,
-        archived=archived,
+    filters: Annotated[catalogue.FacetFilters, Query()],
+) -> catalogue.FacetPage:
+    return catalogue.choices(db, visibility(db, org_id, user, lock=True), filters)
+
+
+@router.get(doc + "/access")
+def document_access(
+    org_id: UUID, document_id: UUID, db: Db, user: User
+) -> catalogue.DocumentAccess:
+    return catalogue.access(db, visibility(db, org_id, user, lock=True), document_id)
+
+
+@router.put(doc + "/language")
+def set_document_language(
+    org_id: UUID,
+    document_id: UUID,
+    data: catalogue.DocumentLanguage,
+    db: Db,
+    user: User,
+) -> catalogue.DocumentAccess:
+    return catalogue.declare(
+        db, visibility(db, org_id, user, lock=True), document_id, data
     )
 
 
@@ -366,7 +358,7 @@ def list_versions(
     offset: Offset = 0,
     limit: Limit = 25,
 ) -> list[s.Version]:
-    library.document(db, visibility(db, org_id, user, lock=True), document_id)
+    item = library.document(db, visibility(db, org_id, user, lock=True), document_id)
     rows = db.execute(
         text("""SELECT number,created,format,size,state,error,
             CASE WHEN restored_from>=first_visible THEN restored_from END AS restored_from,
@@ -375,7 +367,10 @@ def list_versions(
        WHERE v.org_id=:org AND document_id=:doc AND number>=first_visible ORDER BY number DESC LIMIT :limit OFFSET :offset"""),
         {"org": org_id, "doc": document_id, "limit": limit, "offset": offset},
     )
-    return [s.Version.model_validate(row) for row in rows.mappings()]
+    return [
+        library.version_for(item, s.Version.model_validate(row))
+        for row in rows.mappings()
+    ]
 
 
 @router.get(doc + "/versions/{version}/compare")

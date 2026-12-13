@@ -327,6 +327,7 @@ function Extraction({ quality }: { quality: Model["Quality"] }) {
 }
 
 export function Diagnostic({
+  embedded = false,
   org,
   doc,
   version,
@@ -336,6 +337,7 @@ export function Diagnostic({
   org: Org;
   doc: string;
   version: number;
+  embedded?: boolean;
   close: Close;
   finish: Close;
 }) {
@@ -371,8 +373,8 @@ export function Diagnostic({
       throw new Failure("review_conflict");
     edit(item);
   };
-  return (
-    <Modal title={t.diagnostic} close={close} busy={work.busy}>
+  const content = (
+    <>
       {!data ? (
         <Loading state={state} />
       ) : (
@@ -478,6 +480,13 @@ export function Diagnostic({
           )}
         </div>
       )}
+    </>
+  );
+  return embedded ? (
+    content
+  ) : (
+    <Modal title={t.diagnostic} close={close} busy={work.busy}>
+      {content}
     </Modal>
   );
 }

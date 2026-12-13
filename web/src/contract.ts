@@ -354,6 +354,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/documents/{document_id}/access": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Document Access */
+    get: operations["document_access_api_v1_organizations__org_id__documents__document_id__access_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/documents/{document_id}/draft": {
     parameters: {
       query?: never;
@@ -365,6 +382,23 @@ export interface paths {
     put?: never;
     /** Edit Article */
     post: operations["edit_article_api_v1_organizations__org_id__documents__document_id__draft_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/documents/{document_id}/language": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Document Language */
+    put: operations["set_document_language_api_v1_organizations__org_id__documents__document_id__language_put"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -936,6 +970,23 @@ export interface paths {
     get?: never;
     /** Update Archive */
     put: operations["update_archive_api_v1_organizations__org_id__library_archive_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/library/facets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Facets */
+    get: operations["list_facets_api_v1_organizations__org_id__library_facets_get"];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -1894,6 +1945,29 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** DocumentAccess */
+    DocumentAccess: {
+      /** Audience Path */
+      audience_path: string[];
+      author: components["schemas"]["Contributor"] | null;
+      /** Folder Path */
+      folder_path: string[];
+      /** Language */
+      language: string | null;
+      /** Read Via */
+      read_via: string[];
+      /** Revision */
+      revision: number | null;
+      steward: components["schemas"]["Contributor"] | null;
+      /** Write Via */
+      write_via: ("role" | "grant") | null;
+    };
+    /** DocumentLanguage */
+    DocumentLanguage: {
+      /** Language */
+      language: string | null;
+      revision: components["schemas"]["Revision"];
+    };
     /** Done */
     Done: {
       /**
@@ -1999,6 +2073,22 @@ export interface components {
     Error: {
       /** Code */
       code: string;
+    };
+    /** FacetPage */
+    FacetPage: {
+      /** Items */
+      items: components["schemas"]["FacetValue"][];
+      /** Total */
+      total: number;
+    };
+    /** FacetValue */
+    FacetValue: {
+      /** Count */
+      count: number;
+      /** Label */
+      label: string;
+      /** Value */
+      value: string;
     };
     /** Folder */
     Folder: {
@@ -2233,6 +2323,13 @@ export interface components {
     Library: {
       /** Items */
       items: components["schemas"]["Document"][];
+      /**
+       * Published Editions
+       * @description Published metadata by document ID when the latest attempt differs.
+       */
+      published_editions?: {
+        [key: string]: components["schemas"]["PublishedEdition"];
+      };
       /** Total */
       total: number;
     };
@@ -2658,6 +2755,76 @@ export interface components {
       team_id?: string | null;
       /** Title */
       title: string;
+    };
+    /** PublishedEdition */
+    PublishedEdition: {
+      /**
+       * Created
+       * Format: date-time
+       */
+      created: string;
+      /**
+       * Format
+       * @enum {string}
+       */
+      format:
+        | "pdf"
+        | "docx"
+        | "xlsx"
+        | "xls"
+        | "pptx"
+        | "odt"
+        | "ods"
+        | "odp"
+        | "md"
+        | "txt"
+        | "csv"
+        | "tsv"
+        | "html"
+        | "htm"
+        | "eml"
+        | "msg"
+        | "epub"
+        | "xhtml"
+        | "rtf"
+        | "xml"
+        | "dita"
+        | "ditamap"
+        | "json"
+        | "jsonl"
+        | "yaml"
+        | "yml"
+        | "toml"
+        | "ini"
+        | "log"
+        | "py"
+        | "js"
+        | "ts"
+        | "tsx"
+        | "jsx"
+        | "sql"
+        | "java"
+        | "sh"
+        | "css"
+        | "go"
+        | "rs"
+        | "c"
+        | "cpp"
+        | "h"
+        | "cs"
+        | "php"
+        | "rb"
+        | "rst"
+        | "adoc"
+        | "png"
+        | "jpg"
+        | "jpeg"
+        | "webp"
+        | "tif"
+        | "tiff"
+        | "bmp";
+      /** Number */
+      number: number;
     };
     /** Quality */
     Quality: {
@@ -6214,17 +6381,88 @@ export interface operations {
   list_documents_api_v1_organizations__org_id__documents_get: {
     parameters: {
       query?: {
-        title?: string;
         branch_id?: string | null;
         team_id?: string | null;
-        document_ids?: string[] | null;
-        published_only?: boolean;
-        common_only?: boolean;
         folder_id?: string | null;
         include_subfolders?: boolean;
+        /** @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection. */
+        document_ids?: string[] | null;
+        title?: string;
+        query?: string;
+        published_only?: boolean;
+        common_only?: boolean;
+        audience_root_id?: string | null;
         archived?: boolean;
         tag?: string | null;
         state?: ("pending" | "indexing" | "review" | "ready" | "failed") | null;
+        file_type?:
+          | (
+              | "pdf"
+              | "docx"
+              | "xlsx"
+              | "xls"
+              | "pptx"
+              | "odt"
+              | "ods"
+              | "odp"
+              | "md"
+              | "txt"
+              | "csv"
+              | "tsv"
+              | "html"
+              | "htm"
+              | "eml"
+              | "msg"
+              | "epub"
+              | "xhtml"
+              | "rtf"
+              | "xml"
+              | "dita"
+              | "ditamap"
+              | "json"
+              | "jsonl"
+              | "yaml"
+              | "yml"
+              | "toml"
+              | "ini"
+              | "log"
+              | "py"
+              | "js"
+              | "ts"
+              | "tsx"
+              | "jsx"
+              | "sql"
+              | "java"
+              | "sh"
+              | "css"
+              | "go"
+              | "rs"
+              | "c"
+              | "cpp"
+              | "h"
+              | "cs"
+              | "php"
+              | "rb"
+              | "rst"
+              | "adoc"
+              | "png"
+              | "jpg"
+              | "jpeg"
+              | "webp"
+              | "tif"
+              | "tiff"
+              | "bmp"
+            )
+          | "article"
+          | null;
+        author_id?: string | null;
+        steward_id?: string | null;
+        language?: string | null;
+        date_from?: string | null;
+        date_to?: string | null;
+        due?: boolean;
+        attention?: boolean;
+        recent?: boolean;
         offset?: number;
         limit?: number;
       };
@@ -6843,6 +7081,128 @@ export interface operations {
       };
     };
   };
+  document_access_api_v1_organizations__org_id__documents__document_id__access_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentAccess"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   edit_article_api_v1_organizations__org_id__documents__document_id__draft_post: {
     parameters: {
       query?: never;
@@ -6866,6 +7226,132 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ArticleDraft"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  set_document_language_api_v1_organizations__org_id__documents__document_id__language_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DocumentLanguage"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentAccess"];
         };
       };
       /** @description Bad Request */
@@ -12336,6 +12822,214 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Done"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  list_facets_api_v1_organizations__org_id__library_facets_get: {
+    parameters: {
+      query: {
+        branch_id?: string | null;
+        team_id?: string | null;
+        folder_id?: string | null;
+        include_subfolders?: boolean;
+        /** @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection. */
+        document_ids?: string[] | null;
+        title?: string;
+        query?: string;
+        published_only?: boolean;
+        common_only?: boolean;
+        audience_root_id?: string | null;
+        archived?: boolean;
+        tag?: string | null;
+        state?: ("pending" | "indexing" | "review" | "ready" | "failed") | null;
+        file_type?:
+          | (
+              | "pdf"
+              | "docx"
+              | "xlsx"
+              | "xls"
+              | "pptx"
+              | "odt"
+              | "ods"
+              | "odp"
+              | "md"
+              | "txt"
+              | "csv"
+              | "tsv"
+              | "html"
+              | "htm"
+              | "eml"
+              | "msg"
+              | "epub"
+              | "xhtml"
+              | "rtf"
+              | "xml"
+              | "dita"
+              | "ditamap"
+              | "json"
+              | "jsonl"
+              | "yaml"
+              | "yml"
+              | "toml"
+              | "ini"
+              | "log"
+              | "py"
+              | "js"
+              | "ts"
+              | "tsx"
+              | "jsx"
+              | "sql"
+              | "java"
+              | "sh"
+              | "css"
+              | "go"
+              | "rs"
+              | "c"
+              | "cpp"
+              | "h"
+              | "cs"
+              | "php"
+              | "rb"
+              | "rst"
+              | "adoc"
+              | "png"
+              | "jpg"
+              | "jpeg"
+              | "webp"
+              | "tif"
+              | "tiff"
+              | "bmp"
+            )
+          | "article"
+          | null;
+        author_id?: string | null;
+        steward_id?: string | null;
+        language?: string | null;
+        date_from?: string | null;
+        date_to?: string | null;
+        due?: boolean;
+        attention?: boolean;
+        recent?: boolean;
+        offset?: number;
+        limit?: number;
+        facet: "tag" | "language" | "author" | "steward" | "file_type";
+        match?: string;
+      };
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FacetPage"];
         };
       };
       /** @description Bad Request */

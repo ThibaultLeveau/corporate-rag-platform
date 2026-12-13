@@ -160,7 +160,7 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   await expect(page.locator(".fileButton")).toHaveCount(3);
   await label(t.scope).selectOption("t" + api);
   await expect(page.locator(".fileButton")).toHaveCount(2);
-  await label(t.searchDocs).fill("incident");
+  await label(t.catalogueSearch).fill("incident");
   await expect(page.locator(".fileButton")).toHaveCount(1);
   await button("Gestion des incidents").click();
   await expect(dialog).toContainText("15 minutes");
@@ -180,7 +180,7 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   await screen("failure");
   await button(t.retry).click();
   await expect(dialog).toHaveCount(0);
-  await label(t.searchDocs).fill("");
+  await label(t.catalogueSearch).fill("");
   await button(t.more + " · Astreinte").click();
   await button(t.replaceFile).click();
   await input.setInputFiles({

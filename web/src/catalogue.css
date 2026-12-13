@@ -1,0 +1,176 @@
+.viewNote {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.viewNote span,
+.catalogueHint {
+  font-size: 13px;
+  color: var(--muted);
+}
+.catalogueFilters,
+.accessPanel,
+.accessPanel form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.catalogueFilters fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.catalogueFilters legend {
+  margin: 0 0 8px;
+  font-weight: 600;
+  padding: 0;
+}
+.filterPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.filterPair input,
+.catalogueFilters select {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+}
+.filterPair label,
+.criterion {
+  min-width: 0;
+}
+.filterButton {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.filterButton button:first-child {
+  flex: 1;
+}
+.filterButton button:has(+ button) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.sidePanel:has(> .dialogBody > .detailSections) {
+  max-width: min(100vw, 592px);
+}
+.sidePanel > .dialogBody:has(> .detailSections) {
+  gap: 18px;
+}
+.detailSections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 3px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.detailSections button {
+  padding: 7px 10px;
+  font-size: 13px;
+  border: none;
+  min-height: 36px;
+  font-weight: 540;
+  color: var(--muted);
+}
+.detailSections button:focus-visible {
+  z-index: 1;
+}
+.detailSections button[aria-pressed="true"] {
+  background: var(--faint);
+  color: var(--accent);
+  font-weight: 650;
+}
+.accessPanel {
+  gap: 6px;
+}
+.accessPanel h3:not(:first-child) {
+  margin-top: 12px;
+}
+.accessPanel ul {
+  margin: 0;
+  padding-left: 22px;
+}
+.accessPanel dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  border-block: 1px solid var(--line);
+  padding-block: 18px;
+}
+.accessPanel dd {
+  margin: 0;
+  font-weight: 550;
+}
+.accessPanel form {
+  gap: 10px;
+}
+.accessPanel dt {
+  color: var(--muted);
+}
+.sidePanel .docActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 740px) {
+  .viewNote span {
+    font-size: 12px;
+  }
+  .filterButton {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .libraryContent .docFilters .search {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .filterButton button {
+    padding-inline: 10px;
+  }
+  .detailSections:has(button:nth-child(5)) {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .detailSections button {
+    grid-column: span 2;
+  }
+  .detailSections button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .detailSections button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .sidePanel .docActions button {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .criterion select,
+  .filterPair input {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .filterPair {
+    gap: 10px;
+  }
+}
+@media (max-width: 420px) {
+  .libraryActions .createArticle {
+    padding-inline: 9px;
+  }
+  .libraryContent .docFilters:has(.filterButton button + button) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 360px) {
+  .libraryActions .createArticle span {
+    display: none;
+  }
+  .filterPair,
+  .sidePanel .docActions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

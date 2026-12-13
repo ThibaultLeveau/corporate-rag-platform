@@ -236,6 +236,12 @@ def exercise(folder: Path) -> None:
     assert run("update_archive")["ok"]
     listing = run("list_documents")
     assert listing["total"] == 1 and listing["items"][0]["id"] == env["DOCUMENT_ID"]
+    access = run("document_access")
+    assert access["write_via"] == "grant" and access["folder_path"] == ["Operations"]
+    env.update(POLICY_REVISION=str(access["revision"]), DOCUMENT_LANGUAGE="fr")
+    assert run("set_document_language")["language"] == "fr"
+    run("set_document_language", 409)
+    assert run("list_facets")["items"][0]["value"] == access["author"]["id"]
     run("rename_document")
     run("replace_document")
     ready()

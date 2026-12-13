@@ -496,7 +496,7 @@ export const fr: Task[] = [
     role: "contributor",
     title: "Créer un brouillon privé",
     first:
-      "Dans Documents, ouvrez Articles puis Nouvel article. Saisissez le Titre de l’article.",
+      "Dans Documents, choisissez Créer un article. Saisissez le Titre de l’article.",
     second:
       "Choisissez l’Audience à la publication et le Dossier. Pour écrire à la racine, conservez À la racine. Sélectionnez Créer le brouillon.",
     caption: "Le nouvel article est destiné à l’équipe API",
@@ -550,7 +550,7 @@ export const fr: Task[] = [
     first:
       "Attendez Brouillon enregistré avant de fermer l’éditeur. Après une coupure, gardez la fenêtre ouverte, rétablissez la connexion et cliquez sur Enregistrer.",
     second:
-      "Dans Documents, ouvrez Articles et choisissez le titre dans Mes brouillons. Pour supprimer ce travail, utilisez Abandonner le brouillon et confirmez.",
+      "Dans Documents, ouvrez Mes brouillons et choisissez le titre. Sur mobile, ouvrez d’abord Parcourir les dossiers. Pour supprimer ce travail, utilisez Abandonner le brouillon et confirmez.",
     caption:
       "Reprise d’un brouillon identifié par son titre, son audience et sa date",
     result:
@@ -705,13 +705,66 @@ export const fr: Task[] = [
     fix: "Pour retirer un libellé, saisissez-le dans Étiquettes à retirer. Chaque document accepte 20 étiquettes de 32 caractères maximum.",
   },
   {
+    id: "catalogue-views",
+    role: "member",
+    title: "Choisir la liste de travail",
+    first:
+      "Dans Documents, ouvrez Récents. Sur mobile, ouvrez d’abord Parcourir les dossiers.",
+    second:
+      "Lisez la période au-dessus de la liste. Pour quitter cette vue, choisissez Tous les documents.",
+    caption: "Récents réunit les contenus modifiés ces 30 derniers jours.",
+    result:
+      "Les contributeurs retrouvent aussi Mes brouillons, À vérifier pour les erreurs et contrôles d’extraction, À revoir pour les échéances et Archivés. Centre d’import affiche leurs envois.",
+    fix: "Si un fichier manque, vérifiez le périmètre et choisissez Tous les documents. Les brouillons restent personnels.",
+  },
+  {
+    id: "catalogue-text",
+    role: "member",
+    title: "Comparer le texte extrait à la source",
+    first:
+      "Dans Documents, saisissez minutes dans Titre ou contenu. Ouvrez Procédure P1. Aperçu montre les premiers passages publiés.",
+    second:
+      "Choisissez Texte extrait. Repérez la page 2 et les 15 minutes. Pour les comparer au fichier, utilisez Télécharger le fichier.",
+    caption: "Les deux passages de Procédure P1 avec leur page d’origine",
+    result:
+      "Versions indique l’édition publiée et le dernier dépôt. Un contributeur peut ouvrir Traitement pour examiner l’extraction. Échap revient à la liste sans effacer les filtres.",
+    fix: "Si le passage est absent, vérifiez la version publiée et sa page. Un remplacement en cours ne fournit pas encore de texte.",
+  },
+  {
+    id: "catalogue-access",
+    role: "contributor",
+    title: "Vérifier l’accès et déclarer la langue",
+    first:
+      "Ouvrez Procédure P1, puis Accès. Vérifiez le chemin de l’audience, le dossier et le motif de votre droit de modification.",
+    second:
+      "Dans Langue du document, saisissez fr puis choisissez Enregistrer. Un lecteur peut consulter le motif de son accès et la langue.",
+    caption: "Accès à la publication de l’équipe API et langue enregistrée",
+    result:
+      "La langue sert au filtrage. Elle ne modifie ni l’interface ni le texte. Videz le champ pour retirer la déclaration.",
+    fix: "Si la fiche a changé, choisissez Réinitialiser et vérifiez les nouvelles valeurs avant de recommencer.",
+  },
+  {
+    id: "catalogue-filters",
+    role: "member",
+    title: "Combiner les critères de recherche",
+    first:
+      "Dans Documents, ouvrez Opérations, conservez Inclure les sous-dossiers et cherchez minutes dans Titre ou contenu. Choisissez Filtres.",
+    second:
+      "Sélectionnez PDF, fr, support et l’auteur, puis une période incluant le dépôt. Choisissez Appliquer.",
+    caption:
+      "Type, langue, étiquette, auteur et dates combinés dans le même dossier",
+    result:
+      "Les critères se cumulent. Hors dossier, Audience exacte distingue par exemple les publications d’une branche de celles de ses équipes. Les dates incluent les deux jours en UTC.",
+    fix: "Si la liste est vide, ouvrez Filtres, choisissez Réinitialiser puis Appliquer. Vérifiez aussi l’état, le périmètre et le texte recherché.",
+  },
+  {
     id: "filter-library",
     role: "member",
     title: "Retrouver une publication",
     first:
       "Dans Documents, choisissez Opérations. Sur mobile, ouvrez Parcourir les dossiers. Laissez Inclure les sous-dossiers coché pour voir aussi Astreinte.",
     second:
-      "Filtrez par l’étiquette support. Cochez Procédure P1. Utilisez Interroger la sélection pour ouvrir l’assistant avec la sélection.",
+      "Dans Filtres, choisissez l’étiquette support puis Appliquer. Cochez Procédure P1. Utilisez Interroger la sélection pour ouvrir l’assistant avec la sélection.",
     caption:
       "Recherche dans Opérations et ses sous-dossiers avec le filtre support et une ligne cochée",
     result:
@@ -770,7 +823,7 @@ export const fr: Task[] = [
     caption:
       "Confirmation du retrait du dossier Opérations et de ses documents",
     result:
-      "Les sources, les réponses associées et les liens directs deviennent indisponibles. Dans Archives, choisissez le dossier ou la commande Désarchiver du document, puis confirmez pour rétablir l’accès.",
+      "Les sources, les réponses associées et les liens directs deviennent indisponibles. Dans Archivés, choisissez le dossier ou la commande Désarchiver du document, puis confirmez pour rétablir l’accès.",
     fix: "Terminez l’indexation et désarchivez les éléments déjà archivés dans le dossier avant de l’archiver. Si le modèle a changé, choisissez Désarchiver et réindexer après vérification.",
   },
   {
@@ -1476,8 +1529,7 @@ export const en: Task[] = [
     id: "article-create",
     role: "contributor",
     title: "Create a private draft",
-    first:
-      "In Documents, open Articles, then New article. Enter the Article title.",
+    first: "In Documents, choose Create article. Enter the Article title.",
     second:
       "Choose the Audience on publication and Folder. Leave At the root to write at the top level. Select Create draft.",
     caption: "New article intended for the API team",
@@ -1531,7 +1583,7 @@ export const en: Task[] = [
     first:
       "Wait for Draft saved before closing the editor. If the connection drops, keep the window open, reconnect and click Save.",
     second:
-      "In Documents, open Articles and select a title in My drafts. To remove your work, choose Discard draft and confirm.",
+      "In Documents, open My drafts and select a title. On mobile, open Browse folders first. To remove your work, choose Discard draft and confirm.",
     caption: "Resuming a draft identified by title, audience and date",
     result:
       "You recover the last saved text. Discarding deletes the draft and its images while keeping any published version.",
@@ -1682,13 +1734,65 @@ export const en: Task[] = [
     fix: "To remove a tag, enter it in Tags to remove. Each document accepts up to 20 tags of 32 characters each.",
   },
   {
+    id: "catalogue-views",
+    role: "member",
+    title: "Choose a working list",
+    first: "In Documents, choose Recent. On mobile, open Browse folders first.",
+    second:
+      "Check the time range above the list. Choose All documents to leave this view.",
+    caption: "Recent lists content updated within the past 30 days.",
+    result:
+      "Contributors also have My drafts, Needs attention for failures and extraction reviews, Due for review for deadlines, and Archived. Import center tracks their uploads.",
+    fix: "If a file is missing, check the scope and choose All documents. Drafts remain private.",
+  },
+  {
+    id: "catalogue-text",
+    role: "member",
+    title: "Compare extracted text with its source",
+    first:
+      "In Documents, enter minutes in Title or content. Open Procédure P1. Preview shows the first published passages.",
+    second:
+      "Choose Extracted text. Find page 2 and the 15-minute response time. Choose Download file to compare them with the original.",
+    caption: "Both passages of Procédure P1 with their original page numbers",
+    result:
+      "Versions identifies the published edition and latest upload. Contributors can open Processing to inspect extraction. Escape returns to the list with filters intact.",
+    fix: "If the passage is missing, check the published version and page. A pending replacement does not supply text yet.",
+  },
+  {
+    id: "catalogue-access",
+    role: "contributor",
+    title: "Check access and declare the language",
+    first:
+      "Open Procédure P1 and select Access. Check the audience path, folder and why you can edit the document.",
+    second:
+      "Enter fr in Document language and choose Save. Readers can check the reason for their access and the language.",
+    caption: "Access to the API team publication and the saved language",
+    result:
+      "The language is used for filtering. It leaves the interface and original text unchanged. Clear the field to remove the declaration.",
+    fix: "If the details changed, choose Reset and check the new values before trying again.",
+  },
+  {
+    id: "catalogue-filters",
+    role: "member",
+    title: "Combine search filters",
+    first:
+      "In Documents, open Opérations, leave Include subfolders checked and enter minutes in Title or content. Choose Filters.",
+    second:
+      "Select PDF, fr, support and the author, then enter a period including the upload. Choose Apply.",
+    caption:
+      "Type, language, tag, author and date range combined within one folder",
+    result:
+      "All filters apply together. Outside a folder, Exact audience distinguishes a branch’s own publications from its teams’ publications. Dates include both days in UTC.",
+    fix: "If the list is empty, open Filters and choose Reset, then Apply. Also check the status, scope and search text.",
+  },
+  {
     id: "filter-library",
     role: "member",
     title: "Find a publication",
     first:
       "In Documents, choose Opérations. On mobile, open Browse folders. Keep Include subfolders checked to include Astreinte.",
     second:
-      "Filter by the support tag. Check Procédure P1. Choose Ask about selection to open the assistant with the selection.",
+      "In Filters, choose the support tag, then Apply. Check Procédure P1. Choose Ask about selection to open the assistant with the selection.",
     caption:
       "Opérations and its subfolders filtered by support with one row checked",
     result:
@@ -1746,7 +1850,7 @@ export const en: Task[] = [
     caption:
       "Confirming the removal of Opérations and its documents from the library",
     result:
-      "Sources, dependent answers and direct links become unavailable. In Archive, choose the folder or the document’s Unarchive action, then confirm to restore access.",
+      "Sources, dependent answers and direct links become unavailable. In Archived, choose the folder or the document’s Unarchive action, then confirm to restore access.",
     fix: "Wait for indexing and unarchive any previously archived items in the folder before archiving it. If the model has changed, review and choose Unarchive and reindex.",
   },
   {
