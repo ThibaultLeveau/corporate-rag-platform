@@ -376,7 +376,7 @@ export const fr: Task[] = [
     first:
       "Pendant le dépôt, choisissez Suspendre pour finir les parties en cours. Après une coupure, ouvrez Documents, Centre d’import. Filtrez sur À terminer et ouvrez le lot.",
     second:
-      "Cliquez sur Choisir un dossier pour le joindre à nouveau ou sur Sélectionner les fichiers pour les originaux manquants. Vérifiez le nombre restant et cliquez sur Déposer, puis sur Envoyer une fois les actions contrôlées.",
+      "Cliquez sur Choisir un dossier pour le joindre à nouveau ou sur Sélectionner les fichiers pour les originaux manquants. Vérifiez le nombre restant et cliquez sur Déposer, puis sur Simuler une fois les actions contrôlées.",
     caption:
       "Après la coupure, trois parties du mémo sont enregistrées et le premier fichier est vérifié",
     result:
@@ -390,7 +390,7 @@ export const fr: Task[] = [
     first:
       "Depuis Documents, Centre d’import, ouvrez le lot. Comparez Fichiers vérifiés au nombre de fichiers à importer. Un fichier reçu peut encore être retiré avec Effacer le dépôt.",
     second:
-      "Vérifiez l’audience, les noms et chaque action. Choisissez Envoyer pour lancer le traitement. Confirmez les remplacements éventuels.",
+      "Vérifiez l’audience, les noms et chaque action. Choisissez Simuler et vérifiez les lignes à créer, à versionner ou à ignorer. Cliquez sur Confirmer l’import.",
     caption: "Trois fichiers reçus dans Support, encore privés avant l’envoi",
     result:
       "Les dossiers sont créés à l’envoi. Vous pouvez fermer la page. Les documents apparaissent après indexation et validation éventuelle.",
@@ -403,7 +403,7 @@ export const fr: Task[] = [
     first:
       "Dans Documents, ouvrez Centre d’import, Nouveau lot. Vérifiez l’Audience et la destination. Ne mélangez pas les audiences dans une archive.",
     second:
-      "Cliquez sur Choisir un ZIP, sélectionnez une seule archive et choisissez Préparer le lot. Vérifiez les noms et les décisions puis cliquez sur Envoyer.",
+      "Cliquez sur Choisir un ZIP, sélectionnez une seule archive et choisissez Préparer le lot. Vérifiez les noms et les décisions. Cliquez sur Simuler, puis sur Confirmer l’import.",
     caption: "Archive Support.zip prête pour les contrôles du serveur",
     result:
       "Le serveur vérifie l’archive et réserve temporairement les fichiers valables. Vous pouvez reprendre sans joindre le ZIP. Annuler les fichiers restants libère la réservation.",
@@ -416,12 +416,25 @@ export const fr: Task[] = [
     first:
       "Préparez un lot dans le Centre d’import. Dans Suivi du lot, comparez le chemin, le titre et la version existante. Les doublons sont ignorés par défaut.",
     second:
-      "Choisissez Ignorer, Créer une copie ou, pour un titre unique, Remplacer. Cliquez sur Envoyer puis confirmez les versions à remplacer. La décision vaut pour toutes les pages du lot.",
+      "Appliquez Tout ignorer, Garder des copies ou Créer des versions aux conflits concernés sur toutes les pages. Pour une exception, choisissez Ignorer, Créer une copie ou Nouvelle version sur la ligne. Cliquez sur Simuler.",
     caption:
-      "Remplacement d’Agents et copie de contenu identique laissée sur Ignorer",
+      "Nouvelle version d’Agents et copie de contenu identique laissée sur Ignorer",
     result:
       "Une copie garde un document distinct. Un remplacement crée une nouvelle version en gardant la publication actuelle disponible pendant le traitement.",
     fix: "Si le titre ou la version a changé, cliquez sur Actualiser le lot et vérifiez à nouveau la cible. Un titre ambigu ne permet pas de remplacement.",
+  },
+  {
+    id: "import-preview",
+    role: "contributor",
+    title: "Vérifier la simulation et confirmer une seule fois",
+    first:
+      "Dans le Centre d’import, ouvrez le lot, vérifiez les conflits et choisissez Simuler. Comparez la destination et le volume aux limites. Repérez les fichiers restants, les refus et les besoins probables d’OCR. La simulation ne fait aucun appel au modèle.",
+    second:
+      "Relisez chaque action et la version cible. Choisissez Revoir les choix pour modifier une ligne. Cliquez sur Confirmer l’import pour lancer l’indexation. Si tout est ignoré, choisissez Confirmer les exclusions.",
+    caption: "Une création, une nouvelle version d’Agents et un doublon ignoré",
+    result:
+      "La confirmation met vos choix en file ensemble. La version actuelle reste disponible jusqu’à ce que la nouvelle soit prête.",
+    fix: "Si la réponse se perd, cliquez sur Réessayer ou rouvrez le lot. Après dix minutes ou un changement de destination ou de version, actualisez puis simulez à nouveau.",
   },
   {
     id: "import-monitor",
@@ -1439,7 +1452,7 @@ export const en: Task[] = [
     first:
       "During a transfer, use Pause to finish the parts in flight. After a disconnect, open Documents, Import center. Filter by Incomplete and open your batch.",
     second:
-      "Click Choose folder to attach the directory again or Choose files to select the missing originals. Check the remaining count and choose Transfer, then Send after reviewing the actions.",
+      "Click Choose folder to attach the directory again or Choose files to select the missing originals. Check the remaining count and choose Transfer, then Preview after reviewing the actions.",
     caption:
       "After reconnecting, three parts of the memo are stored and the first file is verified",
     result:
@@ -1453,7 +1466,7 @@ export const en: Task[] = [
     first:
       "In Documents, Import center, open the batch. Compare Verified files with the number of files to import. Use Discard upload to remove a received file.",
     second:
-      "Check the audience, names and each action. Choose Send to start processing. Confirm any replacements.",
+      "Check the audience, names and each action. Choose Preview and check the rows to create, version or skip. Select Confirm import.",
     caption: "Three files received in Support, still private before sending",
     result:
       "Sending creates the folders. You can close the page. Documents appear once indexing and any required reviews finish.",
@@ -1466,7 +1479,7 @@ export const en: Task[] = [
     first:
       "In Documents, open Import center and select New batch. Check Audience and destination. Use a separate archive for each audience.",
     second:
-      "Click Choose ZIP, select one archive and choose Prepare batch. Review the names and actions, then click Send.",
+      "Click Choose ZIP, select one archive and choose Prepare batch. Review the names and actions. Click Preview, then Confirm import.",
     caption: "Support.zip ready for server checks",
     result:
       "The server checks the archive and temporarily reserves space for valid files. You can resume without attaching the ZIP. Cancel remaining files releases this reservation.",
@@ -1479,11 +1492,25 @@ export const en: Task[] = [
     first:
       "Prepare a batch in Import center. In Batch details, compare each path with the existing title and version. Duplicates are skipped by default.",
     second:
-      "Choose Skip, Keep a copy or, for a unique matching title, Replace. Click Send and confirm replacements. Your choices apply to all pages in the batch.",
-    caption: "Replacing Agents and leaving identical content set to Skip",
+      "Apply Skip all, Keep copies or Create versions to eligible conflicts on all pages. For an exception, choose Skip, Keep a copy or New version on the row. Click Preview.",
+    caption:
+      "Creating a new version of Agents and leaving identical content set to Skip",
     result:
       "A copy becomes a separate document. A replacement creates a new version while the current publication remains available during processing.",
     fix: "If a title or version has changed, choose Refresh batch and check the target again. Ambiguous titles cannot be replaced.",
+  },
+  {
+    id: "import-preview",
+    role: "contributor",
+    title: "Check a preview and confirm once",
+    first:
+      "In Import center, open the batch, review all conflicts and choose Preview. Match the destination and volume against your limits. Check remaining or rejected files and likely OCR. Previewing never calls the model.",
+    second:
+      "Read each action and target version. Choose Review choices to change a row. Select Confirm import to start indexing. If every row is skipped, choose Confirm exclusions.",
+    caption: "One new file, a version of Agents and a skipped duplicate",
+    result:
+      "Confirmation queues your choices together. The current version stays available until its replacement is ready.",
+    fix: "If the response is lost, click Retry or reopen the batch. After ten minutes or a change to the destination or current version, refresh and preview again.",
   },
   {
     id: "import-monitor",
