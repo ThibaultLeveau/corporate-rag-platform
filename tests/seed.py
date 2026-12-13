@@ -88,6 +88,8 @@ def seed() -> None:
                 "mobile.resume",
                 "desktop.anchors",
                 "mobile.anchors",
+                "desktop.markdown",
+                "mobile.markdown",
                 "desktop.articles",
                 "mobile.articles",
                 "desktop.maintenance",

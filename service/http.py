@@ -71,7 +71,7 @@ def reject(request: Request) -> Response | None:
         if request.method == "POST":
             if re.fullmatch(
                 prefix
-                + r"(?:documents(?:/[0-9a-fA-F-]{36}/versions)?|imports/zip|article-drafts/[0-9a-fA-F-]{36}/images)",
+                + r"(?:documents(?:/[0-9a-fA-F-]{36}/versions)?|imports/zip|article-drafts/markdown|article-drafts/[0-9a-fA-F-]{36}/images)",
                 request.url.path,
             ):
                 maximum = 11188000

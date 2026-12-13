@@ -11,10 +11,11 @@ from urllib.parse import urlsplit
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from PIL import Image, ImageOps
+from pydantic import BaseModel, Field
 
 from service.article_structure import MAX_BLOCKS, Kind, Span
 from service.blocks import Chunk
-from service.segments import Block, Row, cells, clean, split
+from service.segments import Block, Row, bounded, cells, clean, split
 
 MAX_IMAGES = 12
 IMAGE_BYTES = 2 * 1024**2
@@ -85,6 +86,40 @@ def unpack(data: bytes) -> tuple[str, dict[str, bytes]]:
     if len(source) > MAX_SOURCE or len(images) > MAX_IMAGES:
         raise ValueError("parser_limit")
     return source, images
+
+
+class Portable(BaseModel):
+    source: str = Field(max_length=MAX_SOURCE)
+    size: int = Field(ge=1, le=8388608)
+    spans: list[Span] = Field(max_length=MAX_BLOCKS)
+    images: list[str] = Field(max_length=MAX_IMAGES)
+
+
+def portable(data: bytes) -> Portable:
+    # A standalone file may only supply its own assets. Never resolve a raw
+    # draft reference against a working copy or fetch an external resource.
+    if REFERENCE.search(data.decode("utf-8-sig")):
+        raise ValueError("unsafe_article")
+    source, original = unpack(data.removeprefix(b"\xef\xbb\xbf"))
+    if sum(1 for _ in REFERENCE.finditer(source)) > MAX_IMAGES:
+        raise ValueError("parser_limit")
+    clean(source)
+    images: dict[str, bytes] = {}
+    replacements: dict[str, str] = {}
+    for digest, content in original.items():
+        raw = normalize(content)
+        new = hashlib.sha256(raw).hexdigest()
+        images[new] = raw
+        replacements[digest] = new
+    source = REFERENCE.sub(lambda m: f"![{m[1]}](media/{replacements[m[2]]})", source)
+    normalized = pack(source, images)
+    bounded(chunks(normalized))
+    return Portable(
+        source=source,
+        size=max(len(data), len(normalized)),
+        spans=outline(source),
+        images=[base64.b64encode(raw).decode() for raw in images.values()],
+    )
 
 
 def inline(tokens: list[Token], images: dict[str, bytes]) -> str:

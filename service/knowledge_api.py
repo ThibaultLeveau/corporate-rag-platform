@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import (
+    article_files,
     article_templates,
     articles,
     assistant,
@@ -1198,6 +1199,60 @@ def create_draft(
             data,
             blocks=blocks,
             key=key,
+        )
+
+
+@router.post(drafts + "/markdown", status_code=201)
+def import_markdown(
+    org_id: UUID,
+    data: article_files.MarkdownUpload,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    db: Db,
+    user: User,
+) -> articles.ArticleDraft:
+    identity.limit("draft:" + str(user.id), 30)
+    imported = article_files.parse(db, visibility(db, org_id, user), data)
+    with Session(engine) as write, write.begin():
+        return article_files.create(
+            write, visibility(write, org_id, user, lock=True), data, imported, key
+        )
+
+
+@router.get(
+    draft + "/markdown",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {
+                "text/markdown": {"schema": {"type": "string", "format": "binary"}}
+            }
+        }
+    },
+)
+def export_markdown(
+    org_id: UUID,
+    draft_id: UUID,
+    revision: Annotated[int, Query(ge=1, le=2147483647)],
+    db: Db,
+    user: User,
+) -> Response:
+    identity.limit("export:" + str(user.id), 30)
+    snapshot, raw, _ = articles.prepare(
+        db, visibility(db, org_id, user), draft_id, revision
+    )
+    with Session(engine) as check, check.begin():
+        current = articles.read(
+            check, visibility(check, org_id, user, lock=True), draft_id, revision
+        )
+        if current != snapshot:
+            raise Problem("draft_outdated", 409)
+        return Response(
+            content=raw,
+            media_type="text/markdown",
+            headers={
+                "Content-Disposition": "attachment; filename*=UTF-8''"
+                + quote(current.title + ".md", safe="")
+            },
         )
 
 

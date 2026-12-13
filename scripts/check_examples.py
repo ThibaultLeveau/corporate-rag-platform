@@ -138,6 +138,13 @@ def exercise(folder: Path) -> None:
             assert out.read_bytes().startswith(b"\x89PNG")
             ran.add(name)
             return None
+        if name == "export_markdown" and not expected:
+            assert (
+                b"![Atlas](data:image/png;base64," in out.read_bytes()
+                and b"media/" not in out.read_bytes()
+            )
+            ran.add(name)
+            return out.read_bytes()
         if name == "download":
             assert "15 minutes" in out.read_text()
             ran.add(name)
@@ -634,6 +641,24 @@ def exercise(folder: Path) -> None:
     env["DIGEST"] = run("upload_illustration")["sha256"]
     run("draft_illustration")
     saved_revision = str(run("save_draft")["revision"])
+    run("export_markdown", 409)
+    saved_id = env["DRAFT_ID"]
+    env["REVISION"] = saved_revision
+    portable = run("export_markdown")
+    markdown_file = folder / "import.md"
+    markdown_file.write_bytes(portable)
+    env.update(
+        MARKDOWN_FILE=str(markdown_file),
+        MARKDOWN_SHA256=hashlib.sha256(portable).hexdigest(),
+    )
+    imported = run("import_markdown")
+    assert run("import_markdown")["id"] == imported["id"] != saved_id
+    env.update(DRAFT_ID=imported["id"], REVISION=str(imported["revision"]))
+    run("draft_illustration")
+    assert run("export_markdown") == portable
+    run("discard_draft")
+    run("import_markdown", 404)
+    env.update(DRAFT_ID=saved_id, REVISION="1")
     env.update(
         ARTICLE_TEXT="Incident P1. 5 minutes.\n\n![Atlas](media/" + env["DIGEST"] + ")"
     )

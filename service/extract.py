@@ -247,6 +247,10 @@ if __name__ == "__main__":
             from service import edition
 
             sys.stdout.buffer.write(edition.normalize(data))
+        elif sys.argv[1] == "article-import" and isinstance(data, bytes):
+            from service import edition
+
+            print(edition.portable(data).model_dump_json())
         elif sys.argv[1] == "article-blocks" and isinstance(data, bytes):
             from service import edition
             from service.article_structure import SPANS

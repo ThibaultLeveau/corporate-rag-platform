@@ -3,6 +3,7 @@
 import hashlib
 import subprocess
 import sys
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from threading import BoundedSemaphore
@@ -177,6 +178,12 @@ def version_layout(
     return structure.load(raw, markdown)
 
 
+@dataclass(frozen=True)
+class Imported:
+    digest: bytes
+    images: list[bytes]
+
+
 def start(
     db: Session,
     rights: Visibility,
@@ -186,10 +193,18 @@ def start(
     previous: s.Document | None = None,
     key: UUID | None = None,
     copy_from: tuple[ArticleDraft, int] | None = None,
+    imported: Imported | None = None,
 ) -> ArticleDraft:
     folders.destination(db, rights, data, data.folder_id)
     operation = "copy" if copy_from else "create"
     footprint = data.model_dump_json().encode()
+    if imported:
+        operation = "markdown"
+        # Use the original bytes so two inputs normalizing to the same image
+        # are still different operations, even after a software upgrade.
+        footprint = (
+            imported.digest + data.model_dump_json(exclude={"markdown"}).encode()
+        )
     if copy_from:
         source, expected = copy_from
         footprint = source.id.bytes + expected.to_bytes(4, "big") + footprint
@@ -242,6 +257,9 @@ def start(
             VALUES(:org,:user,:op,:key,:id)"""),
             params,
         )
+    if imported:
+        for picture in imported.images:
+            store(db, rights, ident, picture)
     if copy_from:
         source = copy_from[0]
         references = {match[2] for match in edition.REFERENCE.finditer(data.markdown)}
