@@ -552,7 +552,7 @@ operations = {
         "member",
         "Chercher des passages par recherche hybride",
         "Find passages with hybrid search",
-        '{question:"Incident P1 REF-4260",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}',
+        '{question:(env.SEARCH_TERM // "Incident P1 REF-4260"),team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}',
     ),
     "create_search_check": (
         "contributor",

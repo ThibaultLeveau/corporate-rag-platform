@@ -188,3 +188,9 @@ Migration 0018 adds EPUB, XHTML, MSG and RTF. DITA topics accept common OASIS pu
 Si une procédure donne plusieurs délais, demandez la priorité précise et comparez la réponse à l’entrée correspondante dans la citation. Une association ambiguë peut conduire à une abstention. Contrôler les cas français et anglais dans `tests/test_evidence.py`. Seules les nouvelles réponses sont concernées.
 
 When a procedure lists multiple response times, ask for a specific priority and compare the answer with the corresponding entry in the citation. An ambiguous association can result in abstention. Check French and English cases in `tests/test_evidence.py`. Only new answers are affected.
+
+### Vocabulaire local · Local vocabulary
+
+Avec la migration 0019, une étiquette complète trouvée dans une question contribue au classement d’un passage par publication autorisée. Un contributeur peut étiqueter les procédures P1 avec `urgent` dans son équipe sans imposer cette correspondance ailleurs. Les étiquettes ne servent jamais de texte cité. Une modification effective relance les questions témoins de cette publication et peut entraîner des appels d’embedding. Après sauvegarde, appliquer Alembic et mettre à niveau l’API et le worker ensemble. Le retour par `alembic downgrade 0018` puis restauration des images précédentes conserve les étiquettes.
+
+With migration 0019, a complete tag in a question contributes to the rank of one passage per authorized publication. Contributors can tag their team’s P1 procedures with `urgent` without imposing this association elsewhere. Tags are never citation text. Actual changes rerun the source’s saved checks and can incur embedding calls. After backup, run Alembic and upgrade the API and worker together. Roll back with `alembic downgrade 0018` and restore both previous images. Tags remain intact.

@@ -194,6 +194,15 @@ The server checks figures against the verbatim quote and checks associated ident
 
 In `service/evidence.py`, column separators and conjunctions between label and value pairs distinguish multiple entries on a single line. The server compares requested and cited alphanumeric identifiers. For multiple identifiers with the same pattern, such as P1 and P2, it requires a verifiable association for each claim. An ambiguous subject, partial number or mismatched label causes the entire answer to abstain. Complex sentences may require a more specific question. Run `tests/test_evidence.py` to check both orders, history and revocation. No database changes. Existing turns are unchanged.
 
+<!-- vocabulary -->
+## Team vocabulary
+
+Migration 0019 reruns a publication’s saved checks after an actual change to its tags, even if an earlier run is underway. Unchanged tags do not trigger a replay. Embedding calls may incur charges. Passage vectors are retained.
+
+The server checks tags on eligible documents only against the words in the question with PostgreSQL’s simple configuration. Case and Latin accents are folded. Words must be adjacent and in order. Never use a tag to assert a business value. Tags are excluded from verified technical references and passages supplied to the model. A common tag may promote unrelated documents. Ask contributors for precise terms and use saved checks to assess them.
+
+Ranking adds one extra score per matching publication. Passage selection uses lexical rank, then vector distance and original position. The top thirty entries, sorted first by phrase specificity, each contribute 1 / (60 + rank). Check `tests/test_tag_search.py` and the search example using SEARCH_TERM. Back up files and database, pause writes, apply Alembic and replace the API and worker images. To roll back, stop processing, run `alembic downgrade 0018` and restore both previous images. Tags remain intact.
+
 <!-- retrieval-checks -->
 ## Test questions and segmentation
 
