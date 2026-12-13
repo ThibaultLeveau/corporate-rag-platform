@@ -230,6 +230,8 @@ export function ImportCenter({
           folder={initial.folder}
           initial={selection}
           limits={rows.limits}
+          largeFormats={rows.large_formats}
+          inline={rows.inline_mib}
           lock={lock}
           done={(batch, files) => {
             select(files);
@@ -326,11 +328,15 @@ function CreateBatch({
   editors,
   initial,
   limits,
+  largeFormats,
+  inline,
   lock,
   done,
 }: Target & {
   initial?: LocalSet;
   limits: Model["BatchLimits"];
+  largeFormats: string[];
+  inline: number;
   lock: (busy: boolean) => void;
   done: (id: string, files?: LocalSet) => void;
 }) {
@@ -459,6 +465,13 @@ function CreateBatch({
             {limits.batch_files === 1 ? t.batchFile : t.batchFiles} ·{" "}
             {number(limits.batch_mib)} {t.mib} {t.perBatch} ·{" "}
             {number(limits.file_mib)} {t.mib} {t.perFile}
+            {limits.file_mib > inline && (
+              <>
+                {" "}
+                ({largeFormats.join(", ").toUpperCase()})<br />
+                {t.otherFileLimit} · {number(inline)} {t.mib}
+              </>
+            )}
           </small>
           <small>{t.zipHint}</small>
         </div>

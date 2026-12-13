@@ -310,7 +310,7 @@ export const fr = {
     "Le quota choisi est déjà dépassé. Les nouveaux envois seront bloqués.",
   saveLimits: "Enregistrer les limites",
   file_limit:
-    "Ce fichier dépasse la limite de l’organisation. Réduisez sa taille.",
+    "La taille dépasse la limite du format ou de l’organisation. Réduisez le fichier.",
   storage_limit:
     "Quota de stockage atteint. Contactez le responsable de l’organisation.",
   import_limit:
@@ -608,7 +608,13 @@ export const fr = {
     "Échec de la vectorisation. Vérifiez le service d’embeddings puis réessayez.",
   reindex_required: "Ce changement de modèle nécessite une réindexation.",
   contributor: "Contributeur",
-  too_large_file: "Chaque fichier doit peser entre 1 octet et 8 Mo.",
+  too_large_file:
+    "Sélectionnez un fichier de 1 octet à 8 Mio. Pour un PDF ou une image plus lourde, utilisez le Centre d’import et vérifiez les limites.",
+  binary_limit:
+    "Un fichier dépasse 64 Mio. Réduisez sa taille avant de préparer le lot.",
+  extendedPolicy:
+    "Au-delà de 8 Mio, seuls les PDF et les images du Centre d’import sont acceptés.",
+  otherFileLimit: "Autres formats",
   publishedHint: "La version publiée reste disponible pendant l’indexation.",
   readOnly: "Lecture seule",
   login: "Connexion",
@@ -1136,7 +1142,8 @@ export const en: typeof fr = {
     "Storage includes versions, archives, drafts, their images and staged files. Lowering a limit keeps all content.",
   limitWarn: "Usage already exceeds this quota. New uploads will be blocked.",
   saveLimits: "Save limits",
-  file_limit: "This file exceeds the organization limit. Reduce its size.",
+  file_limit:
+    "This file exceeds the format or organization limit. Reduce its size.",
   storage_limit: "Storage quota reached. Contact the organization owner.",
   import_limit:
     "The batch exceeds its size or file limit. Split it into smaller batches.",
@@ -1423,7 +1430,13 @@ export const en: typeof fr = {
     "Vectorization failed. Check the embedding service and retry.",
   reindex_required: "Changing models requires reindexing.",
   contributor: "Contributor",
-  too_large_file: "Each file must be between 1 byte and 8 MB.",
+  too_large_file:
+    "Select a file between 1 byte and 8 MiB. For larger PDFs or images, check limits in Import center.",
+  binary_limit:
+    "A file exceeds 64 MiB. Reduce its size before preparing the batch.",
+  extendedPolicy:
+    "Above 8 MiB, only PDFs and images in Import center are accepted.",
+  otherFileLimit: "Other formats",
   publishedHint: "The published version stays available while indexing.",
   readOnly: "Read only",
   login: "Sign in",

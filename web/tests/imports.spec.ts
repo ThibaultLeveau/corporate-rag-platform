@@ -58,6 +58,8 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   const org = "/api/v1/organizations/" + me.selected;
   await nav(t.settings);
   await label(t.limitCount).fill("180");
+  await label(t.limitFile).fill("64");
+  await expect(page.getByText(t.extendedPolicy)).toBeVisible();
   await button(t.saveLimits).press("Enter");
   await expect(page.locator(".storagePolicy")).toContainText(t.saved);
   await page
@@ -71,6 +73,10 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await label(t.pickDirectory).setInputFiles(dir);
   await expect(page.locator(".batchSelection")).toContainText(
     "Support/Équipe/Relais.md",
+  );
+  await expect(page.locator(".batchDrop")).toContainText("64 " + t.mib);
+  await expect(page.locator(".batchDrop")).toContainText(
+    t.otherFileLimit + " · 8 " + t.mib,
   );
   await expect(label(t.audience)).toHaveValue("-");
   await expect(button(t.prepareBatch)).toBeDisabled();

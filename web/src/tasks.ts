@@ -121,7 +121,7 @@ export const fr: Task[] = [
     first:
       "Dans Documents, choisissez Importer. Sélectionnez l’audience exacte. Vous devez en faire partie et disposer du droit de contribution. Les administrateurs peuvent publier les documents communs.",
     second:
-      "Ouvrez Formats acceptés et sélectionnez des fichiers de 8 Mo maximum chacun. Relisez l’audience, puis choisissez Importer.",
+      "Ouvrez Formats acceptés et sélectionnez des fichiers de 8 Mio maximum chacun. Pour un PDF ou une image de plus de 8 Mio, ouvrez le Centre d’import. Relisez l’audience, puis choisissez Importer.",
     caption: "Deux fichiers destinés à l’équipe API",
     result:
       "Chaque fichier apparaît en attente puis en indexation. La version prête peut être interrogée.",
@@ -508,13 +508,13 @@ export const fr: Task[] = [
     role: "owner",
     title: "Régler les limites d’import",
     first:
-      "Dans Paramètres, ouvrez Stockage et imports. Comparez l’espace utilisé, y compris les versions archivées, et les réservations des ZIP avec le quota.",
+      "Dans Paramètres, ouvrez Stockage et imports. Comparez l’espace utilisé, y compris les versions archivées, et les réservations des dépôts et ZIP avec le quota.",
     second:
-      "Réglez Stockage total, Taille par fichier, Fichiers par lot et Taille par lot. Choisissez Enregistrer les limites.",
+      "Réglez Stockage total, Taille par fichier, Fichiers par lot et Taille par lot. Pour un PDF de 50 Mio, fixez les deux tailles à 50 ou plus, puis sélectionnez Enregistrer les limites.",
     caption:
       "Quota et plafonds d’import de l’organisation après enregistrement",
     result:
-      "Les plafonds s’appliquent aux envois suivants, y compris aux versions de remplacement. Une baisse ne supprime pas les fichiers existants.",
+      "Dans le Centre d’import, vérifiez les limites affichées. Les PDF et images peuvent atteindre 64 Mio. Les autres formats restent limités à 8 Mio. Une baisse conserve les fichiers existants.",
     fix: "Si le quota est atteint, annulez les réservations inutiles ou augmentez le quota dans les limites proposées. Archiver un document ne libère pas son espace.",
   },
   {
@@ -1187,7 +1187,7 @@ export const en: Task[] = [
     first:
       "In Documents, choose Upload. Select the exact audience. You must belong to it and have contribution rights. Administrators may publish common documents.",
     second:
-      "Open Supported formats and choose files up to 8 MB each. Check the audience and choose Upload.",
+      "Open Supported formats and choose files up to 8 MiB each. For PDFs or images over 8 MiB, open Import center. Check the audience and choose Upload.",
     caption: "Two files for the API team",
     result:
       "Each file moves from Pending to Indexing. A ready version is searchable.",
@@ -1569,12 +1569,12 @@ export const en: Task[] = [
     role: "owner",
     title: "Set import limits",
     first:
-      "In Settings, open Storage and imports. Compare storage usage, including archived versions and ZIP reservations, with your quota.",
+      "In Settings, open Storage and imports. Compare storage usage, including archived versions and reservations for uploads and ZIPs, with your quota.",
     second:
-      "Set Total storage, File size, Files per batch and Batch size. Choose Save limits.",
+      "Set Total storage, File size, Files per batch and Batch size. For a 50 MiB PDF, set both sizes to at least 50 and choose Save limits.",
     caption: "Organization storage quota and batch limits after saving",
     result:
-      "Limits apply to new uploads, including replacement versions. Lowering a limit keeps existing files.",
+      "Check the limits shown in Import center. PDFs and images can reach 64 MiB. Other formats are capped at 8 MiB. Lowering a limit keeps existing files.",
     fix: "If the quota is reached, cancel unused reservations or raise the quota within the available range. Archiving documents keeps their storage in use.",
   },
   {

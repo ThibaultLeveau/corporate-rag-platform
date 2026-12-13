@@ -17,7 +17,7 @@ import "./imports.css";
 const endpoint = "/api/v1/organizations/{org_id}/import-limits";
 const fields = [
   ["storage_mib", "limitStorage", 1048576],
-  ["file_mib", "limitFile", 8],
+  ["file_mib", "limitFile", 64],
   ["batch_files", "limitCount", 500],
   ["batch_mib", "limitBatch", 1024],
 ] as const;
@@ -89,6 +89,7 @@ export function ImportPolicy({ org }: { org: Org }) {
             </label>
           ))}
         </div>
+        {value.file_mib > 8 && <small>{t.extendedPolicy}</small>}
         <small>
           {usage > value.storage_mib ? (
             <span role="alert" className="error">

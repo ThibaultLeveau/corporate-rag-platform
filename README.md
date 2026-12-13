@@ -149,6 +149,14 @@ Migration 0011 preserves citation links and adds embedding windows and private t
 
 ### Imports groupés / Bulk imports
 
+Sur une machine de test, `make measure-imports` mesure la reprise de 100 fichiers pendant que le chat d’une seconde organisation vérifie ses sources. Voir le [protocole et les résultats](docs/validation/binary-imports-fr.md).
+
+On a test host, `make measure-imports` measures resuming 100 files while a second organization checks chat sources. See the [procedure and results](docs/validation/binary-imports-en.md).
+
+À partir de 0023, le responsable peut relever **Taille par fichier** jusqu’à 64 Mio pour les PDF et les images du centre d’import. Le réglage initial reste à 8 Mio. Le navigateur charge `@noble/hashes` à la demande pour calculer le SHA-256 par tranches de 1 Mio. Les fichiers binaires confirmés restent dans le volume privé pendant l’indexation et la revue. Vérifiez le parcours avec `make check`, notamment `tests/test_large_originals.py` sur un PDF de plus de 50 Mio. Sauvegardez les deux volumes avant migration. Si une version, un lot ou un plafond est incompatible avec 0022, restaurez les deux sauvegardes avec l’ancienne version.
+
+From 0023, owners can raise **File size** to 64 MiB for PDFs and images in Import center. The initial setting remains 8 MiB. The browser loads `@noble/hashes` on demand for incremental SHA-256 over 1 MiB slices. Confirmed binary files remain on the private volume through indexing and review. Run `make check`, including `tests/test_large_originals.py` with a PDF larger than 50 MiB. Back up both volumes before migration. If a version, batch or limit is incompatible with 0022, restore both backups and the previous release.
+
 La révision 0022 ajoute la reprise par parties binaires de 1 Mio. Dans le [centre d’import](http://127.0.0.1:8417/aide?lang=fr#import-stage), **Déposer** vérifie les octets en privé. **Envoyer** lance le traitement. Après une coupure, rattachez le même fichier sous 24 h. Les exemples [API](http://127.0.0.1:8417/docs/api?lang=fr#start_upload), les quotas et la reprise sur perte de réponse sont vérifiés par `make check`. Sauvegardez base et volume privé ensemble à l’arrêt avant `alembic upgrade head`. Un retour à 0021 exige de terminer les dépôts actifs ou de restaurer la sauvegarde.
 
 Revision 0022 enables resumable 1 MiB binary parts. In the [import center](http://127.0.0.1:8417/aide?lang=en#import-stage), **Transfer** verifies bytes privately. **Send** starts processing. Reattach the same file within 24 hours after a disconnect. Run `make check` to verify [API examples](http://127.0.0.1:8417/docs/api?lang=en#start_upload), quotas and lost replies. Stop writers and back up the database and private volume together before `alembic upgrade head`. Finish active transfers or restore the backup before returning to 0021.
