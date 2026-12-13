@@ -393,6 +393,16 @@ export function Diagnostic({
           </p>
           {data.delayed && <p className="error">{t.diagDelayed}</p>}
           {data.error && <p className="error">{message(t, data.error)}</p>}
+          {data.extraction_saved ? (
+            <div className="savedExtraction" role="status">
+              <strong>{t.extractionSaved}</strong>
+              <span>{t.extractionSavedHint}</span>
+            </div>
+          ) : (
+            data.extraction_reused && (
+              <p className="monitorHint">{t.extractionReused}</p>
+            )
+          )}
           {data.runs == null ? (
             <p className="monitorHint">
               {data.state === "pending" || data.state === "indexing"
