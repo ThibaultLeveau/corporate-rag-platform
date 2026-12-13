@@ -573,6 +573,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/citations/{passage_id}/row": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cited Row */
+    get: operations["cited_row_api_v1_organizations__org_id__citations__passage_id__row_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/conversations": {
     parameters: {
       query?: never;
@@ -2481,6 +2498,22 @@ export interface components {
       /** Value */
       value: string;
     };
+    /** CellSegment */
+    CellSegment: {
+      cell: components["schemas"]["Cell"];
+      /**
+       * Passage Id
+       * Format: uuid
+       */
+      passage_id: string;
+      /**
+       * Segment
+       * @description One-based segment within this cell.
+       */
+      segment: number;
+      /** Segments */
+      segments: number;
+    };
     /** Change */
     Change: {
       /** Email */
@@ -2573,6 +2606,32 @@ export interface components {
       section?: string | null;
       /** Uncertain Values */
       uncertain_values?: components["schemas"]["UncertainValue"][];
+    };
+    /** CitedRow */
+    CitedRow: {
+      /** Items */
+      items: components["schemas"]["CellSegment"][];
+      /** Offset */
+      offset: number;
+      /**
+       * Range
+       * @description First and last visible addresses, possibly with gaps.
+       */
+      range: string;
+      /** Row */
+      row: number;
+      /** Sheet */
+      sheet: string | null;
+      /**
+       * Target
+       * @description Zero-based position of the citation in the entire row.
+       */
+      target: number;
+      /**
+       * Total
+       * @description Total visible cell segments, including the cited one.
+       */
+      total: number;
     };
     /** Clipboard */
     Clipboard: {
@@ -10153,6 +10212,132 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Passage"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  cited_row_api_v1_organizations__org_id__citations__passage_id__row_get: {
+    parameters: {
+      query?: {
+        /** @description Omit to open the page containing the citation. */
+        offset?: number | null;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        org_id: string;
+        passage_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CitedRow"];
         };
       };
       /** @description Bad Request */

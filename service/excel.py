@@ -58,6 +58,26 @@ def calendar(number: Decimal, style: str, mac: bool) -> str:
     return day.isoformat() + (" " + clock if "h" in style or "s" in style else "")
 
 
+def suffix(code: str, currency: str | None) -> str | None:
+    # Preserve a short visible unit, never arbitrary text or a sample value
+    # embedded in a format. Ignore units in unselected format sections.
+    literals = " ".join(re.findall(r'"([^"]*)"', code))
+    literal = " ".join(literals.split())
+    if currency:
+        tax = re.fullmatch(
+            r"(?:[$€£¥]|EUR|USD|GBP|JPY)?\s*(HT|TTC|HTVA|TVAC|(?:incl|excl)\.? VAT)",
+            literal,
+            re.IGNORECASE,
+        )
+        return currency + (" " + tax[1] if tax else "")
+    if re.fullmatch(
+        r"kg|g|mg|t|km|cm|mm|m²?|m³|ml|L|l|kW|kWh|MWh|°C|h|min|s|ms|jours?|days?",
+        literal,
+    ):
+        return literal
+    return None
+
+
 def formatted(raw: str, code: str, mac: bool) -> str:
     if raw == "":
         return ""
@@ -91,7 +111,9 @@ def formatted(raw: str, code: str, mac: bool) -> str:
         re.sub(r"\[\$([^-]*)(?:-[^\]]*)?\]", r"\1", code),
         re.IGNORECASE,
     )
-    unit = "%" if "%" in style else currency[0].upper() if currency else None
+    unit = (
+        "%" if "%" in style else suffix(code, currency[0].upper() if currency else None)
+    )
     pattern = re.search(r"[#0,]+(?:\.([#0]+))?", style)
     if not pattern:
         return raw

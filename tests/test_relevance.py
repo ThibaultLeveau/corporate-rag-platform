@@ -185,6 +185,10 @@ def test_title_renaming_invalidates_checks_and_active_generation(
             "turns"
         ][0]["abstained"]
         sent.assert_not_called()
+    # Do not let a later embedding rebuild enqueue this private check again.
+    owner.delete(
+        checks + "/" + owner.get(checks).json()["items"][0]["id"]
+    ).raise_for_status()
 
 
 def test_accent_and_ligature_search(operator: TestClient) -> None:

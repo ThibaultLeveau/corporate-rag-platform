@@ -86,6 +86,8 @@ def seed() -> None:
                 "mobile.concurrency",
                 "desktop.resume",
                 "mobile.resume",
+                "desktop.prices",
+                "mobile.prices",
                 "desktop.notes",
                 "mobile.notes",
                 "desktop.annexes",

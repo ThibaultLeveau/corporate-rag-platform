@@ -8,7 +8,7 @@ from zipfile import ZipFile
 from service import excel
 from service.blocks import Chunk
 from service.packages import part, valid_path
-from service.segments import MAX_COL, Block, Row, cells, split
+from service.segments import MAX_COL, Block, Row, cells, sheet_name, split
 
 NS = "http://schemas.openxmlformats.org/"
 W = "{" + NS + "wordprocessingml/2006/main}"
@@ -185,7 +185,9 @@ def workbook(archive: ZipFile, root: Element) -> Iterator[Chunk]:
     if "xl/sharedStrings.xml" in archive.namelist():
         strings = part(archive, "xl/sharedStrings.xml", S + "sst")
         shared = [rich_text(node) for node in strings.findall(S + "si")]
+    names: set[str] = set()
     for sheet in root.findall(S + "sheets/" + S + "sheet"):
+        sheet_name(sheet.attrib["name"], names)
         if sheet.get("state", "visible") != "visible":
             continue
         key = sheet.attrib["{" + REL + "}id"]

@@ -74,3 +74,53 @@
   box-shadow: inset 0 0 0 2px var(--accent);
   font-weight: 650;
 }
+.rowControl {
+  margin-top: 6px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.sheetRow {
+  min-width: 0;
+}
+.sheetRow caption {
+  padding: 2px 0 8px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sheetRow table :is(td, th) {
+  padding: 10px 8px;
+  line-height: 1.4;
+}
+.sheetRow th:first-child {
+  width: 23%;
+}
+.sheetRow th:nth-child(2) {
+  width: 35%;
+}
+.sheetRow td {
+  box-shadow: none;
+  background: transparent;
+  font-weight: 450;
+}
+.sheetRow tbody tr + tr > * {
+  border-top: 1px solid var(--line);
+}
+.sheetRow tr[aria-current] {
+  background: #e8f5f2;
+}
+.sheetRow tr:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.sheetRow tr[aria-current] > :is(th, td:last-child) {
+  font-weight: 650;
+}
+.sheetRow small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}

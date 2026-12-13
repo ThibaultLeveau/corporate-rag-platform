@@ -56,10 +56,12 @@ if __name__ == "__main__":
         tiled_pdf,
     )
     from tests.office import deck, spreadsheet
+    from tests.price_book import workbook
     from tests.publications import DITA, book, msg
 
     target = Path(os.environ["FILES_DIR"])
     (target / "schedule.xlsx").write_bytes(spreadsheet())
+    (target / "prices.xlsx").write_bytes(workbook())
     (target / "notice.msg").write_bytes(msg())
     (target / "guide.epub").write_bytes(book())
     (target / "steps.dita").write_bytes(DITA)

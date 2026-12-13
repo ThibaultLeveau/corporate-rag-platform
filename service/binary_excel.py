@@ -7,7 +7,7 @@ import xlrd  # type: ignore[import-untyped]
 
 from service.blocks import Chunk
 from service.excel import formatted, visible_text
-from service.segments import Row, cells
+from service.segments import Row, cells, sheet_name
 
 
 def rows(sheet: xlrd.sheet.Sheet, book: xlrd.book.Book) -> Iterator[Row]:
@@ -67,8 +67,10 @@ def workbook(data: bytes) -> Iterator[Chunk]:
         ) as book:
             if book.biff_version not in (50, 70, 80) or book.nsheets > 256:
                 raise ValueError("invalid_file")
+            names: set[str] = set()
             for index in range(book.nsheets):
                 sheet = book.sheet_by_index(index)
+                sheet_name(sheet.name, names)
                 if not sheet.visibility:
                     yield from cells(rows(sheet, book), sheet.name)
                 book.unload_sheet(index)

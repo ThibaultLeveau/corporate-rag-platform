@@ -30,7 +30,9 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
     # Change the format revision whenever extraction semantics change.
     schema = b"extraction-v2\0"
     if job.format == "article":
-        schema = b"article-anchors-v1\0"
+        schema = b"article-anchors-v2\0"
+    elif job.format in {"xls", "xlsx", "ods", "csv", "tsv"}:
+        schema = b"sheet-headings-v2\0"
     elif job.format == "pdf":
         schema = b"pdf-visible-v3\0"
     elif job.format in IMAGE_TYPES:

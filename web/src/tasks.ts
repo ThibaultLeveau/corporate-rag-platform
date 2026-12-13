@@ -414,6 +414,32 @@ export const fr: Task[] = [
     fix: "En cas de refus, exportez le fichier sans macros ni mot de passe au format DOCX, XLSX, PPTX ou OpenDocument. Pour les fichiers CSV, gardez le même nombre de colonnes à chaque ligne. Enregistrez le texte en UTF-8, ou en UTF-16 ou UTF-32 avec marque d’ordre des octets.",
   },
   {
+    id: "sheet-source",
+    role: "member",
+    title: "Retrouver un prix dans le bon exercice",
+    first:
+      "Choisissez un périmètre qui contient Catalogue Atlas. Demandez « Quel est le tarif Pro 2026 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Vérifiez le nom de la feuille, l’offre et le libellé de la colonne.",
+    caption: "La cellule D12 de Tarifs 2026 donne 149 € HT pour l’offre Pro.",
+    result:
+      "L’extrait indique le prix enregistré, sa devise et la mention fiscale. Les formules ne sont jamais recalculées.",
+    fix: "Si la date ou l’unité manque, vérifiez l’original auprès du contributeur. Une valeur enregistrée peut être ancienne.",
+  },
+  {
+    id: "sheet-row",
+    role: "member",
+    title: "Contrôler la ligne du tarif",
+    first: "Dans la source, choisissez Voir la ligne.",
+    second:
+      "Sur la ligne 12, comparez le montant surligné à l’offre, à la date et à la durée du contrat.",
+    caption:
+      "La plage A12:E12 montre la date du 1er janvier 2026 en B12 et le montant en D12.",
+    result:
+      "Les flèches de pagination permettent de lire les longues lignes. Revenir à la cellule réaffiche l’extrait cité.",
+    fix: "Une adresse peut manquer si la cellule est vide, masquée ou sans valeur enregistrée. Si la source a changé, reposez la question.",
+  },
+  {
     id: "cell-source",
     role: "member",
     title: "Vérifier la cellule citée",
@@ -2068,6 +2094,31 @@ export const en: Task[] = [
     result:
       "Passages become available when the file is ready. Imports use saved cell values. Code is read as text. Attachments and links are ignored.",
     fix: "If rejected, export the file without macros or a password as DOCX, XLSX, PPTX or OpenDocument. Keep the same number of columns in each CSV row. Save text as UTF-8, or as UTF-16 or UTF-32 with a byte-order mark.",
+  },
+  {
+    id: "sheet-source",
+    role: "member",
+    title: "Find a price for the right year",
+    first:
+      "Choose a scope that includes Atlas catalogue. Ask “What is the Pro price for 2026?”",
+    second:
+      "Choose Open source 1. Check the sheet name, plan and column heading.",
+    caption: "Cell D12 on Tarifs 2026 shows 149 € HT for the Pro plan.",
+    result:
+      "The excerpt includes the saved price, currency and tax label. Formulas are never recalculated.",
+    fix: "If the date or unit is missing, check the original with the contributor. Saved values can be out of date.",
+  },
+  {
+    id: "sheet-row",
+    role: "member",
+    title: "Check the price in its row",
+    first: "In the source, choose View row.",
+    second:
+      "In row 12, compare the highlighted price against the plan, date and contract length.",
+    caption: "Range A12:E12 shows 1 January 2026 in B12 and the price in D12.",
+    result:
+      "Use the page controls for long rows. Back to cell displays the cited excerpt again.",
+    fix: "An address may be absent if a cell is empty, hidden or has no saved value. If the source has changed, ask again.",
   },
   {
     id: "cell-source",

@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 from service.blocks import Chunk
 from service.packages import part
-from service.segments import MAX_COL, MAX_ROW, Block, Row, cells, split
+from service.segments import MAX_COL, MAX_ROW, Block, Row, cells, sheet_name, split
 
 
 def ns(kind: str) -> str:
@@ -122,7 +122,9 @@ def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
                 for prop in s.findall(STYLE + "table-properties")
             )
         }
+        names: set[str] = set()
         for table in body.findall(TABLE + "table"):
+            sheet_name(table.attrib[TABLE + "name"], names)
             if (
                 table.get(TABLE + "display") != "false"
                 and table.get(TABLE + "style-name") not in hidden
