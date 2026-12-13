@@ -2,8 +2,6 @@
 
 import json
 import logging
-import subprocess
-import sys
 import time
 from pathlib import Path
 from uuid import uuid4
@@ -20,17 +18,20 @@ from service import (
     embeddings,
     index_changes,
     originals,
+    parsers,
+    pdf_jobs,
     probes,
     provenance,
     review,
     windows,
 )
-from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk
+from service.blocks import CaptureSettings, Chunk
 from service.checkpoints import Job
 from service.db import engine
 from service.errors import Problem
 from service.library import FILES
 from service.schemas import Scope
+from service.segments import MAX_CHARS, MAX_PASSAGES
 from service.visibility import CURRENT, Visibility
 
 log = logging.getLogger("worker")
@@ -126,30 +127,7 @@ def renew(job: Job) -> None:
 def extract(
     fmt: str, raw: originals.Original, policy: CaptureSettings = DEFAULT_POLICY
 ) -> list[Chunk]:
-    try:
-        with originals.input_stream(raw) as stream:
-            proc = subprocess.run(
-                [
-                    sys.executable,
-                    "-I",
-                    str(Path(__file__).with_name("extract.py")),
-                    fmt,
-                    policy.model_dump_json(),
-                ],
-                stdin=stream,
-                input=raw if isinstance(raw, bytes) else None,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                env={"PYTHONDONTWRITEBYTECODE": "1"},
-                timeout=55 if fmt == "pdf" or fmt in IMAGE_TYPES else 12,
-                check=True,
-            )
-        result = json.loads(proc.stdout)
-        if isinstance(result, str):
-            raise Problem(result, 422)
-        return TypeAdapter(list[Chunk]).validate_python(result, strict=True)
-    except (subprocess.SubprocessError, ValueError):
-        raise Problem("parser_limit", 422) from None
+    return parsers.run(fmt, raw, policy, TypeAdapter(list[Chunk]))
 
 
 def progress(
@@ -429,6 +407,61 @@ def stage(job: Job, chunks: list[Chunk], quality: diagnostics.Quality) -> None:
             raise Problem("integrity_failed", 503)
 
 
+def read_pages(
+    job: Job, raw: originals.Original, policy: CaptureSettings
+) -> list[Chunk] | None:
+    start = time.monotonic()
+    with Session(engine) as db, db.begin():
+        current(db, job, publish=True)
+        pages = pdf_jobs.restore(db, job, policy)
+    total = next((p.total for p in pages.values()), None)
+    used = sum(p.scanned for p in pages.values())
+    count = sum(len(p.chunks) for p in pages.values())
+    chars = sum(len(c.body) for p in pages.values() for c in p.chunks)
+    completed = 0
+    number = 1
+    while total is None or number <= total:
+        if number in pages:
+            number += 1
+            continue
+        if completed and (
+            completed >= pdf_jobs.PAGES_PER_TURN
+            or time.monotonic() - start >= pdf_jobs.TURN_SECONDS
+        ):
+            with Session(engine) as db, db.begin():
+                current(db, job, publish=True)
+                pdf_jobs.pause(db, job)
+            return None
+        renew(job)
+        before = time.monotonic()
+        result = pdf_jobs.parse_page(raw, policy, number, used)
+        elapsed = round(1000 * (time.monotonic() - before))
+        if result.number != number or (total is not None and total != result.total):
+            raise Problem("integrity_failed", 503)
+        total = result.total
+        used += result.scanned
+        count += len(result.chunks)
+        chars += sum(len(c.body) for c in result.chunks)
+        if count > MAX_PASSAGES or chars > MAX_CHARS or used > policy.page_limit:
+            raise Problem("parser_limit", 422)
+        with Session(engine) as db, db.begin():
+            current(db, job, publish=True)
+            pdf_jobs.save(db, job, policy, result, elapsed)
+        pages[number] = result
+        completed += 1
+        number += 1
+    chunks = []
+    for _, page in sorted(pages.items()):
+        if page.status == "disabled":
+            raise Problem("ocr_disabled", 422)
+        if page.error or page.status == "unreadable":
+            raise Problem(page.error or "ocr_failed", 422)
+        chunks.extend(page.chunks)
+    if not chunks:
+        raise Problem("no_text", 422)
+    return chunks
+
+
 def ingest_version(job: Job) -> str:
     if job.attempts > 3:
         raise Problem("interrupted", 409)
@@ -445,7 +478,13 @@ def ingest_version(job: Job) -> str:
         chunks = saved
     else:
         progress(job, "extraction")
-        chunks = extract(job.format, raw, policy)
+        if job.format == "pdf":
+            complete = read_pages(job, raw, policy)
+            if complete is None:
+                return "paused"
+            chunks = complete
+        else:
+            chunks = extract(job.format, raw, policy)
     quality = diagnostics.measure(chunks, policy.threshold)
     if not approved and review.requires_review(policy, chunks):
         stage(job, chunks, quality)
@@ -464,6 +503,13 @@ def ingest_version(job: Job) -> str:
 
 def purge() -> bool:
     with engine.begin() as conn:
+        conn.execute(
+            text("""WITH expired AS (
+            SELECT org_id,document_id,version,number FROM pdf_pages WHERE payload IS NOT NULL
+              AND created<=now()-interval '24 hours' ORDER BY created LIMIT 100 FOR UPDATE SKIP LOCKED
+        ) UPDATE pdf_pages p SET payload=NULL,checksum=NULL FROM expired e
+        WHERE (p.org_id,p.document_id,p.version,p.number)=(e.org_id,e.document_id,e.version,e.number)""")
+        )
         conn.execute(
             text("""WITH expired AS (
             SELECT org_id,document_id,version,first_window FROM embedding_batches

@@ -147,3 +147,27 @@ class Chunk(Source):
     section: str | None = Field(default=None, max_length=160)
     location: Location | None = None
     body: str = Field(min_length=1, max_length=550)
+
+
+PageStatus = Literal[
+    "native", "mixed", "ocr", "blank", "disabled", "unreadable", "failed"
+]
+
+
+class PdfPage(Source):
+    number: int = Field(ge=1, le=300)
+    total: int = Field(ge=1, le=300)
+    status: PageStatus
+    scanned: bool = False
+    chunks: list[Chunk] = Field(max_length=1200)
+    error: Literal["ocr_missing", "ocr_failed"] | None = None
+
+    def model_post_init(self, context: object) -> None:
+        if self.number > self.total or any(c.page != self.number for c in self.chunks):
+            raise ValueError("invalid_file")
+        if (self.status == "failed") != bool(self.error):
+            raise ValueError("invalid_file")
+        if not self.chunks and self.status in ("native", "mixed", "ocr"):
+            raise ValueError("no_text")
+        if self.chunks and self.status == "blank":
+            raise ValueError("invalid_file")
