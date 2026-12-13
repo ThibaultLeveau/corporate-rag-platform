@@ -409,3 +409,17 @@ export function EmbeddingSettings() {
     </section>
   );
 }
+export function useTerm() {
+  const [filter, type] = useState("");
+  const [title, apply] = useState("");
+  const [page, move] = useState(0);
+  useEffect(() => {
+    if (filter.trim() === title) return;
+    const timer = setTimeout(() => {
+      apply(filter.trim());
+      move(0);
+    }, 225);
+    return () => clearTimeout(timer);
+  }, [filter, title]);
+  return { filter, type, title, page, move };
+}

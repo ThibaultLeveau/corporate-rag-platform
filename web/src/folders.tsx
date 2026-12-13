@@ -100,7 +100,9 @@ export function FolderChoice({
   change,
   disabled = false,
   root,
+  hideLabel = false,
 }: {
+  hideLabel?: boolean;
   items: Directory[];
   options?: Option[];
   folder: string;
@@ -111,7 +113,7 @@ export function FolderChoice({
   const { t } = useText();
   return (
     <label>
-      {t.folderLabel}
+      {!hideLabel && t.folderLabel}
       <select
         aria-label={t.chooseFolder}
         disabled={disabled}

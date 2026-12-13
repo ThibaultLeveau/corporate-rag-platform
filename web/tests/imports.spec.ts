@@ -27,7 +27,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     ).toBe(true);
     for (const node of await page
       .locator(
-        ".batchRows,.batchSummary,.batchToolbar,.batchDrop,.storagePolicy",
+        ".batchRows,.batchSummary,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport",
       )
       .all())
       expect(await node.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
@@ -204,4 +204,49 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   expect(
     (await (await page.request.get(org + "/documents")).json()).total,
   ).toBe(4);
+  await button(t.monitor).press("Enter");
+  const jobs = page.locator("button.monitorLine");
+  const views = page.getByRole("group", { name: t.diagFilter });
+  await expect(jobs).toHaveCount(4);
+  await expect(views).toContainText(t.failed);
+  await expect(views).toContainText(t.ready);
+  await expect(button(t.importCenter)).toBeFocused();
+  await capture("ingestion");
+  const failure = jobs.filter({ hasText: "Notice" });
+  await views
+    .getByRole("button", { name: new RegExp(t.failed) })
+    .press("Enter");
+  await expect(jobs).toHaveCount(1);
+  await failure.press("Enter");
+  const report = page.getByRole("dialog", { name: t.diagnostic });
+  await expect(report.locator(".phaseFailure")).toContainText(t.diagAnalysis);
+  const target = docs.items.find(
+    (item: { title: string }) => item.title === "Notice",
+  );
+  const source = org + "/documents/" + target.id + "/versions/1/diagnostic";
+  expect((await request.get(source)).status()).toBe(404);
+  await button(t.retry).focus();
+  await capture("diagnostic-retry");
+  const retried = page.waitForRequest(
+    (r) =>
+      r.method() === "POST" && r.url().includes("/retry?expected_latest=1"),
+  );
+  await button(t.retry).press("Enter");
+  expect((await (await retried).response())?.status()).toBe(202);
+  await expect(report).toHaveCount(0);
+  await expect
+    .poll(async () => (await (await page.request.get(source)).json()).runs)
+    .toBe(3);
+  await views.getByRole("button", { name: new RegExp(t.ready) }).click();
+  await expect(jobs).toHaveCount(3);
+  await label(t.searchDocs).fill("Agents");
+  await expect(jobs).toHaveCount(1);
+  await jobs.press("Enter");
+  await expect(report).toContainText(t.diagInput);
+  await expect(report).toContainText("v2");
+  await capture("diagnostic");
+  await page.keyboard.press("Escape");
+  await expect(jobs).toBeFocused();
+  await button(t.importCenter).click();
+  await expect(button(t.monitor)).toBeFocused();
 });

@@ -70,6 +70,7 @@ import {
 } from "./folders";
 import { FilingDialog, type Batch, type Filing } from "./filing";
 import { ImportCenter, type Initial } from "./imports";
+import { Diagnostic } from "./diagnostics";
 import { dropped as dropFiles, payload } from "./import-files";
 import { SearchChecks } from "./probes";
 import { Articles, ArticleLink } from "./articles";
@@ -269,6 +270,7 @@ export function Documents({
         key={org.id}
         org={org}
         editors={editors}
+        options={options}
         initial={center}
         scope={scope}
         close={() => {
@@ -883,6 +885,7 @@ function Details({
   const { t, date, number } = useText();
   const work = useWork();
   const [page, move] = useState(0);
+  const [report, diagnose] = useState<number>();
   const [comparison, compare] = useState<{
     version: number;
     against?: number;
@@ -955,7 +958,12 @@ function Details({
                         await read(
                           api.POST(
                             "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
-                            { params: path(org, doc) },
+                            {
+                              params: {
+                                ...path(org, doc),
+                                query: { expected_latest: doc.latest.number },
+                              },
+                            },
                           ),
                         );
                         finish();
@@ -1050,6 +1058,15 @@ function Details({
               </div>
               <div className="versionTools">
                 <StageLabel version={v} />
+                {doc.editable && !browsing && (
+                  <button
+                    className="link"
+                    aria-label={t.diagnostic + " · v" + number(v.number)}
+                    onClick={() => diagnose(v.number)}
+                  >
+                    {t.diagnostic}
+                  </button>
+                )}
                 {doc.editable &&
                   v.state === "ready" &&
                   doc.published &&
@@ -1089,6 +1106,15 @@ function Details({
         </div>
       ) : (
         <Loading state={versions} />
+      )}
+      {report != null && (
+        <Diagnostic
+          org={org}
+          doc={doc.id}
+          version={report}
+          close={() => diagnose(undefined)}
+          finish={finish}
+        />
       )}
     </Modal>
   );

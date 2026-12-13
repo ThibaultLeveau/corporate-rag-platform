@@ -85,6 +85,24 @@ test("Review scans before indexing, compare with the original and open a protect
   await dialog.getByRole("button", { name: t.import, exact: true }).click();
   const open = button(t.reviewOpen + " · Intervention Atlas");
   await expect(open).toBeVisible({ timeout: 20000 });
+  await button(t.importCenter).press("Enter");
+  await button(t.monitor).press("Enter");
+  await page
+    .locator("button.monitorLine")
+    .filter({ hasText: "Intervention Atlas" })
+    .press("Enter");
+  await expect(page.getByRole("dialog", { name: t.diagnostic })).toContainText(
+    t.diagMin,
+  );
+  await button(t.reviewOpen).focus();
+  await screen("diagnostic-ocr");
+  await page.keyboard.press("Enter");
+  await expect(label(t.reviewText)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button(t.reviewOpen)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button(t.importCenter).click();
+  await page.locator(".importCenter .batchBack").click();
   await open.press("Enter");
   await expect(label(t.reviewText)).toHaveValue("Intervention Atlas");
   await dialog

@@ -9,6 +9,11 @@ import "./guide.css";
 
 const copy = {
   fr: {
+    diagnostics: [
+      "GET ingestion exige une session dans l’organisation. Le serveur limite les totaux et les lignes aux documents actifs et modifiables. Utilisez title, branch_id ou team_id, folder_id et include_subfolders, puis offset et limit (25 par défaut, 100 au maximum). view accepte all, processing, failed, ready, review ou delayed. total et items suivent ce filtre. Les compteurs par état couvrent la sélection avant view, avec la dernière version de chaque document. delayed est inclus dans processing.",
+      "GET documents/{document_id}/versions/{version}/diagnostic renvoie state, phase, error, runs et timings_ms. Les mesures absentes valent null. quality compte les passages, les caractères et les emplacements. window_count compte les vecteurs produits à l’import, reused_count les passages sans recalcul. Les opérations ignorent les lots personnels. Un accès direct sans droit de contribution ou une version non visible renvoie 404. Une sélection incohérente renvoie 422.",
+      "Passez la valeur de number dans VERSION. Pour une validation, ouvrez GET review de cette version. Après correction d’un incident, POST retry?expected_latest=$VERSION renvoie 202. Le paramètre reste facultatif pour les anciens clients. Sur 409 version_conflict ou not_failed, relisez le document. Sur 409 integrity_failed, remplacez l’original. Le délai des reprises automatiques est de cinq secondes.",
+    ],
     maintenance: [
       "Seul un contributeur de l’audience peut lire la fiche de suivi, distincte du document. GET maintenance filtre avant pagination par title et view (all, mine, due, expired ou unassigned pour les contenus sans affectation). Les archives restent hors du suivi sauf après expiration. GET documents/{document_id}/maintenance renvoie notamment steward, reassignment_needed, published, reviewed_version, due, expired et can_confirm. GET maintenance/contributors sous le document accepte name et retourne uniquement id et name des contributeurs habilités. Les deux listes acceptent offset à partir de 0 et limit de 1 à 100, par défaut 25, et renvoient items et total.",
       "Utilisez DOCUMENT_ID et relisez la fiche avant chaque écriture. Exportez POLICY_REVISION depuis .revision et USER_ID depuis le contributeur choisi. PUT remplace steward_id, review_at et expires_at. Utilisez null pour retirer l’attribution ou une date. Envoyez des dates ISO 8601 avec fuseau, par exemple 2032-03-01T10:00:00Z. La révision peut être due, l’expiration doit être future et postérieure à la révision. POST confirm requiert can_confirm, la revision et expected_version (exportez VERSION depuis .published). Le responsable désigné ou, en l’absence d’affectation, un contributeur peut confirmer. Indiquez la prochaine review_at future ou null.",
@@ -98,6 +103,11 @@ const copy = {
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
   en: {
+    diagnostics: [
+      "GET ingestion requires a session in the organization. The server limits totals and rows to active, editable documents. Use title, branch_id or team_id, folder_id and include_subfolders, then offset and limit (default 25, maximum 100). view accepts all, processing, failed, ready, review or delayed. total and items follow this filter. Per-status counts cover the selection before view and use the latest version of each document. delayed is included in processing.",
+      "GET documents/{document_id}/versions/{version}/diagnostic returns state, phase, error, runs and timings_ms. Missing measurements are null. quality counts passages, characters and locations. window_count counts vectors produced at import and reused_count counts passages without recomputation. Both operations exclude personal batch details. A direct request without contribution rights or for an invisible version returns 404. An inconsistent selection returns 422.",
+      "Set VERSION to number. For approval, open GET review for this version. After addressing an incident, POST retry?expected_latest=$VERSION returns 202. This parameter remains optional for legacy clients. On 409 version_conflict or not_failed, fetch the document again. On 409 integrity_failed, replace the original. Automatic retries wait five seconds.",
+    ],
     maintenance: [
       "Only contributors to the audience can read maintenance details, separate from the document. GET maintenance filters by title and view (all, mine, due, expired or unassigned for items without an assignment) before pagination. Archived items stay out of the list unless expired. GET documents/{document_id}/maintenance returns steward, reassignment_needed, published, reviewed_version, due, expired and can_confirm. GET maintenance/contributors under a document takes name and returns only id and name for eligible contributors. Both lists accept offset from 0 and limit from 1 to 100, default 25, and return items and total.",
       "Use DOCUMENT_ID and read fresh details before each change. Export POLICY_REVISION from .revision and USER_ID from the chosen contributor. PUT replaces steward_id, review_at and expires_at. Use null to clear a date or assignment. Supply ISO 8601 timestamps with a time zone such as 2032-03-01T10:00:00Z. Reviews can be overdue. Expiry must be in the future and after the review. POST confirm requires can_confirm, revision and expected_version (export VERSION from .published). The assigned owner or, if unassigned, a contributor can confirm the review. Set the next review_at to a future time or null.",
@@ -256,6 +266,9 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.resources}</p>
       <p>{c.selection}</p>
       <p>{c.checks}</p>
+      {c.diagnostics.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
       {c.maintenance.map((p) => (
         <p key={p}>{p}</p>
       ))}
@@ -469,6 +482,12 @@ function Book({ api }: { api: boolean }) {
                   "list_versions",
                   "set_capture",
                 ].includes(op.id) && <p>{c.review}</p>}
+                {[
+                  "ingestion_queue",
+                  "version_diagnostic",
+                  "retry_index",
+                ].includes(op.id) &&
+                  c.diagnostics.map((p) => <p key={p}>{p}</p>)}
                 {(op.route.includes("/maintenance") ||
                   op.id === "delete_document") &&
                   c.maintenance.map((p) => <p key={p}>{p}</p>)}

@@ -29,7 +29,7 @@ import {
   Form,
   type Close,
 } from "./shared";
-import { scopeKey, useRefresh, Pager, FileLink } from "./knowledge";
+import { useTerm, scopeKey, useRefresh, Pager, FileLink } from "./knowledge";
 import { ArticleLink } from "./articles";
 import type { Option } from "./folders";
 import { useText } from "./i18n";
@@ -64,21 +64,6 @@ function Status({ item }: { item: Entry }) {
       {item.review_at || item.expires_at ? t.policyScheduled : t.policyUnset}
     </span>
   );
-}
-
-function useTerm() {
-  const [filter, type] = useState("");
-  const [title, apply] = useState("");
-  const [page, move] = useState(0);
-  useEffect(() => {
-    if (filter.trim() === title) return;
-    const timer = setTimeout(() => {
-      apply(filter.trim());
-      move(0);
-    }, 225);
-    return () => clearTimeout(timer);
-  }, [filter, title]);
-  return { filter, type, title, page, move };
 }
 
 export function Maintenance({ org, editors, close }: Props) {
