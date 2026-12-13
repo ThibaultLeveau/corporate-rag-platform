@@ -145,6 +145,17 @@ export const fr = {
   batchProcessing: "En traitement",
   batchAttention: "À traiter",
   batchCompleted: "Terminé",
+  depositBatch: "Déposer",
+  depositActive: "Transfert",
+  depositReady: "Dépôt vérifié. Contrôlez les actions avant l’envoi.",
+  depositNotice: "Dépôt privé pendant 24 h. Seul Envoyer lance l’indexation.",
+  depositBytes: "Reçu",
+  depositVerified: "Fichiers vérifiés",
+  depositDiscard: "Effacer le dépôt",
+  depositReset:
+    "Les parties reçues seront effacées. Vous pourrez déposer à nouveau le fichier d’origine.",
+  upload_incomplete:
+    "Il manque des parties. Joignez le fichier d’origine pour reprendre le dépôt.",
   reportOpen: "Rapport",
   reportTitle: "Rapport d’import",
   reportPublished: "Tout publié",
@@ -157,7 +168,7 @@ export const fr = {
   batchStaged: "Reçu",
   batchSkipped: "Ignorés",
   batchRejected: "Refusé",
-  batchAttached: "Prêt à envoyer",
+  batchAttached: "Fichier joint",
   batchRemaining: "À envoyer",
   batchFile: "fichier",
   skippedItem: "Ignoré",
@@ -181,7 +192,7 @@ export const fr = {
   prepareBatch: "Préparer le lot",
   resumeHint:
     "Pour reprendre, sélectionnez à nouveau le dossier ou les fichiers manquants.",
-  resumeReady: "Fichiers vérifiés. Vous pouvez reprendre l’envoi.",
+  resumeReady: "Fichiers reconnus. Vous pouvez reprendre le dépôt.",
   sendBatch: "Envoyer",
   pauseBatch: "Suspendre",
   batchPaused:
@@ -965,6 +976,17 @@ export const en: typeof fr = {
   batchProcessing: "Processing",
   batchAttention: "Needs attention",
   batchCompleted: "Complete",
+  depositBatch: "Transfer",
+  depositActive: "Transferring",
+  depositReady: "Transfer verified. Review actions before sending.",
+  depositNotice: "Private storage for 24 hours. Only Send starts indexing.",
+  depositBytes: "Received",
+  depositVerified: "Verified files",
+  depositDiscard: "Discard upload",
+  depositReset:
+    "This clears received parts. You can transfer the original file again.",
+  upload_incomplete:
+    "Some parts are missing. Reattach the original file to resume the upload.",
   reportOpen: "Report",
   reportTitle: "Import report",
   reportPublished: "All published",
@@ -1629,6 +1651,16 @@ export function useText() {
     lang,
     t: lang === "fr" ? fr : en,
     number: (v: number) => new Intl.NumberFormat(lang).format(v),
+    transferred: (received: number, total: number) => {
+      const format = new Intl.NumberFormat(lang);
+      return (
+        format.format(received) +
+        " / " +
+        format.format(total) +
+        " " +
+        (lang === "fr" ? fr : en).byteUnit
+      );
+    },
     fileSize: (bytes: number) => {
       const units = lang === "fr" ? fr : en;
       const scale = bytes >= 1048576 ? 2 : bytes >= 1024 ? 1 : 0;

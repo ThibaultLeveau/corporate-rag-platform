@@ -27,7 +27,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     ).toBe(true);
     for (const node of await page
       .locator(
-        ".batchRows,.batchSummary,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows",
+        ".batchRows,.batchSummary,.transferNote,.entryActions,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows",
       )
       .all())
       expect(await node.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
@@ -43,7 +43,10 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   mkdirSync(dir + "/Équipe", { recursive: true });
   writeFileSync(dir + "/Agents.txt", "Service Atlas");
   writeFileSync(dir + "/Équipe/Relais.md", "# Contact\nPoste 150");
-  writeFileSync(dir + "/Mémo.txt", "Procédure P1");
+  const memo = Buffer.from(
+    "<!--" + " ".repeat(3 * 1024 ** 2) + "--><p>Procédure P1</p>",
+  );
+  writeFileSync(dir + "/Mémo.html", memo);
   await page.goto("/");
   await label(t.email).fill("camille@" + domain);
   await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
@@ -76,6 +79,84 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await capture("import-start");
   await page.keyboard.press("Enter");
   await expect(page.locator(".importEntry")).toHaveCount(3);
+  // Three slots in flight. Drop the reply for part 2 after fsync.
+  await page.route(
+    "**/uploads/*/parts/2",
+    async (route) => {
+      const result = await route.fetch();
+      expect(result.ok()).toBe(true);
+      await route.abort("failed");
+    },
+    { times: 1 },
+  );
+  await button(t.depositBatch + " (3)").click();
+  await expect(page.getByRole("alert")).toHaveText(t.unavailable);
+  const first = (await (await page.request.get(org + "/imports")).json())
+    .items[0];
+  expect(first.remaining).toBe(3);
+  const url = org + "/imports/" + first.id;
+  const interrupted = (await (await page.request.get(url)).json()).items[1];
+  expect(interrupted).toMatchObject({
+    path: "Support/Mémo.html",
+    received_bytes: 3 * 1024 ** 2,
+    state: "waiting",
+  });
+  const upload = org + "/uploads/" + interrupted.upload_id;
+  expect((await (await page.request.get(upload)).json()).missing).toEqual([4]);
+  await request.post("/api/v1/session", {
+    data: { email: "lea@" + domain, password: process.env.TEST_PASSWORD },
+  });
+  expect((await request.get(url)).status()).toBe(404);
+  expect((await request.get(upload)).status()).toBe(404);
+  await page.reload();
+  await nav(t.documents);
+  await button(t.importCenter).press("Enter");
+  await page.locator(".batchLine").first().click();
+  await expect(page.locator(".entryStatus.staged")).toHaveCount(1);
+  await expect(
+    page.getByRole("progressbar", { name: t.depositBytes }),
+  ).toHaveAttribute(
+    "value",
+    String(3 * 1024 ** 2 + Buffer.byteLength("Service Atlas")),
+  );
+  const format = new Intl.NumberFormat(t === fr ? "fr" : "en");
+  await expect(page.locator(".transferNote")).toContainText(
+    format.format(3 * 1024 ** 2 + 13) +
+      " / " +
+      format.format(
+        memo.length + 13 + Buffer.byteLength("# Contact\nPoste 150"),
+      ) +
+      " " +
+      t.byteUnit,
+    { useInnerText: true },
+  );
+  await button(t.batchRefresh).focus();
+  await capture("import-resume");
+  await label(t.browse).setInputFiles({
+    name: "Mémo.html",
+    mimeType: "text/html",
+    buffer: Buffer.alloc(memo.length, 32),
+  });
+  await expect(page.getByRole("alert")).toHaveText(t.resume_mismatch);
+  await label(t.pickDirectory).setInputFiles(dir);
+  const resumed: string[] = [];
+  page.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith(upload + "/parts/")) resumed.push(path);
+  });
+  await button(t.depositBatch + " (2)").press("Enter");
+  await expect(page.locator(".entryStatus.staged")).toHaveCount(3);
+  expect(resumed).toEqual([upload + "/parts/4"]);
+  const discard = button(t.depositDiscard + " · Support/Agents.txt");
+  await discard.press("Enter");
+  await expect(page.getByRole("dialog")).toContainText(t.depositReset);
+  await page.keyboard.press("Escape");
+  await expect(discard).toBeFocused();
+  expect(
+    (await (await page.request.get(org + "/documents")).json()).total,
+  ).toBe(0);
+  await button(t.sendBatch + " (3)").focus();
+  await capture("import-stage");
   // Commit the first item, lose its response, then open a fresh page.
   await page.route(
     "**/imports/*/items/1",
@@ -88,14 +169,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   );
   await button(t.sendBatch + " (3)").click();
   await expect(page.getByRole("alert")).toHaveText(t.unavailable);
-  const first = (await (await page.request.get(org + "/imports")).json())
-    .items[0];
-  expect(first.remaining).toBe(2);
-  const url = org + "/imports/" + first.id;
-  await request.post("/api/v1/session", {
-    data: { email: "lea@" + domain, password: process.env.TEST_PASSWORD },
-  });
-  expect((await request.get(url)).status()).toBe(404);
+  expect((await (await page.request.get(url)).json()).remaining).toBe(2);
   await page.reload();
   await nav(t.documents);
   await button(t.importCenter).press("Enter");
@@ -103,15 +177,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(page.locator(".entryStatus.ready")).toHaveCount(1, {
     timeout: 13000,
   });
-  await button(t.batchRefresh).focus();
-  await capture("import-resume");
-  await label(t.browse).setInputFiles({
-    name: "Agents.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("changed"),
-  });
-  await expect(page.getByRole("alert")).toHaveText(t.resume_mismatch);
-  await label(t.pickDirectory).setInputFiles(dir);
+  await expect(page.locator(".entryStatus.staged")).toHaveCount(2);
   await button(t.sendBatch + " (2)").press("Enter");
   await expect(page.locator(".entryStatus.ready")).toHaveCount(3, {
     timeout: 15000,

@@ -64,7 +64,7 @@ export function batchLabel(data: Model["BatchInfo"], t: Messages) {
 }
 
 function Row({ item }: { item: Item }) {
-  const { t, number, fileSize } = useText();
+  const { t, number, fileSize, transferred } = useText();
   return (
     <li className="batchName">
       <div className="row split">
@@ -75,7 +75,9 @@ function Row({ item }: { item: Item }) {
       </div>
       <small>
         {[
-          fileSize(item.size),
+          item.state === "waiting" && item.received_bytes > 0
+            ? transferred(item.received_bytes, item.size)
+            : fileSize(item.size),
           item.version ? "v" + number(item.version) : null,
           item.phase ? t[phaseNames[item.phase]] : null,
           item.elapsed_ms !== null ? number(item.elapsed_ms) + " ms" : null,

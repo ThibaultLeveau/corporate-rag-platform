@@ -11,6 +11,7 @@ function waiting(path: string, sha256: string): Model["ImportItem"] {
     title: "Atlas",
     sha256,
     size: original.size,
+    received_bytes: 0,
     state: "waiting",
     position: 1,
     version: null,

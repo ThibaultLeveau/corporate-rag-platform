@@ -362,11 +362,11 @@ export const fr: Task[] = [
     first:
       "Dans Documents, ouvrez le Centre d’import, puis Nouveau lot. Choisissez l’Audience et le Dossier de destination. Toute l’arborescence reprend cette audience.",
     second:
-      "Cliquez sur Choisir un dossier ou déposez-le dans la zone. Vérifiez les chemins, la taille et les limites. Lancez Préparer le lot, vérifiez les actions par fichier, puis cliquez sur Envoyer.",
+      "Cliquez sur Choisir un dossier ou déposez-le dans la zone. Vérifiez les chemins, la taille et les limites. Choisissez Préparer le lot, vérifiez les actions par fichier, puis cliquez sur Déposer.",
     caption:
       "Dossier Support, sous-dossier Équipe et audience avant la préparation",
     result:
-      "Les dossiers sont créés à l’envoi des fichiers retenus. Les documents apparaissent après indexation et validation éventuelle.",
+      "Le centre montre les octets reçus et les fichiers vérifiés. Le dépôt reste privé jusqu’à votre décision. Si votre navigateur ne permet pas de choisir le dossier, préparez un ZIP.",
     fix: "Si la préparation refuse un chemin, retirez les caractères ambigus, les chemins absolus ou les doublons de nom. Limitez l’arborescence à douze niveaux, destination comprise.",
   },
   {
@@ -374,14 +374,27 @@ export const fr: Task[] = [
     role: "contributor",
     title: "Reprendre un lot après une interruption",
     first:
-      "Pendant l’envoi, cliquez sur Suspendre pour terminer le fichier en cours. Après une coupure, ouvrez Documents, Centre d’import. Filtrez sur À terminer et ouvrez le lot.",
+      "Pendant le dépôt, choisissez Suspendre pour finir les parties en cours. Après une coupure, ouvrez Documents, Centre d’import. Filtrez sur À terminer et ouvrez le lot.",
     second:
-      "Cliquez sur Choisir un dossier pour le joindre à nouveau ou sur Sélectionner les fichiers pour les originaux manquants. Vérifiez le nombre restant et cliquez sur Envoyer.",
+      "Cliquez sur Choisir un dossier pour le joindre à nouveau ou sur Sélectionner les fichiers pour les originaux manquants. Vérifiez le nombre restant et cliquez sur Déposer, puis sur Envoyer une fois les actions contrôlées.",
     caption:
-      "Un premier fichier reçu et deux fichiers à joindre après reconnexion",
+      "Après la coupure, trois parties du mémo sont enregistrées et le premier fichier est vérifié",
     result:
-      "Le serveur retrouve les envois déjà enregistrés. La reprise vérifie chemin, taille et empreinte. Les fichiers déjà traités gardent leur version.",
+      "Après vérification du chemin, de la taille et de l’empreinte, le navigateur envoie uniquement les parties manquantes. Les fichiers déjà traités gardent leur version.",
     fix: "Si un fichier a changé, choisissez l’original ou utilisez Annuler les fichiers restants et créez un nouveau lot. Les fichiers restants expirent après 24 h.",
+  },
+  {
+    id: "import-stage",
+    role: "contributor",
+    title: "Confirmer un dépôt privé",
+    first:
+      "Depuis Documents, Centre d’import, ouvrez le lot. Comparez Fichiers vérifiés au nombre de fichiers à importer. Un fichier reçu peut encore être retiré avec Effacer le dépôt.",
+    second:
+      "Vérifiez l’audience, les noms et chaque action. Choisissez Envoyer pour lancer le traitement. Confirmez les remplacements éventuels.",
+    caption: "Trois fichiers reçus dans Support, encore privés avant l’envoi",
+    result:
+      "Les dossiers sont créés à l’envoi. Vous pouvez fermer la page. Les documents apparaissent après indexation et validation éventuelle.",
+    fix: "Si le contrôle échoue, vérifiez le format réel et le quota. Ignorez la ligne en cause pour traiter les autres. Utilisez Annuler les fichiers restants pour libérer le reste du dépôt.",
   },
   {
     id: "import-zip",
@@ -1413,10 +1426,10 @@ export const en: Task[] = [
     first:
       "In Documents, open Import center and choose New batch. Select the destination Audience and Folder. All files and subfolders share this audience.",
     second:
-      "Click Choose folder or drop it in the upload area. Check paths, size and limits. Select Prepare batch, review each action, then click Send.",
+      "Click Choose folder or drop it in the upload area. Check paths, size and limits. Select Prepare batch, review each action, then click Transfer.",
     caption: "Support folder, Équipe subfolder and audience before preparation",
     result:
-      "The destination folders are created as their files are submitted. Documents appear once indexing and any required reviews finish.",
+      "The center shows received bytes and verified files. The upload stays private until you decide. If the browser cannot select a folder, prepare a ZIP.",
     fix: "For an invalid path, remove ambiguous characters, absolute paths and duplicate names. Limit the tree to twelve levels including the destination.",
   },
   {
@@ -1424,14 +1437,27 @@ export const en: Task[] = [
     role: "contributor",
     title: "Resume an interrupted batch",
     first:
-      "During an upload, use Pause to finish the current file. After a disconnect, open Documents, Import center. Filter by Incomplete and open your batch.",
+      "During a transfer, use Pause to finish the parts in flight. After a disconnect, open Documents, Import center. Filter by Incomplete and open your batch.",
     second:
-      "Click Choose folder to attach the directory again or Choose files to select the missing originals. Check the remaining count and click Send.",
+      "Click Choose folder to attach the directory again or Choose files to select the missing originals. Check the remaining count and choose Transfer, then Send after reviewing the actions.",
     caption:
-      "One file already received and two files to reattach after reconnecting",
+      "After reconnecting, three parts of the memo are stored and the first file is verified",
     result:
-      "The server remembers previous submissions. Resuming verifies path, size and checksum. Previously processed files keep their version.",
+      "After matching path, size and checksum, the browser sends only missing parts. Previously processed files keep their version.",
     fix: "If a file changed, select its original or use Cancel remaining files and create another batch. Pending entries expire after 24 hours.",
+  },
+  {
+    id: "import-stage",
+    role: "contributor",
+    title: "Confirm a private upload",
+    first:
+      "In Documents, Import center, open the batch. Compare Verified files with the number of files to import. Use Discard upload to remove a received file.",
+    second:
+      "Check the audience, names and each action. Choose Send to start processing. Confirm any replacements.",
+    caption: "Three files received in Support, still private before sending",
+    result:
+      "Sending creates the folders. You can close the page. Documents appear once indexing and any required reviews finish.",
+    fix: "If validation fails, check the actual format and quota. Skip the affected row to process the others. Use Cancel remaining files to release the rest of the reservation.",
   },
   {
     id: "import-zip",

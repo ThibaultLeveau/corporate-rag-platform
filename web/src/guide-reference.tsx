@@ -26,6 +26,8 @@ export const referenceText = {
     path: "Chemin",
     query: "Requête",
     body: "Corps JSON",
+    header: "En-tête",
+    binary: "Corps binaire",
     field: "Champ",
     type: "Type",
     source: "Emplacement",
@@ -73,6 +75,8 @@ export const referenceText = {
     path: "Path",
     query: "Query",
     body: "JSON body",
+    header: "Header",
+    binary: "Binary body",
     field: "Field",
     type: "Type",
     source: "Location",
@@ -163,7 +167,11 @@ export function ParameterList({ operation }: { operation: Operation }) {
                 ? c.path
                 : source === "query"
                   ? c.query
-                  : c.body}
+                  : source === "header"
+                    ? c.header
+                    : source === "binary"
+                      ? c.binary
+                      : c.body}
             </td>
             <td className={required ? "guideRequired" : undefined}>
               {required ? c.required : c.optional}
