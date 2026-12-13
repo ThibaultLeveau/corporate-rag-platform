@@ -3,9 +3,12 @@ on: pull_request
 permissions:
   contents: read
 jobs:
-  verify:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, browsers]
     runs-on: ubuntu-latest
-    # Include the fresh-volume recovery drill after all four browser projects.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
@@ -21,4 +24,28 @@ jobs:
           python-version: "3.12"
       - run: make install
       - run: cd web && npx playwright install-deps chromium
-      - run: make check
+      - run: make check-${{ matrix.suite }}
+
+  verify:
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.13"
+          python-version: "3.12"
+      - run: make install
+      - run: make lint audit
+      - name: Require both test stacks
+        env:
+          RESULT: ${{ needs.tests.result }}
+        run: test "$RESULT" = success

@@ -12,7 +12,7 @@ import httpx2
 
 def main() -> None:
     base = os.environ["BASE_URL"] + "/api/v1"
-    if base != "http://127.0.0.1:18417/api/v1":
+    if base not in ("http://127.0.0.1:18417/api/v1", "http://127.0.0.1:18521/api/v1"):
         raise SystemExit("Use an isolated loopback instance")
     password = secrets.token_urlsafe(24)
     with (

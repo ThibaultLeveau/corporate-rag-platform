@@ -493,6 +493,8 @@ Après restauration, contrôler la révision, le nombre de comptes, les apparten
 <!-- incident -->
 ## Contrôles et incidents
 
+Sur une PR, les deux tâches `tests` exécutent `make check-core` et `make check-browsers` sur des machines distinctes avec des secrets de test éphémères. Contrôler dans chaque journal la fin des parcours, les empreintes des fichiers et la confirmation de restauration sur de nouveaux volumes. L’exemple Python publie avant le premier navigateur pour vérifier le verrouillage du modèle sur une base indexée. La première pile reprend les comptes français mobiles, la seconde ceux de l’ordinateur français. Si une tâche est interrompue, relancer sa commande complète sans réutiliser sa sauvegarde. Le contrôle `verify` exige les deux succès, le contrat, la compilation, les tests de composants et les analyses des dépendances et des secrets. Localement, `make check` couvre les quatre projets à la suite sur une seule pile jetable.
+
 Avant toute réouverture, invalider sessions et invitations restaurées, contrôler les suspensions et les délégations depuis la sauvegarde et vérifier sur un compte fictif les refus interentreprises. Pour une restauration d’exercice, conserver la copie isolée sans fournisseur réel.
 
 Suivre la santé, le nombre de 401, 403, 429 et 5xx, les redémarrages et les temps de réponse. Contrôler `docker compose ps`, puis `docker compose logs --tail 50 app`. Rapprocher X-Request-ID du journal d’accès. Aucun mot de passe, clé, token ou lien ne doit être copié dans un ticket. En cas de 503, vérifier la révision, l’espace, la base et la disponibilité du secret. En cas de 424 ou 502, contrôler modèle et adresse approuvée puis faire tester le responsable.

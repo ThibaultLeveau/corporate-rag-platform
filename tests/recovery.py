@@ -18,8 +18,10 @@ TRANSFER = (b"A" * PART_SIZE) + SOURCE
 
 
 def sign_in(client: httpx2.Client, account: str, *, group: str = "") -> str:
+    project = os.environ.get("RECOVERY_PROJECT", "fr-mobile")
+    assert project in ("fr-mobile", "fr-desktop")
     credentials = {
-        "email": f"{account}@fr-mobile.{group}atlas.example.com",
+        "email": f"{account}@{project}.{group}atlas.example.com",
         "password": os.environ["TEST_PASSWORD"],
     }
     profile = s.Profile.model_validate(
@@ -180,7 +182,8 @@ def resume_transfer(
 
 def exercise(stage: Literal["prepare", "verify"]) -> None:
     base = os.environ["BASE_URL"]
-    assert base == "http://127.0.0.1:18417"
+    port = 18521 if os.environ.get("RECOVERY_PROJECT") == "fr-desktop" else 18417
+    assert base == f"http://127.0.0.1:{port}"
     with (
         httpx2.Client(base_url=base + "/api/v1", timeout=10, trust_env=False) as owner,
         httpx2.Client(base_url=base + "/api/v1", timeout=10, trust_env=False) as lea,

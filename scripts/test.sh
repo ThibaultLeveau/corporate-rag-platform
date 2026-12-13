@@ -1,11 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
+suite="${1:-all}"
+if (( $# > 1 )); then echo "Expected one test suite" >&2; exit 2; fi
+case "$suite" in
+  all|core|browsers|measure-imports|measure-ocr) ;;
+  *) echo "Unknown test suite" >&2; exit 2 ;;
+esac
+export RECOVERY_PROJECT=fr-mobile
+if [[ "$suite" == browsers ]]; then
+  export RECOVERY_PROJECT=fr-desktop
+fi
 export AI_PROVIDERS='["OpenAI","Mistral","Claude"]' EMBEDDING_ENCRYPTION_KEY=$(openssl rand -hex 32)
 export EMBEDDING_MODELS='["fixture","alternate"]' EMBEDDING_MODEL=fixture EMBEDDING_ENDPOINT=https://embed.example.com/v1/embeddings EMBEDDING_KEY=synthetic
 export FILES_DIR=$(mktemp -d)
 export DB_PASSWORD=$(openssl rand -hex 32)
 export DB_PORT=55483 DB_HOST=127.0.0.1 APP_PORT=18417
-if [[ "${1:-}" == measure-imports || "${1:-}" == measure-ocr ]]; then
+if [[ "$suite" == browsers || "$suite" == measure-imports || "$suite" == measure-ocr ]]; then
   export DB_PORT=55484 APP_PORT=18521
 fi
 export BASE_URL="http://127.0.0.1:$APP_PORT"
@@ -25,7 +35,7 @@ recovery() {
 trap 'recovery down --volumes; stack down --volumes; rm -rf "$FILES_DIR"' EXIT
 stack up --wait db
 alembic upgrade head
-if [[ "${1:-}" == measure-ocr ]]; then
+if [[ "$suite" == measure-ocr ]]; then
   stack up --build --wait
   python -m tests.seed
   python -m tests.ocr_duration "$(stack ps -q worker)" "rag-check-$$"
@@ -34,7 +44,7 @@ if [[ "${1:-}" == measure-ocr ]]; then
     grep ^usage_usec /sys/fs/cgroup/cpu.stat'
   exit 0
 fi
-if [[ "${1:-}" == measure-imports ]]; then
+if [[ "$suite" == measure-imports ]]; then
   stack up --build --wait
   python -m tests.corpus
   python -m tests.seed
@@ -47,27 +57,38 @@ if [[ "${1:-}" == measure-imports ]]; then
   done
   exit 0
 fi
-alembic downgrade base
-alembic upgrade 0001
-alembic upgrade 0002
-alembic upgrade 0003
-python -m tests.upgrade
-pytest -q
+if [[ "$suite" == browsers ]]; then
+  python -c 'import os; from service.bootstrap import bootstrap; bootstrap("operator@example.com", "Operator", os.environ["TEST_PASSWORD"])'
+else
+  alembic downgrade base
+  alembic upgrade 0001
+  alembic upgrade 0002
+  alembic upgrade 0003
+  python -m tests.upgrade
+  pytest -q
+fi
 stack up --build --wait || { stack logs --tail 20 app; exit 1; }
-# Pytest published into the host sandbox. Transfer its files to the matching
-# database's private volume before introducing the browser fixtures.
-COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$FILES_DIR" . |
-  stack exec -T app tar --no-same-owner --no-overwrite-dir -xf - -C /private-files
+if [[ "$suite" != browsers ]]; then
+  # Pytest published into the host sandbox. Transfer its files to the matching
+  # database's private volume before introducing the browser fixtures.
+  COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$FILES_DIR" . |
+    stack exec -T app tar --no-same-owner --no-overwrite-dir -xf - -C /private-files
+fi
 curl --fail --silent --max-time 10 "$BASE_URL/api/v1/health"
 python -m tests.corpus
-stack exec -T worker python - < tests/ocr_checks.py
-python scripts/check_examples.py
+if [[ "$suite" != browsers ]]; then
+  stack exec -T worker python - < tests/ocr_checks.py
+  python scripts/check_examples.py
+fi
+# Index the example before testing that the platform model is locked.
 EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python examples/administration.py
 python -m tests.seed
-# Interrupt only the worker of this disposable Compose project.
-python -m tests.import_drill "$(stack ps -q worker)" "rag-check-$$"
-python -m tests.ocr_drill "$(stack ps -q worker)" "rag-check-$$"
-npm --prefix web run e2e
+if [[ "$suite" != browsers ]]; then
+  # Interrupt only the worker of this disposable Compose project.
+  python -m tests.import_drill "$(stack ps -q worker)" "rag-check-$$"
+  python -m tests.ocr_drill "$(stack ps -q worker)" "rag-check-$$"
+fi
+RAG_BROWSER_GROUP="$suite" npm --prefix web run e2e
 python -m tests.recovery prepare
 # Stop both writers before capturing the database and matching private volume.
 umask 077
