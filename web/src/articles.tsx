@@ -577,6 +577,7 @@ function DraftEditor({
         ) : (
           <Suspense fallback={<p role="status">{t.loading}</p>}>
             <RichArticle
+              orgId={org.id}
               key={mode + templateVersion}
               focusStart={mode === "rich" && templateVersion > 0}
               source={body}
@@ -837,6 +838,7 @@ function Reader({
         {state.value ? (
           <Suspense fallback={<p role="status">{t.loading}</p>}>
             <RichArticle
+              orgId={org.id}
               source={state.value.markdown}
               layout={state.value.structure}
               citation={

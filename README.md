@@ -215,6 +215,10 @@ Avec 0042, dans **Créer un article**, choisissez l’audience puis **Importer u
 
 With 0042, choose the audience under **Create article** and use **Import .md** on the blank page. Under **Markdown**, use **Export Markdown** to download the saved draft including its illustrations. Check `tests/test_article_markdown.py` and `web/tests/article-files.spec.ts`, including recovery without duplication and revocation during parsing. Once Markdown receipts exist, restoring 0041 requires both volumes backed up before migration.
 
+Le collage Word ou HTML passe par **Vérifier le collage** avant insertion. Les commandes **Encadré** et **Bloc de code** sont disponibles dans l’éditeur. Rejouer `tests/test_article_paste.py` et `web/tests/article-paste.spec.ts` avec `make check`. Pas de migration supplémentaire.
+
+Word or HTML paste opens **Review pasted content** before insertion. The editor includes **Callout** and **Code block**. Exercise `tests/test_article_paste.py` and `web/tests/article-paste.spec.ts` with `make check`. No additional migration.
+
 ### Suivi des contenus / Content reviews
 
 La migration 0014 ajoute aux documents et articles une attribution facultative, une échéance de révision et une expiration à la seconde. Dans **Documents → Révisions**, les contributeurs peuvent filtrer par responsable, vérifier une version précise puis fixer une autre date en UTC. Une échéance de révision laisse le contenu disponible. L’expiration coupe l’accès aux sources et aux réponses dépendantes, même si le worker est arrêté. Un renouvellement explicite peut rétablir les liens de la même version. Une archive reste archivée. Sauvegardez ensemble la base et les fichiers, appliquez la migration et actualisez API et worker ensemble. `make check` couvre les conflits, les transferts, l’expiration pendant la génération et le refus après restauration.

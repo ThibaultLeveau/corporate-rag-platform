@@ -345,6 +345,16 @@ export const fr = {
   markdownStart: "Créer le brouillon",
   markdownExport: "Exporter en Markdown",
   articleBlank: "Page vierge",
+  articleCallout: "Encadré",
+  articleCodeBlock: "Bloc de code",
+  articlePaste: "Vérifier le collage",
+  articlePasteMode: "Format du collage",
+  articlePasteRich: "Mise en forme",
+  articlePastePlain: "Texte brut",
+  articlePasteRemoved:
+    "Certains éléments ont été retirés. Vérifiez le texte, les liens et la mise en forme. Ajoutez les images séparément.",
+  articlePasteMoved:
+    "La sélection a changé. Fermez cet aperçu puis collez à nouveau à l’endroit souhaité.",
   articleUntitled: "Sans titre",
   articleTemplate: "Modèle",
   drafts: "Mes brouillons",
@@ -1382,6 +1392,16 @@ export const en: typeof fr = {
   markdownStart: "Create draft",
   markdownExport: "Export Markdown",
   articleBlank: "Blank page",
+  articleCallout: "Callout",
+  articleCodeBlock: "Code block",
+  articlePaste: "Review pasted content",
+  articlePasteMode: "Paste format",
+  articlePasteRich: "Formatted",
+  articlePastePlain: "Plain text",
+  articlePasteRemoved:
+    "Some elements were removed. Check text, links and formatting. Add images separately.",
+  articlePasteMoved:
+    "The selection changed. Close this preview and paste again at the intended location.",
   articleUntitled: "Untitled",
   articleTemplate: "Template",
   drafts: "My drafts",
