@@ -657,6 +657,18 @@ operations = {
         "Save the text and check the revision",
         r'{title:"Support",revision:(env.REVISION|tonumber),markdown:("# Atlas\n\nIncident P1. 15 minutes.\n\n![Atlas](media/"+env.DIGEST+")")}',
     ),
+    "compare_draft": (
+        "contributor",
+        "Comparer une saisie locale au brouillon privé actuel",
+        "Compare local text with the current private draft",
+        '{title:"Support",revision:(env.REVISION|tonumber),markdown:env.ARTICLE_TEXT}',
+    ),
+    "copy_draft": (
+        "contributor",
+        "Garder la saisie locale dans un autre brouillon privé",
+        "Keep local text in a separate private draft",
+        '{title:"Support bis",revision:(env.REVISION|tonumber),markdown:env.ARTICLE_TEXT}',
+    ),
     "publish_article": (
         "contributor",
         "Valider et envoyer le brouillon en indexation",
@@ -917,6 +929,7 @@ def generate() -> None:
             "decide_recognition",
             "open_review_copy",
             "create_draft",
+            "copy_draft",
         ):
             command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
         if body == "application/octet-stream":

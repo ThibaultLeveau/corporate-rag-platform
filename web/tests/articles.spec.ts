@@ -326,23 +326,34 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   const profile = await (await page.request.get("/api/v1/session")).json();
   const edit = (await (await page.request.get(org + "/article-drafts")).json())
     .items[0];
+  const alternate = summary.replace("15 minutes", "20 minutes");
   const concurrent = await page.request.put(
     org + "/article-drafts/" + edit.id,
     {
       headers: { "X-CSRF-Token": profile.csrf },
-      data: { title, revision: edit.revision, markdown: "Edition B" },
+      data: { title, revision: edit.revision, markdown: alternate },
     },
   );
   expect(concurrent.ok()).toBe(true);
-  await code.fill("Edition A");
+  await code.fill(summary);
   await expect(page.getByRole("alert")).toHaveText(t.draft_conflict);
-  await expect(code).toHaveValue("Edition A");
+  await expect(code).toHaveValue(summary);
+  const compareButton = page
+    .locator(".draftCommands")
+    .getByRole("button", { name: t.compare, exact: true });
+  await compareButton.press("Enter");
+  await expect(page.locator(".draftSides mark")).toHaveText(["15", "20"]);
+  await expect(button(t.draftCopy)).toBeInViewport({ ratio: 1 });
+  await capture("article-conflict");
+  await page.keyboard.press("Escape");
+  await expect(compareButton).toBeFocused();
+  await expect(code).toHaveValue(summary);
   await button(t.draftReload).click();
   await dialog
     .last()
     .getByRole("button", { name: t.draftReload, exact: true })
     .click();
-  await expect(body).toHaveText("Edition B");
+  await expect(body).toHaveText(alternate);
   await button(t.draftDiscard).click();
   await dialog
     .last()
@@ -377,4 +388,60 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.locator(".draftResume")).toContainText(t.articleUntitled);
+  await page.locator(".draftResume").click();
+  await button(t.articleMarkdown).click();
+  const second = await page.context().newPage();
+  const other = (name: string) =>
+    second.getByRole("button", { name, exact: true });
+  await second.goto("/");
+  if (mobile) await other(t.menu).click();
+  await other(t.documents).click();
+  if (mobile) await other(t.browseFolders).click();
+  await other(t.drafts).click();
+  await second.locator(".draftResume").click();
+  await other(t.articleMarkdown).click();
+  const otherCode = second.getByRole("textbox", { name: t.articleMarkdown });
+  await otherCode.fill(alternate);
+  await expect(second.getByText(t.draftSaved, { exact: true })).toBeVisible();
+  await page.bringToFront();
+  await code.fill(summary);
+  await compareButton.press("Enter");
+  await expect(page.locator(".draftSides mark")).toHaveText(["15", "20"]);
+  const third = summary.replace("15 minutes", "30 minutes");
+  await otherCode.fill(third);
+  await expect(second.getByText(t.draftSaved, { exact: true })).toBeVisible();
+  const comparison = page.locator(".draftComparison");
+  await button(t.draftCopy).press("Enter");
+  await expect(comparison.getByRole("alert")).toHaveText(t.draft_conflict);
+  await comparison
+    .getByRole("button", { name: t.compare, exact: true })
+    .click();
+  await expect(page.locator(".draftSides mark")).toHaveText(["15", "30"]);
+  const copyTitle = french ? "Incident Atlas" : "Atlas incident";
+  await label(t.draftCopyTitle).fill(copyTitle);
+  const copies = collection + "/" + inFolder.id + "/copies";
+  await page.route(
+    copies,
+    async (route) => {
+      expect((await route.fetch()).status()).toBe(201);
+      return route.abort("failed");
+    },
+    { times: 1 },
+  );
+  await button(t.draftCopy).click();
+  await expect(comparison.getByRole("alert")).toBeVisible();
+  await expect(label(t.draftCopyTitle)).toHaveValue(copyTitle);
+  await button(t.draftCopy).click();
+  await expect(body).toHaveText(summary);
+  await expect(label(t.draftTitle)).toHaveValue(copyTitle);
+  await expect(otherCode).toHaveValue(third);
+  await second.close();
+  const pair = await (await page.request.get(collection)).json();
+  expect(pair.total).toBe(2);
+  expect(pair.items[0].folder_id).toBe(parent);
+  expect(
+    (await request.get(collection + "/" + pair.items[0].id)).status(),
+  ).toBe(404);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".draftResume")).toHaveCount(2);
 });

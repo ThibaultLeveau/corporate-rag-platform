@@ -631,7 +631,24 @@ def exercise(folder: Path) -> None:
     env["REVISION"] = str(run("read_draft")["revision"])
     env["DIGEST"] = run("upload_illustration")["sha256"]
     run("draft_illustration")
-    env["REVISION"] = str(run("save_draft")["revision"])
+    saved_revision = str(run("save_draft")["revision"])
+    env.update(
+        ARTICLE_TEXT="Incident P1. 5 minutes.\n\n![Atlas](media/" + env["DIGEST"] + ")"
+    )
+    comparison = run("compare_draft")
+    assert "15 minutes" in comparison["markdown"] and comparison["local_changes"]
+    run("copy_draft", 409)
+    source_id = env["DRAFT_ID"]
+    env["REVISION"] = str(comparison["revision"])
+    assert env["REVISION"] == saved_revision
+    duplicate = run("copy_draft")
+    assert duplicate["markdown"] == env["ARTICLE_TEXT"] and duplicate["id"] != source_id
+    assert run("copy_draft")["id"] == duplicate["id"]
+    env.update(DRAFT_ID=duplicate["id"], REVISION=str(duplicate["revision"]))
+    run("draft_illustration")
+    run("discard_draft")
+    env.update(DRAFT_ID=source_id, REVISION=saved_revision)
+    del env["ARTICLE_TEXT"]
     env.update(
         DOCUMENT_ID=run("publish_article")["id"], VERSION="1", LATEST_VERSION="1"
     )
