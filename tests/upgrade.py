@@ -698,6 +698,38 @@ def upgrade_originals(org: UUID) -> None:
             VALUES(:org,:user,:receipt)"""),
             keys,
         )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0039")
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(
+                text("SELECT operation FROM draft_creations WHERE request_id=:receipt"),
+                keys,
+            )
+            == "create"
+        )
+        conn.execute(
+            text("""INSERT INTO draft_creations(org_id,user_id,operation,request_id)
+            VALUES(:org,:user,'copy',:receipt)"""),
+            keys,
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text("""INSERT INTO draft_creations(org_id,user_id,operation,request_id)
+                VALUES(:org,:user,'copy',:receipt)"""),
+                keys,
+            )
+    with pytest.raises(DBAPIError, match="draft copy receipts"):
+        command.downgrade(config, "0038")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "DELETE FROM draft_creations WHERE org_id=:org AND request_id=:receipt AND operation='copy'"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0038")
     with pytest.raises(DBAPIError, match="draft creation receipts"):
         command.downgrade(config, "0037")
     with engine.begin() as conn:

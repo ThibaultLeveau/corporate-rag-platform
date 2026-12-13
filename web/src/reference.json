@@ -5256,6 +5256,122 @@
     "curl": "jq -nc '{title:\"Support\",revision:(env.REVISION|tonumber),markdown:(\"# Atlas\\n\\nIncident P1. 15 minutes.\\n\\n![Atlas](media/\"+env.DIGEST+\")\")}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "compare_draft",
+    "role": "contributor",
+    "fr": "Comparer une saisie locale au brouillon privé actuel",
+    "en": "Compare local text with the current private draft",
+    "route": "POST /api/v1/organizations/{org_id}/article-drafts/{draft_id}/comparison",
+    "status": "200",
+    "output": "DraftComparison · local_changes, markdown, revision, stored_changes, title",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "markdown",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "title",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{title:\"Support\",revision:(env.REVISION|tonumber),markdown:env.ARTICLE_TEXT}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/comparison\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "copy_draft",
+    "role": "contributor",
+    "fr": "Garder la saisie locale dans un autre brouillon privé",
+    "en": "Keep local text in a separate private draft",
+    "route": "POST /api/v1/organizations/{org_id}/article-drafts/{draft_id}/copies",
+    "status": "201",
+    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, team_id, title, updated",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "markdown",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "title",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{title:\"Support bis\",revision:(env.REVISION|tonumber),markdown:env.ARTICLE_TEXT}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/copies\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+  },
+  {
     "id": "publish_article",
     "role": "contributor",
     "fr": "Valider et envoyer le brouillon en indexation",

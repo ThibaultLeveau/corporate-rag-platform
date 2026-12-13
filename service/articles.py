@@ -138,17 +138,21 @@ def start(
     *,
     previous: s.Document | None = None,
     key: UUID | None = None,
+    copy_from: tuple[ArticleDraft, int] | None = None,
 ) -> ArticleDraft:
     folders.destination(db, rights, data, data.folder_id)
-    fingerprint = (
-        hashlib.sha256(data.model_dump_json().encode()).digest() if key else None
-    )
+    operation = "copy" if copy_from else "create"
+    footprint = data.model_dump_json().encode()
+    if copy_from:
+        source, expected = copy_from
+        footprint = source.id.bytes + expected.to_bytes(4, "big") + footprint
+    fingerprint = hashlib.sha256(footprint).digest() if key else None
     if key:
         receipt = db.execute(
             text("""SELECT r.draft_id,d.creation_hash FROM draft_creations r
               LEFT JOIN article_drafts d ON (d.org_id,d.user_id,d.id)=(r.org_id,r.user_id,r.draft_id)
-              WHERE r.org_id=:org AND r.user_id=:user AND r.request_id=:key"""),
-            {"org": rights.org, "user": rights.user, "key": key},
+              WHERE r.org_id=:org AND r.user_id=:user AND r.operation=:op AND r.request_id=:key"""),
+            {"org": rights.org, "user": rights.user, "key": key, "op": operation},
         ).one_or_none()
         if receipt:
             if receipt.draft_id is None:
@@ -157,6 +161,8 @@ def start(
             if receipt.creation_hash != fingerprint:
                 raise Problem("conflict", 409)
             return existing
+    if copy_from and copy_from[0].revision != copy_from[1]:
+        raise Problem("draft_conflict", 409)
     ident = uuid4()
     params = {
         "org": rights.org,
@@ -166,6 +172,7 @@ def start(
         "doc": previous.id if previous else None,
         "base": previous.latest.number if previous else None,
         "digest": fingerprint,
+        "op": operation,
         "key": key,
     }
     if db.scalar(
@@ -183,10 +190,18 @@ def start(
     )
     if key:
         db.execute(
-            text("""INSERT INTO draft_creations(org_id,user_id,request_id,draft_id)
-            VALUES(:org,:user,:key,:id)"""),
+            text("""INSERT INTO draft_creations(org_id,user_id,operation,request_id,draft_id)
+            VALUES(:org,:user,:op,:key,:id)"""),
             params,
         )
+    if copy_from:
+        source = copy_from[0]
+        references = {match[2] for match in edition.REFERENCE.finditer(data.markdown)}
+        if len(references) > edition.MAX_IMAGES:
+            raise Problem("image_limit", 409)
+        for digest in references:
+            store(db, rights, ident, image(db, rights, source.id, digest))
+        read(db, rights, source.id, source.revision)
     return read(db, rights, ident)
 
 

@@ -71,14 +71,17 @@ def verify_article(
     entries = author.get(drafts).raise_for_status().json()["items"]
     (entry,) = [item for item in entries if item["document_id"] == str(document.id)]
     independent = [item for item in entries if item["document_id"] is None]
-    (incident,) = independent
-    incident_path = drafts + "/" + incident["id"]
+    assert len(entries) == 3 and len(independent) == 2
     assert (
-        incident["folder_id"]
-        and "Symptômes"
-        in author.get(incident_path).raise_for_status().json()["markdown"]
+        independent[0]["folder_id"]
+        and independent[0]["folder_id"] == independent[1]["folder_id"]
     )
-    assert outsider.get(incident_path).status_code == 404
+    for item in independent:
+        private = drafts + "/" + item["id"]
+        expected = "15 minutes" if item["title"] == "Incident Atlas" else "30 minutes"
+        assert expected in author.get(private).raise_for_status().json()["markdown"]
+        assert outsider.get(private).status_code == 404
+    assert sum(item["title"] == "Incident Atlas" for item in independent) == 1
     draft = drafts + "/" + entry["id"]
     assert author.get(draft).raise_for_status().json()["markdown"] == markdown
     for target in [draft, article]:

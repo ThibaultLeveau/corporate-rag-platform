@@ -16,6 +16,7 @@ from service import (
     conversations,
     corrections,
     diagnostics,
+    draft_comparison,
     embeddings,
     filing,
     folders,
@@ -1201,6 +1202,31 @@ def save_draft(
 ) -> articles.ArticleDraft:
     identity.limit("save:" + str(user.id), 120)
     return articles.save(db, visibility(db, org_id, user, lock=True), draft_id, data)
+
+
+@router.post(draft + "/comparison")
+def compare_draft(
+    org_id: UUID, draft_id: UUID, data: articles.DraftUpdate, db: Db, user: User
+) -> draft_comparison.DraftComparison:
+    identity.limit("save:" + str(user.id), 120)
+    return draft_comparison.compare(
+        db, visibility(db, org_id, user, lock=True), draft_id, data
+    )
+
+
+@router.post(draft + "/copies", status_code=201)
+def copy_draft(
+    org_id: UUID,
+    draft_id: UUID,
+    data: articles.DraftUpdate,
+    db: Db,
+    user: User,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+) -> articles.ArticleDraft:
+    identity.limit("draft:" + str(user.id), 30)
+    return draft_comparison.copy(
+        db, visibility(db, org_id, user, lock=True), draft_id, data, key
+    )
 
 
 @router.delete(draft)
