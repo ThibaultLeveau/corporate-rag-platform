@@ -174,6 +174,11 @@ def exercise(folder: Path) -> None:
     assert run("preview_document")[0]["version"] == 2
     run("download")
     assert run("search")[0]["version"] == 2
+    env["SEARCH_TERM"] = "support"
+    tagged = run("search")[0]
+    assert tagged["document_id"] == env["DOCUMENT_ID"]
+    assert "support" not in tagged["body"].lower()
+    del env["SEARCH_TERM"]
     result = run("ask")
     assert result["document_ids"] == [env["DOCUMENT_ID"]]
     env["CONVERSATION_ID"] = result["id"]

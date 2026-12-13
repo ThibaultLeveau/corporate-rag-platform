@@ -169,6 +169,8 @@ def test_title_renaming_invalidates_checks_and_active_generation(
         )
         change.assert_called_once()
     assert owner.get(checks).json()["items"][0]["state"] == "pending"
+    assert probes.process()
+    assert owner.get(checks).json()["items"][0]["state"] == "miss"
     assert not owner.get(org + "/conversations").json()
     with engine.begin() as conn:
         assert (

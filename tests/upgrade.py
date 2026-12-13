@@ -352,6 +352,34 @@ def upgrade_originals(org: UUID) -> None:
             keys,
         )
     command.downgrade(config, "0017")
+    command.upgrade(config, "0018")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE documents SET tags=ARRAY['urgent'] WHERE id=:doc"), keys
+        )
+        conn.execute(
+            text(
+                "UPDATE search_checks SET state='miss', checked=now() WHERE org_id=:org"
+            ),
+            keys,
+        )
+    command.upgrade(config, "0019")
+    with engine.begin() as conn:
+        assert conn.scalar(text("SELECT tags FROM documents WHERE id=:doc"), keys) == [
+            "urgent"
+        ]
+        conn.execute(
+            text("UPDATE documents SET tags=ARRAY['priority'] WHERE id=:doc"), keys
+        )
+        assert (
+            conn.scalar(text("SELECT state FROM search_checks WHERE org_id=:org"), keys)
+            == "pending"
+        )
+    command.downgrade(config, "0018")
+    with engine.begin() as conn:
+        assert conn.scalar(text("SELECT tags FROM documents WHERE id=:doc"), keys) == [
+            "priority"
+        ]
     command.upgrade(config, "head")
     with engine.begin() as conn:
         assert conn.scalar(text("SELECT 1 FROM search_checks WHERE org_id=:org"), keys)
