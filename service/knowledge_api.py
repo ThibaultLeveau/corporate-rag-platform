@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from service import (
     article_files,
+    article_links,
     article_paste,
     article_publication,
     article_templates,
@@ -1164,6 +1165,30 @@ draft = drafts + "/{draft_id}"
 article = doc + "/versions/{version}/article"
 ImageDigest = Annotated[str, Path(pattern=r"^[a-f0-9]{64}$")]
 DraftNumber = Annotated[int, Query(ge=1, le=2147483647)]
+
+
+@router.get(doc + "/article-link")
+def document_reference(
+    org_id: UUID, document_id: UUID, db: Db, user: User
+) -> article_links.ArticleReference:
+    return article_links.reference(
+        db, visibility(db, org_id, user, lock=True), document_id
+    )
+
+
+@router.get(org + "/article-links/{reference}")
+def resolve_reference(
+    org_id: UUID,
+    reference: UUID,
+    db: Db,
+    user: User,
+    offset: Offset = 0,
+    limit: Limit = 10,
+) -> article_links.LinkedPassages:
+    identity.limit("article-link:" + str(user.id), 90)
+    return article_links.resolve(
+        db, visibility(db, org_id, user, lock=True), reference, offset, limit
+    )
 
 
 @router.get(org + "/article-templates")

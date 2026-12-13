@@ -95,6 +95,7 @@ umask 077
 stack stop worker app
 counts="SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM memberships),
   (SELECT count(*) FROM teams), (SELECT count(*) FROM documents),
+  (SELECT md5(string_agg(link_ref::text,',' ORDER BY id)) FROM documents),
   (SELECT count(*) FROM versions), (SELECT count(*) FROM passages),
   (SELECT count(*) FROM versions WHERE quality IS NOT NULL),
   (SELECT sum(runs) FROM versions), (SELECT sum(window_count) FROM versions),

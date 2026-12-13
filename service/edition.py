@@ -20,6 +20,7 @@ from service.segments import Block, Row, bounded, cells, clean, split
 MAX_IMAGES = 12
 IMAGE_BYTES = 2 * 1024**2
 MAX_SOURCE = 120000
+INTERNAL = re.compile(r"internal/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
 REFERENCE = re.compile(r"!\[([^\[\]\\\r\n]{1,160})\]\(media/([0-9a-f]{64})\)")
 INLINE = re.compile(
     r"!\[([^\[\]\\\r\n]{1,160})\]\(data:image/png;base64,([A-Za-z0-9+/=]+)\)"
@@ -124,7 +125,10 @@ def portable(data: bytes) -> Portable:
 
 def inline(tokens: list[Token], images: dict[str, bytes]) -> str:
     parts = []
-    for token in tokens:
+    skip_until = 0
+    for index, token in enumerate(tokens):
+        if index < skip_until:
+            continue
         if token.type == "html_inline" and token.content == "<br>":
             parts.append("\n")
             continue
@@ -132,6 +136,19 @@ def inline(tokens: list[Token], images: dict[str, bytes]) -> str:
             raise ValueError("unsafe_article")
         if token.type == "link_open":
             link = str(token.attrGet("href"))
+            if INTERNAL.fullmatch(link):
+                # The destination stays opaque, even inside a heading or a
+                # table cell. The anchor must not contain a title or a label.
+                if (
+                    token.attrGet("title") is not None
+                    or index + 2 >= len(tokens)
+                    or tokens[index + 1].type != "text"
+                    or tokens[index + 1].content != "↗"
+                    or tokens[index + 2].type != "link_close"
+                ):
+                    raise ValueError("unsafe_article")
+                skip_until = index + 3
+                continue
             url = urlsplit(link)
             if (
                 url.scheme != "https"
