@@ -345,6 +345,21 @@ def ingest_version(job: Job) -> str:
 
 def purge() -> bool:
     with engine.begin() as conn:
+        conn.execute(
+            text("""WITH expired AS (
+            SELECT org_id,id FROM import_batches WHERE created<now()-interval '30 days'
+            ORDER BY created LIMIT 50 FOR UPDATE SKIP LOCKED)
+            DELETE FROM import_batches b USING expired e WHERE (b.org_id,b.id)=(e.org_id,e.id)""")
+        )
+        conn.execute(
+            text("""WITH expired AS (
+            SELECT i.org_id,i.batch_id,i.position FROM import_items i JOIN import_batches b
+            ON (b.org_id,b.id)=(i.org_id,i.batch_id)
+            WHERE b.created<now()-interval '24 hours' AND i.state IN ('waiting','staged')
+            LIMIT 100 FOR UPDATE OF b,i SKIP LOCKED)
+            UPDATE import_items i SET state='skipped',staged=NULL FROM expired e
+            WHERE (i.org_id,i.batch_id,i.position)=(e.org_id,e.batch_id,e.position)""")
+        )
         keys = conn.scalars(
             text(
                 "SELECT storage FROM file_purges ORDER BY created LIMIT 50 FOR UPDATE SKIP LOCKED"

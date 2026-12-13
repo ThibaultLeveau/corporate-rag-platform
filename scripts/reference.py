@@ -224,6 +224,62 @@ operations = {
         "Choose an approved model before first indexing",
         "{model:env.EMBEDDING_MODEL}",
     ),
+    "get_import_limits": (
+        "owner",
+        "Consulter les quotas, le stockage et les octets réservés",
+        "Read quotas, storage use and reserved bytes",
+        "",
+    ),
+    "set_import_limits": (
+        "owner",
+        "Définir les plafonds des dépôts, lots et versions",
+        "Set file, batch and version storage limits",
+        "{file_mib:8,batch_mib:256,batch_files:250,storage_mib:5120}",
+    ),
+    "list_imports": (
+        "member",
+        "Suivre ses propres lots encore autorisés",
+        "Track your own accessible batches",
+        "",
+    ),
+    "create_import": (
+        "contributor",
+        "Préparer un dossier avec ses chemins et empreintes",
+        "Prepare a directory with paths and checksums",
+        '{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,files:[{path:"Equipe/Guide.txt",size:5,sha256:"'
+        + hashlib.sha256(b"Atlas").hexdigest()
+        + '"}]}',
+    ),
+    "import_zip": (
+        "contributor",
+        "Vérifier et réserver le contenu d’une archive ZIP",
+        "Check and reserve the contents of a ZIP archive",
+        "{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}",
+    ),
+    "get_import": (
+        "contributor",
+        "Relire les fichiers, conflits et statuts du lot",
+        "Read batch files, conflicts and live states",
+        "",
+    ),
+    "submit_item": (
+        "contributor",
+        "Envoyer un fichier manquant ou décider d’une action",
+        "Send a missing file or select an action",
+        '{action:"publish",content:("Atlas"|@base64)}',
+    ),
+    "cancel_import": (
+        "contributor",
+        "Annuler les fichiers restants et libérer les réservations",
+        "Cancel remaining files and release reserved bytes",
+        "",
+    ),
+    "forget_import": (
+        "contributor",
+        "Retirer le suivi sans supprimer les documents reçus",
+        "Remove tracking while keeping submitted documents",
+        "",
+    ),
     "get_capture": (
         "owner",
         "Lire les règles de reconnaissance et de contrôle",
@@ -484,6 +540,8 @@ def generate() -> None:
         url = re.sub(r"{(\w+)}", lambda m: "$" + str(m.group(1)).upper(), str(path))
         if action == "disconnect_provider":
             url += "?provider=$PROVIDER"
+        if action == "list_imports":
+            url += "?status=receiving&limit=20&offset=0"
         if action == "list_documents":
             url += "?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&include_subfolders=true&tag=support"
         if action == "list_search_checks":

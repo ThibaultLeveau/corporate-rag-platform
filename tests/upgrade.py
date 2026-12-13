@@ -197,6 +197,26 @@ def upgrade_originals(org: UUID) -> None:
         )
     with pytest.raises(DBAPIError, match="retrieval checks"):
         command.downgrade(config, "0010")
+    command.upgrade(config, "0012")
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(
+                text("SELECT import_limits FROM organizations WHERE id=:org"), keys
+            )
+            == {}
+        )
+        assert not conn.scalar(text("SELECT 1 FROM import_batches"))
+    command.downgrade(config, "0011")
+    command.upgrade(config, "0012")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                """UPDATE organizations SET import_limits='{"batch_files": 20}' WHERE id=:org"""
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="import receipts"):
+        command.downgrade(config, "0011")
     command.upgrade(config, "head")
     with engine.begin() as conn:
         assert conn.scalar(text("SELECT 1 FROM search_checks WHERE org_id=:org"), keys)

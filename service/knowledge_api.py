@@ -15,10 +15,14 @@ from service import (
     folders,
     generation,
     identity,
+    import_views,
+    imports,
     index_changes,
     library,
+    manifest,
     probes,
     providers,
+    quotas,
     retrieval,
     review,
     versioning,
@@ -147,6 +151,93 @@ def update_archive(org_id: UUID, data: s.ArchiveChange, db: Db, user: User) -> s
     return s.Done()
 
 
+batches = org + "/imports"
+batch = batches + "/{batch_id}"
+
+
+@router.get(org + "/import-limits")
+def get_import_limits(org_id: UUID, db: Db, user: User) -> quotas.Storage:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    return quotas.usage(db, org_id)
+
+
+@router.put(org + "/import-limits")
+def set_import_limits(
+    org_id: UUID, data: quotas.ImportLimits, db: Db, user: User
+) -> quotas.Storage:
+    identity.authorize(db, user, org_id, "settings", lock=True)
+    return quotas.configure(db, org_id, data)
+
+
+@router.get(batches)
+def list_imports(
+    org_id: UUID,
+    db: Db,
+    user: User,
+    offset: Offset = 0,
+    limit: Limit = 20,
+    status: manifest.ImportFilter | None = None,
+) -> manifest.ImportPage:
+    return import_views.listing(
+        db, visibility(db, org_id, user, lock=True), offset, limit, status
+    )
+
+
+@router.post(batches, status_code=201)
+def create_import(
+    org_id: UUID, data: manifest.Manifest, db: Db, user: User
+) -> manifest.BatchDetails:
+    identity.limit("import:" + str(user.id), 20)
+    return imports.prepare(db, visibility(db, org_id, user, lock=True), data)
+
+
+@router.post(batches + "/zip", status_code=201)
+def import_zip(
+    org_id: UUID, data: manifest.ZipImport, db: Db, user: User
+) -> manifest.BatchDetails:
+    identity.limit("unpack:" + str(user.id), 6)
+    folders.destination(db, visibility(db, org_id, user), data, data.folder_id)
+    members = manifest.unpack(data)
+    return imports.prepare(db, visibility(db, org_id, user, lock=True), data, members)
+
+
+@router.get(batch)
+def get_import(
+    org_id: UUID, batch_id: UUID, db: Db, user: User
+) -> manifest.BatchDetails:
+    return import_views.details(db, visibility(db, org_id, user, lock=True), batch_id)
+
+
+@router.put(batch + "/items/{position}")
+def submit_item(
+    org_id: UUID,
+    batch_id: UUID,
+    position: Annotated[int, Path(ge=1, le=500)],
+    data: manifest.Choice,
+    db: Db,
+    user: User,
+) -> manifest.ImportItem:
+    identity.limit("submit:" + str(user.id), 600)
+    if data.action == "retry":
+        identity.limit("upload:" + str(user.id), 30)
+    return imports.submit(
+        db, visibility(db, org_id, user, lock=True), batch_id, position, data
+    )
+
+
+@router.post(batch + "/cancel")
+def cancel_import(
+    org_id: UUID, batch_id: UUID, db: Db, user: User
+) -> manifest.BatchDetails:
+    return imports.cancel(db, visibility(db, org_id, user, lock=True), batch_id)
+
+
+@router.delete(batch)
+def forget_import(org_id: UUID, batch_id: UUID, db: Db, user: User) -> s.Done:
+    imports.forget(db, visibility(db, org_id, user, lock=True), batch_id)
+    return s.Done()
+
+
 @router.get(docs)
 def list_documents(
     org_id: UUID,
@@ -196,7 +287,7 @@ def upload_document(
     org_id: UUID, data: s.Publication, db: Db, user: User
 ) -> s.Document:
     identity.limit("upload:" + str(user.id), 30)
-    return library.enqueue(db, visibility(db, org_id, user, lock=True), data)
+    return imports.direct(db, visibility(db, org_id, user, lock=True), data)
 
 
 @router.get(doc)
@@ -301,7 +392,7 @@ def replace_document(
     org_id: UUID, document_id: UUID, data: s.Upload, db: Db, user: User
 ) -> s.Document:
     identity.limit("upload:" + str(user.id), 30)
-    return library.enqueue(
+    return imports.direct(
         db, visibility(db, org_id, user, lock=True), data, document_id
     )
 

@@ -54,3 +54,9 @@ if __name__ == "__main__":
     (target / "atlas.pdf").write_bytes(pdf())
     (target / "scan.pdf").write_bytes(pdf(None))
     (target / "notice.png").write_bytes(scan())
+    import zipfile
+
+    with zipfile.ZipFile(target / "bundle.zip", "w") as archive:
+        archive.writestr("Support/Agents.txt", "Service Atlas - poste 27")
+        archive.writestr("Support/Copie.txt", "Service Atlas")
+        archive.writestr("Support/Notice.pdf", b"%PDF-Broken")

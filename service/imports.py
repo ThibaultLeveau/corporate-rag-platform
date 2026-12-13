@@ -1,0 +1,310 @@
+"""An import PUT moves exactly one manifest entry into the normal version queue."""
+
+import base64
+import hashlib
+from uuid import UUID, uuid4
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from service import folders, import_views, library, manifest, quotas
+from service import schemas as s
+from service.errors import Problem
+from service.manifest import (
+    BatchDetails,
+    BatchInfo,
+    Choice,
+    Entry,
+    ImportItem,
+    Manifest,
+    Member,
+    ZipImport,
+)
+from service.visibility import Visibility
+
+
+def prepare(
+    db: Session,
+    rights: Visibility,
+    data: Manifest | ZipImport,
+    members: list[Member] | None = None,
+) -> BatchDetails:
+    depth = len(folders.destination(db, rights, data, data.folder_id))
+    params = {
+        "org": rights.org,
+        "user": rights.user,
+        "request": data.request_id,
+        "source": "files" if isinstance(data, Manifest) else "zip",
+        "branch": data.branch_id,
+        "team": data.team_id,
+        "folder": data.folder_id,
+        "fingerprint": hashlib.sha256(
+            data.model_dump_json(exclude={"content"}).encode()
+        ).digest(),
+    }
+    prior = db.execute(
+        text("""SELECT id,fingerprint FROM import_batches
+          WHERE org_id=:org AND user_id=:user AND request_id=:request"""),
+        params,
+    ).one_or_none()
+    if prior:
+        if prior.fingerprint != params["fingerprint"]:
+            raise Problem("conflict", 409)
+        return import_views.details(db, rights, prior.id)
+    if db.scalar(
+        text(
+            """SELECT count(*)>=100 FROM import_batches b WHERE org_id=:org AND user_id=:user
+               AND source<>'direct' AND created>=now()-interval '30 days'
+               AND EXISTS(SELECT FROM import_items i WHERE i.org_id=b.org_id AND i.batch_id=b.id)"""
+        ),
+        params,
+    ):
+        raise Problem("import_history_full", 409)
+    files = (
+        [Member(entry, None) for entry in data.files]
+        if isinstance(data, Manifest)
+        else members
+    )
+    if not files:
+        raise Problem("invalid_file", 422)
+    rows = manifest.prepare(files, depth, quotas.limits(db, rights.org))
+    quotas.reserve(
+        db,
+        rights.org,
+        [
+            int(r["size"])
+            for r in rows
+            if isinstance(r["size"], int) and r["staged"] is not None
+        ],
+    )
+    batch = db.execute(
+        text("""INSERT INTO import_batches(org_id,user_id,request_id,source,branch_id,team_id,folder_id,fingerprint)
+        VALUES (:org,:user,:request,:source,:branch,:team,:folder,:fingerprint) RETURNING id"""),
+        params,
+    ).scalar_one()
+    db.execute(
+        text("""INSERT INTO import_items(org_id,batch_id,position,path,title,size,digest,error,staged,state)
+             VALUES (:org,:batch,:position,:path,:title,:size,:digest,:error,:staged,:state)"""),
+        [{"org": rights.org, "batch": batch, **r} for r in rows],
+    )
+    return import_views.details(db, rights, batch)
+
+
+def direct(
+    db: Session, rights: Visibility, data: s.Upload, doc: UUID | None = None
+) -> s.Document:
+    item = library.enqueue(db, rights, data, doc)
+    # Mirror individual uploads in the same private history without changing
+    # either their response or their existing version semantics.
+    db.execute(
+        text("""WITH receipt AS (
+        INSERT INTO import_batches(org_id,user_id,request_id,source,branch_id,team_id,folder_id,fingerprint)
+          SELECT d.org_id,:user,:request,'direct',d.branch_id,d.team_id,d.folder_id,v.sha256
+          FROM documents d JOIN versions v ON (d.org_id,d.id,d.latest)=(v.org_id,v.document_id,v.number)
+          WHERE d.org_id=:org AND d.id=:doc RETURNING id
+        )
+        INSERT INTO import_items(org_id,batch_id,position,path,title,size,digest,state,document_id,version)
+          SELECT :org,receipt.id,1,:path,:title,v.size,v.sha256,'sent',v.document_id,v.number
+          FROM receipt,versions v WHERE v.org_id=:org AND v.document_id=:doc AND v.number=:version"""),
+        {
+            "org": rights.org,
+            "user": rights.user,
+            "request": uuid4(),
+            "doc": item.id,
+            "title": item.title,
+            "path": item.title + "." + item.latest.format,
+            "version": item.latest.number,
+        },
+    )
+    return item
+
+
+def resolve(db: Session, rights: Visibility, info: BatchInfo, path: str) -> UUID | None:
+    parent = info.folder_id
+    for name in path.split("/")[:-1]:
+        child = db.scalar(
+            text("""SELECT id FROM folders WHERE org_id=:org AND archive_root IS NULL
+          AND (branch_id,team_id,parent_id) IS NOT DISTINCT FROM (:branch,:team,:parent)
+          AND lower(name)=lower(:name)"""),
+            {
+                "org": rights.org,
+                "parent": parent,
+                "branch": info.branch_id,
+                "team": info.team_id,
+                "name": name,
+            },
+        )
+        if not child:
+            child = folders.create(
+                db,
+                rights,
+                s.FolderInput(
+                    parent_id=parent,
+                    branch_id=info.branch_id,
+                    team_id=info.team_id,
+                    name=name,
+                ),
+            ).id
+        parent = child
+    return parent
+
+
+def copy_title(
+    db: Session, rights: Visibility, info: BatchInfo, parent: UUID | None, title: str
+) -> str:
+    existing = set(
+        db.scalars(
+            text("""SELECT lower(title) FROM documents WHERE org_id=:org AND NOT archived
+                 AND (branch_id,team_id,folder_id) IS NOT DISTINCT FROM (:branch,:team,:parent)
+                 AND starts_with(lower(title),lower(:prefix)) LIMIT 1001"""),
+            {
+                "org": rights.org,
+                "branch": info.branch_id,
+                "team": info.team_id,
+                "parent": parent,
+                "prefix": title[:88],
+            },
+        )
+    )
+    if len(existing) > 1000:
+        raise Problem("conflict", 409)
+    for n in range(1, 1002):
+        suffix = "" if n == 1 else f" ({n})"
+        value = title[: 96 - len(suffix)] + suffix
+        if value.lower() not in existing:
+            return value
+    raise Problem("conflict", 409)
+
+
+def queue(
+    db: Session,
+    rights: Visibility,
+    info: BatchInfo,
+    item: ImportItem,
+    decision: Choice,
+    content: str,
+) -> s.Document:
+    entry = Entry(path=item.path, sha256=item.sha256, size=item.size)
+    data = manifest.upload(entry, content)
+    if decision.action == "replace":
+        if (
+            not item.replaceable
+            or item.existing_document != decision.expected_document
+            or item.existing_version != decision.expected_latest
+            or item.existing_document is None
+        ):
+            raise Problem("import_changed", 409)
+        return library.enqueue(db, rights, data, item.existing_document)
+    if item.collision and decision.action != "copy":
+        raise Problem("import_changed", 409)
+    parent = resolve(db, rights, info, item.path)
+    title = (
+        copy_title(db, rights, info, parent, item.title)
+        if decision.action == "copy"
+        else item.title
+    )
+    return library.enqueue(
+        db,
+        rights,
+        s.Publication(
+            **data.model_dump(),
+            title=title,
+            folder_id=parent,
+            team_id=info.team_id,
+            branch_id=info.branch_id,
+        ),
+    )
+
+
+WHERE = " WHERE org_id=:org AND batch_id=:batch AND position=:position"
+
+
+def submit(
+    db: Session, rights: Visibility, batch: UUID, position: int, decision: Choice
+) -> ImportItem:
+    info = import_views.summary(db, rights, batch)
+    item = import_views.items(db, rights, batch, position)[0]
+    params = {"org": rights.org, "batch": batch, "position": position}
+    if decision.action == "retry":
+        if item.state == "failed" and item.document_id:
+            library.retry(db, rights, item.document_id)
+        elif item.state not in ("pending", "indexing", "review", "ready"):
+            raise Problem("not_failed", 409)
+    elif item.state not in ("waiting", "staged"):
+        # A response can be lost after commit. Never enqueue another version.
+        return item
+    elif decision.action == "skip":
+        db.execute(
+            text("UPDATE import_items SET state='skipped',staged=NULL" + WHERE), params
+        )
+    else:
+        limits = quotas.limits(db, rights.org)
+        if info.total > limits.batch_files or db.scalar(
+            text("""SELECT sum(size)>:maximum FROM import_items
+          WHERE org_id=:org AND batch_id=:batch"""),
+            {**params, "maximum": limits.batch_mib * quotas.MIB},
+        ):
+            raise Problem("import_limit", 413)
+        content = decision.content
+        if item.state == "staged":
+            if content is not None:
+                raise Problem("invalid", 422)
+            raw = db.execute(
+                text("SELECT staged FROM import_items" + WHERE), params
+            ).scalar_one()
+            content = base64.b64encode(raw).decode()
+            # Release the reservation in this transaction. A quota error rolls
+            # the entire operation back, including this change and new folders.
+            db.execute(
+                text("UPDATE import_items SET staged=NULL,state='waiting'" + WHERE),
+                params,
+            )
+        if not content:
+            raise Problem("invalid_file", 422)
+        try:
+            raw = base64.b64decode(content, validate=True)
+        except ValueError:
+            raise Problem("invalid_file", 422) from None
+        if len(raw) != item.size or hashlib.sha256(raw).hexdigest() != item.sha256:
+            raise Problem("checksum_mismatch", 422)
+        try:
+            doc = queue(db, rights, info, item, decision, content)
+        except Problem as exc:
+            if exc.code != "invalid_file":
+                raise
+            db.execute(
+                text(
+                    "UPDATE import_items SET state='rejected',error='invalid_file'"
+                    + WHERE
+                ),
+                params,
+            )
+        else:
+            db.execute(
+                text(
+                    "UPDATE import_items SET document_id=:doc,version=:number,state='sent'"
+                    + WHERE
+                ),
+                {**params, "doc": doc.id, "number": doc.latest.number},
+            )
+    return import_views.items(db, rights, batch, position)[0]
+
+
+def cancel(db: Session, rights: Visibility, batch: UUID) -> BatchDetails:
+    import_views.summary(db, rights, batch)
+    db.execute(
+        text("""UPDATE import_items SET state='skipped',staged=NULL WHERE
+         org_id=:org AND batch_id=:batch AND state IN ('waiting','staged')"""),
+        {"org": rights.org, "batch": batch},
+    )
+    return import_views.details(db, rights, batch)
+
+
+def forget(db: Session, rights: Visibility, batch: UUID) -> None:
+    import_views.summary(db, rights, batch)
+    db.execute(
+        text(
+            "DELETE FROM import_batches WHERE org_id=:org AND id=:batch AND user_id=:user"
+        ),
+        {"org": rights.org, "batch": batch, "user": rights.user},
+    )

@@ -64,11 +64,21 @@ def reject(request: Request) -> Response | None:
         ):
             return failure("too_large", 413)
         length = int(request.headers.get("content-length", "0"))
-        upload = request.method == "POST" and re.fullmatch(
-            r"/api/v1/organizations/[0-9a-fA-F-]{36}/documents(?:/[0-9a-fA-F-]{36}/versions)?",
-            request.url.path,
-        )
-        if length > (11188000 if upload else 32768):
+        prefix = r"/api/v1/organizations/[0-9a-fA-F-]{36}/"
+        maximum = 32768
+        if request.method == "POST":
+            if re.fullmatch(
+                prefix + r"(?:documents(?:/[0-9a-fA-F-]{36}/versions)?|imports/zip)",
+                request.url.path,
+            ):
+                maximum = 11188000
+            elif re.fullmatch(prefix + "imports", request.url.path):
+                maximum = 1048576
+        elif request.method == "PUT" and re.fullmatch(
+            prefix + r"imports/[0-9a-fA-F-]{36}/items/[0-9]{1,3}", request.url.path
+        ):
+            maximum = 11188000
+        if length > maximum:
             return failure("too_large", 413)
         if (
             length
