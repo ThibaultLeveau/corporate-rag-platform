@@ -237,6 +237,12 @@ operations = {
         "Set file, batch and version storage limits",
         "{file_mib:8,batch_mib:256,batch_files:250,storage_mib:5120}",
     ),
+    "ingestion_capabilities": (
+        "contributor",
+        "Vérifier les formats, les limites et les langues OCR disponibles avant l’envoi",
+        "Check available formats, limits and OCR languages before upload",
+        "",
+    ),
     "list_imports": (
         "member",
         "Suivre ses propres lots encore autorisés",

@@ -1,6 +1,6 @@
 import { CoverageNotice } from "./coverage";
 import { versionDetails } from "./client";
-import { acceptFiles, extension, FormatList } from "./formats";
+import { acceptFiles, extension, FormatList, selectionError } from "./formats";
 import {
   lazy,
   Suspense,
@@ -1426,7 +1426,7 @@ function Rename({
 
 export async function upload(file: File): Promise<Model["Upload"]> {
   const format = extension(file.name);
-  if (!format) throw new Failure("invalid_file");
+  if (!format) throw new Failure("unsupported_format");
   return { format, ...(await payload(file)) };
 }
 function UploadDialog({
@@ -1459,6 +1459,17 @@ function UploadDialog({
       : "-",
   );
   const writable = editors.some((e) => e.key === audience);
+  const capability = useLoad(
+    () =>
+      read(
+        api.GET("/api/v1/organizations/{org_id}/ingestion/capabilities", {
+          params: { path: { org_id: org.id } },
+        }),
+      ),
+    org.id,
+  );
+  useRefresh(capability.reload, 30000);
+  const policy = capability.value;
   const [files, select] = useState<File[]>(dropped ?? []);
   const [outcomes, update] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
@@ -1466,13 +1477,15 @@ function UploadDialog({
     (status) => status !== "pending" && status !== "queued",
   ).length;
   async function submit() {
-    if (busy || !writable || !files.length) return;
+    if (busy || !writable || !files.length || !policy) return;
     setBusy(true);
     let failed = false;
     for (const [index, file] of files.entries()) {
       if (outcomes[index] === "pending") continue;
       update((s) => ({ ...s, [index]: "queued" }));
       try {
+        const issue = selectionError(file, policy);
+        if (issue) throw new Failure(issue);
         const body = await upload(file);
         if (doc)
           await read(
@@ -1550,13 +1563,28 @@ function UploadDialog({
             required={!files.length}
             disabled={busy}
             multiple={!doc}
-            accept={acceptFiles}
+            accept={
+              policy
+                ? policy.formats
+                    .filter((item) => item.available)
+                    .flatMap((item) => item.rule.extensions)
+                    .map((ext) => "." + ext)
+                    .join(",")
+                : acceptFiles
+            }
             onChange={(e) => {
               select(Array.from(e.target.files ?? []));
               update({});
             }}
           />
-          <small>{t.fileHint}</small>
+          {policy && (
+            <small>
+              {t.fileHint.replace(
+                "{size}",
+                number(Math.min(8, policy.limits.file_mib)),
+              )}
+            </small>
+          )}
         </label>
         {bulk && !files.length && (
           <button type="button" disabled={busy} onClick={bulk}>
@@ -1564,11 +1592,16 @@ function UploadDialog({
             {t.bulkImport}
           </button>
         )}
-        <FormatList />
+        {policy ? (
+          <FormatList policy={policy} file={files[0]} />
+        ) : (
+          <Loading state={capability} />
+        )}
         {!!files.length && (
           <div className="fileQueue">
             {files.map((file, i) => {
-              const status = outcomes[i];
+              const status =
+                outcomes[i] ?? (policy && selectionError(file, policy));
               return (
                 <div key={i}>
                   <FileText size={16} />
@@ -1592,7 +1625,15 @@ function UploadDialog({
         <Actions
           busy={busy}
           close={close}
-          disabled={!writable || !files.length}
+          disabled={
+            !writable ||
+            !files.length ||
+            !policy ||
+            files.every(
+              (file, i) =>
+                outcomes[i] === "pending" || selectionError(file, policy),
+            )
+          }
         >
           {rejected
             ? t.retryUploads + " (" + number(rejected) + ")"

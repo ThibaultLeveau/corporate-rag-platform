@@ -5,78 +5,17 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-FileType = Literal[
-    "pdf",
-    "docx",
-    "xlsx",
-    "xls",
-    "pptx",
-    "odt",
-    "ods",
-    "odp",
-    "md",
-    "txt",
-    "csv",
-    "tsv",
-    "html",
-    "htm",
-    "eml",
-    "msg",
-    "epub",
-    "xhtml",
-    "rtf",
-    "xml",
-    "dita",
-    "ditamap",
-    "json",
-    "jsonl",
-    "yaml",
-    "yml",
-    "toml",
-    "ini",
-    "log",
-    "py",
-    "js",
-    "ts",
-    "tsx",
-    "jsx",
-    "sql",
-    "java",
-    "sh",
-    "css",
-    "go",
-    "rs",
-    "c",
-    "cpp",
-    "h",
-    "cs",
-    "php",
-    "rb",
-    "rst",
-    "adoc",
-    "png",
-    "jpg",
-    "jpeg",
-    "webp",
-    "tif",
-    "tiff",
-    "bmp",
-]
-IMAGE_TYPES = {
-    "png": "PNG",
-    "jpg": "JPEG",
-    "jpeg": "JPEG",
-    "webp": "WEBP",
-    "tif": "TIFF",
-    "tiff": "TIFF",
-    "bmp": "BMP",
-}
+from service import formats
+
+# Keep the block module's existing interface for format-aware callers.
+FileType = formats.FileType
+IMAGE_TYPES = formats.IMAGE_TYPES
+PACKAGES = formats.PACKAGES
+COMPOUND_TYPES = formats.COMPOUND_TYPES
+LARGE_FORMATS = formats.LARGE_FORMATS
 MAX_BINARY_SIZE = 64 * 1024**2
 INLINE_SIZE = 8 * 1024**2
-LARGE_FORMATS = frozenset({"pdf", *IMAGE_TYPES})
 COMPOUND = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
-COMPOUND_TYPES = {"xls", "msg"}
-PACKAGES = {"docx", "xlsx", "pptx", "odt", "ods", "odp", "epub"}
 
 
 class Source(BaseModel):

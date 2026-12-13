@@ -15,6 +15,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from service import api, identity, uploads
 from service.errors import Problem
+from service.formats import refusal
 
 audit = logging.getLogger("uvicorn.error")
 
@@ -188,6 +189,15 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation(request: Request, exc: RequestValidationError) -> Response:
+        if request.scope.get("endpoint") and request.scope["endpoint"].__name__ in (
+            "upload_document",
+            "replace_document",
+        ):
+            for error in exc.errors():
+                if tuple(error["loc"]) == ("body", "format") and isinstance(
+                    error.get("input"), str
+                ):
+                    return failure(refusal(error["input"]), 422)
         return failure("invalid", 422)
 
     @app.exception_handler(IntegrityError)

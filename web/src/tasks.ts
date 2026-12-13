@@ -414,6 +414,20 @@ export const fr: Task[] = [
     fix: "En cas de refus, exportez le fichier sans macros ni mot de passe au format DOCX, XLSX, PPTX ou OpenDocument. Pour les fichiers CSV, gardez le même nombre de colonnes à chaque ligne. Enregistrez le texte en UTF-8, ou en UTF-16 ou UTF-32 avec marque d’ordre des octets.",
   },
   {
+    id: "format-coverage",
+    role: "contributor",
+    title: "Vérifier la lecture d’un format",
+    first:
+      "Dans Documents, choisissez Importer. Ouvrez Formats acceptés puis Vérifier un format.",
+    second:
+      "Dans Extension du fichier, choisissez XLSX. Comparez Contenu lu, Éléments exclus et Repère de citation.",
+    caption:
+      "La fiche XLSX indique les cellules lisibles et les plafonds pour chaque mode d’envoi.",
+    result:
+      "Vous pouvez contrôler ces conditions avant de sélectionner un fichier. Pour un scan, vérifiez aussi les langues de reconnaissance et le nombre de pages autorisé.",
+    fix: "Si le lecteur manque, exportez le contenu dans un autre format proposé. Pour un fichier à macros, créez une copie sans macros. Renommer l’extension ne suffit pas.",
+  },
+  {
     id: "sheet-source",
     role: "member",
     title: "Retrouver un prix dans le bon exercice",
@@ -2094,6 +2108,20 @@ export const en: Task[] = [
     result:
       "Passages become available when the file is ready. Imports use saved cell values. Code is read as text. Attachments and links are ignored.",
     fix: "If rejected, export the file without macros or a password as DOCX, XLSX, PPTX or OpenDocument. Keep the same number of columns in each CSV row. Save text as UTF-8, or as UTF-16 or UTF-32 with a byte-order mark.",
+  },
+  {
+    id: "format-coverage",
+    role: "contributor",
+    title: "Check how a format is read",
+    first:
+      "In Documents, choose Upload. Open Supported formats, then Check a format.",
+    second:
+      "Under File extension, select XLSX. Compare Content read, Excluded content and Citation location.",
+    caption:
+      "The XLSX details show which cells are read and the size limit for each upload method.",
+    result:
+      "You can check these conditions before choosing a file. For a scan, also check the recognition languages and page limit.",
+    fix: "If a reader is unavailable, export the content to another listed format. For a macro file, save a copy without macros. Changing the extension alone will not work.",
   },
   {
     id: "sheet-source",

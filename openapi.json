@@ -3052,6 +3052,55 @@
         "title": "EditNode",
         "type": "object"
       },
+      "EffectiveFormat": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "direct_mib": {
+            "title": "Direct Mib",
+            "type": "integer"
+          },
+          "file_mib": {
+            "title": "File Mib",
+            "type": "integer"
+          },
+          "ocr": {
+            "title": "Ocr",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dependency_missing",
+                  "ocr_missing",
+                  "ocr_disabled"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/FormatRule"
+          }
+        },
+        "required": [
+          "rule",
+          "direct_mib",
+          "file_mib",
+          "available",
+          "ocr",
+          "reason"
+        ],
+        "title": "EffectiveFormat",
+        "type": "object"
+      },
       "EmbeddingChoice": {
         "additionalProperties": false,
         "properties": {
@@ -3428,6 +3477,169 @@
           "audience_path"
         ],
         "title": "FolderPath",
+        "type": "object"
+      },
+      "FormatRule": {
+        "properties": {
+          "adapter": {
+            "enum": [
+              "pdf",
+              "ooxml",
+              "rtf",
+              "xls",
+              "odf",
+              "delimited",
+              "image",
+              "html",
+              "xhtml",
+              "mail",
+              "msg",
+              "epub",
+              "xml",
+              "dita",
+              "plain"
+            ],
+            "title": "Adapter",
+            "type": "string"
+          },
+          "citation": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "container": {
+            "enum": [
+              "text",
+              "message",
+              "package",
+              "ole",
+              "pdf",
+              "rtf",
+              "image"
+            ],
+            "title": "Container",
+            "type": "string"
+          },
+          "dependencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dependencies",
+            "type": "array"
+          },
+          "excluded": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "extensions": {
+            "items": {
+              "enum": [
+                "pdf",
+                "docx",
+                "xlsx",
+                "xls",
+                "pptx",
+                "odt",
+                "ods",
+                "odp",
+                "md",
+                "txt",
+                "csv",
+                "tsv",
+                "html",
+                "htm",
+                "eml",
+                "msg",
+                "epub",
+                "xhtml",
+                "rtf",
+                "xml",
+                "dita",
+                "ditamap",
+                "json",
+                "jsonl",
+                "yaml",
+                "yml",
+                "toml",
+                "ini",
+                "log",
+                "py",
+                "js",
+                "ts",
+                "tsx",
+                "jsx",
+                "sql",
+                "java",
+                "sh",
+                "css",
+                "go",
+                "rs",
+                "c",
+                "cpp",
+                "h",
+                "cs",
+                "php",
+                "rb",
+                "rst",
+                "adoc",
+                "png",
+                "jpg",
+                "jpeg",
+                "webp",
+                "tif",
+                "tiff",
+                "bmp"
+              ],
+              "type": "string"
+            },
+            "title": "Extensions",
+            "type": "array"
+          },
+          "group": {
+            "enum": [
+              "office",
+              "image",
+              "web",
+              "text",
+              "code"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "included": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "media_type": {
+            "title": "Media Type",
+            "type": "string"
+          },
+          "preview": {
+            "enum": [
+              "cell",
+              "slide",
+              "region",
+              "text",
+              "lines"
+            ],
+            "title": "Preview",
+            "type": "string"
+          },
+          "supports_ocr": {
+            "title": "Supports Ocr",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "included",
+          "excluded",
+          "citation",
+          "extensions",
+          "group",
+          "adapter",
+          "media_type",
+          "container",
+          "preview",
+          "dependencies",
+          "supports_ocr"
+        ],
+        "title": "FormatRule",
         "type": "object"
       },
       "Fragment": {
@@ -4205,6 +4417,78 @@
         "title": "IndexJob",
         "type": "object"
       },
+      "IngestionCapabilities": {
+        "properties": {
+          "archive_mib": {
+            "title": "Archive Mib",
+            "type": "integer"
+          },
+          "archives": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Archives",
+            "type": "array"
+          },
+          "formats": {
+            "items": {
+              "$ref": "#/components/schemas/EffectiveFormat"
+            },
+            "title": "Formats",
+            "type": "array"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/BatchLimits"
+          },
+          "max_characters": {
+            "title": "Max Characters",
+            "type": "integer"
+          },
+          "max_passages": {
+            "title": "Max Passages",
+            "type": "integer"
+          },
+          "native": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Native",
+            "type": "array"
+          },
+          "ocr_languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ocr Languages",
+            "type": "array"
+          },
+          "ocr_page_limit": {
+            "title": "Ocr Page Limit",
+            "type": "integer"
+          },
+          "refused": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refused",
+            "type": "array"
+          }
+        },
+        "required": [
+          "limits",
+          "max_characters",
+          "max_passages",
+          "formats",
+          "refused",
+          "archives",
+          "archive_mib",
+          "native",
+          "ocr_languages",
+          "ocr_page_limit"
+        ],
+        "title": "IngestionCapabilities",
+        "type": "object"
+      },
       "Invitation": {
         "properties": {
           "email": {
@@ -4277,6 +4561,24 @@
           "role"
         ],
         "title": "Invite",
+        "type": "object"
+      },
+      "Label": {
+        "properties": {
+          "en": {
+            "title": "En",
+            "type": "string"
+          },
+          "fr": {
+            "title": "Fr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fr",
+          "en"
+        ],
+        "title": "Label",
         "type": "object"
       },
       "Library": {
@@ -29102,6 +29404,992 @@
           }
         ],
         "summary": "Ingestion Queue"
+      }
+    },
+    "/api/v1/organizations/{org_id}/ingestion/capabilities": {
+      "get": {
+        "operationId": "ingestion_capabilities_api_v1_organizations__org_id__ingestion_capabilities_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionCapabilities"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Ingestion Capabilities",
+        "x-document-formats": [
+          {
+            "adapter": "pdf",
+            "citation": {
+              "en": "Physical page and region",
+              "fr": "Page physique et zone"
+            },
+            "container": "pdf",
+            "dependencies": [
+              "pypdf",
+              "pypdfium2",
+              "pillow"
+            ],
+            "excluded": {
+              "en": "Annotations and interactive fields",
+              "fr": "Annotations et champs interactifs"
+            },
+            "extensions": [
+              "pdf"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Page text and recognized OCR regions",
+              "fr": "Texte des pages et zones OCR reconnues"
+            },
+            "media_type": "application/pdf",
+            "preview": "region",
+            "supports_ocr": true
+          },
+          {
+            "adapter": "ooxml",
+            "citation": {
+              "en": "Section and passage",
+              "fr": "Section et passage"
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Embedded images and comments",
+              "fr": "Images int\u00e9gr\u00e9es et commentaires"
+            },
+            "extensions": [
+              "docx"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Headings, paragraphs and table text",
+              "fr": "Titres, paragraphes et texte des tableaux"
+            },
+            "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "rtf",
+            "citation": {
+              "en": "Passage",
+              "fr": "Passage"
+            },
+            "container": "rtf",
+            "dependencies": [],
+            "excluded": {
+              "en": "Objects, fields and images",
+              "fr": "Objets, champs et images"
+            },
+            "extensions": [
+              "rtf"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Text and line breaks",
+              "fr": "Texte et sauts de ligne"
+            },
+            "media_type": "application/rtf",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "ooxml",
+            "citation": {
+              "en": "Sheet, cell and row",
+              "fr": "Feuille, cellule et ligne"
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Hidden content, formula evaluation and charts",
+              "fr": "\u00c9l\u00e9ments masqu\u00e9s, calcul des formules et graphiques"
+            },
+            "extensions": [
+              "xlsx"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Saved values, labels, dates and common units",
+              "fr": "Valeurs enregistr\u00e9es, libell\u00e9s, dates et unit\u00e9s usuelles"
+            },
+            "media_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "preview": "cell",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "xls",
+            "citation": {
+              "en": "Sheet, cell and row",
+              "fr": "Feuille, cellule et ligne"
+            },
+            "container": "ole",
+            "dependencies": [
+              "xlrd"
+            ],
+            "excluded": {
+              "en": "Hidden content, formula evaluation and charts",
+              "fr": "\u00c9l\u00e9ments masqu\u00e9s, calcul des formules et graphiques"
+            },
+            "extensions": [
+              "xls"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Saved values, labels, dates and common units",
+              "fr": "Valeurs enregistr\u00e9es, libell\u00e9s, dates et unit\u00e9s usuelles"
+            },
+            "media_type": "application/vnd.ms-excel",
+            "preview": "cell",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "ooxml",
+            "citation": {
+              "en": "Slide number",
+              "fr": "Num\u00e9ro de diapositive"
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Hidden slides, private notes and images",
+              "fr": "Diapositives masqu\u00e9es, notes priv\u00e9es et images"
+            },
+            "extensions": [
+              "pptx"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Visible slide and table text",
+              "fr": "Texte visible des diapositives et des tableaux"
+            },
+            "media_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "preview": "slide",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "odf",
+            "citation": {
+              "en": "Section and passage",
+              "fr": "Section et passage"
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Embedded images and comments",
+              "fr": "Images int\u00e9gr\u00e9es et commentaires"
+            },
+            "extensions": [
+              "odt"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Headings, paragraphs and table text",
+              "fr": "Titres, paragraphes et texte des tableaux"
+            },
+            "media_type": "application/vnd.oasis.opendocument.text",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "odf",
+            "citation": {
+              "en": "Sheet, cell and row",
+              "fr": "Feuille, cellule et ligne"
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Formula evaluation, hidden sheets and complex styles",
+              "fr": "Calcul des formules, feuilles masqu\u00e9es et styles complexes"
+            },
+            "extensions": [
+              "ods"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Cell text and saved numbers or dates",
+              "fr": "Texte des cellules et valeurs num\u00e9riques ou dates enregistr\u00e9es"
+            },
+            "media_type": "application/vnd.oasis.opendocument.spreadsheet",
+            "preview": "cell",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "odf",
+            "citation": {
+              "en": "Slide number",
+              "fr": "Num\u00e9ro de diapositive"
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Hidden slides, private notes and images",
+              "fr": "Diapositives masqu\u00e9es, notes priv\u00e9es et images"
+            },
+            "extensions": [
+              "odp"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Visible slide and table text",
+              "fr": "Texte visible des diapositives et des tableaux"
+            },
+            "media_type": "application/vnd.oasis.opendocument.presentation",
+            "preview": "slide",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "delimited",
+            "citation": {
+              "en": "Cell and row",
+              "fr": "Cellule et ligne"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Formula evaluation and styling",
+              "fr": "Interpr\u00e9tation des formules et de la mise en forme"
+            },
+            "extensions": [
+              "csv"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Rows with a consistent column count",
+              "fr": "Lignes avec un nombre constant de colonnes"
+            },
+            "media_type": "text/csv",
+            "preview": "cell",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "delimited",
+            "citation": {
+              "en": "Cell and row",
+              "fr": "Cellule et ligne"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Formula evaluation and styling",
+              "fr": "Interpr\u00e9tation des formules et de la mise en forme"
+            },
+            "extensions": [
+              "tsv"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Rows with a consistent column count",
+              "fr": "Lignes avec un nombre constant de colonnes"
+            },
+            "media_type": "text/tab-separated-values",
+            "preview": "cell",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "image",
+            "citation": {
+              "en": "Image and OCR region",
+              "fr": "Image et zone OCR"
+            },
+            "container": "image",
+            "dependencies": [
+              "pillow"
+            ],
+            "excluded": {
+              "en": "Animated files with multiple frames are rejected",
+              "fr": "Vues suppl\u00e9mentaires des images anim\u00e9es, fichier refus\u00e9"
+            },
+            "extensions": [
+              "png"
+            ],
+            "group": "image",
+            "included": {
+              "en": "Text recognized after orientation",
+              "fr": "Texte reconnu apr\u00e8s orientation"
+            },
+            "media_type": "image/png",
+            "preview": "region",
+            "supports_ocr": true
+          },
+          {
+            "adapter": "image",
+            "citation": {
+              "en": "Image and OCR region",
+              "fr": "Image et zone OCR"
+            },
+            "container": "image",
+            "dependencies": [
+              "pillow"
+            ],
+            "excluded": {
+              "en": "Animated files with multiple frames are rejected",
+              "fr": "Vues suppl\u00e9mentaires des images anim\u00e9es, fichier refus\u00e9"
+            },
+            "extensions": [
+              "jpg",
+              "jpeg"
+            ],
+            "group": "image",
+            "included": {
+              "en": "Text recognized after orientation",
+              "fr": "Texte reconnu apr\u00e8s orientation"
+            },
+            "media_type": "image/jpeg",
+            "preview": "region",
+            "supports_ocr": true
+          },
+          {
+            "adapter": "image",
+            "citation": {
+              "en": "Image and OCR region",
+              "fr": "Image et zone OCR"
+            },
+            "container": "image",
+            "dependencies": [
+              "pillow"
+            ],
+            "excluded": {
+              "en": "Animated files with multiple frames are rejected",
+              "fr": "Vues suppl\u00e9mentaires des images anim\u00e9es, fichier refus\u00e9"
+            },
+            "extensions": [
+              "webp"
+            ],
+            "group": "image",
+            "included": {
+              "en": "Text recognized after orientation",
+              "fr": "Texte reconnu apr\u00e8s orientation"
+            },
+            "media_type": "image/webp",
+            "preview": "region",
+            "supports_ocr": true
+          },
+          {
+            "adapter": "image",
+            "citation": {
+              "en": "Page and OCR region",
+              "fr": "Page et zone OCR"
+            },
+            "container": "image",
+            "dependencies": [
+              "pillow"
+            ],
+            "excluded": {
+              "en": "Files exceeding the OCR page limit are rejected",
+              "fr": "Pages au-del\u00e0 de la limite OCR, fichier refus\u00e9"
+            },
+            "extensions": [
+              "tif",
+              "tiff"
+            ],
+            "group": "image",
+            "included": {
+              "en": "Text recognized on each page after orientation",
+              "fr": "Texte reconnu sur chaque page apr\u00e8s orientation"
+            },
+            "media_type": "image/tiff",
+            "preview": "region",
+            "supports_ocr": true
+          },
+          {
+            "adapter": "image",
+            "citation": {
+              "en": "Image and OCR region",
+              "fr": "Image et zone OCR"
+            },
+            "container": "image",
+            "dependencies": [
+              "pillow"
+            ],
+            "excluded": {
+              "en": "Animated files with multiple frames are rejected",
+              "fr": "Vues suppl\u00e9mentaires des images anim\u00e9es, fichier refus\u00e9"
+            },
+            "extensions": [
+              "bmp"
+            ],
+            "group": "image",
+            "included": {
+              "en": "Text recognized after orientation",
+              "fr": "Texte reconnu apr\u00e8s orientation"
+            },
+            "media_type": "image/bmp",
+            "preview": "region",
+            "supports_ocr": true
+          },
+          {
+            "adapter": "html",
+            "citation": {
+              "en": "Section and passage",
+              "fr": "Section et passage"
+            },
+            "container": "text",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Scripts, styles and remote resources",
+              "fr": "Scripts, styles et ressources distantes"
+            },
+            "extensions": [
+              "html",
+              "htm"
+            ],
+            "group": "web",
+            "included": {
+              "en": "Headings and visible text",
+              "fr": "Titres et texte visible"
+            },
+            "media_type": "text/html",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "xhtml",
+            "citation": {
+              "en": "Section and passage",
+              "fr": "Section et passage"
+            },
+            "container": "text",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Scripts, styles and remote resources",
+              "fr": "Scripts, styles et ressources distantes"
+            },
+            "extensions": [
+              "xhtml"
+            ],
+            "group": "web",
+            "included": {
+              "en": "Headings and visible text",
+              "fr": "Titres et texte visible"
+            },
+            "media_type": "application/xhtml+xml",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "mail",
+            "citation": {
+              "en": "Subject and passage",
+              "fr": "Objet et passage"
+            },
+            "container": "message",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Attachments and embedded objects",
+              "fr": "Pi\u00e8ces jointes et objets int\u00e9gr\u00e9s"
+            },
+            "extensions": [
+              "eml"
+            ],
+            "group": "web",
+            "included": {
+              "en": "Subject and plain or HTML body",
+              "fr": "Objet et corps texte ou HTML"
+            },
+            "media_type": "message/rfc822",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "msg",
+            "citation": {
+              "en": "Subject and passage",
+              "fr": "Objet et passage"
+            },
+            "container": "ole",
+            "dependencies": [
+              "olefile",
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Attachments and embedded objects",
+              "fr": "Pi\u00e8ces jointes et objets int\u00e9gr\u00e9s"
+            },
+            "extensions": [
+              "msg"
+            ],
+            "group": "web",
+            "included": {
+              "en": "Subject and plain or HTML body",
+              "fr": "Objet et corps texte ou HTML"
+            },
+            "media_type": "application/vnd.ms-outlook",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "epub",
+            "citation": {
+              "en": "Chapter and passage",
+              "fr": "Chapitre et passage"
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Images and encrypted content",
+              "fr": "Images et contenu chiffr\u00e9"
+            },
+            "extensions": [
+              "epub"
+            ],
+            "group": "web",
+            "included": {
+              "en": "XHTML chapters in book order",
+              "fr": "Chapitres XHTML dans l\u2019ordre du livre"
+            },
+            "media_type": "application/epub+zip",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "xml",
+            "citation": {
+              "en": "Section and passage",
+              "fr": "Section et passage"
+            },
+            "container": "text",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "External entities and linked resources",
+              "fr": "Entit\u00e9s externes et ressources li\u00e9es"
+            },
+            "extensions": [
+              "xml"
+            ],
+            "group": "web",
+            "included": {
+              "en": "XML element text",
+              "fr": "Texte des \u00e9l\u00e9ments XML"
+            },
+            "media_type": "application/xml",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "dita",
+            "citation": {
+              "en": "Section and passage",
+              "fr": "Section et passage"
+            },
+            "container": "text",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Draft comments and link targets",
+              "fr": "Commentaires de travail et cibles des liens"
+            },
+            "extensions": [
+              "dita",
+              "ditamap"
+            ],
+            "group": "web",
+            "included": {
+              "en": "Headings, text and link labels",
+              "fr": "Titres, texte et libell\u00e9s de liens"
+            },
+            "media_type": "application/xml",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "plain",
+            "citation": {
+              "en": "Passage",
+              "fr": "Passage"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Styling and attachments",
+              "fr": "Mise en forme et pi\u00e8ces jointes"
+            },
+            "extensions": [
+              "txt"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Plain text by paragraph",
+              "fr": "Texte par paragraphe"
+            },
+            "media_type": "text/plain",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "plain",
+            "citation": {
+              "en": "Section and passage",
+              "fr": "Section et passage"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Encoded images and linked resources",
+              "fr": "Images encod\u00e9es et ressources li\u00e9es"
+            },
+            "extensions": [
+              "md"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Text and headings starting with #",
+              "fr": "Texte et titres pr\u00e9c\u00e9d\u00e9s de #"
+            },
+            "media_type": "text/markdown",
+            "preview": "text",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "plain",
+            "citation": {
+              "en": "Line range",
+              "fr": "Plage de lignes"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Execution, rendering and external references",
+              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+            },
+            "extensions": [
+              "rst",
+              "adoc",
+              "log"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Text and line numbers",
+              "fr": "Texte et num\u00e9ros de ligne"
+            },
+            "media_type": "text/plain",
+            "preview": "lines",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "plain",
+            "citation": {
+              "en": "Line range",
+              "fr": "Plage de lignes"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Execution, rendering and external references",
+              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+            },
+            "extensions": [
+              "json"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Text and line numbers",
+              "fr": "Texte et num\u00e9ros de ligne"
+            },
+            "media_type": "application/json",
+            "preview": "lines",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "plain",
+            "citation": {
+              "en": "Line range",
+              "fr": "Plage de lignes"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Execution, rendering and external references",
+              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+            },
+            "extensions": [
+              "jsonl"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Text and line numbers",
+              "fr": "Texte et num\u00e9ros de ligne"
+            },
+            "media_type": "application/x-ndjson",
+            "preview": "lines",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "plain",
+            "citation": {
+              "en": "Line range",
+              "fr": "Plage de lignes"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Execution, rendering and external references",
+              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+            },
+            "extensions": [
+              "yaml",
+              "yml"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Text and line numbers",
+              "fr": "Texte et num\u00e9ros de ligne"
+            },
+            "media_type": "text/plain",
+            "preview": "lines",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "plain",
+            "citation": {
+              "en": "Line range",
+              "fr": "Plage de lignes"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Execution, rendering and external references",
+              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+            },
+            "extensions": [
+              "toml"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Text and line numbers",
+              "fr": "Texte et num\u00e9ros de ligne"
+            },
+            "media_type": "application/toml",
+            "preview": "lines",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "plain",
+            "citation": {
+              "en": "Line range",
+              "fr": "Plage de lignes"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Execution, rendering and external references",
+              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+            },
+            "extensions": [
+              "ini"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Text and line numbers",
+              "fr": "Texte et num\u00e9ros de ligne"
+            },
+            "media_type": "text/plain",
+            "preview": "lines",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "plain",
+            "citation": {
+              "en": "Line range",
+              "fr": "Plage de lignes"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Execution, rendering and external references",
+              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+            },
+            "extensions": [
+              "py",
+              "js",
+              "ts",
+              "tsx",
+              "jsx",
+              "sql",
+              "java",
+              "sh",
+              "css",
+              "go",
+              "rs",
+              "c",
+              "cpp",
+              "h",
+              "cs",
+              "php",
+              "rb"
+            ],
+            "group": "code",
+            "included": {
+              "en": "Text and line numbers",
+              "fr": "Texte et num\u00e9ros de ligne"
+            },
+            "media_type": "text/plain",
+            "preview": "lines",
+            "supports_ocr": false
+          }
+        ],
+        "x-refused-extensions": [
+          "docm",
+          "xlsm",
+          "pptm"
+        ]
       }
     },
     "/api/v1/organizations/{org_id}/invitations": {

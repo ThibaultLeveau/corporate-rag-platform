@@ -12,7 +12,7 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   const label = (name: string) => page.getByLabel(name, { exact: true });
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog").last();
   const book = readFileSync(process.env.FILES_DIR + "/schedule.xlsx");
   const rates = readFileSync(process.env.FILES_DIR + "/rates.xls");
   const email = readFileSync(process.env.FILES_DIR + "/notice.msg");
@@ -58,7 +58,34 @@ test("Structured evidence opens the exact cell and slide within a selection", as
     dialog.getByRole("button", { name: t.import, exact: true }),
   ).toBeInViewport({ ratio: 1 });
   await screen("file-formats");
+  await button(t.formatCheck).press("Enter");
+  const formats = dialog.getByRole("combobox", {
+    name: t.formatSelect,
+    exact: true,
+  });
+  await expect(formats).toBeFocused();
+  await expect(dialog).toContainText("FR + EN");
+  await formats.selectOption("xlsx");
+  await expect(dialog).toContainText(t.formatPointer);
+  await expect(dialog).toContainText(
+    t === fr ? "Feuille, cellule et ligne" : "Sheet, cell and row",
+  );
+  await expect(dialog).toContainText("8 " + t.mib);
+  await expect(dialog).toContainText(t.macros_refused);
+  await expect(dialog.getByText(t.macros_refused)).toBeInViewport({ ratio: 1 });
+  await screen("format-coverage");
+  await page.keyboard.press("Escape");
+  await expect(button(t.formatCheck)).toBeFocused();
   await summary.press("Enter");
+  await label(t.files).setInputFiles({
+    name: "Macro.XLSM",
+    mimeType: "application/octet-stream",
+    buffer: book,
+  });
+  await expect(dialog.getByRole("alert")).toHaveText(t.macros_refused);
+  await expect(
+    dialog.getByRole("button", { name: t.import, exact: true }),
+  ).toBeDisabled();
   await label(t.files).setInputFiles([
     {
       name: "Astreinte.xlsx",

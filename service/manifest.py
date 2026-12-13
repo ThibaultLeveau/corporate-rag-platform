@@ -11,18 +11,19 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from threading import BoundedSemaphore
-from typing import Annotated, Literal, get_args
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import Field, ValidationError, field_validator
 
 from service import diagnostics, library
 from service import schemas as s
-from service.blocks import INLINE_SIZE, LARGE_FORMATS, MAX_BINARY_SIZE, FileType
+from service.blocks import INLINE_SIZE, LARGE_FORMATS, MAX_BINARY_SIZE
 from service.errors import Problem
+from service.formats import BY_EXTENSION, refusal
 from service.quotas import BatchLimits
 
-FORMATS = frozenset(get_args(FileType))
+FORMATS = frozenset(BY_EXTENSION)
 UNPACKERS = BoundedSemaphore(2)
 Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 Content = Annotated[
@@ -280,7 +281,7 @@ def prepare(
             ):
                 raise Problem("invalid_file", 422)
             if ext.lower() not in FORMATS:
-                raise Problem("unsupported_format", 422)
+                raise Problem(refusal(ext), 422)
             if entry.size > INLINE_SIZE and ext.lower() not in LARGE_FORMATS:
                 raise Problem("file_limit", 413)
             if member.data is not None and not ignored:

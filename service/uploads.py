@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from service import import_views, library, manifest, originals, quotas
 from service.blocks import FileType
 from service.errors import Problem
+from service.formats import refusal
 from service.visibility import Visibility
 
 PART_SIZE = quotas.MIB
@@ -57,7 +58,7 @@ def supported(extension: str) -> TypeGuard[FileType]:
 def file_type(path: str) -> FileType:
     extension = path.rpartition(".")[2].lower()
     if not supported(extension):
-        raise Problem("unsupported_format", 422)
+        raise Problem(refusal(extension), 422)
     return extension
 
 

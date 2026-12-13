@@ -19,6 +19,7 @@ from service import (
     article_templates,
     articles,
     assistant,
+    capabilities,
     catalogue,
     conversations,
     corrections,
@@ -56,6 +57,7 @@ from service.api import Db, User, org, router
 from service.blocks import CaptureSettings
 from service.db import engine
 from service.errors import Problem
+from service.formats import REFUSED, RULES
 from service.visibility import CURRENT, visibility
 
 __all__ = ["router"]
@@ -1274,13 +1276,11 @@ def parse_article_paste(
     org_id: UUID, data: article_paste.Clipboard, db: Db, user: User
 ) -> article_paste.PasteResult:
     identity.limit("paste:" + str(user.id), 30)
-    article_templates.require_contributor(visibility(db, org_id, user))
+    visibility(db, org_id, user).require_contributor()
     db.close()
     converted = articles.convert_clipboard(data)
     with Session(engine) as check, check.begin():
-        article_templates.require_contributor(
-            visibility(check, org_id, user, lock=True)
-        )
+        visibility(check, org_id, user, lock=True).require_contributor()
         return converted
 
 
@@ -1888,6 +1888,19 @@ def expire_document(
     return maintenance.expire(
         db, visibility(db, org_id, user, lock=True), document_id, data.revision
     )
+
+
+@router.get(
+    org + "/ingestion/capabilities",
+    openapi_extra={
+        "x-document-formats": [rule.model_dump(mode="json") for rule in RULES],
+        "x-refused-extensions": list(REFUSED),
+    },
+)
+def ingestion_capabilities(
+    org_id: UUID, db: Db, user: User
+) -> capabilities.IngestionCapabilities:
+    return capabilities.read(db, visibility(db, org_id, user, lock=True))
 
 
 @router.get(org + "/ingestion")

@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import article_templates, library
+from service import library
 from service import schemas as s
 from service.errors import Problem
 from service.visibility import VISIBLE, Visibility
@@ -22,7 +22,7 @@ class LinkedPassages(s.Payload):
 
 
 def reference(db: Session, rights: Visibility, document: UUID) -> ArticleReference:
-    article_templates.require_contributor(rights)
+    rights.require_contributor()
     token = db.scalar(
         text(
             "SELECT d.link_ref FROM documents d WHERE d.id=:doc AND d.published IS NOT NULL AND "
