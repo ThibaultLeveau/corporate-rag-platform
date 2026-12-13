@@ -8,7 +8,14 @@ from pydantic import Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import article_structure, articles, edition, maintenance, quotas
+from service import (
+    article_assets,
+    article_structure,
+    articles,
+    edition,
+    maintenance,
+    quotas,
+)
 from service import schemas as s
 from service.errors import Problem
 from service.segments import clean
@@ -57,7 +64,7 @@ class ReviewComment(CommentBody):
     by_author: bool
 
 
-class ReviewThread(ReviewSummary):
+class ReviewThread(ReviewSummary, article_assets.Attachments):
     markdown: str
     structure: article_structure.ArticleStructure | None
     total: int
@@ -333,6 +340,7 @@ def thread(
     review = current(db, rights, ident)
     return ReviewThread(
         **review.model_dump(),
+        attachments=article_assets.draft_files(db, rights.org, review.draft_id, None),
         markdown=markdown,
         structure=structure,
         comments=[ReviewComment.model_validate(row) for row in rows],

@@ -146,6 +146,9 @@ def exercise(folder: Path) -> None:
             )
             ran.add(name)
             return out.read_bytes()
+        if name == "download_attachment" and not expected:
+            ran.add(name)
+            return out.read_bytes()
         if name == "download":
             assert "15 minutes" in out.read_text()
             ran.add(name)
@@ -701,7 +704,56 @@ def exercise(folder: Path) -> None:
     env.update(DRAFT_ID=imported["id"], REVISION=str(imported["revision"]))
     run("draft_illustration")
     assert run("export_markdown") == portable
+    import_key = env["IDEMPOTENCY_KEY"]
+    # Owner policy requires a human decision even for a text file.
+    env.update(
+        JAR=str(folder / "cookies"),
+        CSRF=owner_csrf,
+        OCR_REVIEW="all",
+        OCR_THRESHOLD="93",
+    )
+    assert run("set_capture")["validation"] == "all"
+    raw_attachment = b"Atlas P1. 15 minutes."
+    appendix = folder / "Atlas.txt"
+    appendix.write_bytes(raw_attachment)
+    env.update(
+        JAR=str(folder / "member"),
+        CSRF=member_csrf,
+        ATTACHMENT_FILE=str(appendix),
+        ATTACHMENT_SIZE=str(len(raw_attachment)),
+        ATTACHMENT_SHA256=hashlib.sha256(raw_attachment).hexdigest(),
+        ALLOW_DOWNLOAD="true",
+        IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    slot = run("declare_attachment")
+    assert slot["state"] == "waiting" and run("declare_attachment") == slot
+    env.update(ATTACHMENT_ID=slot["id"], REVISION=str(slot["revision"]))
+    run("publish_article", 409)
+    run("upload_attachment")
+    with (folder / "response.headers").open("rb") as headers_file:
+        headers_file.readline()
+        assert parse_headers(headers_file)["Location"].endswith(
+            "/attachments/" + slot["id"]
+        )
+    run("upload_attachment")
+    deadline = time.monotonic() + 35
+    while (status := run("attachment_status"))["state"] in {"pending", "checking"}:
+        assert time.monotonic() < deadline
+        time.sleep(0.25)
+    assert status["state"] == "review"
+    assert run("preview_attachment")["items"][0]["body"] == raw_attachment.decode()
+    assert run("download_attachment") == raw_attachment
+    env["IDEMPOTENCY_KEY"] = str(uuid4())
+    assert run("approve_attachment")["state"] == "ready"
+    assert run("approve_attachment")["state"] == "ready"
+    env["REVISION"] = str(run("remove_attachment")["revision"])
+    run("attachment_status", 404)
+    env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, OCR_REVIEW="uncertain")
+    assert run("set_capture")["validation"] == "uncertain"
+    del env["OCR_THRESHOLD"], env["OCR_REVIEW"]
+    env.update(JAR=str(folder / "member"), CSRF=member_csrf)
     run("discard_draft")
+    env["IDEMPOTENCY_KEY"] = import_key
     run("import_markdown", 404)
     env.update(DRAFT_ID=saved_id, REVISION="1")
     env.update(

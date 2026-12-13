@@ -358,6 +358,41 @@ export const fr = {
   articleUntitled: "Sans titre",
   articleTemplate: "Modèle",
   reviews: "Relectures",
+  attachmentsTitle: "Pièces jointes",
+  attachmentHint:
+    "12 fichiers, 8 Mio au total. Chaque pièce doit être prête avant la relecture ou la publication.",
+  attachmentUsage: "Espace réservé",
+  attachmentAdd: "Ajouter la pièce",
+  attachmentChoose: "Choisir un fichier",
+  attachmentResume: "Renvoyer le même fichier",
+  attachmentOriginal: "Autoriser le téléchargement de l’original",
+  attachmentWarning:
+    "L’original peut contenir des commentaires ou des données masquées. Vérifiez le fichier avant de le partager.",
+  attachmentRestricted:
+    "Seul le texte extrait sera conservé. Vérifiez son contenu avant de le partager.",
+  attachmentText: "Texte seul",
+  attachmentFull: "Original disponible",
+  attachmentOriginals: "Originaux téléchargeables",
+  attachmentWaiting: "En attente du fichier",
+  attachmentChecking: "Vérification en cours",
+  attachmentQueued: "Fichier reçu",
+  attachmentFailed: "Échec de la vérification",
+  attachmentReview: "Texte à vérifier",
+  attachmentReady: "Prête",
+  attachmentApprove: "Valider le texte",
+  attachmentRemove: "Retirer la pièce",
+  attachmentRemovedHint:
+    "La pièce sera supprimée du brouillon. Cette modification clôt les relectures en cours.",
+  attachmentRevision:
+    "Ajouter ou retirer une pièce clôt les relectures en cours.",
+  attachment_incomplete:
+    "Vérifiez les pièces jointes. Renvoyez ou retirez les fichiers en attente ou en échec.",
+  attachment_policy: "Les réglages de lecture ont changé. Renvoyez le fichier.",
+  attachment_limit:
+    "Limite de 12 pièces ou 8 Mio par article. Retirez une pièce ou réduisez sa taille.",
+  attachment_collision:
+    "Ce nom est déjà utilisé. Renvoyez le fichier depuis la ligne correspondante ou choisissez un autre nom.",
+  attachment_mismatch: "Choisissez le fichier initial ou retirez cette pièce.",
   reviewInvite: "Demander une relecture",
   reviewRecipient: "Rechercher un contributeur",
   reviewDisclaimer:
@@ -1446,6 +1481,40 @@ export const en: typeof fr = {
   articleUntitled: "Untitled",
   articleTemplate: "Template",
   reviews: "Peer reviews",
+  attachmentsTitle: "Attachments",
+  attachmentHint:
+    "Up to 12 files, 8 MiB total. Every file must be ready before review or publication.",
+  attachmentUsage: "Reserved space",
+  attachmentAdd: "Add attachment",
+  attachmentChoose: "Choose file",
+  attachmentResume: "Resend the same file",
+  attachmentOriginal: "Allow original download",
+  attachmentWarning:
+    "The original may contain comments or hidden data. Check the file before sharing it.",
+  attachmentRestricted:
+    "Only extracted text will be kept. Check its contents before sharing.",
+  attachmentText: "Text only",
+  attachmentFull: "Original available",
+  attachmentOriginals: "Downloadable originals",
+  attachmentWaiting: "Waiting for file",
+  attachmentChecking: "Checking file",
+  attachmentQueued: "File received",
+  attachmentFailed: "Check failed",
+  attachmentReview: "Check text",
+  attachmentReady: "Ready",
+  attachmentApprove: "Approve text",
+  attachmentRemove: "Remove attachment",
+  attachmentRemovedHint:
+    "This will delete the file from the draft and close any open reviews.",
+  attachmentRevision: "Adding or removing a file closes any open reviews.",
+  attachment_incomplete:
+    "Check attachments. Resend or remove files marked as waiting or failed.",
+  attachment_policy: "Reading settings changed. Resend the file.",
+  attachment_limit:
+    "Maximum 12 attachments or 8 MiB per article. Remove a file or reduce its size.",
+  attachment_collision:
+    "This name is taken. Resend the file from its row or choose another name.",
+  attachment_mismatch: "Choose the original file or remove this attachment.",
   reviewInvite: "Request review",
   reviewRecipient: "Find a contributor",
   reviewDisclaimer:

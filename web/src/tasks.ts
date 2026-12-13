@@ -999,6 +999,47 @@ export const fr: Task[] = [
     fix: "Si un autre onglet a enregistré une modification, cliquez sur Comparer avant de fermer. La fermeture forcée peut perdre la saisie locale.",
   },
   {
+    id: "article-attach-add",
+    role: "contributor",
+    title: "Joindre un fichier au brouillon",
+    first:
+      "Dans Documents, ouvrez Mes brouillons et reprenez le brouillon. Attendez Brouillon enregistré. Choisissez Pièces jointes puis Choisir un fichier.",
+    second:
+      "Choisissez Délai de réponse.txt. Pour partager uniquement le texte extrait, laissez la case vide. Pour partager le fichier aussi, vérifiez ses commentaires et données masquées avant de cocher Autoriser le téléchargement de l’original.",
+    caption:
+      "Le téléchargement de l’original a été autorisé pour Délai de réponse.txt.",
+    result:
+      "Choisissez Ajouter la pièce. L’ajout clôt les relectures de cette révision. Jusqu’à 12 fichiers sont admis, dans la limite de 8 Mio au total et du quota de l’organisation. Une pièce en attente bloque la publication.",
+    fix: "Si l’envoi s’interrompt, réessayez sans changer de fichier. Si vous avez fermé l’éditeur, rouvrez la pièce en attente et choisissez Renvoyer le même fichier.",
+  },
+  {
+    id: "article-attach",
+    role: "contributor",
+    title: "Reprendre ou contrôler une pièce jointe",
+    first:
+      "Dans Pièces jointes, consultez le statut sous chaque fichier. Après une coupure, utilisez Renvoyer le même fichier, sélectionnez à nouveau le fichier initial et confirmez.",
+    second:
+      "Attendez la fin de la vérification. Pour ouvrir une transcription à approuver, choisissez Texte à vérifier. Pour une pièce prête, choisissez son nom.",
+    caption:
+      "L’original est disponible. La transcription attend la vérification de l’auteur.",
+    result:
+      "La liste distingue les pièces prêtes des pièces en échec ou en attente. L’article ne peut être publié que lorsque chaque pièce est prête.",
+    fix: "Si le fichier a changé, choisissez Retirer la pièce et confirmez. Ajoutez la version corrigée. Le retrait clôt les relectures ouvertes.",
+  },
+  {
+    id: "article-attachment-check",
+    role: "contributor",
+    title: "Vérifier le texte avant de publier",
+    first:
+      "Ouvrez Texte à vérifier pour chaque pièce signalée. Comparez les valeurs au fichier de départ. Avec l’autorisation de téléchargement, choisissez Télécharger le fichier pour rouvrir l’original.",
+    second:
+      "Parcourez la transcription avec Suivant si nécessaire. Pour Délai de réponse.txt, vérifiez que le responsable doit être prévenu après 12 minutes.",
+    caption: "L’aperçu montre le délai à vérifier et propose Valider le texte.",
+    result:
+      "Choisissez Valider le texte, puis Fermer quand toutes les pièces sont prêtes. Dans Aperçu, ouvrez chaque fichier comme le feront les lecteurs. Les relecteurs invités y ont accès pour cette seule révision. Après publication, les lecteurs les retrouvent sous Lire l’article. L’export Markdown exclut ces fichiers.",
+    fix: "Si le texte est faux, quittez avec Échap et remplacez la pièce. Une pièce partagée en texte seul ne permet pas de retrouver le fichier d’origine. Conservez votre copie.",
+  },
+  {
     id: "article-review",
     role: "contributor",
     title: "Demander une relecture privée",
@@ -2549,6 +2590,47 @@ export const en: Task[] = [
     result:
       "You recover the last saved text. Discarding deletes the draft and its images while keeping any published version.",
     fix: "If another tab saved a change, choose Compare before closing. Forcing the window to close can lose local edits.",
+  },
+  {
+    id: "article-attach-add",
+    role: "contributor",
+    title: "Attach a file to a draft",
+    first:
+      "In Documents, open My drafts and resume the draft. Wait for Draft saved. Choose Attachments then Choose file.",
+    second:
+      "Select Response time.txt. To share only the extracted text, leave the box clear. To share the file as well, inspect comments and hidden data before selecting Allow original download.",
+    caption: "Downloading the original is allowed for Response time.txt.",
+    result:
+      "Choose Add attachment. Adding a file closes reviews of this revision. You can attach up to 12 files, 8 MiB total, within the organization’s quota. A pending file blocks publication.",
+    fix: "If interrupted, retry without changing files. If you closed the editor, reopen the pending attachment and select Resend the same file.",
+  },
+  {
+    id: "article-attach",
+    role: "contributor",
+    title: "Resume or check an attachment",
+    first:
+      "In Attachments, check the status under each file. After a connection issue, choose Resend the same file, select the initial file again and confirm.",
+    second:
+      "Wait for the check to finish. Choose Check text to open a transcript requiring approval. Open a ready file by name.",
+    caption:
+      "The original is available. The transcript awaits the author’s review.",
+    result:
+      "The list distinguishes ready files from failed and pending ones. You can publish only when every file is ready.",
+    fix: "If the file changed, choose Remove attachment and confirm. Add the corrected version. Removing an attachment closes open reviews.",
+  },
+  {
+    id: "article-attachment-check",
+    role: "contributor",
+    title: "Check the text before publishing",
+    first:
+      "Open Check text for each flagged attachment. Compare the values against the initial file. If downloading is allowed, choose Download file to reopen the original.",
+    second:
+      "Use Next to read the entire transcript if needed. For Response time.txt, verify that the lead must be notified after 12 minutes.",
+    caption:
+      "The preview shows the response time to check and the Approve text action.",
+    result:
+      "Choose Approve text, then Close when all files are ready. In Preview, open each file as a reader would. Invited reviewers have access for this revision only. After publication, readers find the files under Read article. Markdown export excludes these files.",
+    fix: "If the text is wrong, press Escape and replace the file. Text-only sharing does not retain the original. Keep your own copy.",
   },
   {
     id: "article-review",

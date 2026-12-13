@@ -235,6 +235,10 @@ La migration 0045 lie une relecture à deux contributeurs de la même audience e
 
 Migration 0045 binds a review to two contributors to the same audience and one revision. In **My drafts**, choose **Request review**, then **Peer reviews**. `make check` verifies access to illustrations, private comments, recovery after interruption and deletion. Back up the database and files before migrating. After the first request, restore both volumes to return to 0044.
 
+Avec 0046, ouvrez **Pièces jointes** sur le brouillon enregistré. Contrôlez le texte de chaque pièce avant de publier. Le fichier d’origine est facultatif. `make check` couvre les reprises, les révocations et la restauration dans `tests/test_article_attachments.py`, `web/tests/article-attachments.spec.ts` et `tests/recovery.py`.
+
+With 0046, open **Attachments** on a saved draft. Check each transcript before publishing. The original file is optional. `make check` covers retries, revocation and restoration in `tests/test_article_attachments.py`, `web/tests/article-attachments.spec.ts` and `tests/recovery.py`.
+
 Avec 0044, **Insérer un lien → Document interne** conserve un repère opaque. **Document lié** contrôle la publication à l’ouverture. `make check` couvre les refus, la perte d’accès pendant la lecture et l’absence de texte de la cible dans l’index de l’article. Sauvegardez les deux volumes avant migration. En présence d’articles ou de liens dans les brouillons, restaurez les deux ensemble pour revenir à 0043.
 
 With 0044, **Insert link → Internal document** stores an opaque reference. **Linked document** checks the publication on opening. `make check` covers denials, revocation during reading and the absence of target text in the article index. Back up both volumes before migrating. With articles or linked drafts, restore both together to return to 0043.

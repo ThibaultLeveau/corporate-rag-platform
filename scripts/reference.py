@@ -681,6 +681,48 @@ operations = {
         "Read a private draft image into OUT",
         "",
     ),
+    "declare_attachment": (
+        "contributor",
+        "Réserver une pièce requise sur la révision sauvegardée",
+        "Reserve a required attachment on the saved revision",
+        '{filename:"Atlas.txt",size:(env.ATTACHMENT_SIZE|tonumber),sha256:env.ATTACHMENT_SHA256,revision:(env.REVISION|tonumber),downloadable:(env.ALLOW_DOWNLOAD=="true")}',
+    ),
+    "upload_attachment": (
+        "contributor",
+        "Envoyer la pièce déclarée et suivre sa validation via Location",
+        "Upload the declared file and track validation via Location",
+        "application/octet-stream",
+    ),
+    "attachment_status": (
+        "contributor",
+        "Vérifier la réception et l’état de la pièce",
+        "Check receipt and validation status",
+        "",
+    ),
+    "approve_attachment": (
+        "contributor",
+        "Approuver la transcription de la pièce après vérification",
+        "Approve the attachment transcript after checking it",
+        "{revision:(env.REVISION|tonumber)}",
+    ),
+    "remove_attachment": (
+        "contributor",
+        "Supprimer la pièce et incrémenter la révision",
+        "Remove an attachment and increment the revision",
+        "",
+    ),
+    "preview_attachment": (
+        "member",
+        "Consulter les passages de la pièce dans le contexte autorisé",
+        "Read attachment passages in the authorized context",
+        "",
+    ),
+    "download_attachment": (
+        "member",
+        "Télécharger dans OUT un original explicitement partagé",
+        "Download an explicitly shared original into OUT",
+        "",
+    ),
     "list_reviewers": (
         "contributor",
         "Trouver les contributeurs disponibles pour relire cette révision",
@@ -965,6 +1007,12 @@ def generate() -> None:
             url += "?language=$LANGUAGE"
         if action == "list_drafts":
             url += "?offset=0&limit=20"
+        if action in ("upload_attachment", "remove_attachment"):
+            url += "?revision=$REVISION"
+        if action == "preview_attachment":
+            url += "?draft_id=$DRAFT_ID&offset=0&limit=20"
+        if action == "download_attachment":
+            url += "?draft_id=$DRAFT_ID"
         if action == "list_reviewers":
             url += "?revision=$REVISION&offset=0&limit=20"
         if action == "list_reviews":
@@ -1016,9 +1064,13 @@ def generate() -> None:
             "publish_article",
             "request_review",
             "comment_article",
+            "declare_attachment",
+            "approve_attachment",
         ):
             command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
-        if body == "application/octet-stream":
+        if action == "upload_attachment":
+            command += ' -H "Content-Type: application/octet-stream" --data-binary "@$ATTACHMENT_FILE"'
+        elif body == "application/octet-stream":
             command += ' -H "Content-Type: application/octet-stream" -H "X-Part-SHA256: $PART_SHA256" --data-binary "@$PART_FILE"'
         elif action == "import_markdown":
             command = (

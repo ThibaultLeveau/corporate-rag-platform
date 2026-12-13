@@ -288,7 +288,12 @@ if __name__ == "__main__":
             )
         else:
             settings = CaptureSettings.model_validate_json(sys.argv[2])
-            result = bounded(chunks(sys.argv[1], data, settings))
+            if sys.argv[1] == "pdf" and sys.argv[3:4] == ["attachment"]:
+                from service.pdf_regions import read_pdf
+
+                result = bounded(read_pdf(data, settings, complete=True))
+            else:
+                result = bounded(chunks(sys.argv[1], data, settings))
             print(json.dumps([entry.model_dump(exclude_none=True) for entry in result]))
     except Exception as exc:  # noqa: BLE001 - never disclose parser messages or untrusted strings
         safe = {

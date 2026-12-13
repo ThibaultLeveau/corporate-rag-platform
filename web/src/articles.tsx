@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   BookOpen,
+  Paperclip,
   MessagesSquare,
   FileUp,
   Check,
@@ -40,6 +41,7 @@ import { Modal, Confirm, Feedback, Loading, type Close } from "./shared";
 import { MarkdownImport, MarkdownExport } from "./article-files";
 import { DraftComparison } from "./draft-comparison";
 import "./articles.css";
+import { Attachments, AttachmentManager } from "./article-attachments";
 import { ReviewInvite, ReviewInbox } from "./article-reviews";
 
 const RichArticle = lazy(() => import("./article-rich"));
@@ -280,7 +282,14 @@ function draftParams(org: Org, data: Data) {
 
 type Mode = "rich" | "markdown" | "preview";
 type Dialog =
-  "review" | "import" | "publish" | "discard" | "exit" | "reload" | "compare";
+  | "files"
+  | "review"
+  | "import"
+  | "publish"
+  | "discard"
+  | "exit"
+  | "reload"
+  | "compare";
 
 function DraftEditor({
   org,
@@ -329,8 +338,12 @@ function DraftEditor({
   const stale = stored?.outdated || error === "draft_outdated";
   const conflict = error === "draft_conflict";
   const valid = body.length <= 120000 && !!(stored || destination);
+  const incomplete = stored?.attachments?.some(
+    (item) => item.state !== "ready",
+  );
   const canPost =
     stored &&
+    !incomplete &&
     valid &&
     !stale &&
     !conflict &&
@@ -349,12 +362,22 @@ function DraftEditor({
     void read(api.GET(draft, { params: draftParams(org, stored) }))
       .then((latest) => {
         if (lock.current || finished.current || !current.current) return;
+        if (latest.revision < current.current.revision) return;
         if (
           latest.revision > current.current.revision ||
           latest.title !== current.current.title
         )
           warn("draft_conflict");
         else if (latest.outdated) warn("draft_outdated");
+        else if (
+          // Uploading bytes and approval do not bump the draft revision.
+          // A poll started before a local update cannot replace that update.
+          stored === current.current &&
+          dialog !== "files" &&
+          JSON.stringify(latest.attachments) !==
+            JSON.stringify(current.current.attachments)
+        )
+          remember(latest);
       })
       .catch((e) => {
         if (
@@ -729,6 +752,13 @@ function DraftEditor({
             />
           </Suspense>
         )}
+        {mode === "preview" && stored && !incomplete && (
+          <Attachments
+            org={org.id}
+            target={{ draft_id: stored.id }}
+            items={stored.attachments}
+          />
+        )}
         <div className="draftStatus">
           <small role="status">
             {saving ? (
@@ -742,6 +772,8 @@ function DraftEditor({
               t.articleBlank
             ) : dirty ? (
               t.draftChanged
+            ) : incomplete ? (
+              t.attachment_incomplete
             ) : (
               <>
                 <Check size={15} />
@@ -762,16 +794,31 @@ function DraftEditor({
         )}
         <div className="row split draftActions">
           {stored && (
-            <button
-              className="textDanger"
-              disabled={saving || conflict}
-              title={t.draftDiscard}
-              aria-label={t.draftDiscard}
-              onClick={() => confirm("discard")}
-            >
-              <Trash2 />
-              <span>{t.draftDiscard}</span>
-            </button>
+            <div className="row draftFiles">
+              <button
+                className="textDanger"
+                disabled={saving || conflict}
+                title={t.draftDiscard}
+                aria-label={t.draftDiscard}
+                onClick={() => confirm("discard")}
+              >
+                <Trash2 />
+                <span>{t.draftDiscard}</span>
+              </button>
+              <button
+                type="button"
+                className={incomplete ? "attention" : undefined}
+                aria-label={t.attachmentsTitle}
+                disabled={dirty || conflict || saving || !!stale}
+                title={t.attachmentsTitle}
+                onClick={() => confirm("files")}
+              >
+                <Paperclip />
+                <span>{t.attachmentsTitle}</span>
+                {!!stored.attachments?.length &&
+                  number(stored.attachments.length)}
+              </button>
+            </div>
           )}
           <div className="row draftCommands">
             {conflict ? (
@@ -806,6 +853,23 @@ function DraftEditor({
             )}
           </div>
         </div>
+        {dialog === "files" && stored && (
+          <AttachmentManager
+            org={org.id}
+            draft={stored}
+            update={(next) => {
+              current.current = next;
+              remember(next);
+              if (!stale) warn("");
+            }}
+            reject={(code) => {
+              confirm(undefined);
+              if (code === "draft_conflict") warn(code);
+              else deny(true);
+            }}
+            close={() => confirm(undefined)}
+          />
+        )}
         {dialog === "import" && !stored && !dirty && (
           <MarkdownImport
             org={org}
@@ -984,6 +1048,11 @@ function Reader({
                 version +
                 "/article"
               }
+            />
+            <Attachments
+              org={org.id}
+              target={{ document_id: id, version }}
+              items={state.value.attachments}
             />
           </Suspense>
         ) : (

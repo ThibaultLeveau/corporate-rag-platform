@@ -16,6 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import (
+    article_assets,
     article_paste,
     edition,
     folders,
@@ -65,7 +66,7 @@ class DraftSummary(s.Destination, s.Title, DraftRevision):
     outdated: bool
 
 
-class ArticleDraft(DraftSummary):
+class ArticleDraft(DraftSummary, article_assets.Attachments):
     markdown: str
     structure: structure.ArticleStructure | None
 
@@ -75,7 +76,7 @@ class DraftPage(s.Payload):
     total: int
 
 
-class ArticleSource(s.Title):
+class ArticleSource(s.Title, article_assets.Attachments):
     version: int
     markdown: str
     structure: structure.ArticleStructure | None
@@ -160,7 +161,7 @@ def read(
             text(
                 "SELECT "
                 + FIELDS
-                + ",d.markdown,d.article_layout"
+                + ",d.markdown,d.article_layout,d.attachment_count"
                 + SOURCE
                 + " AND d.id=:id"
             ),
@@ -174,6 +175,9 @@ def read(
     record = dict(row)
     record["structure"] = structure.load(
         record.pop("article_layout"), record["markdown"]
+    )
+    record["attachments"] = article_assets.draft_files(
+        db, rights.org, ident, record.pop("attachment_count")
     )
     draft = ArticleDraft.model_validate(record)
     if revision is not None and revision != draft.revision:
@@ -317,6 +321,7 @@ def start(
         for digest in references:
             store(db, rights, ident, image(db, rights, source.id, digest))
         read(db, rights, source.id, source.revision)
+        article_assets.duplicate(db, rights.org, draft=source.id, to_draft=ident)
     return read(db, rights, ident)
 
 
@@ -464,6 +469,7 @@ def published(
     markdown, images = unpack(raw)
     return ArticleSource(
         title=current.title,
+        attachments=article_assets.published(db, rights.org, doc, version),
         version=version,
         markdown=markdown,
         structure=version_layout(db, rights, doc, version, markdown),
@@ -490,10 +496,12 @@ def edit(db: Session, rights: Visibility, doc: UUID, expected: int) -> ArticleDr
         raise Problem("draft_outdated", 409)
     if previous.latest.state == "failed":
         row = db.execute(
-            text("""SELECT pending,size,sha256 FROM versions
+            text("""SELECT pending,size,sha256,author FROM versions
           WHERE org_id=:org AND document_id=:doc AND number=:version AND state='failed'"""),
             params,
         ).one()
+        if row.author != rights.user:
+            raise Problem()
         if row.pending is None:
             raise Problem("integrity_failed", 503)
         raw = bytes(row.pending)
@@ -514,9 +522,12 @@ def edit(db: Session, rights: Visibility, doc: UUID, expected: int) -> ArticleDr
         blocks=version_layout(db, rights, doc, expected, markdown),
         previous=previous,
     )
+    article_assets.duplicate(
+        db, rights.org, doc=doc, version=expected, to_draft=draft.id
+    )
     for data in images.values():
         store(db, rights, draft.id, data)
-    return draft
+    return read(db, rights, draft.id)
 
 
 def prepare(
@@ -525,6 +536,7 @@ def prepare(
     draft = read(db, rights, ident, revision)
     if draft.outdated:
         raise Problem("draft_outdated", 409)
+    article_assets.complete(draft.attachments)
     if not draft.markdown.strip():
         raise Problem("no_text", 422)
     images = {
@@ -565,8 +577,21 @@ def submit(
         raise Problem("draft_outdated", 409)
     folders.destination(db, rights, draft, draft.folder_id)
     digest = hashlib.sha256(raw).digest()
+    doc = draft.document_id or uuid4()
+    number = (draft.base_version or 0) + 1
+    seal = article_assets.bind(db, rights.org, draft.id, doc, number, draft.attachments)
     # Release the draft reservation in the same transaction. On failure it rolls back.
-    discard(db, rights, draft.id, draft.revision)
+    db.execute(
+        text(
+            "DELETE FROM article_drafts WHERE org_id=:org AND id=:draft AND revision=:rev AND user_id=:user RETURNING id"
+        ),
+        {
+            "org": rights.org,
+            "draft": draft.id,
+            "rev": draft.revision,
+            "user": rights.user,
+        },
+    ).scalar_one()
     if draft.document_id:
         previous = library.document(db, rights, draft.document_id, edit=True)
         if (
@@ -575,7 +600,7 @@ def submit(
             or previous.latest.state not in {"ready", "failed"}
         ):
             raise Problem("draft_outdated", 409)
-        return library.append_version(
+        submitted = library.append_version(
             db,
             rights,
             previous,
@@ -584,7 +609,8 @@ def submit(
             digest,
             article_layout=blocks.model_dump_json(),
         )
-    doc = uuid4()
+        seal_version(db, rights.org, doc, number, seal)
+        return submitted
     db.execute(
         text("""INSERT INTO documents(org_id,id,title,branch_id,team_id,folder_id,article)
         VALUES(:org,:doc,:title,:branch_id,:team_id,:folder_id,true)"""),
@@ -597,7 +623,7 @@ def submit(
             "folder_id": draft.folder_id,
         },
     )
-    return library.insert_version(
+    submitted = library.insert_version(
         db,
         rights,
         doc,
@@ -608,3 +634,17 @@ def submit(
         None,
         article_layout=blocks.model_dump_json(),
     )
+    seal_version(db, rights.org, doc, number, seal)
+    return submitted
+
+
+def seal_version(
+    db: Session, org: UUID, doc: UUID, number: int, seal: bytes | None
+) -> None:
+    if seal:
+        db.execute(
+            text(
+                "UPDATE versions SET attachment_hash=:seal WHERE org_id=:org AND document_id=:doc AND number=:number RETURNING number"
+            ),
+            {"org": org, "doc": doc, "number": number, "seal": seal},
+        ).scalar_one()

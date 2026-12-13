@@ -1,0 +1,159 @@
+.annexes,
+.annexIntro,
+.annexRows,
+.annexPages,
+.dialogBody:has(> .annexes) {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.annexes {
+  gap: 14px;
+}
+.annexes > strong,
+.annexInfo {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+.annexInfo > span {
+  display: grid;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.annexInfo > svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+.annexes small {
+  color: var(--muted);
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+}
+.annexes small.error {
+  color: var(--danger);
+}
+.annexIntro {
+  gap: 6px;
+}
+.annexIntro p,
+.annexPages p {
+  margin: 0;
+}
+.annexes form {
+  gap: 12px;
+}
+.annexRows {
+  max-height: min(38dvh, 360px);
+  overflow: auto;
+}
+.annexRows:empty,
+.annexControls:empty {
+  display: none;
+}
+.annexes .annexRow {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--line);
+  padding: 12px 4px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+.annexRow:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.annexes .annexRow > .row {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  gap: 4px;
+}
+.annexRow .row button {
+  padding: 8px;
+}
+.annexRow > small {
+  grid-column: 1/-1;
+  padding-left: 27px;
+}
+.annexRow .annexCheck {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-left: 27px;
+  background: var(--faint);
+  color: var(--accent);
+  font-size: 13px;
+}
+.annexes .annexLink {
+  min-width: 0;
+  white-space: normal;
+  padding: 8px 12px;
+  justify-content: flex-start;
+  color: var(--accent);
+}
+.annexRow .annexLink {
+  border: none;
+  padding: 2px 0;
+  background: transparent;
+}
+.annexLink:hover strong {
+  text-decoration: underline;
+}
+.annexRow .annexLink:focus-visible {
+  outline-offset: 0;
+}
+.annexPages {
+  overflow: auto;
+  max-height: 48dvh;
+  gap: 18px;
+  padding: 18px;
+  background: #f7f9fa;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.annexPages p {
+  margin-top: 4px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.annexControls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.annexes label,
+.annexes form,
+.annexes .articlePick {
+  min-width: 0;
+}
+.reviewPreview .annexes {
+  margin-top: 16px;
+}
+.draftActions .draftFiles {
+  flex-shrink: 0;
+  gap: 4px;
+}
+.draftActions .draftFiles button {
+  padding-inline: 9px;
+}
+.draftActions .draftFiles .attention {
+  color: var(--danger);
+}
+@media (max-width: 620px) {
+  .draftActions .draftFiles {
+    margin: 0;
+  }
+  .draftFiles span {
+    display: none;
+  }
+  .draftActions .draftFiles button {
+    padding-inline: 7px;
+  }
+  .annexPages {
+    padding: 12px;
+  }
+}

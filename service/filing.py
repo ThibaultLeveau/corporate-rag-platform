@@ -6,7 +6,15 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import directory, embeddings, folders, identity, library, quotas
+from service import (
+    article_assets,
+    directory,
+    embeddings,
+    folders,
+    identity,
+    library,
+    quotas,
+)
 from service import schemas as s
 from service.errors import Problem
 from service.visibility import AUDIENCE, CURRENT, Visibility
@@ -170,6 +178,17 @@ def transfer(db: Session, rights: Visibility, move: s.Move) -> s.MoveImpact:
     # A failed replacement could accidentally reveal a previous upload on retry.
     if changes and any(d.published != d.latest.number for d in batch.files):
         raise Problem("unpublished_move", 409)
+    assets = db.execute(
+        text("""SELECT d.id,v.attachment_hash,count(a.id),count(a.id) FILTER(WHERE a.downloadable)
+        FROM documents d JOIN versions v ON (d.org_id,d.id,d.published)=(v.org_id,v.document_id,v.number)
+        LEFT JOIN article_attachments a ON (a.org_id,a.document_id,a.version)=(v.org_id,v.document_id,v.number)
+        WHERE d.article AND d.org_id=:org AND d.id=ANY(CAST(:docs AS uuid[]))
+        GROUP BY d.id,v.attachment_hash ORDER BY d.id"""),
+        batch.params(rights),
+    ).all()
+    for doc in batch.files:
+        if doc.article and doc.published:
+            article_assets.verify(db, rights.org, doc.id, doc.published)
     signature = identity.digest(
         repr(
             (
@@ -180,12 +199,15 @@ def transfer(db: Session, rights: Visibility, move: s.Move) -> s.MoveImpact:
                 batch,
                 path,
                 changes_by_scope,
+                [tuple(a) for a in assets],
                 sorted(new),
             )
         )
     )
     result = s.MoveImpact(
         documents=len(batch.files),
+        attachments=sum(a[2] for a in assets),
+        originals=sum(a[3] for a in assets),
         folders=len(batch.nodes),
         gained=len(gained),
         lost=len(lost),
@@ -242,11 +264,14 @@ def archive(db: Session, rights: Visibility, change: s.ArchiveChange) -> None:
         )
         return
     versions = db.execute(
-        text("""SELECT d.id,v.number,v.profile,v.format,v.size,v.storage,v.sha256
+        text("""SELECT d.id,d.article,d.latest,v.number,v.profile,v.format,v.size,v.storage,v.sha256
         FROM documents d JOIN versions v ON (d.org_id,d.id,d.archived_version)=(v.org_id,v.document_id,v.number)
         WHERE d.org_id=:org AND d.id=ANY(CAST(:docs AS uuid[]))"""),
         params,
     ).all()
+    for v in versions:
+        if v.article:
+            article_assets.verify(db, rights.org, v.id, v.number)
     profile = embeddings.configured(db, rights.org).fingerprint() if versions else None
     stale = [v for v in versions if v.profile != profile]
     if stale and not change.reindex:
@@ -263,8 +288,8 @@ def archive(db: Session, rights: Visibility, change: s.ArchiveChange) -> None:
         # Keep large folder restores bounded. The worker verifies and copies
         # one source at a time into its normal ingestion lease.
         db.execute(
-            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,sha256,restored_from)
-            SELECT d.org_id,d.id,d.latest+1,:user,v.format,v.size,v.sha256,v.number
+            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,sha256,restored_from,article_layout)
+            SELECT d.org_id,d.id,d.latest+1,:user,v.format,v.size,v.sha256,v.number,v.article_layout
             FROM documents d JOIN versions v ON (d.org_id,d.id)=(v.org_id,v.document_id)
             WHERE d.org_id=:org AND d.id=:doc AND v.number=:version AND v.state='ready'"""),
             [
@@ -277,6 +302,11 @@ def archive(db: Session, rights: Visibility, change: s.ArchiveChange) -> None:
                 for v in stale
             ],
         )
+        for v in stale:
+            if v.article:
+                article_assets.duplicate(
+                    db, rights.org, doc=v.id, version=v.number, to_version=v.latest + 1
+                )
         db.execute(
             text("""UPDATE documents SET latest=latest+1
              WHERE org_id=:org AND id=ANY(CAST(:stale AS uuid[]))"""),

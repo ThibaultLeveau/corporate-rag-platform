@@ -110,6 +110,45 @@ def verify_article(
         client.delete("session").raise_for_status()
 
 
+def verify_attachment(
+    stage: Literal["prepare", "verify"], author: httpx2.Client, outsider: httpx2.Client
+) -> None:
+    org = sign_in(author, "lea", group="attachments.")
+    assert sign_in(outsider, "camille", group="attachments.") == org
+    if stage == "prepare":
+        assert author.get(org + "/documents").raise_for_status().json()["total"] == 0
+        user = author.get("session").raise_for_status().json()["id"]
+        team = next(
+            item["id"]
+            for item in outsider.get(org + "/directory")
+            .raise_for_status()
+            .json()["teams"]
+            if item["name"] == "API"
+        )
+        outsider.put(
+            org + "/members/" + user,
+            json={"role": "member", "active": True, "teams": [team], "grants": {}},
+        ).raise_for_status()
+    (document,) = s.Library.model_validate(
+        author.get(org + "/documents").raise_for_status().json()
+    ).items
+    assert document.article and document.published == 1
+    url = f"{org}/documents/{document.id}/versions/1/article"
+    (file,) = author.get(url).raise_for_status().json()["attachments"]
+    assert file["state"] == "ready" and file["downloadable"]
+    target = org + "/article-attachments/" + file["id"]
+    for path in (target, target + "/file"):
+        q = f"?document_id={document.id}&version=1"
+        assert outsider.get(path + q).status_code == 404
+        result = author.get(path + q).raise_for_status()
+        value = (
+            result.text if path.endswith("/file") else result.json()["items"][0]["body"]
+        )
+        assert value == "Canal API. Prévenir le responsable après 12 minutes."
+    for client in (author, outsider):
+        client.delete("session").raise_for_status()
+
+
 def verify_review(
     stage: Literal["prepare", "verify"], author: httpx2.Client, peer: httpx2.Client
 ) -> None:
@@ -440,10 +479,11 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         for client in (owner, lea):
             client.delete("session").raise_for_status()
         verify_article(stage, lea, owner)
+        verify_attachment(stage, lea, owner)
         verify_review(stage, lea, owner)
         verify_deadlines(stage, owner, lea)
     print(
-        f"Recovery {stage}: history, citation, bytes, upload resumption, articles, drafts, reviews, expiry, search and revocation verified."
+        f"Recovery {stage}: history, citation, bytes, upload resumption, articles, drafts, attachments, reviews, expiry, search and revocation verified."
     )
 
 

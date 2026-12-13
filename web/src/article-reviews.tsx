@@ -19,6 +19,7 @@ import {
   type Close,
 } from "./shared";
 import "./article-reviews.css";
+import { Attachments } from "./article-attachments";
 
 const RichArticle = lazy(() => import("./article-rich"));
 const path = "/api/v1/organizations/{org_id}/article-reviews/{review_id}";
@@ -375,6 +376,11 @@ function Discussion({
                 media={
                   "/api/v1/organizations/" + org.id + "/article-reviews/" + id
                 }
+              />
+              <Attachments
+                org={org.id}
+                target={{ review_id: id }}
+                items={thread.attachments}
               />
             </Suspense>
           </div>

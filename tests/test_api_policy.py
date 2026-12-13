@@ -57,6 +57,12 @@ def test_reference_distinguishes_inputs_and_required_fields() -> None:
             assert body["format"] == "binary" and body["maxLength"] == 1048576
             assert op["requestBody"]["required"] and expected["header", "X-Part-SHA256"]
             expected["binary", "application/octet-stream"] = True
+        elif entry["id"] == "upload_attachment":
+            body = op["requestBody"]["content"]["application/octet-stream"]["schema"]
+            assert body["format"] == "binary" and op["requestBody"]["required"]
+            assert body["minLength"] == 1 and body["maxLength"] == 8388608
+            assert expected["query", "revision"]
+            expected["binary", "application/octet-stream"] = True
         elif "requestBody" in op:
             body = op["requestBody"]["content"]["application/json"]["schema"]
             model = spec["components"]["schemas"][body["$ref"].split("/")[-1]]
@@ -74,6 +80,8 @@ def test_reference_distinguishes_inputs_and_required_fields() -> None:
         for item in reference()
         for field in item["inputs"]
     }
+    assert types["upload_attachment", "application/octet-stream"] == "binary"
+    assert types["declare_attachment", "sha256"] == "string"
     assert types["ask", "question"] == "string"
     assert types["ask", "org_id"] == "uuid"
     assert types["ask", "document_ids"] == "uuid[] | null"

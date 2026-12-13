@@ -87,6 +87,16 @@ def reject(request: Request) -> Response | None:
             ):
                 maximum = 1048576
         elif request.method == "PUT" and re.fullmatch(
+            prefix
+            + r"article-drafts/[0-9a-fA-F-]{36}/attachments/[0-9a-fA-F-]{36}/file",
+            request.url.path,
+        ):
+            maximum = 8388608
+            content_type = "application/octet-stream"
+            if not length or request.headers.get("content-encoding"):
+                return failure("invalid", 422)
+            request.state.binary_part = True
+        elif request.method == "PUT" and re.fullmatch(
             prefix + r"uploads/[0-9a-fA-F-]{36}/parts/[0-9]{1,4}", request.url.path
         ):
             maximum = uploads.PART_SIZE

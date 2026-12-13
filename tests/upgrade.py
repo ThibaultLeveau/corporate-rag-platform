@@ -828,6 +828,35 @@ def upgrade_originals(org: UUID) -> None:
             VALUES(:org,:user,'review',:receipt)"""),
             keys,
         )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0046")
+    with engine.begin() as conn:
+        assert not conn.scalar(text("SELECT 1 FROM article_attachments"))
+        assert not conn.scalar(
+            text("SELECT 1 FROM article_drafts WHERE attachment_count<>0")
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text("""INSERT INTO article_attachments(org_id,document_id,version,filename,name_key,size,digest,downloadable)
+                VALUES(:org,:doc,1,'Atlas.txt','atlas.txt',1,sha256('a'),false)"""),
+                keys,
+            )
+        conn.execute(
+            text("""INSERT INTO attachment_keys(org_id,user_id,action,request_id)
+            VALUES(:org,:user,'reserve',:receipt)"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="article attachments"):
+        command.downgrade(config, "0045")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "DELETE FROM attachment_keys WHERE org_id=:org AND request_id=:receipt"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0045")
     with pytest.raises(DBAPIError, match="private reviews"):
         command.downgrade(config, "0044")
     with engine.begin() as conn:
