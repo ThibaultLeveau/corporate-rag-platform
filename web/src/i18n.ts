@@ -353,6 +353,15 @@ export const fr = {
     "Les modifications locales non enregistrées seront perdues. Vous pourrez reprendre la dernière révision enregistrée.",
   draftLeave: "Fermer quand même",
   draftReload: "Recharger la révision",
+  draftCompare: "Comparer les saisies",
+  draftLocal: "Cet onglet · depuis la révision",
+  draftStored: "Brouillon enregistré · révision",
+  draftCopy: "Créer une copie",
+  draftCopyTitle: "Titre de la copie",
+  draftCopySuffix: "(copie)",
+  draftCopyDetail:
+    "La copie privée reprend la saisie de cet onglet dans le même dossier. Le brouillon enregistré reste intact.",
+  draftNoText: "Aucun texte",
   draftDiscard: "Abandonner le brouillon",
   draftDelete: "Supprimer ce brouillon et ses images ?",
   articlePublish: "Publier",
@@ -404,7 +413,7 @@ export const fr = {
   image_limit:
     "Douze images ont déjà été jointes à ce brouillon. Réutilisez une image ou publiez la révision avant de poursuivre.",
   draft_conflict:
-    "Une autre session a modifié ce brouillon. Copiez vos changements avant de recharger la révision.",
+    "Ce brouillon a changé dans une autre session. Comparez les saisies pour garder les deux.",
   draft_outdated:
     "Une nouvelle version existe. Copiez vos changements, abandonnez ce brouillon puis modifiez la dernière version.",
   busy: "Une analyse est déjà en cours. Réessayez dans quelques instants.",
@@ -1371,6 +1380,15 @@ export const en: typeof fr = {
     "You will lose unsaved local edits. You can reopen the last saved revision.",
   draftLeave: "Close anyway",
   draftReload: "Reload revision",
+  draftCompare: "Compare edits",
+  draftLocal: "This tab · from revision",
+  draftStored: "Saved draft · revision",
+  draftCopy: "Create copy",
+  draftCopyTitle: "Copy title",
+  draftCopySuffix: "(copy)",
+  draftCopyDetail:
+    "The private copy keeps this tab’s text in the same folder. The saved draft stays unchanged.",
+  draftNoText: "No text",
   draftDiscard: "Discard draft",
   draftDelete: "Delete this draft and its images?",
   articlePublish: "Publish",
@@ -1420,7 +1438,7 @@ export const en: typeof fr = {
   image_limit:
     "This draft already has twelve images. Reuse an image or publish the revision first.",
   draft_conflict:
-    "Another session changed this draft. Copy your edits before reloading the revision.",
+    "Another session changed this draft. Compare edits to keep both.",
   draft_outdated:
     "A newer version exists. Copy your edits, discard this draft and edit the latest version.",
   busy: "Another analysis is in progress. Try again shortly.",

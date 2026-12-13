@@ -900,7 +900,20 @@ export const fr: Task[] = [
       "Reprise d’un brouillon identifié par son titre, son audience et sa date",
     result:
       "Vous retrouvez le dernier texte enregistré. L’abandon supprime le brouillon et ses images, sans modifier la publication.",
-    fix: "Si un autre onglet a enregistré une modification, copiez vos changements, choisissez Recharger la révision puis reportez-les. La fermeture forcée peut perdre la saisie locale.",
+    fix: "Si un autre onglet a enregistré une modification, cliquez sur Comparer avant de fermer. La fermeture forcée peut perdre la saisie locale.",
+  },
+  {
+    id: "article-conflict",
+    role: "contributor",
+    title: "Conserver deux saisies concurrentes",
+    first:
+      "Au message de conflit, choisissez Comparer. Vérifiez le titre et les différences soulignées entre Cet onglet et Brouillon enregistré. Sur mobile, faites défiler les deux textes.",
+    second:
+      "Pour garder les deux, vérifiez le Titre de la copie puis cliquez sur Créer une copie. Pour reprendre uniquement le texte déjà enregistré, choisissez Annuler puis Recharger la révision et confirmez la perte de votre saisie.",
+    caption: "Deux délais différents dans les saisies du même brouillon privé",
+    result:
+      "La copie s’ouvre dans le même dossier avec ses illustrations. Les deux titres apparaissent dans Mes brouillons. La publication ne change pas.",
+    fix: "Si une autre révision arrive, choisissez à nouveau Comparer. Après une coupure, réessayez sans changer le titre de la copie. Échap ferme la comparaison en gardant la saisie.",
   },
   {
     id: "article-publish",
@@ -2274,7 +2287,20 @@ export const en: Task[] = [
     caption: "Resuming a draft identified by title, audience and date",
     result:
       "You recover the last saved text. Discarding deletes the draft and its images while keeping any published version.",
-    fix: "If another tab saved a change, copy your edits, choose Reload revision and apply them again. Forcing the window to close can lose local edits.",
+    fix: "If another tab saved a change, choose Compare before closing. Forcing the window to close can lose local edits.",
+  },
+  {
+    id: "article-conflict",
+    role: "contributor",
+    title: "Keep both sets of edits",
+    first:
+      "When a conflict appears, choose Compare. Check the title and underlined differences between This tab and Saved draft. On mobile, scroll through both texts.",
+    second:
+      "To keep both, check Copy title and choose Create copy. To keep only the saved draft, choose Cancel, then Reload revision and confirm the loss of local edits.",
+    caption: "Two different response times in edits of the same private draft",
+    result:
+      "The copy opens in the same folder with its illustrations. Both titles appear in My drafts. The publication stays unchanged.",
+    fix: "If another revision arrives, choose Compare again. After an interruption, retry without changing the copy title. Escape closes the comparison and keeps your edits.",
   },
   {
     id: "article-publish",

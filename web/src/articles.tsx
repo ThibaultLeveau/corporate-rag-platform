@@ -11,6 +11,7 @@ import {
   Save,
   PenLine,
   Code2,
+  Columns2,
   Eye,
   LoaderCircle,
 } from "lucide-react";
@@ -33,6 +34,7 @@ import {
 import { message, useText } from "./i18n";
 import { Pager, scopeKey, scopeOf, ScopeSelect, useRefresh } from "./knowledge";
 import { Modal, Confirm, Feedback, Loading, type Close } from "./shared";
+import { DraftComparison } from "./draft-comparison";
 import "./articles.css";
 
 const RichArticle = lazy(() => import("./article-rich"));
@@ -240,7 +242,7 @@ function draftParams(org: Org, data: Data) {
 }
 
 type Mode = "rich" | "markdown" | "preview";
-type Dialog = "publish" | "discard" | "exit" | "reload";
+type Dialog = "publish" | "discard" | "exit" | "reload" | "compare";
 
 function DraftEditor({
   org,
@@ -595,7 +597,7 @@ function DraftEditor({
           <p className="error" role="alert">
             {body.length > 120000
               ? t.articleLong
-              : message(t, stale ? "draft_outdated" : error)}
+              : message(t, stale && !conflict ? "draft_outdated" : error)}
           </p>
         )}
         <div className="row split draftActions">
@@ -623,16 +625,35 @@ function DraftEditor({
                 {dirty ? t.save : t.close}
               </button>
             )}
-            <button
-              className="primary"
-              disabled={!canPost}
-              onClick={() => confirm("publish")}
-            >
-              <Send />
-              {t.articlePublish}
-            </button>
+            {conflict ? (
+              <button
+                className="primary"
+                disabled={!valid}
+                onClick={() => confirm("compare")}
+              >
+                <Columns2 />
+                {t.compare}
+              </button>
+            ) : (
+              <button
+                className="primary"
+                disabled={!canPost}
+                onClick={() => confirm("publish")}
+              >
+                <Send />
+                {t.articlePublish}
+              </button>
+            )}
           </div>
         </div>
+        {dialog === "compare" && stored && (
+          <DraftComparison
+            path={draftParams(org, stored).path}
+            local={{ title: name, markdown: body, revision: stored.revision }}
+            open={reload}
+            close={() => confirm(undefined)}
+          />
+        )}
         {dialog === "exit" && (
           <Confirm
             title={t.draftExit}
