@@ -681,6 +681,48 @@ operations = {
         "Read a private draft image into OUT",
         "",
     ),
+    "list_reviewers": (
+        "contributor",
+        "Trouver les contributeurs disponibles pour relire cette révision",
+        "Find eligible peers to review the saved revision",
+        "",
+    ),
+    "request_review": (
+        "contributor",
+        "Demander à un contributeur de relire une révision",
+        "Invite a contributor to review one revision",
+        "{revision:(env.REVISION|tonumber),reviewer_id:env.REVIEWER_ID}",
+    ),
+    "list_reviews": (
+        "contributor",
+        "Lister les relectures reçues ou envoyées",
+        "List received or sent review requests",
+        "",
+    ),
+    "read_article_review": (
+        "contributor",
+        "Lire la révision partagée et ses commentaires privés",
+        "Read the shared revision and its private comments",
+        "",
+    ),
+    "review_illustration": (
+        "contributor",
+        "Télécharger une illustration de cette révision dans OUT",
+        "Download an illustration of this revision into OUT",
+        "",
+    ),
+    "comment_article": (
+        "contributor",
+        "Commenter la révision ou un bloc précis",
+        "Comment on the revision or a specific block",
+        '{revision:(env.REVISION|tonumber),text:"Atlas P1 OK",block_id:env.BLOCK_ID}',
+    ),
+    "close_article_review": (
+        "contributor",
+        "Retirer sa demande et supprimer les commentaires",
+        "Withdraw your request and delete its comments",
+        "",
+    ),
     "save_draft": (
         "contributor",
         "Enregistrer le texte et vérifier la révision",
@@ -923,7 +965,13 @@ def generate() -> None:
             url += "?language=$LANGUAGE"
         if action == "list_drafts":
             url += "?offset=0&limit=20"
-        if action in ("discard_draft", "export_markdown"):
+        if action == "list_reviewers":
+            url += "?revision=$REVISION&offset=0&limit=20"
+        if action == "list_reviews":
+            url += "?view=${REVIEW_VIEW:-received}&offset=0&limit=20"
+        if action == "read_article_review":
+            url += "?offset=0&limit=20"
+        if action in ("discard_draft", "export_markdown", "close_article_review"):
             url += "?revision=$REVISION"
         if action == "list_import_items":
             url += "?view=ready&offset=0&limit=25"
@@ -966,6 +1014,8 @@ def generate() -> None:
             "import_markdown",
             "copy_draft",
             "publish_article",
+            "request_review",
+            "comment_article",
         ):
             command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
         if body == "application/octet-stream":

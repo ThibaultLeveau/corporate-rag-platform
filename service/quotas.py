@@ -41,6 +41,7 @@ def usage(db: Session, org: UUID) -> Storage:
         text("""SELECT
          (SELECT coalesce(sum(size),0) FROM versions WHERE org_id=:org) +
          (SELECT coalesce(sum(octet_length(markdown)),0) FROM article_drafts WHERE org_id=:org) +
+         (SELECT coalesce(sum(octet_length(body)),0) FROM article_comments WHERE org_id=:org) +
          (SELECT coalesce(sum(octet_length(content)),0) FROM draft_images WHERE org_id=:org),
          (SELECT coalesce(sum(size),0) FROM import_items WHERE org_id=:org AND state='staged') +
          (SELECT coalesce(sum(i.size),0) FROM upload_sessions u JOIN import_items i

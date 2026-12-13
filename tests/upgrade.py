@@ -812,6 +812,32 @@ def upgrade_originals(org: UUID) -> None:
         with pytest.raises(DBAPIError), conn.begin_nested():
             conn.execute(text("UPDATE documents SET link_ref=id WHERE id=:doc"), keys)
         conn.execute(text("UPDATE documents SET article=true WHERE id=:doc"), keys)
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0045")
+    with engine.begin() as conn:
+        assert not conn.scalar(text("SELECT 1 FROM article_reviews"))
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text("""INSERT INTO article_reviews(org_id,author_id,reviewer_id,draft_id,revision)
+             SELECT org_id,user_id,user_id,id,revision FROM article_drafts WHERE org_id=:org"""),
+                keys,
+            )
+        conn.execute(
+            text("""INSERT INTO review_actions(org_id,user_id,action,request_id)
+            VALUES(:org,:user,'review',:receipt)"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="private reviews"):
+        command.downgrade(config, "0044")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "DELETE FROM review_actions WHERE org_id=:org AND request_id=:receipt"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0044")
     with pytest.raises(DBAPIError, match="document link references"):
         command.downgrade(config, "0043")
     with engine.begin() as conn:

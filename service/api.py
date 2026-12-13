@@ -9,7 +9,7 @@ from fastapi.security import APIKeyCookie
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import directory, generation, identity
+from service import article_reviews, directory, generation, identity
 from service import schemas as s
 from service.db import database
 from service.errors import Problem
@@ -211,6 +211,7 @@ def update_member(
 ) -> s.Done:
     role = identity.authorize(db, user, org_id, "manage", lock=True)
     directory.update_member(db, org_id, user_id, data, user.id, role)
+    article_reviews.revoke(db, org_id, user_id)
     return s.Done()
 
 
@@ -241,6 +242,7 @@ def update_node(
 ) -> s.Done:
     identity.authorize(db, user, org_id, "manage", lock=True)
     directory.edit_node(db, org_id, kind, node_id, data)
+    article_reviews.revoke(db, org_id)
     return s.Done()
 
 
@@ -250,6 +252,7 @@ def delete_node(
 ) -> s.Done:
     identity.authorize(db, user, org_id, "manage", lock=True)
     directory.delete_node(db, org_id, kind, node_id)
+    article_reviews.revoke(db, org_id)
     return s.Done()
 
 

@@ -131,6 +131,7 @@ def exercise(folder: Path) -> None:
                 "recognition_original",
                 "show_region",
                 "draft_illustration",
+                "review_illustration",
                 "article_illustration",
             }
             and not expected
@@ -652,6 +653,42 @@ def exercise(folder: Path) -> None:
     run("export_markdown", 409)
     saved_id = env["DRAFT_ID"]
     env["REVISION"] = saved_revision
+    # Keep the owner outside the team and invite a second contributor.
+    previous = env.copy()
+    env.update(
+        JAR=str(folder / "cookies"),
+        CSRF=owner_csrf,
+        MEMBER_EMAIL=f"review-{uuid4()}@example.com",
+    )
+    env["TOKEN"] = run("invite")["token"]
+    env.update(JAR=str(folder / "peer"), PASSWORD=secrets.token_urlsafe(24))
+    peer = run("accept")["id"]
+    peer_csrf = env["CSRF"]
+    env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, USER_ID=peer)
+    run("update_member")
+    env.update(previous)
+    assert [item["id"] for item in run("list_reviewers")["items"]] == [peer]
+    env.update(REVIEWER_ID=peer, IDEMPOTENCY_KEY=str(uuid4()))
+    env["REVIEW_ID"] = run("request_review")["id"]
+    assert run("request_review")["id"] == env["REVIEW_ID"]
+    env.update(JAR=str(folder / "peer"), CSRF=peer_csrf)
+    assert run("list_reviews")["items"][0]["id"] == env["REVIEW_ID"]
+    run("read_draft", 404)
+    env.update(
+        BLOCK_ID=run("read_article_review")["structure"]["blocks"][0]["id"],
+        IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    run("review_illustration")
+    assert run("comment_article")["position"] == 1
+    assert run("comment_article")["position"] == 1
+    run("close_article_review", 404)
+    run("logout")
+    env.update(previous)
+    env["REVIEW_VIEW"] = "sent"
+    assert run("list_reviews")["total"] == 1
+    assert run("read_article_review")["comments"][0]["text"] == "Atlas P1 OK"
+    run("close_article_review")
+    run("read_article_review", 404)
     portable = run("export_markdown")
     markdown_file = folder / "import.md"
     markdown_file.write_bytes(portable)
@@ -714,7 +751,10 @@ def exercise(folder: Path) -> None:
         == blocks["blocks"][0]["id"]
     )
     run("article_illustration")
-    assert run("list_contributors")["items"][0]["id"] == env["USER_ID"]
+    # Both contributors accepted with the same display name. UUID order is random.
+    people = run("list_contributors")
+    assert people["total"] == 2
+    assert {row["id"] for row in people["items"]} == {env["USER_ID"], peer}
     env.update(POLICY_REVISION=str(run("read_maintenance")["revision"]), RENEW="false")
     run("schedule_maintenance")
     run("schedule_maintenance", 409)

@@ -110,6 +110,61 @@ def verify_article(
         client.delete("session").raise_for_status()
 
 
+def verify_review(
+    stage: Literal["prepare", "verify"], author: httpx2.Client, peer: httpx2.Client
+) -> None:
+    org = sign_in(author, "lea", group="reviews.")
+    assert sign_in(peer, "camille", group="reviews.") == org
+    inbox = org + "/article-reviews"
+    if stage == "prepare":
+        # Playwright revoked the author's grant during the first discussion.
+        assert peer.get(inbox).raise_for_status().json()["total"] == 0
+        user = author.get("session").raise_for_status().json()["id"]
+        team = next(
+            item["id"]
+            for item in peer.get(org + "/directory").raise_for_status().json()["teams"]
+            if item["name"] == "API"
+        )
+        peer.put(
+            org + "/members/" + user,
+            json={
+                "role": "member",
+                "active": True,
+                "teams": [team],
+                "grants": {"teams": [team]},
+            },
+        ).raise_for_status()
+        assert peer.get(inbox).raise_for_status().json()["total"] == 0
+        (draft,) = (
+            author.get(org + "/article-drafts").raise_for_status().json()["items"]
+        )
+        request = (
+            author.post(
+                org + "/article-drafts/" + draft["id"] + "/reviews",
+                json={
+                    "revision": draft["revision"],
+                    "reviewer_id": peer.get("session").raise_for_status().json()["id"],
+                },
+                headers={"Idempotency-Key": str(uuid4())},
+            )
+            .raise_for_status()
+            .json()
+        )
+        peer.post(
+            inbox + "/" + request["id"] + "/comments",
+            json={"revision": request["revision"], "text": "Atlas P1 OK"},
+            headers={"Idempotency-Key": str(uuid4())},
+        ).raise_for_status()
+    (review,) = peer.get(inbox).raise_for_status().json()["items"]
+    assert peer.get(org + "/article-drafts/" + review["draft_id"]).status_code == 404
+    for client in (author, peer):
+        data = client.get(inbox + "/" + review["id"]).raise_for_status().json()
+        assert data["total"] == 1 and data["comments"][0]["text"] == "Atlas P1 OK"
+        assert "15 minutes" in data["markdown"]
+        assert client.get(org + "/documents").raise_for_status().json()["total"] == 0
+        client.delete("session").raise_for_status()
+
+
 def verify_deadlines(
     stage: Literal["prepare", "verify"], owner: httpx2.Client, reader: httpx2.Client
 ) -> None:
@@ -385,9 +440,10 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         for client in (owner, lea):
             client.delete("session").raise_for_status()
         verify_article(stage, lea, owner)
+        verify_review(stage, lea, owner)
         verify_deadlines(stage, owner, lea)
     print(
-        f"Recovery {stage}: history, citation, bytes, upload resumption, articles, drafts, expiry, search and revocation verified."
+        f"Recovery {stage}: history, citation, bytes, upload resumption, articles, drafts, reviews, expiry, search and revocation verified."
     )
 
 
