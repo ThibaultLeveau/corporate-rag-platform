@@ -357,6 +357,10 @@ def exercise(folder: Path) -> None:
         assert pending["total"] == 2
         header, line = pending["items"]
         if source == "pdf":
+            coverage = run("version_pages")
+            assert coverage["total"] == coverage["processed"] == 1
+            assert coverage["items"][0]["status"] == "mixed"
+            assert coverage["items"][0]["confidence_min"] > 0
             assert header["chunk"]["body"] == "Atlas"
             assert header["chunk"]["location"]["confidence"] is None
         assert line["chunk"]["location"]["confidence"] > 0

@@ -1,0 +1,179 @@
+"""Fenced PDF checkpoints and bounded coverage summaries. No texts in the report."""
+
+import hashlib
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, TypeAdapter, ValidationError
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from service import checkpoints, diagnostics, originals, parsers
+from service.blocks import CaptureSettings, PageStatus, PdfPage
+from service.checkpoints import Job
+from service.errors import Problem
+from service.visibility import Visibility
+
+PAGE = TypeAdapter(PdfPage)
+PAGES_PER_TURN = 12
+TURN_SECONDS = 20
+MAX_BYTES = 4 * 1024**2
+
+
+def parse_page(
+    raw: originals.Original, policy: CaptureSettings, number: int, used: int
+) -> PdfPage:
+    return parsers.run("pdf", raw, policy, PAGE, "page", str(number), str(used))
+
+
+def fingerprint(job: Job, policy: CaptureSettings) -> bytes:
+    return hashlib.sha256(b"pdf-v1" + checkpoints.profile(job, policy)).digest()
+
+
+def checksum(key: bytes, number: int, data: bytes) -> bytes:
+    return hashlib.sha256(key + number.to_bytes(2) + data).digest()
+
+
+def restore(db: Session, job: Job, policy: CaptureSettings) -> dict[int, PdfPage]:
+    key = fingerprint(job, policy)
+    params = {**job.model_dump(), "profile": key}
+    # Called after locking the current version. Never mix OCR settings or reuse
+    # a failed page on manual retry. A pause preserves the complete report.
+    db.execute(
+        text("""DELETE FROM pdf_pages p USING versions v
+        WHERE (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)
+          AND v.org_id=:org AND v.document_id=:doc AND v.number=:number
+          AND v.lease=:lease AND v.available>clock_timestamp() AND v.state='indexing'
+          AND (p.profile<>:profile OR p.payload IS NULL OR p.created<=clock_timestamp()-interval '24 hours')"""),
+        params,
+    )
+    rows = db.execute(
+        text("""UPDATE pdf_pages p SET reused=true FROM versions v
+        WHERE (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)
+          AND v.org_id=:org AND v.document_id=:doc AND v.number=:number
+          AND v.lease=:lease AND v.available>clock_timestamp() AND v.state='indexing'
+          AND p.profile=:profile AND p.created>clock_timestamp()-interval '24 hours'
+        RETURNING p.number,p.total,p.status,p.checksum,p.payload"""),
+        params,
+    )
+    result: dict[int, PdfPage] = {}
+    for row in rows:
+        if checksum(key, row.number, row.payload) != row.checksum:
+            raise Problem("integrity_failed", 503)
+        try:
+            page = PAGE.validate_json(row.payload, strict=True)
+        except ValidationError:
+            raise Problem("integrity_failed", 503) from None
+        if (page.number, page.total, page.status) != (
+            row.number,
+            row.total,
+            row.status,
+        ):
+            raise Problem("integrity_failed", 503)
+        result[row.number] = page
+    if len({item.total for item in result.values()}) > 1:
+        raise Problem("integrity_failed", 503)
+    return result
+
+
+def save(
+    db: Session, job: Job, policy: CaptureSettings, page: PdfPage, elapsed: int
+) -> None:
+    key = fingerprint(job, policy)
+    data = PAGE.dump_json(page)
+    metrics = diagnostics.measure(page.chunks, policy.threshold)
+    params = {
+        **job.model_dump(),
+        "page": page.number,
+        "total": page.total,
+        "status": page.status,
+        "scanned": page.scanned,
+        "languages": policy.languages if page.scanned else None,
+        "passages": metrics.passages,
+        "characters": metrics.characters,
+        "confidence": metrics.confidence_min,
+        "low": metrics.below_threshold > 0,
+        "elapsed": elapsed,
+        "profile": key,
+        "payload": data,
+        "checksum": checksum(key, page.number, data),
+    }
+    if not db.scalar(
+        text("""SELECT coalesce(sum(octet_length(payload)),0)+:bytes<=:budget
+        FROM pdf_pages WHERE org_id=:org AND document_id=:doc AND version=:number"""),
+        {**params, "bytes": len(data), "budget": MAX_BYTES},
+    ):
+        raise Problem("parser_limit", 422)
+    if not db.scalar(
+        text("""INSERT INTO pdf_pages(org_id,document_id,version,number,total,status,
+        scanned,languages,passages,characters,confidence_min,low_confidence,elapsed_ms,profile,payload,checksum)
+        SELECT org_id,document_id,number,:page,:total,:status,:scanned,:languages,:passages,
+            :characters,:confidence,:low,:elapsed,:profile,:payload,:checksum
+        FROM versions WHERE org_id=:org AND document_id=:doc AND number=:number
+          AND lease=:lease AND available>clock_timestamp() AND state='indexing'
+        RETURNING version"""),
+        params,
+    ):
+        raise Problem()
+
+
+def pause(db: Session, job: Job) -> None:
+    # Yield after durable progress. A voluntary pause is not a failed attempt.
+    if not db.scalar(
+        text("""UPDATE versions SET state='pending', attempts=attempts-1,
+        available=clock_timestamp(),lease=NULL WHERE org_id=:org AND document_id=:doc AND number=:number
+          AND lease=:lease AND state='indexing' AND available>clock_timestamp() RETURNING number"""),
+        job.model_dump(),
+    ):
+        raise Problem()
+
+
+class PageResult(BaseModel):
+    number: int
+    status: PageStatus
+    scanned: bool
+    languages: Literal["fr", "en", "fr+en"] | None
+    passages: int
+    characters: int
+    confidence_min: int | None
+    low_confidence: bool
+    elapsed_ms: int
+    reused: bool
+
+
+class Coverage(BaseModel):
+    total: int | None
+    processed: int
+    attention: int
+    items: list[PageResult]
+
+
+def report(
+    db: Session, rights: Visibility, doc: UUID, version: int, offset: int, limit: int
+) -> Coverage:
+    if diagnostics.diagnose(db, rights, doc, version).format != "pdf":
+        raise Problem()
+    result = (
+        db.execute(
+            text("""WITH summary AS (
+        SELECT number,total,status,scanned,languages,passages,characters,confidence_min,low_confidence,elapsed_ms,reused
+        FROM pdf_pages WHERE org_id=:org AND document_id=:doc AND version=:version
+    ) SELECT max(total) AS total,count(*) AS processed,
+       count(*) FILTER(WHERE low_confidence OR status IN ('disabled','unreadable','failed')) AS attention,
+       ARRAY(SELECT to_json(item) FROM (SELECT * FROM summary ORDER BY
+          (low_confidence OR status IN ('disabled','unreadable','failed')) DESC,number LIMIT :limit OFFSET :offset) item) AS items
+     FROM summary"""),
+            {
+                "org": rights.org,
+                "doc": doc,
+                "version": version,
+                "limit": limit,
+                "offset": offset,
+            },
+        )
+        .mappings()
+        .one()
+    )
+    report = Coverage.model_validate(result)
+    diagnostics.diagnose(db, rights, doc, version)
+    return report

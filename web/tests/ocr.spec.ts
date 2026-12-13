@@ -48,7 +48,7 @@ test("Review scans before indexing, compare with the original and open a protect
     ).toBe(true);
     if (await dialog.count())
       expect(
-        await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        await dialog.last().evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
     if (process.env.CAPTURE)
       await page.screenshot({
@@ -249,5 +249,45 @@ test("Review scans before indexing, compare with the original and open a protect
       (await (await page.request.get(original ?? "")).body()).equals(pdf),
     ).toBe(true);
     expect((await request.get(original ?? "")).status()).toBe(404);
+  });
+  await test.step("Inspect a four-page PDF and keep page diagnostics private", async () => {
+    await page.keyboard.press("Escape");
+    await nav(t.documents);
+    const title = "Atlas 2026";
+    await button(t.import).press("Enter");
+    await label(t.audience).selectOption({ label: t.team + " · API" });
+    await label(t.files).setInputFiles({
+      name: title + ".pdf",
+      mimeType: "application/pdf",
+      buffer: readFileSync(process.env.FILES_DIR + "/coverage.pdf"),
+    });
+    await dialog.getByRole("button", { name: t.import, exact: true }).click();
+    await expect(button(t.reviewOpen + " · " + title)).toBeVisible({
+      timeout: 20000,
+    });
+    await button(t.importCenter).press("Enter");
+    await button(t.monitor).press("Enter");
+    await page
+      .locator("button.monitorLine")
+      .filter({ hasText: title })
+      .press("Enter");
+    const report = page.waitForResponse((r) =>
+      new URL(r.url()).pathname.endsWith("/pages"),
+    );
+    await button(t.pageReport).press("Enter");
+    const response = await report;
+    expect(response.status()).toBe(200);
+    expect((await request.get(response.url())).status()).toBe(404);
+    const sheet = page.getByRole("dialog", { name: t.pageReport, exact: true });
+    await expect(sheet.getByRole("listitem")).toHaveCount(4);
+    await expect(sheet).toContainText("4 / 4");
+    for (const text of [t.nativeText, t.ocrText, t.pageBlank, t.pageMixed])
+      await expect(sheet).toContainText(text);
+    await expect(sheet.getByText(t.diagMin, { exact: false })).toHaveCount(2);
+    await expect(sheet).not.toContainText("15 minutes");
+    await expect(sheet).toBeInViewport();
+    await screen("diagnostic-pages");
+    await page.keyboard.press("Escape");
+    await expect(button(t.pageReport)).toBeFocused();
   });
 });

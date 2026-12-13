@@ -67,6 +67,12 @@ The transaction inserts `source_blocks` together with passages. A composite fore
 
 Before 0028, stop writes and the worker, back up both volumes together and run `alembic upgrade head`. Restart matching service versions. Verify health, a legacy citation and a new publication’s block. `alembic downgrade 0027` refuses to discard existing blocks. Restore the paired backup in that case. The extraction checkpoint profile changes to prevent reuse of older outputs without provenance.
 
+From 0029, the worker processes each PDF page in an isolated process under the existing limits of 42 CPU seconds, 55 elapsed seconds and 768 MiB of address space on Linux. It checks the lease before starting and writing. It releases the database during the read. After 12 new pages or 20 seconds it finishes the current page and yields if another page remains. A pause increases the claim count without spending a failure attempt. The diagnostic extraction time covers the last claim. For a resumed PDF, sum page durations to measure just the useful reading time.
+
+The private `pdf_pages` table keeps the initial report and up to 4 MiB of resumption data per version for 24 hours. The profile binds the organization, document, version, original and OCR policy. The checksum also binds the page number. Invalid checksums block publication. A different profile or an expired page requires a fresh read. Pending approval, publication, cancellation or loss of access clears resumption data. The text-free report remains until version deletion. Check the 300-page maximum, OCR page cap, 160,000 characters and 1,200 passages. A blank page is allowed. A page with ink but no usable reading, an OCR error or an entirely empty version blocks indexing. Check the engine and languages and correct the cause before retrying.
+
+Before 0029, stop writes and the worker, back up database and files together and run `alembic upgrade head`. Restart matching services. Check health and the four test PDF pages. Existing publications are unchanged. Downgrade to 0028 refuses to discard reports. If any exist, restore both backups and the previous release. Check matching counts of pages and temporary data on isolated restore.
+
 <!-- imports -->
 ## Import center, archive safety and quotas
 

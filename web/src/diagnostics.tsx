@@ -36,6 +36,7 @@ import {
 } from "./knowledge";
 import { useText, message, type Messages } from "./i18n";
 import { Review } from "./review";
+import { PageReport } from "./page-report";
 import { SourceBlocks } from "./source-blocks";
 import "./diagnostics.css";
 
@@ -385,6 +386,7 @@ export function Diagnostic({
 }) {
   const { t, number, date } = useText();
   const [review, edit] = useState<Model["Document"]>();
+  const [coverage, showCoverage] = useState(false);
   const [inspect, showBlocks] = useState(false);
   const work = useWork();
   const path = { org_id: org.id, document_id: doc };
@@ -445,6 +447,27 @@ export function Diagnostic({
             data.extraction_reused && (
               <p className="monitorHint">{t.extractionReused}</p>
             )
+          )}
+          {data.format === "pdf" && (
+            <>
+              <button
+                type="button"
+                className="inspectBlocks"
+                onClick={() => showCoverage(true)}
+              >
+                <FileText size={16} /> {t.pageReport}
+              </button>
+              {coverage && (
+                <PageReport
+                  org={org.id}
+                  doc={doc}
+                  version={version}
+                  title={data.title}
+                  active={data.state === "pending" || data.state === "indexing"}
+                  close={() => showCoverage(false)}
+                />
+              )}
+            </>
           )}
           {data.runs == null ? (
             <p className="monitorHint">

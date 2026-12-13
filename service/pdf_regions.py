@@ -4,13 +4,14 @@ import io
 import math
 import re
 from collections.abc import Iterable, Iterator
-from typing import Any, BinaryIO
+from contextlib import contextmanager
+from typing import Any, BinaryIO, Literal
 
 import pypdfium2 as pdfium  # type: ignore[import-untyped]
 from PIL import Image, ImageDraw
 from pypdf import PdfReader
 
-from service.blocks import CaptureSettings, Chunk, Region
+from service.blocks import CaptureSettings, Chunk, PageStatus, PdfPage, Region
 from service.scans import MAX_EDGE, Box, pixels, scan
 from service.segments import Block, split
 
@@ -149,7 +150,8 @@ def raster_regions(placements: Iterable[Box | None]) -> list[Box]:
     return sorted(regions, key=lambda b: (b[1], b[0], b[3], b[2]))
 
 
-def read_pdf(data: bytes | BinaryIO, settings: CaptureSettings) -> Iterator[Chunk]:
+@contextmanager
+def open_pdf(data: bytes | BinaryIO) -> Iterator[tuple[PdfReader, Any]]:
     reader = PdfReader(
         io.BytesIO(data) if isinstance(data, bytes) else data, strict=False
     )
@@ -157,52 +159,113 @@ def read_pdf(data: bytes | BinaryIO, settings: CaptureSettings) -> Iterator[Chun
         raise ValueError("encrypted")
     if len(reader.pages) > 300:
         raise ValueError("parser_limit")
-    scanned = 0
     with pdfium.PdfDocument(data) as document:
         if len(document) != len(reader.pages):
             raise ValueError("invalid_file")
-        for number, page in enumerate(document, 1):
-            try:
-                texts = list(native(page, number))
-                images = page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE])
-                if not settings.enabled and (texts or next(images, None) is not None):
-                    yield from texts
-                    continue
-                regions = raster_regions(
-                    rectangle(page, obj.get_bounds()) for obj in images
-                )
-                if not texts and not regions:
-                    # Compatibility for older PDFs with recoverable inline streams.
-                    yield from split(
-                        Block(reader.pages[number - 1].extract_text(), page=number)
+        yield reader, document
+
+
+def ink(image: Image.Image) -> bool:
+    darkest = image.getextrema()[0]
+    if isinstance(darkest, tuple):
+        raise TypeError("invalid_file")
+    return darkest < 235
+
+
+def inspect_page(
+    reader: PdfReader, document: Any, settings: CaptureSettings, number: int, used: int
+) -> PdfPage:
+    page = document[number - 1]
+    try:
+        texts = list(native(page, number))
+        regions = raster_regions(
+            rectangle(page, obj.get_bounds())
+            for obj in page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE])
+        )
+        if not regions and not texts:
+            # Older files may have a recoverable inline stream.
+            texts = list(
+                split(Block(reader.pages[number - 1].extract_text(), page=number))
+            )
+
+        def report(
+            status: PageStatus,
+            scanned: bool = False,
+            error: Literal["ocr_missing", "ocr_failed"] | None = None,
+        ) -> PdfPage:
+            return PdfPage(
+                number=number,
+                total=len(document),
+                status=status,
+                chunks=texts,
+                scanned=scanned,
+                error=error,
+            )
+
+        if not regions and texts:
+            return report("native")
+        image = render(page)
+        if not texts:
+            # One pass also handles scans split into multiple tiles.
+            areas = [(0, 0, image.width, image.height)]
+        else:
+            mask = ImageDraw.Draw(image)
+            for chunk in texts:
+                loc = chunk.location
+                if isinstance(loc, Region):
+                    mask.rectangle(
+                        pixels((loc.left, loc.top, loc.right, loc.bottom), *image.size),
+                        fill=255,
                     )
-                    continue
-                yield from texts
-                if not regions:
-                    continue
-                scanned += 1
-                if scanned > settings.page_limit:
-                    raise ValueError("parser_limit")
-                image = render(page)
-                if not texts:
-                    # One pass also handles scans split into multiple tiles.
-                    yield from scan(image, number, settings)
-                    continue
-                # Exclude native text and areas already read, including invisible
-                # OCR layers over full-page image scans.
-                mask = ImageDraw.Draw(image)
-                for chunk in texts:
-                    loc = chunk.location
-                    if isinstance(loc, Region):
-                        mask.rectangle(
-                            pixels(
-                                (loc.left, loc.top, loc.right, loc.bottom), *image.size
-                            ),
-                            fill=255,
-                        )
-                for zone in regions:
-                    crop = pixels(zone, *image.size)
-                    yield from scan(image, number, settings, crop)
-                    mask.rectangle(crop, fill=255)
-            finally:
-                page.close()
+            areas = [pixels(zone, *image.size) for zone in regions]
+
+        had_native = bool(texts)
+        scanned = missing = False
+        for crop in areas:
+            if not ink(image.crop(crop)):
+                continue
+            if not settings.enabled:
+                return report("disabled")
+            if used >= settings.page_limit:
+                raise ValueError("parser_limit")
+            scanned = True
+            try:
+                recognized = list(scan(image, number, settings, crop))
+            except ValueError as exc:
+                if str(exc) == "ocr_missing":
+                    return report("failed", True, "ocr_missing")
+                if str(exc) == "ocr_failed":
+                    return report("failed", True, "ocr_failed")
+                raise
+            if not recognized:
+                missing = True
+            texts.extend(recognized)
+            ImageDraw.Draw(image).rectangle(crop, fill=255)
+
+        if missing:
+            return report("unreadable", True)
+        if scanned:
+            return report("mixed" if had_native else "ocr", True)
+        return report("native" if had_native else "blank")
+    finally:
+        page.close()
+
+
+def pdf_page(
+    data: bytes | BinaryIO, settings: CaptureSettings, number: int, used: int
+) -> PdfPage:
+    with open_pdf(data) as (reader, document):
+        if not 1 <= number <= len(document):
+            raise ValueError("invalid_file")
+        return inspect_page(reader, document, settings, number, used)
+
+
+def read_pdf(data: bytes | BinaryIO, settings: CaptureSettings) -> Iterator[Chunk]:
+    scanned = 0
+    with open_pdf(data) as (reader, document):
+        for number in range(1, len(document) + 1):
+            result = inspect_page(reader, document, settings, number, scanned)
+            if result.error:
+                raise ValueError(result.error)
+            scanned += result.scanned
+            yield from result.chunks

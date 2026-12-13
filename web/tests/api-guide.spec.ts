@@ -14,6 +14,9 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
   await search.fill("X-CSRF-Token");
   await expect(nav.locator('a[href="#setup"]')).toBeVisible();
   await search.fill("401");
+  await expect(nav.locator('a[href="#guide-errors"]')).toBeVisible();
+  await expect(nav.locator('a[href="#guide-index"]')).toBeVisible();
+  await search.fill("401 unauthorized");
   await expect(nav.getByRole("link")).toHaveCount(1);
   await nav.locator('a[href="#guide-errors"]').click();
   await expect(article).toContainText("401 unauthorized");

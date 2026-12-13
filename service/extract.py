@@ -42,7 +42,7 @@ from service.blocks import (
     Region,
 )
 from service.packages import office_package
-from service.pdf_regions import read_pdf, render
+from service.pdf_regions import pdf_page, read_pdf, render
 from service.scans import BINARY, LANGUAGES, frames, highlight, ocr_command, scan
 from service.segments import Block, Row, bounded, cells, split
 
@@ -228,6 +228,13 @@ if __name__ == "__main__":
                     int(sys.argv[3]),
                     Region.model_validate_json(sys.argv[4]),
                 )
+            )
+        elif sys.argv[1] == "pdf" and sys.argv[3:4] == ["page"]:
+            settings = CaptureSettings.model_validate_json(sys.argv[2])
+            print(
+                pdf_page(
+                    data, settings, int(sys.argv[4]), int(sys.argv[5])
+                ).model_dump_json(exclude_none=True)
             )
         else:
             settings = CaptureSettings.model_validate_json(sys.argv[2])

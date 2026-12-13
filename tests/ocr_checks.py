@@ -81,6 +81,18 @@ def mixed_pdf() -> bytes:
     return buffer.getvalue()
 
 
+def coverage_pdf() -> bytes:
+    writer = PdfWriter()
+    add_heading(writer.add_blank_page(595, 842), writer, 780)
+    mixed = PdfReader(BytesIO(mixed_pdf()))
+    writer.add_page(mixed.pages[1])
+    writer.add_blank_page(595, 842)
+    writer.add_page(mixed.pages[0])
+    buffer = BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
 def verify() -> None:
     for fmt, codec in IMAGE_TYPES.items():
         data = encode(page("Incident P1 : 15 minutes"), codec)

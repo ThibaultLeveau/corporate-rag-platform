@@ -501,6 +501,12 @@ operations = {
         "Monitor processing of the latest versions in a scope",
         "",
     ),
+    "version_pages": (
+        "contributor",
+        "Consulter la couverture et les avertissements par page PDF",
+        "Inspect PDF coverage and warnings by page",
+        "",
+    ),
     "version_blocks": (
         "contributor",
         "Inspecter les blocs sources et les segments d’une version prête",
