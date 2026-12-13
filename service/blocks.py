@@ -1,6 +1,7 @@
 """Versioned passage origin, shared by isolated extractors, API and worker."""
 
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -222,6 +223,13 @@ class Chunk(Source):
             if not previous <= word.start < word.end <= len(self.body):
                 raise ValueError("Invalid OCR word offset")
             previous = word.end
+
+
+class AttachmentChunk(Chunk):
+    """Only the worker may associate a validated preview with its origin."""
+
+    attachment_id: UUID
+    attachment_position: int = Field(ge=1, le=1200)
 
 
 PageStatus = Literal[

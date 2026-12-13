@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   Download,
@@ -91,19 +91,65 @@ function FileInfo({ item }: { item: Item }) {
   );
 }
 
+export function AttachmentLink({
+  org,
+  source,
+}: {
+  org: string;
+  source: Model["Passage"];
+}) {
+  const { t, number } = useText();
+  const [shown, open] = useState(false);
+  const ref = source.origin?.attachment;
+  if (!ref) return null;
+  return (
+    <>
+      <button
+        type="button"
+        className="attachmentSource"
+        onClick={() => open(true)}
+        aria-label={t.attachmentOpen + " · " + ref.filename}
+      >
+        <Paperclip size={16} />
+        <span>
+          <strong>{ref.filename}</strong>
+          <small>
+            {t.attachmentOpen} · {t.passage} {number(ref.position)}
+          </small>
+        </span>
+      </button>
+      {shown && (
+        <Preview
+          org={org}
+          target={{ document_id: source.document_id, version: source.version }}
+          item={ref}
+          citation={source}
+          close={() => open(false)}
+        />
+      )}
+    </>
+  );
+}
+
 function Preview({
   org,
   target,
   item,
   close,
   approve,
+  citation,
 }: Omit<Selection, "items"> & {
-  item: Item;
+  item: Pick<Item, "id">;
+  citation?: Model["Passage"];
   close: Close;
   approve?: (key: string) => Promise<void>;
 }) {
   const { t, number } = useText();
-  const [page, go] = useState(0);
+  const origin = citation?.origin?.attachment;
+  const initial = origin ? Math.floor((origin.position - 1) / 6) : 0;
+  const [page, go] = useState(initial);
+  const highlighted = useRef<HTMLDivElement>(null);
+  const positioned = useRef(false);
   const work = useWork();
   const path = { org_id: org, attachment_id: item.id };
   const confirmation = useRef(crypto.randomUUID());
@@ -119,7 +165,22 @@ function Preview({
   );
   useRefresh(preview.reload);
   const data = preview.value;
+  const targetBlock = data?.items.find(
+    (block) =>
+      block.position === origin?.position && block.body === citation?.body,
+  );
+  const missing = !!data && !!origin && page === initial && !targetBlock;
+  useEffect(() => {
+    // Keep a reader's scroll and keyboard position across permission checks.
+    const element = highlighted.current;
+    if (!element || positioned.current) return;
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block: "center" });
+    positioned.current = true;
+  }, [targetBlock, missing]);
   async function download() {
+    if (!data) return;
+    const file = data.file;
     const blob = await read(
       api.GET(`${published}/file`, {
         params: { path, query: target },
@@ -127,10 +188,10 @@ function Preview({
       }),
     );
     if (!button.current) return;
-    if (blob.size !== item.size || blob.type !== "application/octet-stream")
+    if (blob.size !== file.size || blob.type !== "application/octet-stream")
       throw new Failure("integrity_failed");
     const link = document.createElement("a");
-    link.download = item.filename;
+    link.download = file.filename;
     link.href = URL.createObjectURL(blob);
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
@@ -149,17 +210,33 @@ function Preview({
             role="region"
             aria-label={t.articlePreview}
           >
-            {data.items.map((block) => (
-              <div key={block.position}>
-                <small>
-                  {block.page
-                    ? t.page + " " + number(block.page)
-                    : "§ " + number(block.position)}
-                  {block.section ? " · " + block.section : ""}
-                </small>
-                <p>{block.body}</p>
+            {missing ? (
+              <div ref={highlighted} tabIndex={-1} role="alert">
+                <strong>{t.attachmentAnchorMissing}</strong>
+                <p>{citation?.body}</p>
               </div>
-            ))}
+            ) : (
+              data.items.map((block) => (
+                <div
+                  key={block.position}
+                  data-citation={
+                    block === targetBlock
+                      ? citation?.origin?.block_id
+                      : undefined
+                  }
+                  ref={block === targetBlock ? highlighted : undefined}
+                  tabIndex={block === targetBlock ? -1 : undefined}
+                >
+                  <small>
+                    {block.page
+                      ? t.page + " " + number(block.page)
+                      : "§ " + number(block.position)}
+                    {block.section ? " · " + block.section : ""}
+                  </small>
+                  <p>{block.body}</p>
+                </div>
+              ))
+            )}
           </div>
           <Pager page={page} move={go} more={(page + 1) * 6 < data.total} />
           <Feedback work={work} />

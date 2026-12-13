@@ -358,6 +358,8 @@ export const fr = {
   articleUntitled: "Sans titre",
   articleTemplate: "Modèle",
   reviews: "Relectures",
+  attachmentOpen: "Ouvrir la pièce",
+  attachmentAnchorMissing: "Repère indisponible. Voici le passage cité.",
   attachmentsTitle: "Pièces jointes",
   attachmentHint:
     "12 fichiers, 8 Mio au total. Chaque pièce doit être prête avant la relecture ou la publication.",
@@ -1481,6 +1483,8 @@ export const en: typeof fr = {
   articleUntitled: "Untitled",
   articleTemplate: "Template",
   reviews: "Peer reviews",
+  attachmentOpen: "Open attachment",
+  attachmentAnchorMissing: "Location unavailable. This is the cited passage.",
   attachmentsTitle: "Attachments",
   attachmentHint:
     "Up to 12 files, 8 MiB total. Every file must be ready before review or publication.",

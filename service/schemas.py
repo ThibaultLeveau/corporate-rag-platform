@@ -457,7 +457,21 @@ class RestoreVersion(Payload):
     expected_latest: int = Field(strict=True, ge=1, le=2147483647)
 
 
+class AttachmentReference(BaseModel):
+    id: UUID
+    filename: str
+    downloadable: bool
+    position: int = Field(
+        ge=1,
+        le=1200,
+        description="One-based passage position within this specific attachment.",
+    )
+
+
 class VersionPassage(BaseModel):
+    attachment: AttachmentReference | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     position: int
     page: int | None
     section: str | None
@@ -527,6 +541,9 @@ class Library(BaseModel):
 
 
 class PassageOrigin(BaseModel):
+    attachment: AttachmentReference | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     article_block_id: UUID | None = Field(
         default=None,
         exclude_if=lambda value: value is None,

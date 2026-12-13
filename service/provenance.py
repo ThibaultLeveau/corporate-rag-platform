@@ -11,9 +11,17 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import diagnostics
+from service import diagnostics, library
 from service import schemas as s
-from service.blocks import BlockType, Cell, Chunk, Location, ReadingMethod, Region
+from service.blocks import (
+    AttachmentChunk,
+    BlockType,
+    Cell,
+    Chunk,
+    Location,
+    ReadingMethod,
+    Region,
+)
 from service.errors import Problem
 from service.segments import MAX_CHARS, clean
 from service.visibility import Visibility
@@ -22,6 +30,9 @@ Change = Literal["unicode_nfc", "line_endings", "soft_hyphen", "bom", "trim"]
 
 
 class Part(BaseModel):
+    attachment: s.AttachmentReference | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     id: UUID
     position: int
     body: str
@@ -110,7 +121,8 @@ def persist(
             if size > 2 * MAX_CHARS:
                 raise Problem("parser_limit", 422)
             normalized, changes = normalize(raw)
-            kind, method = describe(chunk, article=article)
+            attached = isinstance(chunk, AttachmentChunk)
+            kind, method = describe(chunk, article=article and not attached)
             location = chunk.location.model_dump_json() if chunk.location else None
             # The document namespace keeps identical text in another audience
             # unlinkable. Number only truly identical siblings, never all rows.
@@ -120,6 +132,8 @@ def persist(
                     ensure_ascii=False,
                 ).encode()
             ).hexdigest()
+            if isinstance(chunk, AttachmentChunk):
+                signature = f"{chunk.attachment_id}/{signature}"
             occurrences[signature] += 1
             parent = uuid5(doc, f"{signature}/{occurrences[signature]}")
             blocks.append(
@@ -167,11 +181,14 @@ def inspect(
         "limit": limit,
     }
     row = db.execute(
-        text("""WITH eligible AS MATERIALIZED (
+        text(
+            """WITH eligible AS MATERIALIZED (
         SELECT b.* FROM source_blocks b WHERE org_id=:org AND document_id=:doc AND version=:version
     ), selection AS (
         SELECT id,position,kind,method,page,section,location,source_text AS text,normalized,transformations,
-        (SELECT jsonb_agg(jsonb_build_object('id',p.id,'position',p.position+1,'body',p.body,
+        (SELECT jsonb_agg(jsonb_build_object('id',p.id,'position',p.position+1,'body',p.body,'attachment',"""
+            + library.ATTACHMENT
+            + """,
             'sha256',encode(sha256(convert_to(p.body,'UTF8')),'hex'),
             'start',p.source_start,'end',p.source_end,'windows',1+(SELECT count(*) FROM passage_parts x
                 WHERE (x.org_id,x.passage_id)=(p.org_id,p.id))) ORDER BY p.position)
@@ -179,7 +196,8 @@ def inspect(
             (b.org_id,b.document_id,b.version,b.id)) AS parts
         FROM eligible b ORDER BY position LIMIT :limit OFFSET :offset
     ) SELECT (SELECT count(*) FROM eligible) AS total,
-        COALESCE((SELECT jsonb_agg(selection ORDER BY position) FROM selection),'[]') AS items"""),
+        COALESCE((SELECT jsonb_agg(selection ORDER BY position) FROM selection),'[]') AS items"""
+        ),
         params,
     ).one()
     result = BlockPage(

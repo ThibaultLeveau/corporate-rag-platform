@@ -239,6 +239,10 @@ Avec 0046, ouvrez **Pièces jointes** sur le brouillon enregistré. Contrôlez l
 
 With 0046, open **Attachments** on a saved draft. Check each transcript before publishing. The original file is optional. `make check` covers retries, revocation and restoration in `tests/test_article_attachments.py`, `web/tests/article-attachments.spec.ts` and `tests/recovery.py`.
 
+Avec 0047, **Consulter la source → Ouvrir la pièce** mène au passage cité de la pièce autorisée. Republiez les articles de 0046 pour indexer leurs pièces. `make check` vérifie les limites cumulées, le rappel, la révocation et les repères dans `tests/test_attachment_citations.py` et `web/tests/attachment-citations.spec.ts`. Sauvegardez les deux volumes avant migration. Si un repère de pièce existe, restaurez-les ensemble pour revenir à 0046.
+
+With 0047, **Open source → Open attachment** takes you to the cited passage of the authorized file. Republish 0046 articles to index their attachments. `make check` verifies combined limits, recall, revocation and locations in `tests/test_attachment_citations.py` and `web/tests/attachment-citations.spec.ts`. Back up both volumes before migrating. If attachment locations exist, restore both together to return to 0046.
+
 Avec 0044, **Insérer un lien → Document interne** conserve un repère opaque. **Document lié** contrôle la publication à l’ouverture. `make check` couvre les refus, la perte d’accès pendant la lecture et l’absence de texte de la cible dans l’index de l’article. Sauvegardez les deux volumes avant migration. En présence d’articles ou de liens dans les brouillons, restaurez les deux ensemble pour revenir à 0043.
 
 With 0044, **Insert link → Internal document** stores an opaque reference. **Linked document** checks the publication on opening. `make check` covers denials, revocation during reading and the absence of target text in the article index. Back up both volumes before migrating. With articles or linked drafts, restore both together to return to 0043.

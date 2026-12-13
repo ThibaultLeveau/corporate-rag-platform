@@ -54,6 +54,10 @@ function Side({
     "v" + number(version),
     t.passage + " " + number(value.position),
   ];
+  if (value.attachment)
+    labels.push(
+      value.attachment.filename + " · § " + number(value.attachment.position),
+    );
   const label = sourceLabel(value, copy);
   if (label) labels.push(label);
   if (value.section && value.location?.kind !== "cell")

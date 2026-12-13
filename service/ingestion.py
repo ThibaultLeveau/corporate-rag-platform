@@ -1,5 +1,6 @@
 """Lease one version, release the transaction, then publish only if still current."""
 
+import hashlib
 import json
 import logging
 import time
@@ -30,7 +31,13 @@ from service import (
     review,
     windows,
 )
-from service.blocks import LARGE_FORMATS, CaptureSettings, Chunk, Fragment
+from service.blocks import (
+    LARGE_FORMATS,
+    AttachmentChunk,
+    CaptureSettings,
+    Chunk,
+    Fragment,
+)
 from service.checkpoints import Job
 from service.db import engine
 from service.errors import Problem
@@ -219,13 +226,19 @@ def publish_version(
         )
         ids = [uuid4() for _ in chunks]
         db.execute(
-            text("""INSERT INTO passages(id,org_id,document_id,version,position,page,section,location,body,embedding,block_id,source_start,source_end,article_index)
-          VALUES (:id,:org,:doc,:number,:pos,:page,:section,CAST(:location AS jsonb),:body,CAST(:vector AS vector),:block,:start,:end,:article_index)"""),
+            text("""INSERT INTO passages(id,org_id,document_id,version,position,page,section,location,body,embedding,block_id,source_start,source_end,article_index,attachment_id,attachment_position)
+          VALUES (:id,:org,:doc,:number,:pos,:page,:section,CAST(:location AS jsonb),:body,CAST(:vector AS vector),:block,:start,:end,:article_index,:attachment_id,:attachment_position)"""),
             [
                 {
                     **job.model_dump(),
                     **links[i],
                     "id": ids[i],
+                    "attachment_id": chunk.attachment_id
+                    if isinstance(chunk, AttachmentChunk)
+                    else None,
+                    "attachment_position": chunk.attachment_position
+                    if isinstance(chunk, AttachmentChunk)
+                    else None,
                     "article_index": chunk.article_index
                     if layout is not None and job.format == "article"
                     else None,
@@ -337,6 +350,8 @@ def incremental_vectors(
         with Session(engine) as db:
             current(db, job)
             run.check_model(db)
+            if job.format == "article":
+                article_assets.verify(db, job.org, job.doc, job.number)
             vectors = embeddings.encode(db, job.org, model, batch, finish_read=True)
         with Session(engine) as db, db.begin():
             current(db, job, publish=True)
@@ -582,6 +597,49 @@ def read_pages(
     return chunks, any(page.layer_warning for page in pages.values()), excluded
 
 
+def include_attachments(job: Job, body: list[Chunk]) -> list[Chunk]:
+    """Append sealed previews to a reviewed body, including after a checkpoint restart."""
+    params = job.model_dump()
+    chunks = body.copy()
+    total = sum(len(c.body) for c in chunks)
+    with Session(engine) as db, db.begin():
+        current(db, job, publish=True)
+        article_assets.verify(db, job.org, job.doc, job.number)
+        previews = db.execute(
+            text("""SELECT id,preview,checksum FROM article_attachments
+          WHERE org_id=:org AND document_id=:doc AND version=:number AND state='ready' ORDER BY created,id"""),
+            params,
+            execution_options={"yield_per": 1},
+        )
+        for ref, data, digest in previews:
+            if hashlib.sha256(data).digest() != digest:
+                raise Problem("integrity_failed", 503)
+            try:
+                items = review.CHUNKS.validate_json(data, strict=True)
+            except ValueError:
+                raise Problem("integrity_failed", 503) from None
+            if not items:
+                raise Problem("integrity_failed", 503)
+            for position, chunk in enumerate(items, 1):
+                total += len(chunk.body)
+                if total > MAX_CHARS or len(chunks) >= MAX_PASSAGES:
+                    raise Problem("parser_limit", 422)
+                if chunk.article_index is not None or (
+                    position == 1
+                    and chunk.fragment is not None
+                    and chunk.fragment.text is None
+                ):
+                    raise Problem("integrity_failed", 503)
+                chunks.append(
+                    AttachmentChunk(
+                        **chunk.model_dump(),
+                        attachment_id=ref,
+                        attachment_position=position,
+                    )
+                )
+    return chunks
+
+
 def ingest_version(job: Job) -> str:
     if job.attempts > 3:
         raise Problem("interrupted", 409)
@@ -653,9 +711,13 @@ def ingest_version(job: Job) -> str:
     ):
         stage(job, chunks, quality, excluded)
         return "review"
-    progress(
-        job, "embedding", quality, save=(policy, chunks) if saved is None else None
-    )
+    # The checkpoint holds the article body only. The reviewed transcripts
+    # already have their own bounded, checksummed storage.
+    checkpoint = (policy, chunks) if saved is None else None
+    if job.format == "article":
+        chunks = include_attachments(job, chunks)
+        quality = diagnostics.measure(chunks, policy.threshold)
+    progress(job, "embedding", quality, save=checkpoint)
     with Session(engine) as db:
         current(db, job)
         model = embeddings.configured(db, job.org)

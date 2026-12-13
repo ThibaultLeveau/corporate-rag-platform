@@ -2229,6 +2229,23 @@ export interface components {
       /** Total */
       total: number;
     };
+    /** AttachmentReference */
+    AttachmentReference: {
+      /** Downloadable */
+      downloadable: boolean;
+      /** Filename */
+      filename: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Position
+       * @description One-based passage position within this specific attachment.
+       */
+      position: number;
+    };
     /** AttachmentText */
     AttachmentText: {
       /** Body */
@@ -3715,6 +3732,7 @@ export interface components {
     };
     /** Part */
     Part: {
+      attachment?: components["schemas"]["AttachmentReference"] | null;
       /** Body */
       body: string;
       /** End */
@@ -3802,6 +3820,7 @@ export interface components {
        * @description Target in the same version of the active article, if available.
        */
       article_block_id?: string | null;
+      attachment?: components["schemas"]["AttachmentReference"] | null;
       /**
        * Block Id
        * Format: uuid
@@ -5128,6 +5147,7 @@ export interface components {
     };
     /** VersionPassage */
     VersionPassage: {
+      attachment?: components["schemas"]["AttachmentReference"] | null;
       /** Body */
       body: string;
       /** Location */

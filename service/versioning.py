@@ -16,12 +16,16 @@ from service.visibility import Visibility
 
 def snapshots(db: Session, org: UUID, doc: UUID, number: int) -> list[s.VersionPassage]:
     rows = db.execute(
-        text("""SELECT p.position+1 AS position, p.page,p.section,p.location,p.body
+        text(
+            """SELECT p.position+1 AS position, p.page,p.section,p.location,p.body,"""
+            + library.ATTACHMENT
+            + """ AS attachment
         FROM passages p JOIN versions v ON
             (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)
         JOIN documents d ON (d.org_id,d.id)=(v.org_id,v.document_id)
         WHERE p.org_id=:org AND p.document_id=:doc AND v.number>=d.first_visible AND p.version=:number AND v.state='ready'
-        ORDER BY p.position"""),
+        ORDER BY p.position"""
+        ),
         {"org": org, "doc": doc, "number": number},
     ).mappings()
     items = [s.VersionPassage.model_validate(row) for row in rows]
@@ -48,7 +52,10 @@ def compare(
     # Match complete indexed passages, bounded by the extractor. An insertion
     # at the start must not mark the rest of the publication as rewritten.
     matcher = SequenceMatcher(
-        None, [p.body for p in before], [p.body for p in after], autojunk=False
+        None,
+        [(p.attachment.id if p.attachment else None, p.body) for p in before],
+        [(p.attachment.id if p.attachment else None, p.body) for p in after],
+        autojunk=False,
     )
     items: list[s.VersionDifference] = []
     counts: Counter[s.DifferenceKind] = Counter()
@@ -59,11 +66,18 @@ def compare(
                 kind = "added"
             elif right is None:
                 kind = "removed"
-            elif (left.body, left.page, left.section, left.location) == (
+            elif (
+                left.body,
+                left.page,
+                left.section,
+                left.location,
+                left.attachment,
+            ) == (
                 right.body,
                 right.page,
                 right.section,
                 right.location,
+                right.attachment,
             ):
                 kind = "unchanged"
             else:

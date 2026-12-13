@@ -30,16 +30,26 @@ SOURCE = (
  WHERE """
     + VISIBLE
 )
-PASSAGE = """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body,
+# Use the full version key. The same file ID can also occur in a draft
+# or in another publication after copying or restoring a revision.
+ATTACHMENT = """(SELECT jsonb_build_object('id',a.id,'filename',a.filename,'downloadable',a.downloadable,
+    'position',p.attachment_position) FROM article_attachments a
+    WHERE p.attachment_id IS NOT NULL AND (a.org_id,a.document_id,a.version,a.id)=
+    (p.org_id,p.document_id,p.version,p.attachment_id) AND a.state='ready')"""
+PASSAGE = (
+    """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body,
     (SELECT pub.excluded_pages FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=
         (p.org_id,p.document_id,p.version)) AS excluded_pages,
-    (SELECT jsonb_build_object('block_id',b.id,
+    (SELECT jsonb_build_object('block_id',b.id,'attachment',"""
+    + ATTACHMENT
+    + """,
          'article_block_id',CASE WHEN p.article_index IS NOT NULL AND d.article THEN
             (SELECT v.article_layout->'blocks'->(p.article_index::integer)->>'id'
              FROM versions v WHERE (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)) END,
          'kind',b.kind,'method',b.method,'start',p.source_start,'end',p.source_end)
         FROM source_blocks b WHERE (b.org_id,b.document_id,b.version,b.id)=
         (p.org_id,p.document_id,p.version,p.block_id)) AS origin"""
+)
 ACTIVE_FROM = """ FROM documents d JOIN passages p ON
     (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)"""
 ACTIVE = ACTIVE_FROM + " WHERE " + VISIBLE

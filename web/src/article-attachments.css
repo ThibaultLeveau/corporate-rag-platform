@@ -157,3 +157,33 @@
     padding: 12px;
   }
 }
+.attachmentSource {
+  min-width: 0;
+  width: 100%;
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.attachmentSource span {
+  display: grid;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  gap: 3px;
+}
+.attachmentSource svg {
+  flex-shrink: 0;
+}
+.attachmentSource small {
+  color: var(--muted);
+  font-weight: 400;
+  margin: 0;
+}
+.annexPages [data-citation] {
+  background: #fff0c8;
+  border-radius: 4px;
+  padding: 10px;
+  outline-offset: 3px;
+  outline-color: #815009;
+}
