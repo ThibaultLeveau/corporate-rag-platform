@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   BookOpen,
+  FileUp,
   Check,
   ChevronRight,
   FilePenLine,
@@ -34,6 +35,7 @@ import {
 import { message, useText } from "./i18n";
 import { Pager, scopeKey, scopeOf, ScopeSelect, useRefresh } from "./knowledge";
 import { Modal, Confirm, Feedback, Loading, type Close } from "./shared";
+import { MarkdownImport, MarkdownExport } from "./article-files";
 import { DraftComparison } from "./draft-comparison";
 import "./articles.css";
 
@@ -58,7 +60,8 @@ function Address({
   editors,
   folders,
 }: {
-  entry: Summary;
+  entry: Pick<Summary, "branch_id" | "team_id" | "folder_id"> &
+    Partial<Pick<Summary, "base_version">>;
   editors: Option[];
   folders: Directory[];
 }) {
@@ -242,7 +245,7 @@ function draftParams(org: Org, data: Data) {
 }
 
 type Mode = "rich" | "markdown" | "preview";
-type Dialog = "publish" | "discard" | "exit" | "reload" | "compare";
+type Dialog = "import" | "publish" | "discard" | "exit" | "reload" | "compare";
 
 function DraftEditor({
   org,
@@ -478,6 +481,17 @@ function DraftEditor({
           <div className="row">
             <LockKeyhole size={15} />
             {address ?? t.draftPrivate}
+            {!stored && !dirty && (
+              <button
+                className="markdownAction"
+                type="button"
+                disabled={!destination || saving}
+                onClick={() => confirm("import")}
+              >
+                <FileUp />
+                {t.markdownImport}
+              </button>
+            )}
           </div>
           <div className="articleModes" role="group" aria-label={t.articleMode}>
             {modes.map(([Icon, value, label]) => (
@@ -541,15 +555,25 @@ function DraftEditor({
           />
         )}
         {mode === "markdown" ? (
-          <label className="articleCode">
-            <small>{t.articleFormatHint}</small>
+          <div className="articleCode">
+            <div className="row split">
+              <small>{t.articleFormatHint}</small>
+              {stored && (
+                <MarkdownExport
+                  key={stored.revision}
+                  org={org}
+                  draft={stored}
+                  disabled={!canPost}
+                />
+              )}
+            </div>
             <textarea
               aria-label={t.articleMarkdown}
               value={body}
               onChange={(event) => change(event.target.value)}
               spellCheck={false}
             />
-          </label>
+          </div>
         ) : (
           <Suspense fallback={<p role="status">{t.loading}</p>}>
             <RichArticle
@@ -647,6 +671,21 @@ function DraftEditor({
             )}
           </div>
         </div>
+        {dialog === "import" && !stored && !dirty && (
+          <MarkdownImport
+            org={org}
+            destination={{ ...scopeOf(target), folder_id: parent || null }}
+            address={
+              <Address
+                entry={{ ...scopeOf(target), folder_id: parent || null }}
+                editors={editors}
+                folders={folders}
+              />
+            }
+            open={reload}
+            close={() => confirm(undefined)}
+          />
+        )}
         {dialog === "compare" && stored && (
           <DraftComparison
             path={draftParams(org, stored).path}

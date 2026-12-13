@@ -837,6 +837,20 @@ export const fr: Task[] = [
     fix: "Si le dossier est absent, contrôlez son audience et vos droits de publication dans Mes accès. En cas de coupure, gardez l’éditeur ouvert et choisissez Enregistrer au retour du réseau.",
   },
   {
+    id: "article-import",
+    role: "contributor",
+    title: "Commencer un article depuis un fichier Markdown",
+    first:
+      "Dans Documents, ouvrez le dossier puis Créer un article. Vérifiez l’audience. Sur la page vierge, choisissez Importer un .md.",
+    second:
+      "Utilisez Choisir un fichier Markdown, puis vérifiez le titre et la destination. Sélectionnez Créer le brouillon.",
+    caption:
+      "Le fichier Permanence Atlas.md est prêt à être importé dans l’équipe API.",
+    result:
+      "Le brouillon privé s’ouvre. Cliquez sur Aperçu pour contrôler les titres et les images. Il reste invisible pour les lecteurs jusqu’à sa publication.",
+    fix: "En cas de coupure, réessayez dans le même dialogue sans changer le fichier ni le titre. S’il est fermé, vérifiez Mes brouillons. En cas de refus, vérifiez l’UTF-8 et remplacez les images distantes par des PNG intégrés avec une description.",
+  },
+  {
     id: "article-template",
     role: "contributor",
     title: "Partir d’un modèle",
@@ -874,6 +888,20 @@ export const fr: Task[] = [
     result:
       "Les cellules sont recherchées avec leur en-tête et leur repère. Pour agrandir le tableau, placez le curseur dans une cellule et choisissez Ajouter une ligne ou Ajouter une colonne.",
     fix: "Si les commandes de tableau manquent, cliquez dans une cellule. Contrôlez les valeurs dans Aperçu avant de publier.",
+  },
+  {
+    id: "article-export",
+    role: "contributor",
+    title: "Exporter le brouillon et ses illustrations",
+    first:
+      "Dans Mes brouillons, ouvrez votre article puis choisissez Markdown. Attendez Brouillon enregistré.",
+    second:
+      "Sélectionnez Exporter en Markdown. Enregistrez le fichier .md dans un emplacement autorisé.",
+    caption:
+      "Export de la révision enregistrée avec le délai corrigé de 20 minutes",
+    result:
+      "Le fichier UTF-8 contient le texte et les images utilisées, avec leur description. Vous pourrez le réimporter comme nouveau brouillon. Une copie téléchargée reste sur votre appareil même après un retrait d’accès.",
+    fix: "Si la commande reste indisponible, corrigez l’erreur de sauvegarde ou comparez les saisies. Pour un article publié, ouvrez la source puis Télécharger le fichier.",
   },
   {
     id: "article-image",
@@ -2252,6 +2280,19 @@ export const en: Task[] = [
     fix: "If a folder is missing, check its audience and your publishing rights in My access. During an outage, keep the editor open and choose Save when the network returns.",
   },
   {
+    id: "article-import",
+    role: "contributor",
+    title: "Start an article from a Markdown file",
+    first:
+      "In Documents, open the folder and choose Create article. Check the audience. On the blank page, choose Import .md.",
+    second:
+      "Use Choose Markdown file and check the title and destination. Select Create draft.",
+    caption: "Atlas on-call.md is ready for import into the API team.",
+    result:
+      "The private draft opens. Choose Preview to check headings and images. Readers cannot see the draft before publication.",
+    fix: "If interrupted, try again in the same dialog with the file and title unchanged. If you closed it, check My drafts. For rejected files, check UTF-8 encoding and replace remote images with embedded PNGs with alt text.",
+  },
+  {
     id: "article-template",
     role: "contributor",
     title: "Start from a template",
@@ -2289,6 +2330,20 @@ export const en: Task[] = [
     result:
       "Search uses column headings and cell addresses. To expand the table, place the cursor inside a cell and choose Add row or Add column.",
     fix: "If table controls are missing, click inside a cell. Check the values in Preview before publishing.",
+  },
+  {
+    id: "article-export",
+    role: "contributor",
+    title: "Export a draft with its illustrations",
+    first:
+      "In My drafts, open your article and choose Markdown. Wait for Draft saved.",
+    second:
+      "Choose Export Markdown. Save the .md file in an approved location.",
+    caption:
+      "Exporting the saved revision with the corrected 20-minute response time",
+    result:
+      "The UTF-8 file includes the text and all referenced images with their descriptions. You can import the file as a new draft. A downloaded copy stays on your device even after access is revoked.",
+    fix: "If the action stays unavailable, resolve the save error or compare edits. For a published article, open the source and choose Download file.",
   },
   {
     id: "article-image",
