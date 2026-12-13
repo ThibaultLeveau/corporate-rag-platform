@@ -256,6 +256,15 @@ def upgrade_originals(org: UUID) -> None:
         )
     with pytest.raises(DBAPIError, match="document deadlines"):
         command.downgrade(config, "0013")
+    command.upgrade(config, "0015")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text(
+                "SELECT 1 FROM versions WHERE runs IS NOT NULL OR phase IS NOT NULL OR quality IS NOT NULL OR timings<>'{}'::jsonb"
+            )
+        )
+        assert not conn.scalar(text("SELECT 1 FROM file_purges WHERE failures<>0"))
+    command.downgrade(config, "0014")
     command.upgrade(config, "head")
     with engine.begin() as conn:
         assert conn.scalar(text("SELECT 1 FROM search_checks WHERE org_id=:org"), keys)

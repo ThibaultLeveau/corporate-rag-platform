@@ -51,6 +51,14 @@ def verify_article(
     ).items
     assert document.article and document.published == 2
     path = f"{org}/documents/{document.id}"
+    check = path + "/versions/2/diagnostic"
+    diagnostics = author.get(check).raise_for_status().json()
+    assert diagnostics["quality"]["passages"] == document.latest.passage_count
+    assert (
+        diagnostics["phase"] == "publication"
+        and diagnostics["timings_ms"]["embedding"] is not None
+    )
+    assert outsider.get(check).status_code == 404
     article = path + "/versions/2/article"
     markdown = author.get(article).raise_for_status().json()["markdown"]
     assert "20 minutes" in markdown

@@ -9,7 +9,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import library, originals
+from service import diagnostics, library, originals
 from service import schemas as s
 from service.blocks import CaptureSettings, Chunk, Region
 from service.errors import Problem
@@ -128,9 +128,10 @@ def decide(
         state, reviewer = "pending", rights.user
     else:
         raise Problem("invalid", 422)
+    quality = diagnostics.measure(chunks, settings(db, rights.org).threshold)
     changed = db.scalar(
         text("""UPDATE versions SET revision=revision+1,working_copy=CAST(:copy AS jsonb),
-        state=:state,error=:error,available=now(),attempts=0,reviewer=:reviewer,ocr_count=:ocr_count,corrected_count=:corrected_count
+        state=:state,error=:error,quality=CAST(:quality AS jsonb),available=now(),attempts=0,reviewer=:reviewer,ocr_count=:ocr_count,corrected_count=:corrected_count
         WHERE org_id=:org AND document_id=:doc AND number=:number AND revision=:rev AND state='review'
         RETURNING number"""),
         {
@@ -142,6 +143,7 @@ def decide(
             "state": state,
             "error": error,
             "reviewer": reviewer,
+            "quality": quality.model_dump_json(),
             **summary(chunks),
         },
     )

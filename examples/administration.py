@@ -386,6 +386,19 @@ def main() -> None:
             == digest
         )
         assert owner.get(picture).status_code == 404
+        diagnostic = article + "/versions/1/diagnostic"
+        measures = member.get(diagnostic).raise_for_status().json()
+        assert (
+            measures["phase"] == "publication"
+            and measures["window_count"] >= measures["quality"]["passages"]
+        )
+        assert owner.get(diagnostic).status_code == 404
+        tracked = (
+            member.get(org + "/ingestion", params={"view": "ready", "title": "Support"})
+            .raise_for_status()
+            .json()
+        )
+        assert submitted["id"] in [item["document_id"] for item in tracked["items"]]
         policy = article + "/maintenance"
         assert owner.get(policy).status_code == 404
         candidates = member.get(policy + "/contributors").raise_for_status().json()

@@ -245,8 +245,12 @@ def insert_version(
     return document(db, rights, doc)
 
 
-def retry(db: Session, rights: Visibility, doc: UUID) -> s.Document:
+def retry(
+    db: Session, rights: Visibility, doc: UUID, *, expected_latest: int | None = None
+) -> s.Document:
     previous = document(db, rights, doc, edit=True)
+    if expected_latest is not None and previous.latest.number != expected_latest:
+        raise Problem("version_conflict", 409)
     if previous.latest.state != "failed":
         raise Problem("not_failed", 409)
     if previous.latest.error == "integrity_failed":

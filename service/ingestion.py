@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import (
+    diagnostics,
     directory,
     embeddings,
     index_changes,
@@ -127,6 +128,25 @@ def extract(
         raise Problem("parser_limit", 422) from None
 
 
+def progress(
+    job: Job, phase: diagnostics.Phase, quality: diagnostics.Quality | None = None
+) -> None:
+    with Session(engine) as db, db.begin():
+        current(db, job)
+        if not db.scalar(
+            text("""UPDATE versions SET phase=:phase,
+                   quality=COALESCE(CAST(:quality AS jsonb),quality)
+                WHERE org_id=:org AND document_id=:doc AND number=:number
+                AND lease=:lease AND state='indexing' RETURNING number"""),
+            {
+                **job.model_dump(),
+                "phase": phase,
+                "quality": quality.model_dump_json() if quality else None,
+            },
+        ):
+            raise Problem()
+
+
 def publish_version(
     job: Job,
     model: embeddings.Space,
@@ -181,12 +201,13 @@ def publish_version(
         originals.store(FILES / str(job.storage), raw, job.sha256)
         db.execute(
             text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL,
-            working_copy=NULL,passage_count=:count,reused_count=:reused,ocr_count=:ocr_count,corrected_count=:corrected_count
+            working_copy=NULL,window_count=:windows,passage_count=:count,reused_count=:reused,ocr_count=:ocr_count,corrected_count=:corrected_count
             WHERE org_id=:org AND document_id=:doc AND number=:number"""),
             {
                 **job.model_dump(),
                 "profile": model.fingerprint(),
                 "count": len(chunks),
+                "windows": sum(len(group) for group in groups),
                 "reused": reused,
                 **review.summary(chunks),
             },
@@ -317,17 +338,18 @@ def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool]:
     return None, False
 
 
-def stage(job: Job, chunks: list[Chunk]) -> None:
+def stage(job: Job, chunks: list[Chunk], quality: diagnostics.Quality) -> None:
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
         changed = db.scalar(
             text("""UPDATE versions SET state='review',lease=NULL,reviewer=NULL,
-              revision=revision+1,working_copy=CAST(:data AS jsonb),ocr_count=:ocr_count,corrected_count=:corrected_count
+              revision=revision+1,working_copy=CAST(:data AS jsonb),quality=CAST(:quality AS jsonb),ocr_count=:ocr_count,corrected_count=:corrected_count
               WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease
               AND sha256(pending)=:sha256 AND sha256=:sha256 RETURNING number"""),
             {
                 **job.model_dump(),
                 "data": review.CHUNKS.dump_json(chunks).decode(),
+                "quality": quality.model_dump_json(),
                 **review.summary(chunks),
             },
         )
@@ -346,11 +368,18 @@ def ingest_version(job: Job) -> str:
         policy = review.settings(db, job.org)
         saved, approved = prepared(db, job)
     originals.verify(raw, job.size, job.sha256)
-    chunks = saved or extract(job.format, raw, policy)
+    if saved is not None:
+        chunks = saved
+    else:
+        progress(job, "extraction")
+        chunks = extract(job.format, raw, policy)
+    quality = diagnostics.measure(chunks, policy.threshold)
     if not approved and review.requires_review(policy, chunks):
-        stage(job, chunks)
+        stage(job, chunks, quality)
         return "review"
+    progress(job, "embedding", quality)
     inputs, groups, reused = incremental_vectors(job, model, chunks, start)
+    progress(job, "publication")
     publish_version(job, model, raw, chunks, groups, inputs, reused=reused)
     return "ready"
 
@@ -374,13 +403,27 @@ def purge() -> bool:
         )
         keys = conn.scalars(
             text(
-                "SELECT storage FROM file_purges ORDER BY created LIMIT 50 FOR UPDATE SKIP LOCKED"
+                """SELECT storage FROM file_purges WHERE available<=now()
+                ORDER BY available,created LIMIT 50 FOR UPDATE SKIP LOCKED"""
             )
         ).all()
         for key in keys:
             path = FILES / str(key)
-            path.with_suffix(".part").unlink(missing_ok=True)
-            path.unlink(missing_ok=True)
+            try:
+                path.with_suffix(".part").unlink(missing_ok=True)
+                path.unlink(missing_ok=True)
+            except OSError as exc:
+                # A locked original must not roll back other purges or starve
+                # indexing. Keep the opaque key in the queue, never in the log.
+                conn.execute(
+                    text("""UPDATE file_purges SET available=now()+interval '1 minute',
+                    failures=failures+1 WHERE storage=:key"""),
+                    {"key": key},
+                )
+                log.warning(
+                    "purge deferred event=%s reason=%s", uuid4(), type(exc).__name__
+                )
+                continue
             conn.execute(
                 text("DELETE FROM file_purges WHERE storage=:key"), {"key": key}
             )
