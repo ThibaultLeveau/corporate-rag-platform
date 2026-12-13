@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from service import directory, embeddings, folders, identity, library, quotas
 from service import schemas as s
 from service.errors import Problem
-from service.visibility import AUDIENCE, Visibility
+from service.visibility import AUDIENCE, CURRENT, Visibility
 
 
 @dataclass
@@ -72,7 +72,9 @@ def collect(
             text(
                 "SELECT "
                 + library.FIELDS
-                + """,d.archive_root FROM documents d JOIN versions v ON
+                + """,d.archive_root, """
+                + CURRENT
+                + """ AS live FROM documents d JOIN versions v ON
             (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
             WHERE """
                 + AUDIENCE
@@ -91,6 +93,9 @@ def collect(
         raise Problem("batch_limit", 409)
     files = []
     for row in rows_files:
+        if not row["live"]:
+            # Never transfer a subset of a folder, or disclose expired titles.
+            raise Problem()
         item = library.as_document(
             {k: row[k] for k in s.Document.model_fields if k != "editable"}, rights
         )

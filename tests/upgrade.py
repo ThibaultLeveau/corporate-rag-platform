@@ -234,6 +234,28 @@ def upgrade_originals(org: UUID) -> None:
         )
     with pytest.raises(DBAPIError, match="articles and drafts"):
         command.downgrade(config, "0012")
+    command.upgrade(config, "0014")
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(
+                text(
+                    "SELECT policy_revision FROM documents WHERE id=:doc AND num_nonnulls(steward,review_at,expires_at,reviewed_at)=0"
+                ),
+                keys,
+            )
+            == 1
+        )
+    command.downgrade(config, "0013")
+    command.upgrade(config, "0014")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE documents SET steward=:user,review_at=now(),expires_at=now()+interval '1 month' WHERE id=:doc"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="document deadlines"):
+        command.downgrade(config, "0013")
     command.upgrade(config, "head")
     with engine.begin() as conn:
         assert conn.scalar(text("SELECT 1 FROM search_checks WHERE org_id=:org"), keys)

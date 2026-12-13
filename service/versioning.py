@@ -71,6 +71,7 @@ def compare(
             counts[kind] += 1
             if not changes_only or kind != "unchanged":
                 items.append(s.VersionDifference(kind=kind, before=left, after=right))
+    library.document(db, rights, doc, edit=True)
     return s.VersionComparison(
         version=version,
         against=against,

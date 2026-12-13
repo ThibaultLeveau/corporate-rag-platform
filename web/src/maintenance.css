@@ -1,0 +1,253 @@
+.reviewQueue,
+.reviewInfo,
+.peoplePicker {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.reviewFilters .search {
+  max-width: none;
+  min-width: 0;
+}
+.reviewFilters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(200px, 24%);
+  gap: 12px;
+}
+.reviewLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)) 132px 18px;
+  align-items: center;
+  gap: 16px;
+  padding: 17px 20px;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+  font-weight: 450;
+}
+.reviewLine + .reviewLine {
+  border-top: 1px solid var(--line);
+}
+.reviewLine:focus-visible {
+  outline-offset: -4px;
+}
+.reviewLine > span {
+  min-width: 0;
+}
+.reviewLine > span:not(.reviewName) > small {
+  display: none;
+}
+.reviewLine > svg,
+.reviewName svg,
+.reviewLine small,
+.reviewLabels,
+.policyHint,
+.reviewInfo p {
+  color: var(--muted);
+  font-weight: 435;
+}
+.reviewLabels {
+  padding-block: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #f7f9fa;
+}
+.reviewName {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.reviewName svg {
+  flex-shrink: 0;
+}
+.reviewName small,
+.reviewName strong {
+  display: block;
+}
+.reviewName small {
+  margin-top: 3px;
+  font-size: 12px;
+}
+.reviewLine .pill {
+  justify-self: start;
+}
+.reviewLine .pill.due,
+.pill.due {
+  color: #80500e;
+  background: #fdf1db;
+}
+.reviewFlag {
+  color: #86530e;
+}
+.reviewPast {
+  color: var(--danger);
+}
+.reviewInfo {
+  gap: 6px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.reviewInfo h3 {
+  min-width: 0;
+  flex: 1;
+}
+.reviewInfo p,
+.policyHint {
+  font-size: 13px;
+}
+.reviewInfo .row:has(.fileLink) {
+  margin: 6px 0;
+}
+dialog:has(> .dialogBody > .reviewInfo) {
+  max-width: min(610px, calc(100vw - 28px));
+}
+.dialogBody:has(> .reviewInfo),
+.reviewInfo + form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.reviewDates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.reviewDates input,
+.nextDate input {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.steward,
+.peoplePicker button {
+  justify-content: space-between;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.steward {
+  width: 100%;
+  font-weight: 450;
+  padding: 10px 12px;
+}
+.peoplePicker {
+  gap: 4px;
+}
+.peoplePicker button {
+  border: 0;
+}
+.peoplePicker button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--faint);
+}
+.nextDate {
+  margin-top: 16px;
+}
+.reviewActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+@media (max-width: 1150px) {
+  .reviewLine {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  .reviewLine .pill {
+    grid-area: 1/3/2/4;
+    justify-self: end;
+  }
+  .reviewLine .reviewName {
+    grid-column: span 2;
+  }
+  .reviewLine > span:not(.reviewName) > small {
+    display: block;
+    font-size: 12px;
+  }
+  .reviewLabels,
+  .reviewLine > svg {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .reviewFilters,
+  .reviewDates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reviewLine {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    padding: 16px;
+  }
+  .reviewLine .pill {
+    grid-area: 1/2/2/3;
+  }
+  .reviewLine .reviewName {
+    grid-column: span 1;
+    margin-bottom: 8px;
+  }
+  .reviewLine > span:not(.reviewName, .pill) {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    text-align: right;
+    gap: 8px;
+  }
+  .reviewLine > span:not(.reviewName) > small {
+    text-align: left;
+    flex: 0 0 45%;
+  }
+  .reviewName svg,
+  .reviewActions .textDanger svg {
+    display: none;
+  }
+  .reviewActions button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .reviewActions .primary {
+    margin-left: auto;
+  }
+}
+
+.deadlineInput {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.deadlineInput input:not(:focus) {
+  color: transparent;
+}
+.deadlineInput > span {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink);
+  font-weight: 425;
+  font-size: 13px;
+}
+.deadlineInput input:not(:focus) + span {
+  display: block;
+}
+.nextDate {
+  display: block;
+}
+@media (forced-colors: active) {
+  .deadlineInput input:not(:focus) {
+    color: CanvasText;
+  }
+  .deadlineInput input:not(:focus) + span {
+    display: none;
+  }
+}

@@ -2,6 +2,7 @@ import { acceptFiles, extension, FormatList } from "./formats";
 import { useEffect, useState, useRef, type DragEvent } from "react";
 import {
   Inbox,
+  CalendarClock,
   FilePenLine,
   FolderPlus,
   FolderInput,
@@ -73,11 +74,13 @@ import { dropped as dropFiles, payload } from "./import-files";
 import { SearchChecks } from "./probes";
 import { Articles, ArticleLink } from "./articles";
 import { Review } from "./review";
+import { Maintenance, PolicyDialog } from "./maintenance";
 import { Comparison } from "./versions";
 
 type Doc = Model["Document"];
 type Stage = Model["Version"]["state"];
 type Mode =
+  | "maintenance"
   | "articles"
   | "review"
   | "preview"
@@ -121,6 +124,7 @@ export function Documents({
   const [recursive, include] = useState(false);
   const [tag, filterTag] = useState("");
   const [archived, archive] = useState(false);
+  const [reviews, showReviews] = useState(false);
   const [center, showCenter] = useState<Initial>();
   const centerButton = useRef<HTMLButtonElement>(null);
   const [picked, pick] = useState<string[]>([]);
@@ -236,6 +240,29 @@ export function Documents({
     });
   }
   if (!access.value) return <Loading state={access} />;
+  if (reviews && editors.length)
+    return (
+      <Maintenance
+        key={org.id}
+        org={org}
+        editors={editors}
+        close={() => {
+          showReviews(false);
+          finish();
+          requestAnimationFrame(() => {
+            const menu =
+              document.querySelector<HTMLButtonElement>(".folderToggle");
+            if (menu?.offsetWidth) menu.focus();
+            else
+              document
+                .querySelector<HTMLButtonElement>(
+                  ".railItem[aria-pressed=true]",
+                )
+                ?.focus();
+          });
+        }}
+      />
+    );
   if (center && editors.length)
     return (
       <ImportCenter
@@ -303,6 +330,7 @@ export function Documents({
           folder={folder}
           archived={archived}
           editing={!!editors.length}
+          reviews={() => showReviews(true)}
           choose={navigate}
           actions={(node) =>
             file(
@@ -740,6 +768,18 @@ export function Documents({
           finish={finish}
         />
       )}
+      {doc?.editable && dialog?.mode === "maintenance" && (
+        <PolicyDialog
+          org={org}
+          id={doc.id}
+          editors={editors}
+          close={close}
+          done={(result) => {
+            finish();
+            work.setNotice(result);
+          }}
+        />
+      )}
       {doc && dialog?.mode === "more" && (
         <Details
           editArticle={(draft) => open({ mode: "articles", draft })}
@@ -926,6 +966,10 @@ function Details({
                     {t.retry}
                   </button>
                 )}
+              <button onClick={() => change("maintenance")}>
+                <CalendarClock />
+                {t.policy}
+              </button>
               <button onClick={() => change("rename")}>
                 <PenLine />
                 {t.rename}

@@ -119,6 +119,22 @@ The organization lock serializes the final preview against directory changes. On
 
 Archiving moves the `published` pointer to `archived_version` and sets it to null in one transaction. Running indexing jobs block the change. Archived content stays out of generation and online or offline index rebuilds. Only archived root metadata is listed for contributors. Reinstate a group from its root. Unarchive previously archived items before grouping their parent. With an incompatible model, `archive_reindex` requires confirmation. The worker then copies each verified original upon obtaining the lease, checks the grant and publishes a new version. On failure check `latest.error` and volume integrity before retrying.
 
+<!-- maintenance -->
+## Content reviews and expiry
+
+Migration 0014 adds two timestamptz deadlines, a content owner, the last version check and a schedule revision to documents. Composite foreign keys keep people and versions in the same organization and document. Assignment grants no permissions. Eligible contributors are recomputed from read access and publishing grants. Former contributor names disappear after revocation. An audience transfer clears assignment and the last check, keeps the dates and invalidates open forms. Publishing, queueing a version, renaming, moving and archiving also invalidate the schedule revision.
+
+PostgreSQL time is authoritative. Synchronize clocks, check UTC and monitor drift. The review date flags a pending check while keeping the publication available. The expiry condition uses `clock_timestamp()` to account for elapsed time within a transaction. Apply it before ranking, pagination and generation, immediately before sending and after receiving a response, and when reading dependencies, images and receipts. Cutoff works with the worker stopped. Only maintenance details remain accessible to contributors, including expired archives. The client refreshes active views and checks when focus returns. Content that has already reached a reader cannot be recalled. Expiry keeps the content in storage and counts it against quotas. Permanent deletion requires the current schedule revision and follows the document purge procedure.
+
+```sql
+SELECT count(*) FILTER (WHERE expires_at<=clock_timestamp()) AS expired,
+       count(*) FILTER (WHERE NOT archived AND review_at<=clock_timestamp()
+         AND (expires_at IS NULL OR expires_at>clock_timestamp())) AS due
+FROM documents;
+```
+
+For expiry during ingestion look for the `content_expired` failure. After explicit renewal retry the version if needed. Online reindexing ignores expired publications and removes their staged vectors at cutover. Offline reindexing rolls back if an active deadline passes during the operation. Restart with the current set of sources. Renewing a compatible publication reveals answers whose dependencies are all readable again. Incompatible models require a new publication. The server restores the verified original in a new version unless a newer edition already exists. Handle that edition in Documents. Archives still require a separate restore. After volume recovery verify UTC deadlines, the content owner, the reviewed version and denied access to the expired file from both reader and contributor accounts.
+
 <!-- retrieval -->
 ## Retrieval, generation and privacy
 
@@ -169,6 +185,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0013 to 0014, finish indexing work, stop writes and back up the database and files together. Apply Alembic and upgrade the API and worker together. Check revision 0014 and confirm that a pre-existing document has no deadline. Before first use, roll back with `alembic downgrade 0013` and the previous images. After a schedule or review is recorded, downgrade refuses to discard it. Restore the matching backup and images in isolation, then verify expiry before reopening.
 
 For 0012 to 0013, stop writes and back up both volumes. Apply the migration and rebuild the API and worker together before accepting articles. Verify revision 0013 and reading an existing Markdown file. Before creating drafts or articles, roll back with `alembic downgrade 0012` and the previous images. After first use restore both saved volumes and matching images in an isolated project.
 

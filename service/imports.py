@@ -20,7 +20,7 @@ from service.manifest import (
     Member,
     ZipImport,
 )
-from service.visibility import Visibility
+from service.visibility import CURRENT, Visibility
 
 
 def prepare(
@@ -154,9 +154,13 @@ def copy_title(
 ) -> str:
     existing = set(
         db.scalars(
-            text("""SELECT lower(title) FROM documents WHERE org_id=:org AND NOT archived
+            text(
+                """SELECT lower(title) FROM documents d WHERE org_id=:org AND NOT archived AND """
+                + CURRENT
+                + """
                  AND (branch_id,team_id,folder_id) IS NOT DISTINCT FROM (:branch,:team,:parent)
-                 AND starts_with(lower(title),lower(:prefix)) LIMIT 1001"""),
+                 AND starts_with(lower(title),lower(:prefix)) LIMIT 1001"""
+            ),
             {
                 "org": rights.org,
                 "branch": info.branch_id,

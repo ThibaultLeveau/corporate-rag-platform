@@ -264,6 +264,24 @@ def exercise(folder: Path) -> None:
     ready()
     assert env["DIGEST"] in run("read_article")["markdown"]
     run("article_illustration")
+    assert run("list_contributors")["items"][0]["id"] == env["USER_ID"]
+    env.update(POLICY_REVISION=str(run("read_maintenance")["revision"]), RENEW="false")
+    run("schedule_maintenance")
+    run("schedule_maintenance", 409)
+    assigned = run("list_maintenance")["items"][0]
+    assert assigned["id"] == env["DOCUMENT_ID"]
+    env["POLICY_REVISION"] = str(assigned["revision"])
+    checked = run("confirm_review")
+    assert checked["reviewed_version"] == 1
+    env["POLICY_REVISION"] = str(checked["revision"])
+    expired = run("expire_document")
+    assert expired["expired"]
+    run("get_document", 404)
+    run("article_illustration", 404)
+    env.update(POLICY_REVISION=str(expired["revision"]), RENEW="true")
+    run("schedule_maintenance")
+    env.pop("RENEW")
+    run("article_illustration")
     current = run("edit_article")
     env.update(DRAFT_ID=current["id"], REVISION=str(current["revision"]))
     run("discard_draft")

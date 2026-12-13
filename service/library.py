@@ -277,6 +277,8 @@ def download(
         {"org": rights.org, "doc": doc, "number": number},
     ).one()
     raw = originals.read(FILES / str(row.storage), row.size, row.sha256)
+    if document(db, rights, doc).published != number:
+        raise Problem()
     return f"{item.title}.{row.format}", raw
 
 

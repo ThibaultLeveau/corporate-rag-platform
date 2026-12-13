@@ -97,6 +97,16 @@ def readable(member: Member, tree: dict[UUID, set[UUID]]) -> set[UUID]:
     )
 
 
+def publication_grants(member: Member, allowed: set[UUID]) -> Grants:
+    if not member.active:
+        return Grants()
+    return Grants(
+        common=member.grants.common or member.role != "member",
+        branches=[item for item in member.grants.branches if item in allowed],
+        teams=[item for item in member.grants.teams if item in member.teams],
+    )
+
+
 def access(db: Session, org: UUID, user: UUID) -> Access:
     personal = members(db, org, user)
     if not personal or not personal[0].active:
@@ -108,11 +118,7 @@ def access(db: Session, org: UUID, user: UUID) -> Access:
     return Access(
         branches=[node for node in branches if node.id in allowed],
         teams=teams,
-        grants=Grants(
-            common=member.grants.common or member.role != "member",
-            branches=[item for item in member.grants.branches if item in allowed],
-            teams=[item for item in member.grants.teams if item in member.teams],
-        ),
+        grants=publication_grants(member, allowed),
     )
 
 

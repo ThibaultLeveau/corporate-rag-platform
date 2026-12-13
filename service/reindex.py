@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from service import embeddings, windows
 from service.db import engine
 from service.errors import Problem
+from service.visibility import CURRENT
 
 
 def rebuild(db: Session, model: str) -> int:
@@ -28,12 +29,36 @@ def rebuild(db: Session, model: str) -> int:
     ):
         raise Problem("index_busy", 409)
     profile = embeddings.profile(model)
+    # The table locks freeze writes, never time. Roll back this offline job
+    # if any active deadline passes before the atomic model change.
+    deadline = db.scalar(
+        text(
+            """SELECT min(d.expires_at) FROM documents d JOIN organizations o ON o.id=d.org_id
+               WHERE o.embedding_provider IS NULL AND d.published IS NOT NULL AND """
+            + CURRENT
+        )
+    )
+
+    def guard() -> None:
+        if deadline is not None and db.scalar(
+            text("SELECT clock_timestamp()>=:deadline"), {"deadline": deadline}
+        ):
+            raise Problem("content_expired", 409)
+
+    def encode(values: list[str]) -> embeddings.Vectors:
+        guard()
+        return embeddings.embed(model, values)
+
     # Obsolete versions remain private. Only the currently published text is sent.
     rows = db.execute(
-        text("""SELECT p.org_id,p.id,p.body FROM passages p JOIN documents d
+        text(
+            """SELECT p.org_id,p.id,p.body FROM passages p JOIN documents d
         ON (d.org_id,d.id,d.published)=(p.org_id,p.document_id,p.version)
-        JOIN organizations o ON o.id=d.org_id WHERE o.embedding_provider IS NULL
-        ORDER BY p.org_id,p.id""").execution_options(yield_per=16)
+        JOIN organizations o ON o.id=d.org_id WHERE o.embedding_provider IS NULL AND """
+            + CURRENT
+            + """
+        ORDER BY p.org_id,p.id"""
+        ).execution_options(yield_per=16)
     )
     space = embeddings.Space(None, model)
     count = 0
@@ -42,9 +67,7 @@ def rebuild(db: Session, model: str) -> int:
         for org, group in groupby(partition, key=lambda r: r.org_id):
             batch = list(group)
             inputs = [windows.split(space, r.body) for r in batch]
-            vectors = windows.encode(
-                inputs, lambda values: embeddings.embed(model, values)
-            )
+            vectors = windows.encode(inputs, encode)
             if dimension is None:
                 dimension = len(vectors[0][0])
             if any(
@@ -70,8 +93,12 @@ def rebuild(db: Session, model: str) -> int:
             windows.additional(db, org, ids, inputs, vectors)
             count += len(batch)
     db.execute(
-        text("""UPDATE versions v SET profile=:profile FROM documents d JOIN organizations o ON o.id=d.org_id WHERE o.embedding_provider IS NULL AND
-               (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)"""),
+        text(
+            """UPDATE versions v SET profile=:profile FROM documents d JOIN organizations o ON o.id=d.org_id WHERE o.embedding_provider IS NULL AND """
+            + CURRENT
+            + """ AND
+               (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)"""
+        ),
         {"profile": profile},
     )
     db.execute(text("UPDATE embedding_choice SET model=:model"), {"model": model})
@@ -80,6 +107,7 @@ def rebuild(db: Session, model: str) -> int:
       lease=NULL,attempts=0,available=now() WHERE org_id IN
       (SELECT id FROM organizations WHERE embedding_provider IS NULL)""")
     )
+    guard()
     return count
 
 

@@ -26,7 +26,7 @@ from service.db import engine
 from service.errors import Problem
 from service.library import FILES
 from service.schemas import Scope
-from service.visibility import Visibility
+from service.visibility import CURRENT, Visibility
 
 log = logging.getLogger("worker")
 DEFAULT_POLICY = CaptureSettings()
@@ -77,7 +77,9 @@ def current(db: Session, job: Job, *, publish: bool = False) -> None:
     row = (
         db.execute(
             text(
-                """SELECT d.branch_id,d.team_id,v.reviewer FROM documents d JOIN versions v
+                """SELECT d.branch_id,d.team_id,v.reviewer,"""
+                + CURRENT
+                + """ AS live FROM documents d JOIN versions v
        ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
        WHERE d.org_id=:org AND NOT d.archived AND d.id=:doc AND v.number=:number AND v.lease=:lease"""
                 + (" FOR UPDATE" if publish else "")
@@ -89,6 +91,8 @@ def current(db: Session, job: Job, *, publish: bool = False) -> None:
     )
     if not row:
         raise Problem()
+    if not row["live"]:
+        raise Problem("content_expired", 409)
     scope = Scope(branch_id=row["branch_id"], team_id=row["team_id"])
     for actor in {job.author, row["reviewer"]} - {None}:
         rights = Visibility(job.org, actor, directory.access(db, job.org, actor))
@@ -173,6 +177,7 @@ def publish_version(
             ],
         )
         windows.additional(db, job.org, ids, inputs, groups)
+        current(db, job, publish=True)
         originals.store(FILES / str(job.storage), raw, job.sha256)
         db.execute(
             text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL,
@@ -186,11 +191,16 @@ def publish_version(
                 **review.summary(chunks),
             },
         )
-        db.execute(
-            text("""UPDATE documents SET published=:number,updated=now()
-               WHERE org_id=:org AND id=:doc"""),
+        if not db.scalar(
+            text(
+                """UPDATE documents d SET published=:number,updated=now()
+               WHERE org_id=:org AND id=:doc AND """
+                + CURRENT
+                + " RETURNING id"
+            ),
             job.model_dump(),
-        )
+        ):
+            raise Problem("content_expired", 409)
 
 
 def incremental_vectors(

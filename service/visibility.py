@@ -20,8 +20,14 @@ EDITABLE = """COALESCE(((d.team_id IS NULL AND d.branch_id IS NULL AND :edit_com
     OR d.team_id=ANY(CAST(:edit_teams AS uuid[]))
     OR d.branch_id=ANY(CAST(:edit_branches AS uuid[]))),false)"""
 
+# Re-evaluate the deadline in every statement, including after slow model calls.
+# PostgreSQL now() would freeze it at the start of the transaction.
+CURRENT = "(d.expires_at IS NULL OR d.expires_at>clock_timestamp())"
+
 VISIBLE = (
     AUDIENCE
+    + " AND "
+    + CURRENT
     + """
     AND d.archived=:archived AND (NOT :archived OR (d.archive_root IS NULL AND """
     + EDITABLE

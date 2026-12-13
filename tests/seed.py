@@ -45,6 +45,18 @@ def seed() -> None:
           CREATE TRIGGER stable_draft_time BEFORE INSERT OR UPDATE ON article_drafts
           FOR EACH ROW EXECUTE FUNCTION fixture_draft_time()""")
         )
+        db.execute(
+            text("""CREATE FUNCTION fixture_review_time() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            IF NEW.reviewed_at IS NOT NULL THEN NEW.reviewed_at='2026-03-17 09:45:00+00'; END IF;
+            IF NEW.expires_at<=clock_timestamp() AND NEW.expires_at IS DISTINCT FROM OLD.expires_at
+              AND (NEW.review_at IS NULL OR NEW.review_at<'2026-03-17 10:00:00+00')
+            THEN NEW.expires_at='2026-03-17 10:00:00+00'; END IF;
+            RETURN NEW;
+          END $$;
+          CREATE TRIGGER stable_review_time BEFORE UPDATE ON documents
+          FOR EACH ROW EXECUTE FUNCTION fixture_review_time()""")
+        )
         for locale in ("fr", "en"):
             for device in (
                 "mobile",
@@ -61,6 +73,8 @@ def seed() -> None:
                 "mobile.imports",
                 "desktop.articles",
                 "mobile.articles",
+                "desktop.maintenance",
+                "mobile.maintenance",
             ):
                 project = f"{locale}-{device}"
                 domain = f"{project}.atlas.example.com"

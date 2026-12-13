@@ -9,6 +9,12 @@ import "./guide.css";
 
 const copy = {
   fr: {
+    maintenance: [
+      "Seul un contributeur de l’audience peut lire la fiche de suivi, distincte du document. GET maintenance filtre avant pagination par title et view (all, mine, due, expired ou unassigned pour les contenus sans affectation). Les archives restent hors du suivi sauf après expiration. GET documents/{document_id}/maintenance renvoie notamment steward, reassignment_needed, published, reviewed_version, due, expired et can_confirm. GET maintenance/contributors sous le document accepte name et retourne uniquement id et name des contributeurs habilités. Les deux listes acceptent offset à partir de 0 et limit de 1 à 100, par défaut 25, et renvoient items et total.",
+      "Utilisez DOCUMENT_ID et relisez la fiche avant chaque écriture. Exportez POLICY_REVISION depuis .revision et USER_ID depuis le contributeur choisi. PUT remplace steward_id, review_at et expires_at. Utilisez null pour retirer l’attribution ou une date. Envoyez des dates ISO 8601 avec fuseau, par exemple 2032-03-01T10:00:00Z. La révision peut être due, l’expiration doit être future et postérieure à la révision. POST confirm requiert can_confirm, la revision et expected_version (exportez VERSION depuis .published). Le responsable désigné ou, en l’absence d’affectation, un contributeur peut confirmer. Indiquez la prochaine review_at future ou null.",
+      "POST expire avec revision coupe immédiatement l’accès à la source, aux citations et aux réponses associées. Pour renouveler explicitement, exportez RENEW=true avant PUT puis désactivez cette variable. Les réponses redeviennent visibles si leurs dépendances restent accessibles. Un index incompatible exige une nouvelle publication. Vérifiez latest.state puis published. Une archive reste archivée. Pour supprimer définitivement un contenu expiré, utilisez DELETE documents/{document_id}?expired_revision=$POLICY_REVISION après vérification de la fiche.",
+      "Sur 409 policy_conflict, relisez la version et les dates. Traitez 403 steward_required par une vérification de l’attribution, 404 par une vérification de l’audience et 422 invalid_deadline par une correction des dates. Le renouvellement peut rencontrer 409 index_busy ou storage_limit et 503 embedding_missing ou integrity_failed. Attendez la fin de la réindexation ou corrigez le problème avant de reprendre. Une erreur content_expired sur une version interrompue autorise une relance après renouvellement. Limites par compte et par minute, 60 planifications et 30 renouvellements partagés avec les dépôts.",
+    ],
     articles: [
       "Un contributeur ouvre un brouillon privé avec POST article-drafts, title, une audience éditable et éventuellement folder_id. Pour un article existant, POST documents/{document_id}/draft attend expected_latest et reprend le brouillon de l’auteur s’il existe. Renseignez DRAFT_ID avec .id et REVISION avec .revision. GET article-drafts accepte offset et limit comme les documents, jusqu’à 100 brouillons par personne et organisation. Les brouillons et leurs images sont décomptés du stockage. Une autre personne ne peut ni les consulter ni les publier.",
       "Pour chaque illustration, envoyez les octets encodés en base64, le format png, jpg, jpeg ou webp et le SHA-256 avant encodage. Exportez DIGEST depuis .sha256 du PNG normalisé. Placez ![Texte alternatif](media/DIGEST) dans le Markdown en remplaçant DIGEST par ses 64 chiffres hexadécimaux. Limites de 12 images, 12 mégapixels, 2 Mio par image avant et après conversion. Le serveur refuse le HTML actif, les images externes et les liens sans HTTPS ou avec identifiants. Utilisez GET images/{digest} au niveau du brouillon ou de la version publiée pour lire le PNG privé.",
@@ -53,6 +59,7 @@ const copy = {
       "probe-create": "Tester la recherche",
       "import-start": "Importer en nombre",
       "article-create": "Rédiger un article",
+      "review-plan": "Planifier les révisions",
       folders: "Organiser la bibliothèque",
       "folder-scope": "Restreindre et transférer l’accès",
       compare: "Gérer les versions",
@@ -91,6 +98,12 @@ const copy = {
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
   en: {
+    maintenance: [
+      "Only contributors to the audience can read maintenance details, separate from the document. GET maintenance filters by title and view (all, mine, due, expired or unassigned for items without an assignment) before pagination. Archived items stay out of the list unless expired. GET documents/{document_id}/maintenance returns steward, reassignment_needed, published, reviewed_version, due, expired and can_confirm. GET maintenance/contributors under a document takes name and returns only id and name for eligible contributors. Both lists accept offset from 0 and limit from 1 to 100, default 25, and return items and total.",
+      "Use DOCUMENT_ID and read fresh details before each change. Export POLICY_REVISION from .revision and USER_ID from the chosen contributor. PUT replaces steward_id, review_at and expires_at. Use null to clear a date or assignment. Supply ISO 8601 timestamps with a time zone such as 2032-03-01T10:00:00Z. Reviews can be overdue. Expiry must be in the future and after the review. POST confirm requires can_confirm, revision and expected_version (export VERSION from .published). The assigned owner or, if unassigned, a contributor can confirm the review. Set the next review_at to a future time or null.",
+      "POST expire with revision immediately hides the source, citations and related answers. For explicit renewal, export RENEW=true before PUT and unset it afterwards. Answers reappear if all dependencies are still accessible. An incompatible index requires a new publication. Check latest.state and then published. An archive stays archived. To permanently remove expired content, use DELETE documents/{document_id}?expired_revision=$POLICY_REVISION after checking the details.",
+      "On 409 policy_conflict, read the current version and dates again. For 403 steward_required check the assignment, for 404 check the audience, and for 422 invalid_deadline fix the dates. Renewal can return 409 index_busy or storage_limit and 503 embedding_missing or integrity_failed. Wait for reindexing or resolve the underlying issue before trying again. An interrupted version marked content_expired can be retried after renewal. Per account per minute, allow at most 60 schedule updates and 30 renewals shared with uploads.",
+    ],
     articles: [
       "Contributors start a private draft with POST article-drafts, title, a writable audience and optionally folder_id. For an existing article, POST documents/{document_id}/draft takes expected_latest and resumes the author’s draft if one exists. Set DRAFT_ID from .id and REVISION from .revision. GET article-drafts takes offset and limit as for documents, up to 100 drafts per user and organization. Drafts and images count towards storage. Other people cannot read or publish them.",
       "For each illustration send base64-encoded bytes, format png, jpg, jpeg or webp and the SHA-256 before encoding. Set DIGEST from the normalized PNG response’s .sha256. Use ![Alternative text](media/DIGEST) in Markdown, replacing DIGEST with its 64 hexadecimal digits. Limits are 12 images, 12 megapixels and 2 MiB per image before and after conversion. The server rejects active HTML, external images and links with credentials or without HTTPS. Use GET images/{digest} under the draft or published version to read the private PNG.",
@@ -135,6 +148,7 @@ const copy = {
       "probe-create": "Test search",
       "import-start": "Import in bulk",
       "article-create": "Write an article",
+      "review-plan": "Schedule content reviews",
       folders: "Organize the library",
       "folder-scope": "Narrow and transfer access",
       compare: "Manage versions",
@@ -242,6 +256,9 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.resources}</p>
       <p>{c.selection}</p>
       <p>{c.checks}</p>
+      {c.maintenance.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
       {c.articles.map((p) => (
         <p key={p}>{p}</p>
       ))}
@@ -452,6 +469,9 @@ function Book({ api }: { api: boolean }) {
                   "list_versions",
                   "set_capture",
                 ].includes(op.id) && <p>{c.review}</p>}
+                {(op.route.includes("/maintenance") ||
+                  op.id === "delete_document") &&
+                  c.maintenance.map((p) => <p key={p}>{p}</p>)}
                 {(op.route.includes("/article") ||
                   op.route.endsWith("/draft")) &&
                   c.articles.map((p) => <p key={p}>{p}</p>)}

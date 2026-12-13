@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from "react";
 import {
   Archive,
+  CalendarClock,
   ChevronDown,
   ChevronRight,
   Ellipsis,
@@ -167,6 +168,7 @@ export function FolderRail({
   folder,
   archived,
   editing,
+  reviews,
   choose,
   actions,
   drag,
@@ -177,6 +179,7 @@ export function FolderRail({
   folder: string;
   archived: boolean;
   editing: boolean;
+  reviews: () => void;
   choose: (id: string, archive: boolean) => void;
   actions: (folder: Directory) => void;
   drag: (e: DragEvent, folder: Directory) => void;
@@ -307,6 +310,12 @@ export function FolderRail({
           <Files />
           {t.allDocs}
         </button>
+        {editing && (
+          <button className="railItem" onClick={reviews}>
+            <CalendarClock />
+            {t.maintenance}
+          </button>
+        )}
         {editing && (
           <button
             className="railItem"

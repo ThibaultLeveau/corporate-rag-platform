@@ -119,6 +119,22 @@ Le verrou sur l’organisation sérialise la simulation finale avec les changeme
 
 L’archivage déplace le pointeur `published` vers `archived_version` et le met à null en une transaction. Les lots d’indexation en cours bloquent la mutation. Le contenu archivé ne participe ni à la génération ni aux reconstructions en ligne ou hors ligne. Seules les métadonnées des racines archivées sont listées pour les contributeurs. Un groupe se rétablit par sa racine. Désarchiver les éléments déjà archivés avant de regrouper leur parent. En cas de modèle incompatible, `archive_reindex` impose une confirmation. Le worker copie alors chaque original vérifié à la prise de son bail, contrôle la délégation et publie une nouvelle version. Sur échec, vérifier `latest.error` et l’intégrité du volume avant de réessayer.
 
+<!-- maintenance -->
+## Révision des contenus et expiration
+
+La migration 0014 ajoute aux documents deux échéances timestamptz, un responsable de contenu, la dernière vérification de version et une révision de fiche. Les clés étrangères composées limitent les personnes et la version à la même organisation et au même document. L’attribution n’accorde aucun droit. Les collaborateurs proposés sont recalculés avec les règles de lecture et les délégations de publication. Les noms d’anciens contributeurs ne sont plus renvoyés après retrait de leurs droits. Un transfert d’audience efface l’attribution et la dernière vérification, garde les dates et invalide les fiches ouvertes. La révision de la fiche change également lors d’une publication, d’une mise en file, d’un changement de titre, d’un déplacement ou d’un archivage.
+
+L’heure de PostgreSQL fait foi. Synchroniser les horloges, vérifier UTC et superviser la dérive. La révision signale un contrôle en attente sans retirer la publication. La condition d’expiration utilise `clock_timestamp()` pour tenir compte du temps écoulé dans une transaction. Elle intervient avant classement, pagination et génération, juste avant envoi et après réponse, ainsi que dans la consultation des dépendances, des illustrations et des reçus. Aucun worker n’est nécessaire pour la coupure. Seule la fiche de suivi reste accessible aux contributeurs, y compris pour les archives expirées. Le client actualise les vues actives et les contrôle à la reprise de focus. Une copie déjà reçue ne peut être retirée à son lecteur. Aucune purge automatique du contenu à l’expiration, qui continue de compter dans les quotas. Une suppression définitive exige la révision courante et suit la procédure de purge des documents.
+
+```sql
+SELECT count(*) FILTER (WHERE expires_at<=clock_timestamp()) AS expired,
+       count(*) FILTER (WHERE NOT archived AND review_at<=clock_timestamp()
+         AND (expires_at IS NULL OR expires_at>clock_timestamp())) AS due
+FROM documents;
+```
+
+Si le contenu expire pendant le traitement, contrôler l’état d’échec `content_expired`. Après renouvellement volontaire, relancer la version si nécessaire. Une réindexation en ligne ignore les publications expirées et écarte leurs vecteurs en attente au basculement. Une réindexation hors ligne s’annule si une échéance active passe pendant l’opération. Relancer sur le périmètre à jour. Le renouvellement d’une publication compatible rend à nouveau visibles les réponses dont toutes les dépendances sont lisibles. En cas de modèle incompatible, le document attend une nouvelle publication. Le serveur restaure l’original vérifié dans une nouvelle version, sauf si une édition plus récente existe déjà. Traiter celle-ci depuis les documents. Une archive doit ensuite être rétablie séparément. Vérifier après restauration des volumes les échéances en UTC, le responsable, la version révisée et le refus du fichier expiré, depuis un lecteur et un contributeur.
+
 <!-- retrieval -->
 ## Recherche, génération et confidentialité
 
@@ -169,6 +185,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour 0013 vers 0014, terminer les indexations, arrêter les écritures et sauvegarder ensemble base et fichiers. Appliquer Alembic puis mettre à niveau l’API et le worker ensemble. Contrôler la révision 0014 et l’absence d’échéance sur un document existant. Avant utilisation, revenir avec `alembic downgrade 0013` et les images précédentes. Après programmation ou confirmation, le retour arrière refuse de perdre le suivi. Restaurer la sauvegarde et les images correspondantes en isolation puis vérifier l’expiration avant réouverture.
 
 Pour 0012 vers 0013, arrêter les écritures et sauvegarder les deux volumes. Appliquer la migration et reconstruire ensemble l’API et le worker avant d’accepter les articles. Vérifier la révision 0013 et la lecture d’un fichier Markdown antérieur. Avant création de brouillons ou d’articles, revenir avec `alembic downgrade 0012` et les images précédentes. Après utilisation, restaurer les deux volumes sauvegardés et les images correspondantes dans un projet isolé.
 
