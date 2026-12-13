@@ -81,8 +81,11 @@ export function Selection({
       files: [...selection.files, ...incoming.files],
       zip: incoming.zip,
     });
+    if (incoming.zip) zone.current?.focus();
   }
   const count = review.accepted.files.length;
+  const hasSelection = selection.files.length > 0;
+  const archive = selection.zip && hasSelection;
   return (
     <>
       <div
@@ -114,28 +117,34 @@ export function Selection({
             void work.run(async () => add(await dropped(e.dataTransfer)));
         }}
       >
-        <CloudUpload size={27} aria-hidden="true" />
-        <strong>{append ? t.addSelection : t.batchDrop}</strong>
-        <span>{t.pasteHint}</span>
-        <PickFiles
-          onPick={(value) => choose(() => value)}
-          disabled={work.busy}
-          resume={append}
-        />
-        <small>
-          {number(limits.batch_files)}{" "}
-          {limits.batch_files === 1 ? t.batchFile : t.batchFiles} ·{" "}
-          {number(limits.batch_mib)} {t.mib} {t.perBatch} ·{" "}
-          {number(limits.file_mib)} {t.mib} {t.perFile}
-          {limits.file_mib > inline && (
-            <>
-              {" "}
-              ({largeFormats.join(", ").toUpperCase()})<br />
-              {t.otherFileLimit} · {number(inline)} {t.mib}
-            </>
-          )}
-        </small>
-        {!append && <small>{t.zipHint}</small>}
+        {!archive && (
+          <>
+            <CloudUpload size={27} aria-hidden="true" />
+            <strong>
+              {append || hasSelection ? t.addSelection : t.batchDrop}
+            </strong>
+            {(!hasSelection || append) && <span>{t.pasteHint}</span>}
+            <PickFiles
+              onPick={(value) => choose(() => value)}
+              disabled={work.busy}
+              resume={append || hasSelection}
+            />
+            <small>
+              {number(limits.batch_files)}{" "}
+              {limits.batch_files === 1 ? t.batchFile : t.batchFiles} ·{" "}
+              {number(limits.batch_mib)} {t.mib} {t.perBatch} ·{" "}
+              {number(limits.file_mib)} {t.mib} {t.perFile}
+              {limits.file_mib > inline && (
+                <>
+                  {" "}
+                  ({largeFormats.join(", ").toUpperCase()})<br />
+                  {t.otherFileLimit} · {number(inline)} {t.mib}
+                </>
+              )}
+            </small>
+          </>
+        )}
+        {!append && (!hasSelection || archive) && <small>{t.zipHint}</small>}
       </div>
       {selection.files.length > 0 && (
         <div className="batchSelection">

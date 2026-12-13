@@ -63,6 +63,7 @@ import {
   stageNames,
 } from "./import-report";
 import { Processing } from "./diagnostics";
+import { OriginalPolicy } from "./formats";
 import { Activity } from "lucide-react";
 
 import { ImportPreview, type Simulation } from "./import-preview";
@@ -347,6 +348,7 @@ function CreateBatch({
         ? scope
         : "-",
   );
+  const [restricted, restrict] = useState(false);
   const [parent, select] = useState(folder?.root ? "" : (folder?.id ?? ""));
   const input = useSelection(policy, initial);
   const chosen = input.review.accepted;
@@ -368,6 +370,7 @@ function CreateBatch({
     try {
       const body = {
         request_id: input.id,
+        preview_only: restricted,
         ...scopeOf(audience),
         folder_id: parent || undefined,
       };
@@ -444,6 +447,17 @@ function CreateBatch({
         </div>
         {folders.error && <Loading state={folders} />}
         <Selection input={input} work={work} />
+        {!!chosen.files.length && (
+          <OriginalPolicy
+            batch
+            restricted={restricted}
+            disabled={work.busy}
+            change={(next) => {
+              restrict(next);
+              reset();
+            }}
+          />
+        )}
         <p>{t.batchNotice}</p>
         <div className="row split batchActions">
           <Feedback work={work} />
@@ -788,6 +802,7 @@ function BatchPage({
               {data.total === 1 ? t.batchFile : t.batchFiles}
             </h2>
             <Destination info={data} folders={folders} editors={editors} />
+            {data.preview_only && <small>{t.batchPreviewOnly}</small>}
           </div>
           <div className="row batchResult">
             <span className={"batchBadge " + data.status}>

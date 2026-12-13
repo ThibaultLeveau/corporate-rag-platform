@@ -1,6 +1,12 @@
 import { CoverageNotice } from "./coverage";
 import { versionDetails } from "./client";
-import { acceptFiles, extension, FormatList, selectionError } from "./formats";
+import {
+  acceptFiles,
+  extension,
+  FormatList,
+  OriginalPolicy,
+  selectionError,
+} from "./formats";
 import {
   lazy,
   Suspense,
@@ -1071,7 +1077,12 @@ function Details({
               <CoverageNotice pages={doc.published_excluded_pages} />
               <div className="row">
                 {doc.published && (
-                  <FileLink org={org} id={doc.id} version={doc.published} />
+                  <FileLink
+                    org={org}
+                    id={doc.id}
+                    version={doc.published}
+                    restricted={doc.published_preview_only}
+                  />
                 )}
                 {!doc.editable && <span className="pill">{t.readOnly}</span>}
               </div>
@@ -1186,7 +1197,10 @@ function Details({
                       {versionDetails(v).format.toUpperCase()}
                     </strong>
                     {v.number === doc.published ? " · " + t.activeVersion : ""}
-                    <small>{date(v.created)}</small>
+                    <small>
+                      {date(v.created)}
+                      {v.preview_only ? " · " + t.previewOnly : ""}
+                    </small>
                     <CoverageNotice compact pages={v.excluded_pages} />
                     {!!v.ocr_count && (
                       <small>
@@ -1347,7 +1361,12 @@ function Preview({
             <span>
               {t.version} {number(doc.published)}
             </span>
-            <FileLink org={org} id={doc.id} version={doc.published} />
+            <FileLink
+              org={org}
+              id={doc.id}
+              version={doc.published}
+              restricted={doc.published_preview_only}
+            />
           </div>
           <CoverageNotice pages={doc.published_excluded_pages} />
           {doc.article && (
@@ -1471,6 +1490,8 @@ function UploadDialog({
   useRefresh(capability.reload, 30000);
   const policy = capability.value;
   const [files, select] = useState<File[]>(dropped ?? []);
+  const locked = !!(doc?.published_preview_only || doc?.latest.preview_only);
+  const [restricted, restrict] = useState(false);
   const [outcomes, update] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const rejected = Object.values(outcomes).filter(
@@ -1486,7 +1507,10 @@ function UploadDialog({
       try {
         const issue = selectionError(file, policy);
         if (issue) throw new Failure(issue);
-        const body = await upload(file);
+        const body = {
+          ...(await upload(file)),
+          preview_only: restricted || locked,
+        };
         if (doc)
           await read(
             api.POST(
@@ -1621,6 +1645,15 @@ function UploadDialog({
               );
             })}
           </div>
+        )}
+        {!!files.length && (
+          <OriginalPolicy
+            restricted={restricted || locked}
+            change={restrict}
+            disabled={
+              busy || locked || Object.values(outcomes).includes("pending")
+            }
+          />
         )}
         <Actions
           busy={busy}

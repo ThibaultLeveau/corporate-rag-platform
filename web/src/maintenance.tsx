@@ -395,7 +395,12 @@ function Settings({
         </p>
         {!current.expired && current.published && (
           <div className="row">
-            <FileLink org={org} id={current.id} version={current.published} />
+            <FileLink
+              org={org}
+              id={current.id}
+              version={current.published}
+              restricted={current.published_preview_only}
+            />
             {current.article && (
               <ArticleLink
                 org={org}
