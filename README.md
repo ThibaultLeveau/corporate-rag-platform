@@ -149,6 +149,10 @@ Migration 0011 preserves citation links and adds embedding windows and private t
 
 ### Imports groupés / Bulk imports
 
+Ouvrez un lot personnel puis **Rapport**. Le filtre s’applique à toutes les pages des exports CSV et JSON, selon les droits au téléchargement. Gardez les chemins CSV protégés dans votre tableur. Les tests de révocation et de transfert sont dans `tests/test_import_reports.py`. Aucun changement de schéma pour les rapports.
+
+Open a personal batch and choose **Report**. CSV and JSON exports include all matching pages under current permissions at download time. Keep CSV paths protected in your spreadsheet. See `tests/test_import_reports.py` for revocation and transfer tests. Reports require no schema change.
+
 La migration 0012 ajoute les lots personnels, la réservation d’espace des ZIP et les plafonds par organisation. Sauvegardez la base et les fichiers ensemble avant mise à niveau. Ouvrez **Documents → Centre d’import → Nouveau lot**. Préparez un dossier, des fichiers ou un ZIP, contrôlez les collisions, puis envoyez les fichiers retenus. Après une coupure, rattachez les originaux au lot sous 24 h. Le suivi expire après 30 jours. Le responsable règle **Paramètres → Stockage et imports**. Les quotas portent sur les versions et les fichiers ZIP en attente. Prévoyez séparément l’espace des index et sauvegardes. `make check` vérifie la reprise, les quotas concurrents, les refus d’accès, les archives malformées, le contrat et la restauration.
 
 Migration 0012 adds personal batches, storage reservations for ZIP entries and organization limits. Back up the database and files together before upgrading. Open **Documents → Import center → New batch**. Prepare a folder, files or a ZIP, review collisions and submit selected files. After an interruption, reattach original files to the batch within 24 hours. History expires after 30 days. The owner uses **Settings → Storage and imports**. Quotas cover versions and staged ZIP files. Allow separately for indexes and backups. `make check` tests resumption, concurrent quota enforcement, access denials, malformed archives, contract coverage and recovery.
