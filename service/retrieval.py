@@ -18,7 +18,7 @@ from service.visibility import VISIBLE, Visibility, visibility
 CANDIDATES = (
     """
 WITH allowed AS MATERIALIZED (
- SELECT d.org_id,d.id,d.published,d.title_words,d.title_ids,d.tags
+ SELECT d.org_id,d.id,d.published,d.title_words,d.title_ids,d.tags,v.format
  FROM documents d JOIN versions v ON
  (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)
  WHERE """
@@ -26,7 +26,10 @@ WITH allowed AS MATERIALIZED (
     + """ AND v.profile=:profile
 ), eligible AS MATERIALIZED (
  SELECT p.org_id,p.document_id,p.id,p.position,p.words||d.title_words AS words,
-        p.identifiers||d.title_ids AS identifiers,p.embedding
+        p.identifiers||d.title_ids AS identifiers,p.embedding,
+        CASE WHEN d.format='pdf' AND cardinality(d.tags)>0 AND p.position=0 AND p.page=1
+           THEN length(p.words)<=3 AND p.body !~ '[[:digit:]]'
+           ELSE false END AS possible_cover
  FROM allowed d JOIN passages p ON (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
 ), q AS (SELECT to_tsquery('simple',search_fold(:terms)) AS query,technical_ids(:question) AS ids,
                  to_tsvector('simple',search_fold(:question)) AS question_words),
@@ -55,11 +58,13 @@ exact_matches AS (
  WHERE q.question_words @@ phrase GROUP BY d.id
 ), representatives AS (
  -- A large tagged manual must not take all the slots. Prefer a passage
- -- already supported by retrieval, then the best remaining vector match.
+ -- with lexical support. When only the tag identifies the document, prefer
+ -- content over a short opening label. All other ranking arms keep the
+ -- original passage, including a direct match on the cover itself.
  SELECT DISTINCT ON (e.document_id) e.id,t.specificity,l.position AS lexical_rank,v.distance
  FROM tagged t JOIN eligible e USING(document_id)
  LEFT JOIN lexical l ON l.id=e.id LEFT JOIN distances v ON v.id=e.id
- ORDER BY e.document_id,l.position,v.distance,e.position
+ ORDER BY e.document_id,l.position,e.possible_cover,v.distance,e.position
 ), vocabulary AS (
  SELECT id,row_number() OVER (ORDER BY specificity DESC,lexical_rank,distance,id) AS position
  FROM representatives ORDER BY position LIMIT 30

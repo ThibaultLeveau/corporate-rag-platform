@@ -13,6 +13,7 @@ from service.db import engine
 from service.schemas import Search
 from service.visibility import visibility
 from tests import fixtures
+from tests.corpus import pdf
 from tests.test_access import add, create, organization
 from tests.test_folders import folder
 from tests.test_knowledge import assign, configured, drain, publish
@@ -124,6 +125,77 @@ def test_vocabulary_before_ranking(operator: TestClient) -> None:
     assert (
         author.post(org + "/search", json={"question": "acces accelere"}).json() == []
     )
+
+
+def test_tagged_pdf_cover_is_not_the_only_evidence(operator: TestClient) -> None:
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    author = add(owner, org)
+    root = create(owner, org, "branches", "Platform")
+    api = create(owner, org, "teams", "API", root)
+    sibling = create(owner, org, "teams", "Ops", root)
+    assign(owner, org, author, [api])
+    assign(owner, org, owner, [sibling], role="owner")
+    guide = publish(author, org, "Guide", pdf(), "pdf", team_id=api)
+    hidden = publish(
+        owner,
+        org,
+        "Support",
+        pdf("Support delay P1 : 90 minutes."),
+        "pdf",
+        team_id=sibling,
+    )
+    drain()
+    tag(author, org, [guide], "support")
+    tag(owner, org, [hidden], "support")
+    questions = ("Quel délai annonce le support ?", "What delay does support specify?")
+    hits = citations = 0
+    for question in questions:
+        query = {"question": question, "branch_id": root}
+        ranked = author.post(org + "/search", json=query).raise_for_status().json()
+        assert {p["document_id"] for p in ranked} == {guide}
+        hits += any(p["page"] == 2 for p in ranked[:5])
+        with patch.object(generation, "complete", wraps=generation.complete) as sent:
+            thread = author.post(org + "/answers", json=query).raise_for_status().json()
+            context = json.loads(sent.call_args.args[-1])["passages"]
+            assert "90 minutes" not in str(context)
+        turn = thread["turns"][0]
+        if not turn["abstained"]:
+            assert "15 minutes" in turn["answer"] and len(turn["citations"]) == 1
+            url = org + "/citations/" + turn["citations"][0]
+            cited = author.get(url).raise_for_status().json()
+            assert cited["document_id"] == guide and cited["page"] == 2
+            citations += 1
+    print(
+        "Tagged PDF page Recall@5 and citation accuracy",
+        hits / len(questions),
+        citations / len(questions),
+    )
+    assert hits == citations == len(questions)
+    # A direct match on the cover is still evidence, even in a tagged PDF.
+    cover = (
+        author.post(org + "/search", json={"question": "Atlas support", "team_id": api})
+        .raise_for_status()
+        .json()
+    )
+    assert cover[0]["document_id"] == guide and cover[0]["page"] == 1
+    assert author.get(org + "/citations/" + turn["citations"][0]).is_success
+    unrelated = (
+        author.post(org + "/answers", json={"question": "Où vit le support ?"})
+        .raise_for_status()
+        .json()
+    )
+    assert unrelated["turns"][0]["abstained"]
+    assert (
+        author.post(
+            org + "/answers", json={"question": questions[0], "document_ids": [hidden]}
+        ).status_code
+        == 404
+    )
+    assign(owner, org, author, [])
+    assert author.get(org + "/citations/" + turn["citations"][0]).status_code == 404
+    for question in questions:
+        assert author.post(org + "/search", json={"question": question}).json() == []
 
 
 def test_tag_votes_are_limited_and_checks_refresh(operator: TestClient) -> None:
