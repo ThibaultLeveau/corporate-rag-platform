@@ -487,6 +487,47 @@ function defaultChoice(item: Item): Choice {
   return { action: item.collision ? "skip" : "publish" };
 }
 
+// A confirmed write is newer than the last fetched summary. Keep status,
+// counters and filtered rows consistent until the next authoritative read.
+function received(
+  batch: Model["BatchDetails"],
+  receipt: Item,
+): Model["BatchDetails"] {
+  const items = batch.items.map((item) =>
+    item.position === receipt.position ? receipt : item,
+  );
+  const remaining = items.filter(waiting).length;
+  const processing = items.filter(
+    (i) => i.state === "pending" || i.state === "indexing",
+  ).length;
+  const failed = items.filter(
+    (i) => i.state === "failed" || i.state === "rejected",
+  ).length;
+  const review = items.filter((i) => i.state === "review").length;
+  const ready = items.filter((i) => i.state === "ready").length;
+  const skipped = items.filter(
+    (i) => i.state === "skipped" || i.state === "superseded",
+  ).length;
+  const status = remaining
+    ? "receiving"
+    : failed + review
+      ? "attention"
+      : processing
+        ? "processing"
+        : "completed";
+  return {
+    ...batch,
+    items,
+    remaining,
+    processing,
+    failed,
+    review,
+    ready,
+    skipped,
+    status,
+  };
+}
+
 function BatchPage({
   org,
   id,
@@ -601,17 +642,7 @@ function BatchPage({
             api.PUT(submit, { params: { path: { ...path, position } }, body }),
           );
           completed++;
-          batch.setValue((prior) =>
-            prior
-              ? {
-                  ...prior,
-                  remaining: Math.max(0, prior.remaining - 1),
-                  items: prior.items.map((i) =>
-                    i.position === position ? update : i,
-                  ),
-                }
-              : prior,
-          );
+          batch.setValue((prior) => prior && received(prior, update));
         } catch (e) {
           const code = reason(e);
           issues.set(position, code);
@@ -880,11 +911,14 @@ function BatchPage({
                   disabled={work.busy}
                   onClick={() =>
                     void work.run(async () => {
-                      await read(
+                      const receipt = await read(
                         api.PUT(submit, {
                           params: { path: { ...path, position } },
                           body: { action: "retry" },
                         }),
+                      );
+                      batch.setValue(
+                        (prior) => prior && received(prior, receipt),
                       );
                       batch.reload();
                       work.setNotice("batchRetried");

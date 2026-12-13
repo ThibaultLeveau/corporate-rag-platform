@@ -150,8 +150,39 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(page.locator(".importEntry")).toHaveCount(1);
   await button(t.retry).focus();
   await capture("import-monitor");
+  // Hold the summary read after retry. The PUT receipt already supersedes
+  // the failed status, even on a connection with a slow next request.
+  let resume = () => {};
+  const wait = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route(
+    "**/imports/*/items/*",
+    async (route) => {
+      const response = await route.fetch();
+      expect((await response.json()).state).toBe("pending");
+      await page.route(
+        "**/imports/*",
+        async (read) => {
+          await wait;
+          await read.continue();
+        },
+        { times: 1 },
+      );
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
   await page.keyboard.press("Enter");
   await expect(page.getByText(t.batchRetried, { exact: true })).toBeVisible();
+  try {
+    await expect(page.locator(".entryStatus.failed")).toHaveCount(0);
+    await expect(page.locator(".batchSummary .batchBadge")).toHaveClass(
+      /processing/,
+    );
+  } finally {
+    resume();
+  }
   await expect(page.locator(".entryStatus.failed")).toHaveCount(1, {
     timeout: 15000,
   });
