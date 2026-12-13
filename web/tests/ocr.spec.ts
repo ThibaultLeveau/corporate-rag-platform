@@ -6,7 +6,7 @@ test("Review scans before indexing, compare with the original and open a protect
   page,
   request,
 }, info) => {
-  test.setTimeout(80000);
+  test.setTimeout(100000);
   page.setDefaultTimeout(7500);
   const mobile = info.project.name.endsWith("mobile");
   const t = info.project.name.startsWith("fr") ? fr : en;
@@ -259,7 +259,7 @@ test("Review scans before indexing, compare with the original and open a protect
     await label(t.files).setInputFiles({
       name: title + ".pdf",
       mimeType: "application/pdf",
-      buffer: readFileSync(process.env.FILES_DIR + "/coverage.pdf"),
+      buffer: readFileSync(process.env.FILES_DIR + "/layers.pdf"),
     });
     await dialog.getByRole("button", { name: t.import, exact: true }).click();
     await expect(button(t.reviewOpen + " · " + title)).toBeVisible({
@@ -284,10 +284,64 @@ test("Review scans before indexing, compare with the original and open a protect
     for (const text of [t.nativeText, t.ocrText, t.pageBlank, t.pageMixed])
       await expect(sheet).toContainText(text);
     await expect(sheet.getByText(t.diagMin, { exact: false })).toHaveCount(2);
+    const priority = sheet.getByRole("listitem").first();
+    await expect(priority).toContainText(t.page + " 4");
+    await expect(priority).toContainText(t.layerHidden);
     await expect(sheet).not.toContainText("15 minutes");
     await expect(sheet).toBeInViewport();
     await screen("diagnostic-pages");
     await page.keyboard.press("Escape");
     await expect(button(t.pageReport)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await button(t.importCenter).press("Enter");
+    await page.locator(".importCenter .batchBack").press("Enter");
+    await button(t.reviewOpen + " · " + title).press("Enter");
+    await expect(label(t.layerJump)).toBeVisible();
+    await label(t.layerJump).selectOption("4");
+    await expect(dialog).toContainText(t.layerHidden);
+    await expect(dialog).not.toContainText("99 h");
+    await expect(label(t.reviewText)).toHaveValue(/^Support 24 ?h$/);
+    const fourth = await visual();
+    expect(fourth).toMatch(/regions\/4$/);
+    const exact = await label(t.reviewText).inputValue();
+    await label(t.reviewText).fill(
+      exact === "Support 24 h" ? "Support 24 h." : "Support 24 h",
+    );
+    await button(t.reviewSave).focus();
+    await screen("layer-review");
+    await button(t.reviewSave).press("Enter");
+    await expect(
+      dialog.getByText(t.reviewCorrected, { exact: true }),
+    ).toBeVisible();
+    await label(t.reviewJump).selectOption("2");
+    await expect(label(t.reviewText)).toHaveValue("P1 sous 15 minutes");
+    const second = await visual();
+    expect(second).toMatch(/regions\/2$/);
+    await button(t.reviewApprove).press("Enter");
+    await expect(dialog).toContainText(t.reviewQuestion);
+    await button(t.reviewApprove).press("Enter");
+    await expect(page.locator(".docRow .green")).toHaveCount(3, {
+      timeout: 16000,
+    });
+    const after = await page.request.get(response.url());
+    expect(await after.json()).toEqual(await response.json());
+    await label(t.pickFile + " · " + title).check();
+    await button(t.askFrom).press("Enter");
+    await expect(button(t.chooseDocuments + " (1)")).toBeVisible();
+    await label(t.question).fill(
+      t === fr ? "Quel délai pour P1 ?" : "P1 response time?",
+    );
+    await expect(button(t.send)).toBeEnabled();
+    await label(t.question).press("Enter");
+    await expect(page.locator(".answer")).toContainText("15 minutes", {
+      timeout: 15000,
+    });
+    await button(t.seeSource + " 1").press("Enter");
+    await expect(dialog).toContainText(title);
+    await expect(dialog).toContainText(t.page + " 2");
+    await expect(dialog.locator("blockquote")).toHaveText("P1 sous 15 minutes");
+    expect(await visual()).toBe(second);
+    expect((await request.get(second ?? "")).status()).toBe(404);
+    await screen("layer-source");
   });
 });

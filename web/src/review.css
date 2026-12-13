@@ -186,3 +186,30 @@ dialog:has(.textReview) {
     font-size: 13px;
   }
 }
+.reviewFocus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  font-size: 13px;
+  border-left: 3px solid #aa6314;
+  background: #fff8ee;
+  color: #733f09;
+}
+.reviewFocus span {
+  display: block;
+  margin-top: 3px;
+}
+.reviewFocus select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+@media (max-width: 740px) {
+  .reviewFocus select {
+    width: 100%;
+  }
+}

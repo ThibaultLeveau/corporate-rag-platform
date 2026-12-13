@@ -199,6 +199,9 @@ export function Review({
   useRefresh(state.reload);
   const result = state.value;
   const passage = result?.items[0]?.chunk;
+  const priority = result?.priorities.find(
+    (item) => item.position === position,
+  );
   const region = passage?.location?.kind === "region" ? passage.location : null;
   const scanned = region?.confidence != null;
   const origin =
@@ -323,6 +326,36 @@ export function Review({
         </div>
         {result && passage ? (
           <>
+            {result.priorities.length > 0 && (
+              <div className="reviewFocus">
+                <div>
+                  <strong>
+                    {priority
+                      ? priority.reason === "hidden"
+                        ? t.layerHidden
+                        : t.layerIncoherent
+                      : t.pageNeedsReview}
+                  </strong>
+                  <span>{t.layerCheck}</span>
+                </div>
+                <select
+                  aria-label={t.layerJump}
+                  value={priority?.position ?? ""}
+                  disabled={locked}
+                  onChange={(event) => select(Number(event.target.value))}
+                >
+                  <option value="" disabled>
+                    {t.layerJump} ({number(result.priorities.length)})
+                  </option>
+                  {result.priorities.map((item) => (
+                    <option key={item.position} value={item.position}>
+                      {t.page} {number(item.page)} · {t.passage}{" "}
+                      {number(item.position)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className={"reviewBody" + (region ? " hasOriginal" : "")}>
               {region && (
                 <div>
