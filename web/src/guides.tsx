@@ -9,6 +9,12 @@ import "./guide.css";
 
 const copy = {
   fr: {
+    articles: [
+      "Un contributeur ouvre un brouillon privé avec POST article-drafts, title, une audience éditable et éventuellement folder_id. Pour un article existant, POST documents/{document_id}/draft attend expected_latest et reprend le brouillon de l’auteur s’il existe. Renseignez DRAFT_ID avec .id et REVISION avec .revision. GET article-drafts accepte offset et limit comme les documents, jusqu’à 100 brouillons par personne et organisation. Les brouillons et leurs images sont décomptés du stockage. Une autre personne ne peut ni les consulter ni les publier.",
+      "Pour chaque illustration, envoyez les octets encodés en base64, le format png, jpg, jpeg ou webp et le SHA-256 avant encodage. Exportez DIGEST depuis .sha256 du PNG normalisé. Placez ![Texte alternatif](media/DIGEST) dans le Markdown en remplaçant DIGEST par ses 64 chiffres hexadécimaux. Limites de 12 images, 12 mégapixels, 2 Mio par image avant et après conversion. Le serveur refuse le HTML actif, les images externes et les liens sans HTTPS ou avec identifiants. Utilisez GET images/{digest} au niveau du brouillon ou de la version publiée pour lire le PNG privé.",
+      "PUT envoie title, markdown (120 000 caractères maximum) et la dernière revision. Conservez le titre du document lors d’une révision. Exportez la nouvelle REVISION après chaque sauvegarde. POST publish avec revision retourne le document en 202 et consomme le brouillon. Attendez la publication comme pour un import, puis lisez VERSION depuis published et DOCUMENT_ID depuis id. Le champ article de la source est vrai. GET article fournit markdown avec références d’images. Le téléchargement fournit un original Markdown autonome. DELETE du brouillon avec ?revision=$REVISION efface ses images.",
+      "Une perte d’accès renvoie 404, une délégation manquante 403. Sur 409 draft_conflict ou draft_outdated, conservez vos changements et relisez le brouillon et le document avant de les reporter. Sur 409 article_required, passez par la révision d’article. Les limites draft_limit, image_limit et storage_limit donnent 409. Traitez 413 file_limit et 422 unsafe_article, invalid_file ou checksum_mismatch avant un nouvel envoi. Par minute et par compte, prévoyez au plus 30 créations ou reprises, 120 sauvegardes, 24 images, 30 soumissions partagées avec les dépôts et 180 lectures d’images. Après un 429, attendez une minute.",
+    ],
     imports: [
       "Les lots sont personnels. Choisissez une seule audience modifiable et éventuellement folder_id. GET imports accepte offset, limit (1 à 100), status (receiving, processing, attention, completed). items et total excluent les données inaccessibles. Le responsable consulte et modifie file_mib (1 à 8), batch_files (1 à 500), batch_mib (1 à 1 024) et storage_mib (1 à 1 048 576) via import-limits. used_bytes inclut staged_bytes. Les versions et les archives comptent pour le quota.",
       "Préparez chaque lot avec un REQUEST_ID unique (UUID). POST imports accepte files, une liste de path relatifs, size en octets et sha256 en hexadécimal minuscule. POST imports/zip accepte les octets du ZIP encodés en base64 et leur empreinte. Exportez BATCH_ID depuis .id de la réponse 201, puis POSITION depuis .items[0].position. En cas de coupure, réutilisez exactement la même requête et le même identifiant. Un contenu différent sous ce numéro entraîne 409. GET imports/{batch_id} fournit les chemins, états, collisions, document_id et version de chaque ligne.",
@@ -42,6 +48,14 @@ const copy = {
       scope: "Choisir un périmètre",
       answer: "Poser une question",
       upload: "Gérer les documents",
+      "capture-policy": "Contrôler le texte reconnu",
+      "file-formats": "Vérifier une source structurée",
+      "probe-create": "Tester la recherche",
+      "import-start": "Importer en nombre",
+      "article-create": "Rédiger un article",
+      folders: "Organiser la bibliothèque",
+      "folder-scope": "Restreindre et transférer l’accès",
+      compare: "Gérer les versions",
       organization: "Administrer l’organisation",
       abstention: "Résoudre un problème",
     },
@@ -77,6 +91,12 @@ const copy = {
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
   en: {
+    articles: [
+      "Contributors start a private draft with POST article-drafts, title, a writable audience and optionally folder_id. For an existing article, POST documents/{document_id}/draft takes expected_latest and resumes the author’s draft if one exists. Set DRAFT_ID from .id and REVISION from .revision. GET article-drafts takes offset and limit as for documents, up to 100 drafts per user and organization. Drafts and images count towards storage. Other people cannot read or publish them.",
+      "For each illustration send base64-encoded bytes, format png, jpg, jpeg or webp and the SHA-256 before encoding. Set DIGEST from the normalized PNG response’s .sha256. Use ![Alternative text](media/DIGEST) in Markdown, replacing DIGEST with its 64 hexadecimal digits. Limits are 12 images, 12 megapixels and 2 MiB per image before and after conversion. The server rejects active HTML, external images and links with credentials or without HTTPS. Use GET images/{digest} under the draft or published version to read the private PNG.",
+      "PUT takes title, markdown (up to 120,000 characters) and the last revision. Keep the document title when revising an article. Export the new REVISION after every save. POST publish with revision consumes the draft and returns the document with 202. Wait for publication as with an upload, then set VERSION from published and DOCUMENT_ID from id. The source has article set to true. GET article provides markdown with image references. Downloading returns a self-contained Markdown original. DELETE the draft with ?revision=$REVISION to remove it and its images.",
+      "Lost access returns 404, missing grant 403. On 409 draft_conflict or draft_outdated, keep your changes and read the draft and document again before applying edits. On 409 article_required, use the article revision operation. The draft_limit, image_limit and storage_limit errors return 409. Resolve 413 file_limit and 422 unsafe_article, invalid_file or checksum_mismatch before resubmitting. Per account per minute, allow at most 30 creations or resumptions, 120 saves, 24 image uploads, 30 submissions shared with file uploads and 180 image reads. After 429, wait one minute.",
+    ],
     imports: [
       "Batches are private. Select one writable audience and optionally folder_id. GET imports accepts offset, limit (1–100), status (receiving, processing, attention, completed). items and total exclude inaccessible data. The owner reads and sets file_mib (1–8), batch_files (1–500), batch_mib (1–1,024) and storage_mib (1–1,048,576) using import-limits. used_bytes includes staged_bytes. Versions and archived files count towards storage.",
       "Use a unique REQUEST_ID (UUID) for each batch. POST imports takes files, a list of relative path values with size in bytes and lowercase hexadecimal sha256. POST imports/zip takes the base64-encoded ZIP bytes and checksum. Export BATCH_ID from .id of the 201 response, then POSITION from .items[0].position. After an interruption repeat the exact request with the same ID. Changing the content under that ID gives 409. GET imports/{batch_id} gives paths, states, collisions, document_id and version for each row.",
@@ -110,6 +130,14 @@ const copy = {
       scope: "Choose a scope",
       answer: "Ask a question",
       upload: "Manage documents",
+      "capture-policy": "Review recognized text",
+      "file-formats": "Verify a structured source",
+      "probe-create": "Test search",
+      "import-start": "Import in bulk",
+      "article-create": "Write an article",
+      folders: "Organize the library",
+      "folder-scope": "Narrow and transfer access",
+      compare: "Manage versions",
       organization: "Manage your organization",
       abstention: "Troubleshooting",
     },
@@ -214,6 +242,11 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`}</pre>
       <p>{c.resources}</p>
       <p>{c.selection}</p>
       <p>{c.checks}</p>
+      {c.articles.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+      <pre>{`export IMAGE_BASE64=$(openssl base64 -A -in Atlas.png)
+export IMAGE_SHA256=$(openssl dgst -sha256 -r Atlas.png | cut -d ' ' -f1)`}</pre>
       {c.imports.map((p) => (
         <p key={p}>{p}</p>
       ))}
@@ -419,6 +452,9 @@ function Book({ api }: { api: boolean }) {
                   "list_versions",
                   "set_capture",
                 ].includes(op.id) && <p>{c.review}</p>}
+                {(op.route.includes("/article") ||
+                  op.route.endsWith("/draft")) &&
+                  c.articles.map((p) => <p key={p}>{p}</p>)}
                 {op.route.includes("/import") &&
                   c.imports.map((p) => <p key={p}>{p}</p>)}
                 {(op.route.includes("/search-checks") ||

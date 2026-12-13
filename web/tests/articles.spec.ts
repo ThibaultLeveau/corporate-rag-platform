@@ -1,0 +1,277 @@
+import { expect, test } from "@playwright/test";
+import { en, fr } from "../src/i18n";
+test("Private writing, autosave recovery, rich Markdown and an authorized article citation", async ({
+  page,
+  request,
+}, info) => {
+  test.setTimeout(90000);
+  page.setDefaultTimeout(7500);
+  const mobile = info.project.name.endsWith("mobile");
+  const french = info.project.name.startsWith("fr");
+  const t = french ? fr : en;
+  const domain = info.project.name + ".articles.atlas.example.com";
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const label = (name: string) => page.getByLabel(name, { exact: true });
+  const dialog = page.getByRole("dialog");
+  async function nav(name: string) {
+    if (mobile) await button(t.menu).click();
+    await button(name).click();
+  }
+  async function capture(name: string) {
+    await page.evaluate(() => document.fonts.ready);
+    for (const node of await page
+      .locator(
+        "html,dialog[open],.articleModes,.articleTools,.draftEditor,.draftResume",
+      )
+      .all()) {
+      expect(
+        await node.evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
+      ).toBe(true);
+    }
+    if (process.env.CAPTURE)
+      await page.screenshot({
+        path: "public/guide/" + name + "-" + info.project.name + ".png",
+        animations: "disabled",
+      });
+  }
+  const password = process.env.TEST_PASSWORD;
+  const owner = await (
+    await request.post("/api/v1/session", {
+      data: { email: "camille@" + domain, password },
+    })
+  ).json();
+  const org = "/api/v1/organizations/" + owner.selected;
+  const title = french ? "Astreinte Atlas" : "Atlas on-call";
+  const title2 = french ? "Prise en charge" : "Response time";
+  const summary = french
+    ? "Incident P1. Répondre sous 15 minutes."
+    : "P1 incident. Respond within 15 minutes.";
+  const alt = french ? "Fiche de permanence Atlas" : "Atlas on-call notice";
+  const body = page.getByRole("textbox", { name: t.draftBody });
+  const saved = page.getByText(t.draftSaved, { exact: true });
+  await page.goto("/");
+  await label(t.email).fill("lea@" + domain);
+  await label(t.password).fill(password ?? "");
+  await button(t.connect).click();
+  await nav(t.documents);
+  await button(t.articles).press("Enter");
+  await expect(page.getByText(t.draftEmpty)).toBeVisible();
+  await button(t.articleNew).press("Enter");
+  await label(t.draftTitle).fill(title);
+  await label(t.audience).selectOption({ label: t.team + " · API" });
+  await expect(label(t.chooseFolder)).toBeEnabled();
+  await button(t.draftNew).focus();
+  await capture("article-create");
+  await page.keyboard.press("Enter");
+  await body.click();
+  await button(t.articleHeading).click();
+  await page.keyboard.insertText(title2);
+  await page.keyboard.press("Enter");
+  await button(t.articleBold).click();
+  await page.keyboard.insertText(summary);
+  await button(t.articleBold).click();
+  await expect(body.locator("strong")).toContainText("15 minutes");
+  await expect(body.locator("h2")).toHaveText(title2);
+  await page.keyboard.press("Enter");
+  await button(t.articleTable).click();
+  const table = body.locator("table");
+  await expect(table).toBeVisible();
+  const cells = table.locator("th, td");
+  for (const [i, value] of [
+    "Service",
+    french ? "Délai" : "Delay",
+    "Atlas",
+    "15 min",
+    "Orion",
+    "30 min",
+  ].entries()) {
+    await cells.nth(i).click();
+    await page.keyboard.insertText(value);
+  }
+  await expect(saved).toBeVisible();
+  await capture("article-table");
+  const afterTable = body.locator(":scope > p").last();
+  await expect(afterTable).toBeEmpty();
+  await afterTable.click();
+  await button(t.articlePicture).click();
+  await dialog
+    .last()
+    .locator('input[type="file"]')
+    .setInputFiles(process.env.FILES_DIR + "/notice.png");
+  await label(t.articleAlt).fill(alt);
+  await button(t.articleInsert).focus();
+  await capture("article-image");
+  await page.keyboard.press("Enter");
+  const image = page.getByAltText(alt);
+  await expect(image).toBeVisible({ timeout: 10000 });
+  await expect
+    .poll(() =>
+      image.evaluate(
+        (n) => n instanceof HTMLImageElement && n.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+  await expect(saved).toBeVisible();
+  const imageURL = await image.getAttribute("src");
+  expect(imageURL).toContain("/article-drafts/");
+  expect((await request.get(imageURL ?? "")).status()).toBe(404);
+  const listing = await (
+    await page.request.get(org + "/article-drafts")
+  ).json();
+  const url = org + "/article-drafts/" + listing.items[0].id;
+  expect((await request.get(url)).status()).toBe(404);
+  await button(t.articleMarkdown).click();
+  const code = page.getByRole("textbox", { name: t.articleMarkdown });
+  const source = await code.inputValue();
+  expect(source).toContain("## " + title2);
+  expect(source).toContain("![");
+  expect(source).toContain("media/");
+  expect(source).toContain("**" + summary + "**");
+  await capture("article-markdown");
+  const updated =
+    source + "\n\n" + (french ? "Consulter le journal." : "Check the log.");
+  await page.route(url, async (route) => {
+    if (route.request().method() === "PUT") await route.abort("failed");
+    else await route.continue();
+  });
+  await code.fill(updated);
+  await expect(page.getByRole("alert")).toContainText(t.unavailable);
+  await expect(code).toHaveValue(updated);
+  await page.unroute(url);
+  await button(t.save).click();
+  await expect(saved).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".draftResume")).toContainText(title);
+  await page.reload();
+  await nav(t.documents);
+  await button(t.articles).click();
+  await page.locator(".draftResume").focus();
+  await capture("article-resume");
+  await page.keyboard.press("Enter");
+  await expect(table).toContainText("Orion");
+  await expect(body).toContainText(
+    french ? "Consulter le journal." : "Check the log.",
+  );
+  await expect(image).toBeVisible();
+  await button(t.articlePreview).click();
+  await expect(page.locator(".articleProse strong")).toHaveText(summary);
+  await button(t.articlePublish).press("Enter");
+  const confirm = dialog
+    .last()
+    .getByRole("button", { name: t.articlePublish, exact: true });
+  await confirm.focus();
+  await capture("article-publish");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(t.articleSubmitted)).toBeVisible();
+  await expect(
+    page.locator(".docRow").filter({ hasText: title }),
+  ).toContainText(t.ready, {
+    timeout: 16000,
+  });
+  await button(title).click();
+  await button(t.articleOpen).click();
+  await expect(page.locator(".articleReader")).toContainText(summary);
+  await expect(image).toBeVisible();
+  const activeURL = await image.getAttribute("src");
+  expect(activeURL).toContain("/versions/1/article/images/");
+  expect((await request.get(activeURL ?? "")).status()).toBe(404);
+  expect((await page.request.get(imageURL ?? "")).status()).toBe(404);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await nav(t.assistant);
+  await label(t.question).fill(
+    french
+      ? "Quel délai pour un incident P1 ?"
+      : "What is the P1 response time?",
+  );
+  await label(t.question).press("Enter");
+  await expect(page.locator(".answer")).toContainText("15 minutes");
+  await button(t.seeSource + " 1").click();
+  await button(t.articleOpen).click();
+  await expect(dialog.last()).toContainText("Orion");
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() =>
+      image.evaluate(
+        (n) => n instanceof HTMLImageElement && n.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+  await capture("article-read");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await nav(t.documents);
+  await button(t.more + " · " + title).click();
+  await expect(page.locator(".versionLine")).toContainText(t.activeVersion);
+  await button(t.articleEdit).focus();
+  await capture("article-edit");
+  await page.keyboard.press("Enter");
+  await expect(body).toContainText(summary);
+  await button(t.articleMarkdown).click();
+  await code.fill(updated.replace("15 minutes", "20 minutes"));
+  await expect(saved).toBeVisible();
+  await button(t.articlePublish).click();
+  await confirm.click();
+  await expect(
+    page.locator(".docRow").filter({ hasText: title }),
+  ).toContainText("v2", { timeout: 13000 });
+  await expect(
+    page.locator(".docRow").filter({ hasText: title }),
+  ).toContainText(t.ready, {
+    timeout: 15000,
+  });
+  expect((await page.request.get(activeURL ?? "")).status()).toBe(404);
+  await button(t.more + " · " + title).click();
+  await button(t.articleEdit).click();
+  await expect(body).toContainText("20 minutes");
+  // A raw HTML element or Markdown image must never trigger even a same-origin fetch.
+  let attempted = 0;
+  await page.route("**/article-not-allowed", async (route) => {
+    attempted++;
+    await route.abort("blockedbyclient");
+  });
+  await button(t.articleMarkdown).click();
+  const invalid =
+    '![Remote](/article-not-allowed)\n\n<img src="/article-not-allowed">';
+  await code.fill(invalid);
+  await expect(saved).toBeVisible();
+  await button(t.articlePreview).click();
+  await expect(page.locator(".articleProse")).toContainText(t.unsafe_article);
+  await expect(page.locator(".articleProse img")).toHaveCount(0);
+  expect(attempted).toBe(0);
+  await button(t.articlePublish).click();
+  await confirm.click();
+  await expect(dialog.last().getByRole("alert")).toHaveText(t.unsafe_article);
+  await page.keyboard.press("Escape");
+  await button(t.articleMarkdown).click();
+  const profile = await (await page.request.get("/api/v1/session")).json();
+  const edit = (await (await page.request.get(org + "/article-drafts")).json())
+    .items[0];
+  const concurrent = await page.request.put(
+    org + "/article-drafts/" + edit.id,
+    {
+      headers: { "X-CSRF-Token": profile.csrf },
+      data: { title, revision: edit.revision, markdown: "Edition B" },
+    },
+  );
+  expect(concurrent.ok()).toBe(true);
+  await code.fill("Edition A");
+  await expect(page.getByRole("alert")).toHaveText(t.draft_conflict);
+  await expect(code).toHaveValue("Edition A");
+  await button(t.draftReload).click();
+  await dialog
+    .last()
+    .getByRole("button", { name: t.draftReload, exact: true })
+    .click();
+  await expect(body).toHaveText("Edition B");
+  await button(t.draftDiscard).click();
+  await dialog
+    .last()
+    .getByRole("button", { name: t.draftDiscard, exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  expect(
+    (await (await page.request.get(org + "/article-drafts")).json()).total,
+  ).toBe(0);
+});

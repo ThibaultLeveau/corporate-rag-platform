@@ -18,7 +18,7 @@ import pypdfium2 as pdfium  # type: ignore[import-untyped]
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from service import markup, odf, ooxml
+from service import edition, markup, odf, ooxml
 from service.blocks import (
     IMAGE_TYPES,
     PACKAGES,
@@ -53,6 +53,7 @@ def delimited(text: str, fmt: str) -> Iterator[Row]:
 
 def plain(text: str, fmt: str) -> Iterator[Chunk]:
     if fmt == "md":
+        text = re.sub(r"(?i)data:image/[\w.+-]+;base64,[A-Za-z0-9+/=]+", "", text)
         for segment in re.split(r"(?m)(?=^#{1,6} )", text):
             heading = re.match(r"^#{1,6} (.+)", segment)
             yield from split(Block(segment, heading[1] if heading else None))
@@ -72,9 +73,15 @@ def plain(text: str, fmt: str) -> Iterator[Chunk]:
 
 
 def chunks(fmt: str, data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
-    if fmt not in get_args(FileType) or not data or len(data) > 8388608:
+    if (
+        (fmt != "article" and fmt not in get_args(FileType))
+        or not data
+        or len(data) > 8388608
+    ):
         raise ValueError("invalid_file")
-    if fmt == "pdf":
+    if fmt == "article":
+        yield from edition.chunks(data)
+    elif fmt == "pdf":
         yield from read_pdf(data, settings)
     elif fmt in IMAGE_TYPES:
         if not settings.enabled:
@@ -150,7 +157,9 @@ if __name__ == "__main__":
     sys.addaudithook(restrict)
     try:
         data = sys.stdin.buffer.read(8388609)
-        if preview:
+        if sys.argv[1] == "article-image":
+            sys.stdout.buffer.write(edition.normalize(data))
+        elif preview:
             sys.stdout.buffer.write(
                 image_preview(
                     sys.argv[1],
@@ -165,6 +174,7 @@ if __name__ == "__main__":
             print(json.dumps([entry.model_dump(exclude_none=True) for entry in result]))
     except Exception as exc:  # noqa: BLE001 - never disclose parser messages or untrusted strings
         safe = {
+            "unsafe_article",
             "encrypted",
             "no_text",
             "parser_limit",

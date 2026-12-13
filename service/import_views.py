@@ -84,11 +84,11 @@ SELECT i.position,i.path,i.title,i.size,encode(i.digest,'hex') AS sha256,i.state
    CASE WHEN m.identical THEN 'duplicate' WHEN m.names>1 THEN 'ambiguous'
         WHEN m.id IS NOT NULL THEN 'title' WHEN earlier.path IS NOT NULL THEN 'batch' END AS collision,
    m.id AS existing_document,m.latest AS existing_version,m.title AS existing_title,
-   coalesce(m.names=1 AND m.same_title AND NOT m.identical AND m.state IN ('ready','failed'),false) AS replaceable,
+   coalesce(NOT m.article AND m.names=1 AND m.same_title AND NOT m.identical AND m.state IN ('ready','failed'),false) AS replaceable,
    earlier.path AS related_path
 FROM items i LEFT JOIN paths p ON p.position=i.position AND p.depth=cardinality(p.components)-1
 LEFT JOIN LATERAL (
-   SELECT d.id,d.title,d.latest,v.state,
+   SELECT d.id,d.title,d.latest,v.state,d.article,
        (v.sha256=i.digest AND v.state<>'failed' OR pub.sha256=i.digest) IS TRUE AS identical,
        lower(d.title)=lower(i.title) AS same_title,
        count(*) FILTER(WHERE lower(d.title)=lower(i.title)) OVER() AS names

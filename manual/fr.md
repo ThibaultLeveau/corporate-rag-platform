@@ -65,6 +65,22 @@ SELECT count(*) FROM import_batches WHERE created < now() - interval '30 days';
 
 En cas de 409, vérifier les quotas et actualiser la cible en cas de conflit. Après un incident, relire les positions du lot avant renvoi. Après restauration, vérifier les deux agrégats, les empreintes des éléments repris, l’accès de l’auteur et le refus depuis une équipe sœur.
 
+<!-- articles -->
+## Articles, brouillons et illustrations
+
+Le client charge Tiptap à l’ouverture de l’éditeur ou du lecteur. Les extensions de base, de table, d’image et de Markdown s’appuient sur ProseMirror pour les sélections et l’historique de saisie. Elles sont verrouillées ensemble dans le client. Le serveur réutilise markdown-it-py pour contrôler la structure et Pillow pour décoder et réencoder les images sans métadonnées. Le navigateur colle du texte brut et ne résout que des références media/ suivies d’une empreinte de 64 chiffres hexadécimaux vers les routes authentifiées de la ressource active. Aucun brouillon ni contenu d’image n’est écrit dans le stockage local du navigateur.
+
+`article_drafts` lie l’organisation, l’auteur, l’audience, le dossier et éventuellement le document avec sa version de base. Contrôler les droits de lecture et de publication, y compris pour le responsable. Une révision personnelle par document, 100 brouillons par personne et organisation. Les mises à jour portent un numéro de révision. Une répétition exacte après perte de réponse rend l’état déjà enregistré. Une révision divergente entraîne un conflit. Une autre version déposée entre-temps empêche la soumission. Le client garde le texte local en cas de coupure et propose de recharger après un conflit. Une révocation arrête les lectures suivantes. L’archivage masque les brouillons associés. Un déplacement du document dans la même audience suit le dossier, un changement d’audience purge ses révisions privées. Les brouillons de nouveaux articles d’un dossier transféré ou supprimé reviennent à la racine de leur audience initiale. Vérifier la destination avant de soumettre.
+
+`draft_images` stocke jusqu’à 12 PNG par brouillon. Une entrée PNG, JPEG ou WebP respecte 2 Mio, 12 millions de pixels et 12 000 pixels par côté. Le processus isolé refuse les animations, applique l’orientation puis réduit le grand côté à 1 920 pixels au maximum. Le résultat est limité à 2 Mio. Deux validations simultanées par instance API, 8 s CPU et 768 Mio d’espace virtuel sous Linux, délais réels de 10 s pour la conversion et 12 s pour l’article. Ne jamais journaliser texte, empreinte ou chemin d’image. Les octets de Markdown et les PNG, même retirés du texte, restent décomptés jusqu’à l’abandon ou la soumission. Contrôler le volume des brouillons sans en extraire le contenu.
+
+```sql
+SELECT count(*),sum(octet_length(markdown)) FROM article_drafts;
+SELECT count(*),sum(octet_length(content)) FROM draft_images;
+```
+
+La publication incorpore les images présentes dans le Markdown. L’original vérifié passe par la file des versions. La libération du brouillon, de ses images et de leur quota est transactionnelle avec la mise en file. Sur refus de validation humaine, un contributeur de l’audience peut reprendre le texte soumis via Modifier l’article. Le worker extrait les titres, le texte alternatif et les cellules, sans intégrer le contenu binaire aux passages. La restauration utilise les mêmes octets. Vérifier la publication active à chaque lecture, y compris pour l’image et la citation. Après restauration des volumes, rouvrir l’édition publiée et le brouillon de son auteur, vérifier l’empreinte des deux images et les refus depuis une autre équipe.
+
 <!-- structured -->
 ## Extraction structurée
 
@@ -153,6 +169,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour 0012 vers 0013, arrêter les écritures et sauvegarder les deux volumes. Appliquer la migration et reconstruire ensemble l’API et le worker avant d’accepter les articles. Vérifier la révision 0013 et la lecture d’un fichier Markdown antérieur. Avant création de brouillons ou d’articles, revenir avec `alembic downgrade 0012` et les images précédentes. Après utilisation, restaurer les deux volumes sauvegardés et les images correspondantes dans un projet isolé.
 
 Pour 0011 vers 0012, geler les écritures, sauvegarder la base et les fichiers ensemble, puis appliquer la migration et reconstruire API et worker. Tester un dépôt, la reprise et la suppression du suivi sur la copie isolée. Le retour par `alembic downgrade 0011` est disponible en l’absence de reçus et de limites personnalisées. Sinon, restaurer les deux volumes sauvegardés avec les images correspondantes. Toute restauration de base peut réintroduire des réservations encore valides. Les sauvegardes contiennent des octets privés et exigent la même protection que les originaux.
 

@@ -408,6 +408,72 @@ operations = {
         "Restore a previous original as a new version",
         "{expected_latest:(env.LATEST_VERSION|tonumber)}",
     ),
+    "list_drafts": (
+        "contributor",
+        "Lister ses brouillons accessibles",
+        "List your accessible drafts",
+        "",
+    ),
+    "create_draft": (
+        "contributor",
+        "Créer un brouillon privé dans une audience",
+        "Create a private draft for an audience",
+        '{title:"Support",team_id:env.TEAM_ID}',
+    ),
+    "read_draft": (
+        "contributor",
+        "Relire son brouillon et sa révision",
+        "Read your draft and its revision",
+        "",
+    ),
+    "upload_illustration": (
+        "contributor",
+        "Nettoyer et joindre une image au brouillon",
+        "Normalize and attach an image to a draft",
+        '{format:"png",content:env.IMAGE_BASE64,sha256:env.IMAGE_SHA256}',
+    ),
+    "draft_illustration": (
+        "contributor",
+        "Lire une image privée du brouillon dans OUT",
+        "Read a private draft image into OUT",
+        "",
+    ),
+    "save_draft": (
+        "contributor",
+        "Enregistrer le texte et vérifier la révision",
+        "Save the text and check the revision",
+        r'{title:"Support",revision:(env.REVISION|tonumber),markdown:("# Atlas\n\nIncident P1. 15 minutes.\n\n![Atlas](media/"+env.DIGEST+")")}',
+    ),
+    "publish_article": (
+        "contributor",
+        "Valider et envoyer le brouillon en indexation",
+        "Validate and submit a draft for indexing",
+        "{revision:(env.REVISION|tonumber)}",
+    ),
+    "read_article": (
+        "member",
+        "Lire le Markdown de la publication active",
+        "Read the active publication as Markdown",
+        "",
+    ),
+    "article_illustration": (
+        "member",
+        "Ouvrir une image publiée dans OUT",
+        "Open a published image in OUT",
+        "",
+    ),
+    "edit_article": (
+        "contributor",
+        "Préparer ou reprendre une révision privée de l’article",
+        "Start or resume a private article revision",
+        "{expected_latest:(env.LATEST_VERSION|tonumber)}",
+    ),
+    "discard_draft": (
+        "contributor",
+        "Abandonner la révision de son brouillon et ses images",
+        "Discard the specified revision of your draft and its images",
+        "",
+    ),
     "replace_document": (
         "contributor",
         "Indexer une nouvelle version avant publication",
@@ -540,6 +606,10 @@ def generate() -> None:
         url = re.sub(r"{(\w+)}", lambda m: "$" + str(m.group(1)).upper(), str(path))
         if action == "disconnect_provider":
             url += "?provider=$PROVIDER"
+        if action == "list_drafts":
+            url += "?offset=0&limit=20"
+        if action == "discard_draft":
+            url += "?revision=$REVISION"
         if action == "list_imports":
             url += "?status=receiving&limit=20&offset=0"
         if action == "list_documents":

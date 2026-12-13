@@ -65,6 +65,22 @@ SELECT count(*) FROM import_batches WHERE created < now() - interval '30 days';
 
 On 409, check quotas and refresh conflicting destinations. After an interruption read the batch positions before resending. After recovery verify both aggregates, checksums on resumed entries, author access and denial from a sibling team.
 
+<!-- articles -->
+## Articles, drafts and illustrations
+
+The client loads Tiptap when opening the editor or reader. Core, table, image and Markdown extensions use ProseMirror for selections and undo history. The client locks their versions together. The server reuses markdown-it-py to inspect structure and Pillow to decode and re-encode images without metadata. The browser pastes plain text and resolves only media/ references followed by a 64-digit hexadecimal digest through authenticated routes for the current resource. The browser does not write drafts or image contents to local storage.
+
+`article_drafts` links the organization, author, audience, folder and optional document with its base version. Check read and publication rights, including for the owner. Allow one personal revision per document and 100 drafts per user and organization. Updates carry a revision number. An exact replay after a lost response returns the recorded state. A divergent revision raises a conflict. An intervening document version prevents submission. The client keeps local text during a connection failure and offers a reload after a conflict. Revocation stops subsequent reads. Archival hides related drafts. Moving a document within an audience updates the folder, while an audience change purges its private revisions. Drafts for new articles in a transferred or deleted folder return to the root of their original audience. Check the destination before submitting.
+
+`draft_images` holds up to 12 PNGs per draft. A PNG, JPEG or WebP input must fit in 2 MiB, 12 million pixels and 12,000 pixels per side. The isolated process rejects animations, applies orientation and limits the longest side to 1,920 pixels. Output is capped at 2 MiB. Two concurrent validations per API instance, 8 CPU seconds and 768 MiB of virtual address space on Linux, wall time limits of 10 seconds for conversion and 12 seconds for articles. Never log text, hashes or image paths. Markdown bytes and PNGs, including images removed from the text, count towards storage until the draft is discarded or submitted. Monitor draft storage without extracting content.
+
+```sql
+SELECT count(*),sum(octet_length(markdown)) FROM article_drafts;
+SELECT count(*),sum(octet_length(content)) FROM draft_images;
+```
+
+Submission embeds referenced images into Markdown. The verified original enters the version queue. Removing the draft, its images and their quota reservation shares the enqueue transaction. After a rejected human review, a contributor for that audience can resume the submitted text using Edit article. The worker extracts headings, alternative text and cells while excluding binary content from passages. Restoration uses the same bytes. Verify the active publication on each read, including images and citations. After a volume restore, reopen the published edition and the author’s draft, verify both image hashes and check denials from a different team.
+
 <!-- structured -->
 ## Structured extraction
 
@@ -153,6 +169,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0012 to 0013, stop writes and back up both volumes. Apply the migration and rebuild the API and worker together before accepting articles. Verify revision 0013 and reading an existing Markdown file. Before creating drafts or articles, roll back with `alembic downgrade 0012` and the previous images. After first use restore both saved volumes and matching images in an isolated project.
 
 For 0011 to 0012, freeze writes, back up database and files together, apply the migration and rebuild API and worker. Test upload, resumption and history removal on an isolated copy. Roll back with `alembic downgrade 0011` only when there are no receipts or customized limits. Otherwise restore both backup volumes with matching images. A database restore can bring back unexpired reservations. Backups contain private bytes and need the same protection as the originals.
 

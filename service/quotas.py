@@ -39,7 +39,9 @@ def limits(db: Session, org: UUID) -> ImportLimits:
 def usage(db: Session, org: UUID) -> Storage:
     sizes = db.execute(
         text("""SELECT
-         (SELECT coalesce(sum(size),0) FROM versions WHERE org_id=:org),
+         (SELECT coalesce(sum(size),0) FROM versions WHERE org_id=:org) +
+         (SELECT coalesce(sum(octet_length(markdown)),0) FROM article_drafts WHERE org_id=:org) +
+         (SELECT coalesce(sum(octet_length(content)),0) FROM draft_images WHERE org_id=:org),
          (SELECT coalesce(sum(size),0) FROM import_items WHERE org_id=:org AND state='staged')"""),
         {"org": org},
     ).one()

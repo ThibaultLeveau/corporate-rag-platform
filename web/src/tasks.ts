@@ -359,6 +359,111 @@ export const fr: Task[] = [
     fix: "Si le quota est atteint, annulez les réservations inutiles ou augmentez le quota dans les limites proposées. Archiver un document ne libère pas son espace.",
   },
   {
+    id: "article-create",
+    role: "contributor",
+    title: "Créer un brouillon privé",
+    first:
+      "Dans Documents, ouvrez Articles puis Nouvel article. Saisissez le Titre de l’article.",
+    second:
+      "Choisissez l’Audience à la publication et le Dossier. Pour écrire à la racine, conservez À la racine. Sélectionnez Créer le brouillon.",
+    caption: "Le nouvel article est destiné à l’équipe API",
+    result:
+      "Seul votre compte voit le brouillon. Son texte et ses images restent exclus de la recherche.",
+    fix: "Si le dossier est absent, contrôlez son audience et vos droits de publication dans Mes accès. N’utilisez pas une audience plus large pour le retrouver.",
+  },
+  {
+    id: "article-table",
+    role: "contributor",
+    title: "Structurer le texte et les tableaux",
+    first:
+      "Dans Éditeur, écrivez un titre puis utilisez Titre de section. Sélectionnez du texte pour appliquer Gras ou Italique. Insérer un lien accepte une adresse HTTPS sans identifiants.",
+    second:
+      "Placez le curseur sur une ligne vide et choisissez Insérer un tableau. Nommez les colonnes sur la première ligne et identifiez chaque élément dans la première colonne. Utilisez Tab pour passer à la cellule suivante.",
+    caption: "Tableau de permanence avec les commandes de ligne et de colonne",
+    result:
+      "Les cellules sont recherchées avec leur en-tête et leur repère. Pour agrandir le tableau, placez le curseur dans une cellule et choisissez Ajouter une ligne ou Ajouter une colonne.",
+    fix: "Si les commandes de tableau manquent, cliquez dans une cellule. Contrôlez les valeurs dans Aperçu avant de publier.",
+  },
+  {
+    id: "article-image",
+    role: "contributor",
+    title: "Décrire une image pour les lecteurs et la recherche",
+    first:
+      "Placez le curseur dans l’article et choisissez Insérer une image. Sélectionnez un fichier local PNG, JPEG ou WebP de 2 Mio au maximum.",
+    second:
+      "Saisissez un Texte alternatif qui reprend l’information utile de l’image, puis cliquez sur Insérer. Attendez la mention Brouillon enregistré.",
+    caption: "Image locale et description avant insertion",
+    result:
+      "L’image est conservée avec le brouillon. La recherche utilise sa description. Pour une reconnaissance automatique du texte d’un scan, importez le fichier séparément.",
+    fix: "En cas de refus, réduisez les dimensions ou la taille de l’image. Retirez les crochets et les barres obliques inverses de la description. Chaque brouillon accepte douze images.",
+  },
+  {
+    id: "article-markdown",
+    role: "contributor",
+    title: "Modifier en Markdown et vérifier le rendu",
+    first:
+      "Dans un brouillon, choisissez Markdown. Modifiez le texte, les listes ou les cellules entre les barres verticales. Gardez les références media/ générées par l’éditeur.",
+    second:
+      "Revenez à Éditeur pour ajouter une illustration, ou choisissez Aperçu pour relire les titres, le tableau et les images.",
+    caption: "Texte Markdown de l’article et référence de l’illustration",
+    result:
+      "Les différents modes utilisent la même révision. La publication génère un fichier Markdown autonome avec les illustrations.",
+    fix: "En cas d’erreur, retirez les balises HTML, les images distantes ou les liens non sécurisés. Une image copiée depuis un autre brouillon doit être ajoutée à nouveau.",
+  },
+  {
+    id: "article-resume",
+    role: "contributor",
+    title: "Reprendre ou abandonner un brouillon",
+    first:
+      "Attendez Brouillon enregistré avant de fermer l’éditeur. Après une coupure, gardez la fenêtre ouverte, rétablissez la connexion et cliquez sur Enregistrer.",
+    second:
+      "Dans Documents, ouvrez Articles et choisissez le titre dans Mes brouillons. Pour supprimer ce travail, utilisez Abandonner le brouillon et confirmez.",
+    caption:
+      "Reprise d’un brouillon identifié par son titre, son audience et sa date",
+    result:
+      "Vous retrouvez le dernier texte enregistré. L’abandon supprime le brouillon et ses images, sans modifier la publication.",
+    fix: "Si un autre onglet a enregistré une modification, copiez vos changements, choisissez Recharger la révision puis reportez-les. La fermeture forcée peut perdre la saisie locale.",
+  },
+  {
+    id: "article-publish",
+    role: "contributor",
+    title: "Vérifier l’audience et publier",
+    first:
+      "Choisissez Aperçu et attendez Brouillon enregistré. Cliquez sur Publier.",
+    second:
+      "Relisez le titre et l’audience. Confirmez avec Publier, puis suivez l’état du document dans Documents. Si une validation est requise, ouvrez Vérifier le texte depuis Actions.",
+    caption: "Confirmation du titre et de l’audience avant indexation",
+    result:
+      "La version précédente reste consultable jusqu’à la publication de la nouvelle. Le brouillon soumis quitte Mes brouillons.",
+    fix: "Si une nouvelle version existe déjà, conservez vos changements avant d’abandonner le brouillon et de modifier la dernière version. Après un refus de validation, utilisez Modifier l’article.",
+  },
+  {
+    id: "article-read",
+    role: "member",
+    title: "Lire l’article derrière une citation",
+    first:
+      "Dans Assistant, ouvrez le numéro d’une citation pour vérifier le passage et sa version.",
+    second:
+      "Choisissez Lire l’article. Vérifiez le tableau et les images dans leur contexte. Revenez à la source pour Télécharger le fichier.",
+    caption: "Lecture de la version citée avec le tableau de permanence",
+    result:
+      "Vous consultez la version publiée dans votre audience. Le fichier téléchargé contient le Markdown et ses images.",
+    fix: "Si l’article n’est plus disponible, contrôlez l’organisation et vos accès. Posez une nouvelle question pour retrouver la version active.",
+  },
+  {
+    id: "article-edit",
+    role: "contributor",
+    title: "Réviser un article publié",
+    first:
+      "Dans Documents, ouvrez Actions sur la ligne de l’article et sélectionnez Modifier l’article.",
+    second:
+      "Modifiez le brouillon et publiez-le après relecture. Ouvrez à nouveau Actions pour comparer les versions ou en restaurer une.",
+    caption: "Commande de modification et version publiée dans le menu Actions",
+    result:
+      "Le document conserve son historique. Votre révision reste privée jusqu’à sa soumission. Renommer modifie le titre du document.",
+    fix: "Si l’option manque, attendez la fin de l’indexation ou de la validation, puis vérifiez vos droits. Un article se révise dans l’éditeur.",
+  },
+  {
     id: "folders",
     role: "contributor",
     title: "Créer et organiser les dossiers",
@@ -1003,6 +1108,109 @@ export const en: Task[] = [
     result:
       "Limits apply to new uploads, including replacement versions. Lowering a limit keeps existing files.",
     fix: "If the quota is reached, cancel unused reservations or raise the quota within the available range. Archiving documents keeps their storage in use.",
+  },
+  {
+    id: "article-create",
+    role: "contributor",
+    title: "Create a private draft",
+    first:
+      "In Documents, open Articles, then New article. Enter the Article title.",
+    second:
+      "Choose the Audience on publication and Folder. Leave At the root to write at the top level. Select Create draft.",
+    caption: "New article intended for the API team",
+    result:
+      "Only your account can see this draft. Search excludes draft text and images.",
+    fix: "If a folder is missing, check its audience and your publishing rights in My access. Avoid broadening the audience to find it.",
+  },
+  {
+    id: "article-table",
+    role: "contributor",
+    title: "Structure text and tables",
+    first:
+      "In Editor, type a heading and use Section heading. Select text to apply Bold or Italic. Insert link accepts HTTPS addresses without credentials.",
+    second:
+      "Place the cursor on a blank line and select Insert table. Name the columns in the first row and identify each item in the first column. Use Tab to move to the next cell.",
+    caption: "On-call table with row and column controls",
+    result:
+      "Search uses column headings and cell addresses. To expand the table, place the cursor inside a cell and choose Add row or Add column.",
+    fix: "If table controls are missing, click inside a cell. Check the values in Preview before publishing.",
+  },
+  {
+    id: "article-image",
+    role: "contributor",
+    title: "Describe an image for readers and search",
+    first:
+      "Place the cursor in the article and choose Insert image. Select a local PNG, JPEG or WebP file up to 2 MiB.",
+    second:
+      "Enter Alternative text describing what matters in the image and click Insert. Wait for Draft saved.",
+    caption: "Local image and description before insertion",
+    result:
+      "The draft stores the image. Search uses its description. Upload a scan separately if you need automatic text recognition.",
+    fix: "If rejected, reduce the image dimensions or file size. Remove square brackets and backslashes from the description. Each draft can hold twelve images.",
+  },
+  {
+    id: "article-markdown",
+    role: "contributor",
+    title: "Edit Markdown and check the rendered article",
+    first:
+      "In a draft, choose Markdown. Edit the text, lists or cells between vertical bars. Preserve the media/ references generated by the editor.",
+    second:
+      "Return to Editor to add an illustration or use Preview to review headings, tables and images.",
+    caption: "Article Markdown and image reference",
+    result:
+      "All modes use the same revision. Publishing creates a self-contained Markdown file with illustrations.",
+    fix: "If validation fails, remove HTML tags, remote images or unsafe links. Upload an image copied from another draft again.",
+  },
+  {
+    id: "article-resume",
+    role: "contributor",
+    title: "Resume or discard a draft",
+    first:
+      "Wait for Draft saved before closing the editor. If the connection drops, keep the window open, reconnect and click Save.",
+    second:
+      "In Documents, open Articles and select a title in My drafts. To remove your work, choose Discard draft and confirm.",
+    caption: "Resuming a draft identified by title, audience and date",
+    result:
+      "You recover the last saved text. Discarding deletes the draft and its images while keeping any published version.",
+    fix: "If another tab saved a change, copy your edits, choose Reload revision and apply them again. Forcing the window to close can lose local edits.",
+  },
+  {
+    id: "article-publish",
+    role: "contributor",
+    title: "Check the audience and publish",
+    first: "Choose Preview and wait for Draft saved. Click Publish.",
+    second:
+      "Check the title and audience. Confirm with Publish, then track the status in Documents. If review is required, open Review text from Actions.",
+    caption: "Confirming title and audience before indexing",
+    result:
+      "The previous version stays available until the new version is published. The submitted draft leaves My drafts.",
+    fix: "If a new version already exists, keep your changes before discarding the draft and editing the latest version. After a rejected review, use Edit article.",
+  },
+  {
+    id: "article-read",
+    role: "member",
+    title: "Read the article behind a citation",
+    first:
+      "In Assistant, open a numbered citation to check the passage and version.",
+    second:
+      "Choose Read article. Check the table and images in context. Return to the source to Download file.",
+    caption: "Reading the cited version with its on-call table",
+    result:
+      "You see the version published to your audience. The downloaded file includes Markdown and images.",
+    fix: "If the article is unavailable, check your organization and access. Ask a new question to find the active version.",
+  },
+  {
+    id: "article-edit",
+    role: "contributor",
+    title: "Revise a published article",
+    first:
+      "In Documents, open Actions on the article row and select Edit article.",
+    second:
+      "Edit the draft and publish after reviewing it. Open Actions again to compare versions or restore an earlier one.",
+    caption: "Edit action and published version in the Actions menu",
+    result:
+      "The document keeps its history. Your revision stays private until submission. Rename changes the document title.",
+    fix: "If this option is missing, wait for indexing or review to finish and check your rights. Use the editor to revise articles.",
   },
   {
     id: "folders",

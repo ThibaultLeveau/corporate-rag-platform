@@ -56,7 +56,9 @@ def claim() -> Job | None:
         UPDATE versions v SET lease=gen_random_uuid(),state='indexing',
           attempts=attempts+1,available=now()+interval '3 minutes' FROM next
         WHERE (v.org_id,v.document_id,v.number)=(next.org_id,next.document_id,next.number)
-        RETURNING v.org_id AS org,v.document_id AS doc,v.number,v.lease,v.format,v.storage,v.author,v.attempts,
+        RETURNING v.org_id AS org,v.document_id AS doc,v.number,v.lease,
+                  CASE WHEN EXISTS (SELECT FROM documents d WHERE d.org_id=v.org_id AND d.id=v.document_id AND d.article)
+                       THEN 'article' ELSE v.format END AS format,v.storage,v.author,v.attempts,
                   v.size,v.sha256
         """)
             )

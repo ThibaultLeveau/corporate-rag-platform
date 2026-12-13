@@ -18,6 +18,7 @@ test("scope round trips without widening and passages remain plain text", () => 
           title: "PDF",
           version: 1,
           body: "<script>unsafe</script>",
+          article: false,
           document_id: "x",
         }}
       />
@@ -53,6 +54,7 @@ test("accepted files follow OpenAPI and structured evidence stays inert", () => 
   expect(extension("report.docm")).toBeUndefined();
   const common = {
     id: "p",
+    article: false,
     document_id: "x",
     version: 1,
     body: "test",
@@ -90,6 +92,7 @@ test("accepted files follow OpenAPI and structured evidence stays inert", () => 
 test("a region uses a private versioned image and escapes the recognized text", () => {
   const value = {
     id: "p",
+    article: false,
     document_id: "x",
     version: 2,
     position: 7,

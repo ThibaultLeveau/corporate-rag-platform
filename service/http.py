@@ -68,7 +68,8 @@ def reject(request: Request) -> Response | None:
         maximum = 32768
         if request.method == "POST":
             if re.fullmatch(
-                prefix + r"(?:documents(?:/[0-9a-fA-F-]{36}/versions)?|imports/zip)",
+                prefix
+                + r"(?:documents(?:/[0-9a-fA-F-]{36}/versions)?|imports/zip|article-drafts/[0-9a-fA-F-]{36}/images)",
                 request.url.path,
             ):
                 maximum = 11188000
@@ -78,6 +79,10 @@ def reject(request: Request) -> Response | None:
             prefix + r"imports/[0-9a-fA-F-]{36}/items/[0-9]{1,3}", request.url.path
         ):
             maximum = 11188000
+        elif request.method == "PUT" and re.fullmatch(
+            prefix + r"article-drafts/[0-9a-fA-F-]{36}", request.url.path
+        ):
+            maximum = 1048576
         if length > maximum:
             return failure("too_large", 413)
         if (

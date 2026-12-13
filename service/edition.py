@@ -1,0 +1,165 @@
+"""Self-contained Markdown originals. Only alt text reaches retrieval and inference."""
+
+import base64
+import hashlib
+import io
+import re
+from collections.abc import Iterator
+from urllib.parse import urlsplit
+
+from markdown_it import MarkdownIt
+from markdown_it.token import Token
+from PIL import Image, ImageOps
+
+from service.blocks import Chunk
+from service.segments import Block, Row, cells, clean, split
+
+MAX_IMAGES = 12
+IMAGE_BYTES = 2 * 1024**2
+MAX_SOURCE = 120000
+REFERENCE = re.compile(r"!\[([^\[\]\\\r\n]{1,160})\]\(media/([0-9a-f]{64})\)")
+INLINE = re.compile(
+    r"!\[([^\[\]\\\r\n]{1,160})\]\(data:image/png;base64,([A-Za-z0-9+/=]+)\)"
+)
+
+
+def normalize(data: bytes) -> bytes:
+    if len(data) > IMAGE_BYTES:
+        raise ValueError("parser_limit")
+    with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP"]) as opened:
+        if (
+            opened.width * opened.height > 12000000
+            or max(opened.size) > 12000
+            or getattr(opened, "is_animated", False)
+        ):
+            raise ValueError("parser_limit")
+        picture = ImageOps.exif_transpose(opened).convert("RGBA")
+    picture.thumbnail((1920, 1920), Image.Resampling.LANCZOS)
+    picture.info.clear()
+    out = io.BytesIO()
+    picture.save(out, format="PNG")
+    if out.tell() > IMAGE_BYTES:
+        raise ValueError("parser_limit")
+    return out.getvalue()
+
+
+def pack(source: str, images: dict[str, bytes]) -> bytes:
+    if len(source) > MAX_SOURCE or re.search(r"(?i)data\s*:\s*image", source):
+        raise ValueError("unsafe_article")
+    total = len(source.encode())
+    count = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal total, count
+        raw = images.get(match[2])
+        count += 1
+        if (
+            not raw
+            or hashlib.sha256(raw).hexdigest() != match[2]
+            or not match[1].strip()
+            or count > MAX_IMAGES
+        ):
+            raise ValueError("unsafe_article")
+        total += ((len(raw) + 2) // 3) * 4
+        if total > 8388608:
+            raise ValueError("parser_limit")
+        return f"![{match[1]}](data:image/png;base64,{base64.b64encode(raw).decode()})"
+
+    return REFERENCE.sub(replace, source).encode()
+
+
+def unpack(data: bytes) -> tuple[str, dict[str, bytes]]:
+    images: dict[str, bytes] = {}
+
+    def replace(match: re.Match[str]) -> str:
+        raw = base64.b64decode(match[2], validate=True)
+        if not raw.startswith(b"\x89PNG\r\n\x1a\n") or len(raw) > IMAGE_BYTES:
+            raise ValueError("invalid_file")
+        digest = hashlib.sha256(raw).hexdigest()
+        images[digest] = raw
+        return f"![{match[1]}](media/{digest})"
+
+    source = INLINE.sub(replace, data.decode())
+    if len(source) > MAX_SOURCE or len(images) > MAX_IMAGES:
+        raise ValueError("parser_limit")
+    return source, images
+
+
+def inline(tokens: list[Token], images: dict[str, bytes]) -> str:
+    parts = []
+    for token in tokens:
+        if token.type == "html_inline" and token.content == "<br>":
+            parts.append("\n")
+            continue
+        if token.type == "html_inline":
+            raise ValueError("unsafe_article")
+        if token.type == "link_open":
+            link = str(token.attrGet("href"))
+            url = urlsplit(link)
+            if (
+                url.scheme != "https"
+                or not url.hostname
+                or url.username is not None
+                or "\\" in link
+                or len(link) > 2048
+            ):
+                raise ValueError("unsafe_article")
+        elif token.type == "image":
+            src = str(token.attrGet("src"))
+            if (
+                not src.startswith("media/")
+                or src[6:] not in images
+                or not token.content.strip()
+            ):
+                raise ValueError("unsafe_article")
+            parts.append(token.content)
+        elif token.type in {"text", "code_inline"}:
+            parts.append(token.content)
+        elif token.type in {"hardbreak", "softbreak"}:
+            parts.append("\n")
+    return "".join(parts).strip()
+
+
+def chunks(data: bytes) -> Iterator[Chunk]:
+    raw, images = unpack(data)
+    source = clean(raw)
+    if re.search(r"(?i)\]\(\s*(?:javascript|vbscript|file|data)\s*:", source):
+        raise ValueError("unsafe_article")
+    # Inspect HTML tokens to reject them. Never render HTML in the parser.
+    md = MarkdownIt("commonmark", {"html": True, "maxNesting": 20}).enable(
+        ["table", "strikethrough"]
+    )
+    lines: list[str] = []
+    section = None
+    heading = False
+    rows: list[Row] = []
+    table = False
+    for token in md.parse(source):
+        if token.type == "html_block":
+            raise ValueError("unsafe_article")
+        if token.type in {"heading_open", "table_open"}:
+            if lines:
+                yield from split(Block("\n\n".join(lines), section))
+                lines = []
+            heading = token.type == "heading_open"
+            table = token.type == "table_open"
+        elif token.type == "tr_open":
+            rows.append((len(rows) + 1, {}))
+        elif token.type == "table_close":
+            yield from cells(rows, section)
+            table = False
+            rows = []
+        elif token.type == "inline":
+            value = inline(token.children or [], images)
+            if table:
+                row = rows[-1][1]
+                row[len(row) + 1] = value
+            elif value:
+                if heading:
+                    section = value[:120]
+                lines.append(value)
+            heading = False
+        elif token.type in {"fence", "code_block"}:
+            lines.append(token.content.strip())
+    if lines:
+        yield from split(Block("\n\n".join(lines), section))
