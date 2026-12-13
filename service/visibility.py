@@ -57,6 +57,11 @@ class Visibility:
     user: UUID
     access: Access
 
+    def require_contributor(self) -> None:
+        grants = self.access.grants
+        if not (grants.common or grants.teams or grants.branches):
+            raise Problem("forbidden", 403)
+
     def can_edit(self, audience: Scope) -> bool:
         grants = self.access.grants
         if audience.team_id:

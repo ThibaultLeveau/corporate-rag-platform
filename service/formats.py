@@ -1,0 +1,683 @@
+"""Static declarations shared by the isolated parsers and OpenAPI clients."""
+
+from typing import Literal, get_args
+
+from pydantic import BaseModel, ConfigDict
+
+FileType = Literal[
+    "pdf",
+    "docx",
+    "xlsx",
+    "xls",
+    "pptx",
+    "odt",
+    "ods",
+    "odp",
+    "md",
+    "txt",
+    "csv",
+    "tsv",
+    "html",
+    "htm",
+    "eml",
+    "msg",
+    "epub",
+    "xhtml",
+    "rtf",
+    "xml",
+    "dita",
+    "ditamap",
+    "json",
+    "jsonl",
+    "yaml",
+    "yml",
+    "toml",
+    "ini",
+    "log",
+    "py",
+    "js",
+    "ts",
+    "tsx",
+    "jsx",
+    "sql",
+    "java",
+    "sh",
+    "css",
+    "go",
+    "rs",
+    "c",
+    "cpp",
+    "h",
+    "cs",
+    "php",
+    "rb",
+    "rst",
+    "adoc",
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "tif",
+    "tiff",
+    "bmp",
+]
+
+REFUSED = ("docm", "xlsm", "pptm")
+
+
+class Label(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    fr: str
+    en: str
+
+
+class Coverage(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    included: Label
+    excluded: Label
+    citation: Label
+
+
+class FormatRule(Coverage):
+    extensions: tuple[FileType, ...]
+    group: Literal["office", "image", "web", "text", "code"]
+    adapter: Literal[
+        "pdf",
+        "ooxml",
+        "rtf",
+        "xls",
+        "odf",
+        "delimited",
+        "image",
+        "html",
+        "xhtml",
+        "mail",
+        "msg",
+        "epub",
+        "xml",
+        "dita",
+        "plain",
+    ]
+    media_type: str
+    container: Literal["text", "message", "package", "ole", "pdf", "rtf", "image"]
+    preview: Literal["cell", "slide", "region", "text", "lines"]
+    dependencies: tuple[str, ...]
+    supports_ocr: bool
+
+
+def describe(fr: str, en: str) -> Label:
+    return Label(fr=fr, en=en)
+
+
+PDF = Coverage(
+    included=describe(
+        "Texte des pages et zones OCR reconnues", "Page text and recognized OCR regions"
+    ),
+    excluded=describe(
+        "Annotations et champs interactifs", "Annotations and interactive fields"
+    ),
+    citation=describe("Page physique et zone", "Physical page and region"),
+)
+DOCUMENT = Coverage(
+    included=describe(
+        "Titres, paragraphes et texte des tableaux",
+        "Headings, paragraphs and table text",
+    ),
+    excluded=describe(
+        "Images intégrées et commentaires", "Embedded images and comments"
+    ),
+    citation=describe("Section et passage", "Section and passage"),
+)
+RICH = Coverage(
+    included=describe("Texte et sauts de ligne", "Text and line breaks"),
+    excluded=describe("Objets, champs et images", "Objects, fields and images"),
+    citation=describe("Passage", "Passage"),
+)
+WORKBOOK = Coverage(
+    included=describe(
+        "Valeurs enregistrées, libellés, dates et unités usuelles",
+        "Saved values, labels, dates and common units",
+    ),
+    excluded=describe(
+        "Éléments masqués, calcul des formules et graphiques",
+        "Hidden content, formula evaluation and charts",
+    ),
+    citation=describe("Feuille, cellule et ligne", "Sheet, cell and row"),
+)
+ODS = Coverage(
+    included=describe(
+        "Texte des cellules et valeurs numériques ou dates enregistrées",
+        "Cell text and saved numbers or dates",
+    ),
+    excluded=describe(
+        "Calcul des formules, feuilles masquées et styles complexes",
+        "Formula evaluation, hidden sheets and complex styles",
+    ),
+    citation=describe("Feuille, cellule et ligne", "Sheet, cell and row"),
+)
+SLIDES = Coverage(
+    included=describe(
+        "Texte visible des diapositives et des tableaux", "Visible slide and table text"
+    ),
+    excluded=describe(
+        "Diapositives masquées, notes privées et images",
+        "Hidden slides, private notes and images",
+    ),
+    citation=describe("Numéro de diapositive", "Slide number"),
+)
+TABLE = Coverage(
+    included=describe(
+        "Lignes avec un nombre constant de colonnes",
+        "Rows with a consistent column count",
+    ),
+    excluded=describe(
+        "Interprétation des formules et de la mise en forme",
+        "Formula evaluation and styling",
+    ),
+    citation=describe("Cellule et ligne", "Cell and row"),
+)
+IMAGE = Coverage(
+    included=describe(
+        "Texte reconnu après orientation", "Text recognized after orientation"
+    ),
+    excluded=describe(
+        "Vues supplémentaires des images animées, fichier refusé",
+        "Animated files with multiple frames are rejected",
+    ),
+    citation=describe("Image et zone OCR", "Image and OCR region"),
+)
+TIFF = Coverage(
+    included=describe(
+        "Texte reconnu sur chaque page après orientation",
+        "Text recognized on each page after orientation",
+    ),
+    excluded=describe(
+        "Pages au-delà de la limite OCR, fichier refusé",
+        "Files exceeding the OCR page limit are rejected",
+    ),
+    citation=describe("Page et zone OCR", "Page and OCR region"),
+)
+HTML = Coverage(
+    included=describe("Titres et texte visible", "Headings and visible text"),
+    excluded=describe(
+        "Scripts, styles et ressources distantes",
+        "Scripts, styles and remote resources",
+    ),
+    citation=describe("Section et passage", "Section and passage"),
+)
+MESSAGE = Coverage(
+    included=describe("Objet et corps texte ou HTML", "Subject and plain or HTML body"),
+    excluded=describe(
+        "Pièces jointes et objets intégrés", "Attachments and embedded objects"
+    ),
+    citation=describe("Objet et passage", "Subject and passage"),
+)
+EPUB = Coverage(
+    included=describe(
+        "Chapitres XHTML dans l’ordre du livre", "XHTML chapters in book order"
+    ),
+    excluded=describe("Images et contenu chiffré", "Images and encrypted content"),
+    citation=describe("Chapitre et passage", "Chapter and passage"),
+)
+XML = Coverage(
+    included=describe("Texte des éléments XML", "XML element text"),
+    excluded=describe(
+        "Entités externes et ressources liées", "External entities and linked resources"
+    ),
+    citation=describe("Section et passage", "Section and passage"),
+)
+DITA = Coverage(
+    included=describe(
+        "Titres, texte et libellés de liens", "Headings, text and link labels"
+    ),
+    excluded=describe(
+        "Commentaires de travail et cibles des liens", "Draft comments and link targets"
+    ),
+    citation=describe("Section et passage", "Section and passage"),
+)
+MD = Coverage(
+    included=describe(
+        "Texte et titres précédés de #", "Text and headings starting with #"
+    ),
+    excluded=describe(
+        "Images encodées et ressources liées", "Encoded images and linked resources"
+    ),
+    citation=describe("Section et passage", "Section and passage"),
+)
+TXT = Coverage(
+    included=describe("Texte par paragraphe", "Plain text by paragraph"),
+    excluded=describe("Mise en forme et pièces jointes", "Styling and attachments"),
+    citation=describe("Passage", "Passage"),
+)
+LINES = Coverage(
+    included=describe("Texte et numéros de ligne", "Text and line numbers"),
+    excluded=describe(
+        "Exécution, rendu et références externes",
+        "Execution, rendering and external references",
+    ),
+    citation=describe("Plage de lignes", "Line range"),
+)
+
+
+RULES = (
+    FormatRule(
+        extensions=("pdf",),
+        group="office",
+        adapter="pdf",
+        media_type="application/pdf",
+        container="pdf",
+        preview="region",
+        dependencies=(
+            "pypdf",
+            "pypdfium2",
+            "pillow",
+        ),
+        supports_ocr=True,
+        **PDF.model_dump(),
+    ),
+    FormatRule(
+        extensions=("docx",),
+        group="office",
+        adapter="ooxml",
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        container="package",
+        preview="text",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **DOCUMENT.model_dump(),
+    ),
+    FormatRule(
+        extensions=("rtf",),
+        group="office",
+        adapter="rtf",
+        media_type="application/rtf",
+        container="rtf",
+        preview="text",
+        dependencies=(),
+        supports_ocr=False,
+        **RICH.model_dump(),
+    ),
+    FormatRule(
+        extensions=("xlsx",),
+        group="office",
+        adapter="ooxml",
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        container="package",
+        preview="cell",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **WORKBOOK.model_dump(),
+    ),
+    FormatRule(
+        extensions=("xls",),
+        group="office",
+        adapter="xls",
+        media_type="application/vnd.ms-excel",
+        container="ole",
+        preview="cell",
+        dependencies=("xlrd",),
+        supports_ocr=False,
+        **WORKBOOK.model_dump(),
+    ),
+    FormatRule(
+        extensions=("pptx",),
+        group="office",
+        adapter="ooxml",
+        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        container="package",
+        preview="slide",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **SLIDES.model_dump(),
+    ),
+    FormatRule(
+        extensions=("odt",),
+        group="office",
+        adapter="odf",
+        media_type="application/vnd.oasis.opendocument.text",
+        container="package",
+        preview="text",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **DOCUMENT.model_dump(),
+    ),
+    FormatRule(
+        extensions=("ods",),
+        group="office",
+        adapter="odf",
+        media_type="application/vnd.oasis.opendocument.spreadsheet",
+        container="package",
+        preview="cell",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **ODS.model_dump(),
+    ),
+    FormatRule(
+        extensions=("odp",),
+        group="office",
+        adapter="odf",
+        media_type="application/vnd.oasis.opendocument.presentation",
+        container="package",
+        preview="slide",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **SLIDES.model_dump(),
+    ),
+    FormatRule(
+        extensions=("csv",),
+        group="office",
+        adapter="delimited",
+        media_type="text/csv",
+        container="text",
+        preview="cell",
+        dependencies=(),
+        supports_ocr=False,
+        **TABLE.model_dump(),
+    ),
+    FormatRule(
+        extensions=("tsv",),
+        group="office",
+        adapter="delimited",
+        media_type="text/tab-separated-values",
+        container="text",
+        preview="cell",
+        dependencies=(),
+        supports_ocr=False,
+        **TABLE.model_dump(),
+    ),
+    FormatRule(
+        extensions=("png",),
+        group="image",
+        adapter="image",
+        media_type="image/png",
+        container="image",
+        preview="region",
+        dependencies=("pillow",),
+        supports_ocr=True,
+        **IMAGE.model_dump(),
+    ),
+    FormatRule(
+        extensions=(
+            "jpg",
+            "jpeg",
+        ),
+        group="image",
+        adapter="image",
+        media_type="image/jpeg",
+        container="image",
+        preview="region",
+        dependencies=("pillow",),
+        supports_ocr=True,
+        **IMAGE.model_dump(),
+    ),
+    FormatRule(
+        extensions=("webp",),
+        group="image",
+        adapter="image",
+        media_type="image/webp",
+        container="image",
+        preview="region",
+        dependencies=("pillow",),
+        supports_ocr=True,
+        **IMAGE.model_dump(),
+    ),
+    FormatRule(
+        extensions=(
+            "tif",
+            "tiff",
+        ),
+        group="image",
+        adapter="image",
+        media_type="image/tiff",
+        container="image",
+        preview="region",
+        dependencies=("pillow",),
+        supports_ocr=True,
+        **TIFF.model_dump(),
+    ),
+    FormatRule(
+        extensions=("bmp",),
+        group="image",
+        adapter="image",
+        media_type="image/bmp",
+        container="image",
+        preview="region",
+        dependencies=("pillow",),
+        supports_ocr=True,
+        **IMAGE.model_dump(),
+    ),
+    FormatRule(
+        extensions=(
+            "html",
+            "htm",
+        ),
+        group="web",
+        adapter="html",
+        media_type="text/html",
+        container="text",
+        preview="text",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **HTML.model_dump(),
+    ),
+    FormatRule(
+        extensions=("xhtml",),
+        group="web",
+        adapter="xhtml",
+        media_type="application/xhtml+xml",
+        container="text",
+        preview="text",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **HTML.model_dump(),
+    ),
+    FormatRule(
+        extensions=("eml",),
+        group="web",
+        adapter="mail",
+        media_type="message/rfc822",
+        container="message",
+        preview="text",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **MESSAGE.model_dump(),
+    ),
+    FormatRule(
+        extensions=("msg",),
+        group="web",
+        adapter="msg",
+        media_type="application/vnd.ms-outlook",
+        container="ole",
+        preview="text",
+        dependencies=(
+            "olefile",
+            "defusedxml",
+        ),
+        supports_ocr=False,
+        **MESSAGE.model_dump(),
+    ),
+    FormatRule(
+        extensions=("epub",),
+        group="web",
+        adapter="epub",
+        media_type="application/epub+zip",
+        container="package",
+        preview="text",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **EPUB.model_dump(),
+    ),
+    FormatRule(
+        extensions=("xml",),
+        group="web",
+        adapter="xml",
+        media_type="application/xml",
+        container="text",
+        preview="text",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **XML.model_dump(),
+    ),
+    FormatRule(
+        extensions=(
+            "dita",
+            "ditamap",
+        ),
+        group="web",
+        adapter="dita",
+        media_type="application/xml",
+        container="text",
+        preview="text",
+        dependencies=("defusedxml",),
+        supports_ocr=False,
+        **DITA.model_dump(),
+    ),
+    FormatRule(
+        extensions=("txt",),
+        group="text",
+        adapter="plain",
+        media_type="text/plain",
+        container="text",
+        preview="text",
+        dependencies=(),
+        supports_ocr=False,
+        **TXT.model_dump(),
+    ),
+    FormatRule(
+        extensions=("md",),
+        group="text",
+        adapter="plain",
+        media_type="text/markdown",
+        container="text",
+        preview="text",
+        dependencies=(),
+        supports_ocr=False,
+        **MD.model_dump(),
+    ),
+    FormatRule(
+        extensions=(
+            "rst",
+            "adoc",
+            "log",
+        ),
+        group="text",
+        adapter="plain",
+        media_type="text/plain",
+        container="text",
+        preview="lines",
+        dependencies=(),
+        supports_ocr=False,
+        **LINES.model_dump(),
+    ),
+    FormatRule(
+        extensions=("json",),
+        group="text",
+        adapter="plain",
+        media_type="application/json",
+        container="text",
+        preview="lines",
+        dependencies=(),
+        supports_ocr=False,
+        **LINES.model_dump(),
+    ),
+    FormatRule(
+        extensions=("jsonl",),
+        group="text",
+        adapter="plain",
+        media_type="application/x-ndjson",
+        container="text",
+        preview="lines",
+        dependencies=(),
+        supports_ocr=False,
+        **LINES.model_dump(),
+    ),
+    FormatRule(
+        extensions=(
+            "yaml",
+            "yml",
+        ),
+        group="text",
+        adapter="plain",
+        media_type="text/plain",
+        container="text",
+        preview="lines",
+        dependencies=(),
+        supports_ocr=False,
+        **LINES.model_dump(),
+    ),
+    FormatRule(
+        extensions=("toml",),
+        group="text",
+        adapter="plain",
+        media_type="application/toml",
+        container="text",
+        preview="lines",
+        dependencies=(),
+        supports_ocr=False,
+        **LINES.model_dump(),
+    ),
+    FormatRule(
+        extensions=("ini",),
+        group="text",
+        adapter="plain",
+        media_type="text/plain",
+        container="text",
+        preview="lines",
+        dependencies=(),
+        supports_ocr=False,
+        **LINES.model_dump(),
+    ),
+    FormatRule(
+        extensions=(
+            "py",
+            "js",
+            "ts",
+            "tsx",
+            "jsx",
+            "sql",
+            "java",
+            "sh",
+            "css",
+            "go",
+            "rs",
+            "c",
+            "cpp",
+            "h",
+            "cs",
+            "php",
+            "rb",
+        ),
+        group="code",
+        adapter="plain",
+        media_type="text/plain",
+        container="text",
+        preview="lines",
+        dependencies=(),
+        supports_ocr=False,
+        **LINES.model_dump(),
+    ),
+)
+BY_EXTENSION: dict[str, FormatRule] = {
+    ext: rule for rule in RULES for ext in rule.extensions
+}
+if set(BY_EXTENSION) != set(get_args(FileType)) or len(BY_EXTENSION) != sum(
+    len(rule.extensions) for rule in RULES
+):
+    raise RuntimeError("The document registry must map every file type exactly once")
+
+IMAGE_TYPES = {
+    ext: rule.media_type.split("/")[1].upper()
+    for ext, rule in BY_EXTENSION.items()
+    if rule.adapter == "image"
+}
+LARGE_FORMATS = frozenset({"pdf", *IMAGE_TYPES})
+COMPOUND_TYPES = frozenset(
+    ext for ext, rule in BY_EXTENSION.items() if rule.container == "ole"
+)
+PACKAGES = frozenset(
+    ext for ext, rule in BY_EXTENSION.items() if rule.container == "package"
+)
+
+
+def refusal(extension: str) -> str:
+    return "macros_refused" if extension.lower() in REFUSED else "unsupported_format"

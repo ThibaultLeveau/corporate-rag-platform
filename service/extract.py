@@ -10,7 +10,7 @@ import sys
 import tomllib
 from collections.abc import Iterator
 from pathlib import Path
-from typing import BinaryIO, get_args
+from typing import BinaryIO
 
 # -I omits the repository from sys.path. Add only this trusted module root.
 if __name__ == "__main__":
@@ -21,13 +21,12 @@ from service.blocks import (
     INLINE_SIZE,
     LARGE_FORMATS,
     MAX_BINARY_SIZE,
-    PACKAGES,
     CaptureSettings,
     Chunk,
-    FileType,
     PageSettings,
     Region,
 )
+from service.formats import BY_EXTENSION
 from service.scans import (
     BINARY,
     LANGUAGES,
@@ -92,7 +91,7 @@ def chunks(
 ) -> Iterator[Chunk]:
     if isinstance(data, bytes):
         if (
-            (fmt != "article" and fmt not in get_args(FileType))
+            (fmt != "article" and fmt not in BY_EXTENSION)
             or not data
             or len(data) > INLINE_SIZE
         ):
@@ -114,52 +113,79 @@ def chunks(
 
 
 def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
-    from service import (
-        binary_excel,
-        dita,
-        edition,
-        epub,
-        markup,
-        odf,
-        ooxml,
-        outlook,
-        rtf,
-        text_sources,
-    )
-    from service.packages import office_package
-
     if fmt == "article":
+        from service import edition
+
         yield from edition.chunks(data)
-    elif fmt == "msg":
+        return
+    rule = BY_EXTENSION.get(fmt)
+    if not rule:
+        raise ValueError("invalid_file")
+    adapter = rule.adapter
+    # Keep optional adapters isolated. A missing reader for binary Excel
+    # must not disable text, mail or other Office files.
+    if adapter == "msg":
+        from service import outlook
+
         yield from outlook.message(data)
-    elif fmt == "rtf":
+    elif adapter == "rtf":
+        from service import rtf
+
         yield from rtf.rich_text(data)
-    elif fmt == "xls":
+    elif adapter == "xls":
+        from service import binary_excel
+
         yield from binary_excel.workbook(data)
-    elif fmt in PACKAGES:
+    elif rule.container == "package":
+        from service.packages import office_package
+
         with office_package(data) as archive:
-            if fmt == "epub":
+            if adapter == "epub":
+                from service import epub
+
                 yield from epub.chapters(archive)
-            elif fmt in odf.MEDIA:
+            elif adapter == "odf":
+                from service import odf
+
                 yield from odf.open_document(archive, fmt)
-            else:
+            elif adapter == "ooxml":
+                from service import ooxml
+
                 yield from ooxml.open_xml(archive, fmt)
-    elif fmt == "eml":
+            else:
+                raise ValueError("invalid_file")
+    elif adapter == "mail":
+        from service import markup
+
         yield from markup.mail(data)
-    else:
+    elif rule.container == "text":
+        from service import text_sources
+
         text = text_sources.decode(data, preserve=fmt == "txt")
-        if fmt in ("csv", "tsv"):
+        if adapter == "delimited":
             yield from cells(delimited(text, fmt))
-        elif fmt in ("html", "htm"):
+        elif adapter == "html":
+            from service import markup
+
             yield from markup.html(text)
-        elif fmt in ("dita", "ditamap"):
+        elif adapter == "dita":
+            from service import dita
+
             yield from dita.topic(text, fmt)
-        elif fmt == "xhtml":
+        elif adapter == "xhtml":
+            from service import epub
+
             yield from epub.xhtml(text)
-        elif fmt == "xml":
+        elif adapter == "xml":
+            from service import markup
+
             yield from markup.xml(text)
-        else:
+        elif adapter == "plain":
             yield from plain(text, fmt)
+        else:
+            raise ValueError("invalid_file")
+    else:
+        raise ValueError("invalid_file")
 
 
 def scan_images(
@@ -295,6 +321,8 @@ if __name__ == "__main__":
             else:
                 result = bounded(chunks(sys.argv[1], data, settings))
             print(json.dumps([entry.model_dump(exclude_none=True) for entry in result]))
+    except ImportError:
+        print(json.dumps("dependency_missing"))
     except Exception as exc:  # noqa: BLE001 - never disclose parser messages or untrusted strings
         safe = {
             "unsafe_article",

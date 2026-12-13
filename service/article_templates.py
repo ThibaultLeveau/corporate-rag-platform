@@ -3,7 +3,6 @@
 from typing import Literal
 
 from service import schemas as s
-from service.errors import Problem
 from service.visibility import Visibility
 
 
@@ -13,14 +12,8 @@ class ArticleTemplate(s.Payload):
     markdown: str
 
 
-def require_contributor(rights: Visibility) -> None:
-    grants = rights.access.grants
-    if not (grants.common or grants.teams or grants.branches):
-        raise Problem("forbidden", 403)
-
-
 def templates(rights: Visibility, language: s.Language) -> list[ArticleTemplate]:
-    require_contributor(rights)
+    rights.require_contributor()
     fr = language == "fr"
     return [
         ArticleTemplate(

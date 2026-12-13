@@ -583,7 +583,17 @@ def exercise(folder: Path) -> None:
     env["BATCH_ID"] = run("create_import")["id"]
     assert run("create_import")["id"] == env["BATCH_ID"]
     assert run("get_import")["remaining"] == 1
-    assert run("list_imports")["total"] >= 1
+    batches = run("list_imports")
+    assert batches["total"] >= 1
+    catalogue = run("ingestion_capabilities")
+    assert (
+        sorted(ext for row in catalogue["formats"] for ext in row["rule"]["extensions"])
+        == batches["formats"]
+    )
+    assert catalogue["limits"] == batches["limits"] and set(
+        catalogue["ocr_languages"]
+    ) == {"fr", "en"}
+    assert all(row["available"] for row in catalogue["formats"])
     env.update(IDEMPOTENCY_KEY=str(uuid4()), POSITION="2")
     assert run("add_import_items")["remaining"] == 2
     assert run("add_import_items")["remaining"] == 2

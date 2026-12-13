@@ -1431,6 +1431,37 @@
     "curl": "jq -nc '{file_mib:8,batch_mib:256,batch_files:250,storage_mib:5120}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/import-limits\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "ingestion_capabilities",
+    "role": "contributor",
+    "fr": "Vérifier les formats, les limites et les langues OCR disponibles avant l’envoi",
+    "en": "Check available formats, limits and OCR languages before upload",
+    "route": "GET /api/v1/organizations/{org_id}/ingestion/capabilities",
+    "status": "200",
+    "output": "IngestionCapabilities · archive_mib, archives, formats, limits, max_characters, max_passages, native, ocr_languages, ocr_page_limit, refused",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/ingestion/capabilities\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "list_imports",
     "role": "member",
     "fr": "Suivre ses propres lots encore autorisés",
