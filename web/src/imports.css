@@ -198,6 +198,55 @@
   width: 100%;
   max-width: none;
 }
+.batchDrop > span,
+.batchSelection small,
+.ignoredRows,
+.batchSelection button.textButton {
+  font-size: 13px;
+  color: var(--muted);
+}
+.batchDrop:focus-visible {
+  outline: 3px solid #1977cd;
+  outline-offset: 3px;
+}
+.batchSelection button.textButton {
+  padding: 4px 9px;
+  min-height: 32px;
+}
+.ignoredRows {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.batchSelection li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.batchSelection li > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.batchSelection li strong {
+  font-weight: 550;
+  min-width: 0;
+}
+.batchSelection li .batchIssue {
+  color: var(--danger);
+  flex-basis: 100%;
+}
+.batchSelection li button.icon {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
+}
+.batchResult {
+  flex-wrap: wrap;
+}
 .batchSelection ul {
   padding: 6px 0 0;
   margin: 0;
@@ -281,7 +330,7 @@
   justify-content: flex-start;
 }
 .importEntry {
-  grid-template-columns: minmax(0, 1fr) 135px 165px;
+  grid-template-columns: minmax(0, 1fr) 115px 225px;
   min-height: 78px;
 }
 .importEntry select,
@@ -550,7 +599,7 @@ dialog:has(.importPlan) {
     justify-content: center;
   }
   .batchSelection ul {
-    max-height: 88px;
+    max-height: 134px;
   }
   .batchSelection li {
     padding: 3px 0;
@@ -577,7 +626,7 @@ dialog:has(.importPlan) {
     font-size: 12px;
   }
   .importEntry {
-    grid-template-columns: minmax(0, 1fr) 140px;
+    grid-template-columns: minmax(0, 1fr) min(62%, 198px);
   }
   .batchSummary.box.padded {
     gap: 10px;

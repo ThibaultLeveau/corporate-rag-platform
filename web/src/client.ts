@@ -61,6 +61,7 @@ export function useWork() {
     busy,
     notice,
     run,
+    report: (exception: unknown) => setError(reason(exception)),
     setNotice,
     clear: () => {
       setNotice("");

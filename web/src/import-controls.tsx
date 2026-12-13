@@ -131,7 +131,9 @@ export function PickFiles({
           ["zip", FileArchive, t.pickZip],
         ] as const
       ).map(([type, Icon, label]) =>
-        type === "zip" && resume ? null : (
+        (type === "zip" && resume) ||
+        (type === "directory" &&
+          !("webkitdirectory" in HTMLInputElement.prototype)) ? null : (
           <label key={type} className="pickSource">
             <Icon size={17} />
             {label}

@@ -27,7 +27,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     ).toBe(true);
     for (const node of await page
       .locator(
-        ".batchRows,.batchSummary,.transferNote,.entryActions,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows,.importPlan,.planItems,.planCounts",
+        ".batchRows,.batchSummary,.transferNote,.entryActions,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows,.importPlan,.planItems,.planCounts,.batchSelection,.batchResult",
       )
       .all())
       expect(await node.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
@@ -70,6 +70,67 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await button(t.importCenter).press("Enter");
   await expect(page.getByText(t.batchEmpty, { exact: true })).toBeVisible();
   await button(t.batchNew).click();
+  const zone = page.getByRole("group", { name: t.fileZone, exact: true });
+  const paste = async (count = 1) => {
+    await zone.focus();
+    await zone.evaluate(
+      (node, { data, copies }) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.items.add(
+          new File(
+            [Uint8Array.from(atob(data), (c) => c.charCodeAt(0))],
+            "image.png",
+            { type: "image/png" },
+          ),
+        );
+        for (let i = 0; i < copies; i++)
+          node.dispatchEvent(
+            new ClipboardEvent("paste", {
+              bubbles: true,
+              cancelable: true,
+              clipboardData,
+            }),
+          );
+      },
+      {
+        data: readFileSync(process.env.FILES_DIR + "/notice.png", "base64"),
+        copies: count,
+      },
+    );
+  };
+  await label(t.browse).setInputFiles([
+    {
+      name: ".env",
+      mimeType: "text/plain",
+      buffer: Buffer.from("do not transmit"),
+    },
+    {
+      name: "Notes.tmp",
+      mimeType: "text/plain",
+      buffer: Buffer.from("temporary"),
+    },
+    {
+      name: "Catalogue.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Catalogue"),
+    },
+  ]);
+  await paste();
+  await expect(page.locator(".batchSelection")).toContainText(
+    t.hiddenEntries + " · 2",
+  );
+  await expect(page.locator(".batchSelection")).toContainText("Catalogue.txt");
+  await expect(page.locator(".batchSelection")).not.toContainText(".env");
+  await expect(page.locator(".batchSelection")).toContainText("Capture-1.png");
+  await button(t.removeLocal + " · Catalogue.txt").focus();
+  await capture("import-selection");
+  await page.keyboard.press("Enter");
+  await expect(zone).toBeFocused();
+  // Two clipboard events in one turn must not overwrite one another.
+  await paste(2);
+  await expect(page.locator(".batchSelection li")).toHaveCount(3);
+  await expect(page.locator(".batchSelection")).toContainText("Capture-3.png");
+  await button(t.clearLocal).click();
   await label(t.pickDirectory).setInputFiles(dir);
   await expect(page.locator(".batchSelection")).toContainText(
     "Support/Équipe/Relais.md",
@@ -84,6 +145,39 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await button(t.prepareBatch).focus();
   await capture("import-start");
   await page.keyboard.press("Enter");
+  await expect(page.locator(".importEntry")).toHaveCount(3);
+  await button(t.addSelection).press("Enter");
+  const add = page.getByRole("dialog", { name: t.addSelection, exact: true });
+  await expect(add).toBeVisible();
+  await paste();
+  await add.getByLabel(t.browse, { exact: true }).setInputFiles({
+    name: "~$temp.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("hidden"),
+  });
+  await expect(add).toContainText(t.hiddenEntries + " · 1");
+  await button(t.addToBatch).focus();
+  await capture("import-add");
+  const append = page.waitForRequest(
+    (r) => r.method() === "POST" && r.url().endsWith("/items"),
+  );
+  await page.keyboard.press("Enter");
+  const appended = await append;
+  expect(
+    appended.postDataJSON().files.map((f: { path: string }) => f.path),
+  ).toEqual(["Capture-1.png"]);
+  expect(appended.headers()["idempotency-key"]).toMatch(/^[a-f0-9-]{36}$/);
+  await expect(page.locator(".importEntry")).toHaveCount(4);
+  const remove = button(t.removeEntry + " · Capture-1.png");
+  await remove.press("Enter");
+  await expect(page.getByRole("dialog")).toContainText(t.removeEntryHint);
+  await page.keyboard.press("Escape");
+  await expect(remove).toBeFocused();
+  await remove.press("Enter");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: t.removeEntry, exact: true })
+    .press("Enter");
   await expect(page.locator(".importEntry")).toHaveCount(3);
   // Three slots in flight. Drop the reply for part 2 after fsync.
   await page.route(
