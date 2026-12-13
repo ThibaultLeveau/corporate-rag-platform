@@ -1517,7 +1517,7 @@
     "en": "Prepare a directory with paths and checksums",
     "route": "POST /api/v1/organizations/{org_id}/imports",
     "status": "201",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -1547,6 +1547,12 @@
         "name": "folder_id",
         "source": "body",
         "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "preview_only",
+        "source": "body",
+        "type": "boolean",
         "required": false
       },
       {
@@ -1580,11 +1586,11 @@
   {
     "id": "import_zip",
     "role": "contributor",
-    "fr": "Vérifier et réserver le contenu d’une archive ZIP",
-    "en": "Check and reserve the contents of a ZIP archive",
+    "fr": "Réserver le contenu d’une archive ZIP en aperçu seul",
+    "en": "Reserve the contents of a ZIP archive in preview-only mode",
     "route": "POST /api/v1/organizations/{org_id}/imports/zip",
     "status": "201",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -1614,6 +1620,12 @@
         "name": "folder_id",
         "source": "body",
         "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "preview_only",
+        "source": "body",
+        "type": "boolean",
         "required": false
       },
       {
@@ -1648,7 +1660,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/zip\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $REQUEST_ID\" --json @-"
+    "curl": "jq -nc '{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,preview_only:true,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/zip\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $REQUEST_ID\" --json @-"
   },
   {
     "id": "add_import_items",
@@ -1657,7 +1669,7 @@
     "en": "Append files to a batch that is still receiving items",
     "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/items",
     "status": "201",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -1706,7 +1718,7 @@
     "en": "Remove an entry before confirming the upload",
     "route": "DELETE /api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}",
     "status": "200",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -1890,7 +1902,7 @@
     "en": "Read batch files, conflicts and live states",
     "route": "GET /api/v1/organizations/{org_id}/imports/{batch_id}",
     "status": "200",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -2179,7 +2191,7 @@
     "en": "Confirm the preview and track the batch using Location",
     "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/commit",
     "status": "202",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -2301,7 +2313,7 @@
     "en": "Discard pending uploads and optionally stop your running indexing jobs",
     "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/cancel",
     "status": "200",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -2534,7 +2546,7 @@
     "en": "Correct a passage or approve the reviewed revision",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_preview_only, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -3723,7 +3735,7 @@
     "en": "Publish a base64-encoded file to a team",
     "route": "POST /api/v1/organizations/{org_id}/documents",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_preview_only, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -3754,6 +3766,12 @@
         "source": "body",
         "type": "string",
         "required": true
+      },
+      {
+        "name": "preview_only",
+        "source": "body",
+        "type": "boolean",
+        "required": false
       },
       {
         "name": "sha256",
@@ -4069,7 +4087,7 @@
     "en": "Track indexing and find the published version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}",
     "status": "200",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_preview_only, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -4106,7 +4124,7 @@
     "en": "Rename the document without changing its audience",
     "route": "PUT /api/v1/organizations/{org_id}/documents/{document_id}",
     "status": "200",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_preview_only, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -4479,7 +4497,7 @@
     "en": "Read the content steward and deadlines",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/maintenance",
     "status": "200",
-    "output": "Policy · archived, article, branch_id, can_confirm, due, expired, expires_at, folder_id, id, latest, published, reassignment_needed, review_at, reviewed_at, reviewed_by, reviewed_version, revision, steward, team_id, title",
+    "output": "Policy · archived, article, branch_id, can_confirm, due, expired, expires_at, folder_id, id, latest, published, published_preview_only, reassignment_needed, review_at, reviewed_at, reviewed_by, reviewed_version, revision, steward, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -4638,7 +4656,7 @@
     "en": "Confirm review of the published version and set the next date",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/maintenance/confirm",
     "status": "200",
-    "output": "Policy · archived, article, branch_id, can_confirm, due, expired, expires_at, folder_id, id, latest, published, reassignment_needed, review_at, reviewed_at, reviewed_by, reviewed_version, revision, steward, team_id, title",
+    "output": "Policy · archived, article, branch_id, can_confirm, due, expired, expires_at, folder_id, id, latest, published, published_preview_only, reassignment_needed, review_at, reviewed_at, reviewed_by, reviewed_version, revision, steward, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -4693,7 +4711,7 @@
     "en": "Expire content immediately",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/maintenance/expire",
     "status": "200",
-    "output": "Policy · archived, article, branch_id, can_confirm, due, expired, expires_at, folder_id, id, latest, published, reassignment_needed, review_at, reviewed_at, reviewed_by, reviewed_version, revision, steward, team_id, title",
+    "output": "Policy · archived, article, branch_id, can_confirm, due, expired, expires_at, folder_id, id, latest, published, published_preview_only, reassignment_needed, review_at, reviewed_at, reviewed_by, reviewed_version, revision, steward, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -4736,7 +4754,7 @@
     "en": "Read version status and failure details",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "200",
-    "output": "Version[] · corrected_count, created, details, error, excluded_pages, format, has_note, number, ocr_count, passage_count, restored_from, retryable, reused_count, size, state",
+    "output": "Version[] · corrected_count, created, details, error, excluded_pages, format, has_note, number, ocr_count, passage_count, preview_only, restored_from, retryable, reused_count, size, state",
     "inputs": [
       {
         "name": "org_id",
@@ -5011,7 +5029,7 @@
     "en": "Restore a previous original as a new version",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/restore",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_preview_only, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -6540,7 +6558,7 @@
     "en": "Validate and submit a draft for indexing",
     "route": "POST /api/v1/organizations/{org_id}/article-drafts/{draft_id}/publish",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_preview_only, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -6767,7 +6785,7 @@
     "en": "Index a replacement before publishing",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_preview_only, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -6792,6 +6810,12 @@
         "source": "body",
         "type": "string",
         "required": true
+      },
+      {
+        "name": "preview_only",
+        "source": "body",
+        "type": "boolean",
+        "required": false
       },
       {
         "name": "sha256",
@@ -6822,7 +6846,7 @@
     "en": "Retry the latest version after a recoverable failure",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/retry",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_preview_only, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -6865,7 +6889,7 @@
     "en": "Read passages in the published version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/passages",
     "status": "200",
-    "output": "Passage[] · article, body, document_id, excluded_pages, id, location, origin, page, position, section, title, version",
+    "output": "Passage[] · article, body, document_id, excluded_pages, id, location, origin, page, position, preview_only, section, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -6904,8 +6928,8 @@
   {
     "id": "download",
     "role": "member",
-    "fr": "Télécharger le fichier publié dans OUT",
-    "en": "Download published file into OUT",
+    "fr": "Télécharger le fichier publié dans OUT si l’original est autorisé",
+    "en": "Download the published file into OUT when originals are permitted",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/file",
     "status": "200",
     "output": "application/octet-stream",
@@ -6957,7 +6981,7 @@
     "en": "Find passages with hybrid search",
     "route": "POST /api/v1/organizations/{org_id}/search",
     "status": "200",
-    "output": "Passage[] · article, body, document_id, excluded_pages, id, location, origin, page, position, section, title, version",
+    "output": "Passage[] · article, body, document_id, excluded_pages, id, location, origin, page, position, preview_only, section, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -7342,7 +7366,7 @@
     "en": "Check the cited passage and its optional article target",
     "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}",
     "status": "200",
-    "output": "Passage · article, body, document_id, excluded_pages, id, location, origin, page, position, section, title, version",
+    "output": "Passage · article, body, document_id, excluded_pages, id, location, origin, page, position, preview_only, section, title, version",
     "inputs": [
       {
         "name": "org_id",

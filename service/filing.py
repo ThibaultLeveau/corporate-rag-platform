@@ -305,8 +305,8 @@ def archive(db: Session, rights: Visibility, change: s.ArchiveChange) -> None:
         # Keep large folder restores bounded. The worker verifies and copies
         # one source at a time into its normal ingestion lease.
         db.execute(
-            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,sha256,restored_from,article_layout)
-            SELECT d.org_id,d.id,d.latest+1,:user,v.format,v.size,v.sha256,v.number,v.article_layout
+            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,sha256,restored_from,article_layout,preview_only)
+            SELECT d.org_id,d.id,d.latest+1,:user,v.format,v.size,v.sha256,v.number,v.article_layout,v.preview_only
             FROM documents d JOIN versions v ON (d.org_id,d.id)=(v.org_id,v.document_id)
             WHERE d.org_id=:org AND d.id=:doc AND v.number=:version AND v.state='ready'"""),
             [

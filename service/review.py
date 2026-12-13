@@ -272,6 +272,8 @@ def preview(
     item = library.document(db, rights, doc)
     params = {"org": rights.org, "doc": doc, "number": number, "position": position - 1}
     if item.published == number:
+        if item.published_preview_only:
+            raise Problem()
         row = db.execute(
             text("""SELECT v.format,v.size,v.storage,v.sha256,p.page,p.location,p.attachment_id
             FROM versions v JOIN passages p ON (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)
@@ -331,7 +333,8 @@ def preview(
     with Session(engine) as check, check.begin():
         current = visibility(check, org, actor, lock=True)
         if revision is None:
-            if library.document(check, current, doc).published != number:
+            active = library.document(check, current, doc)
+            if active.published != number or active.published_preview_only:
                 raise Problem()
             if attachment:
                 article_assets.verify(check, org, doc, number)

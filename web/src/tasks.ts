@@ -428,6 +428,20 @@ export const fr: Task[] = [
     fix: "Si le lecteur manque, exportez le contenu dans un autre format proposé. Pour un fichier à macros, créez une copie sans macros. Renommer l’extension ne suffit pas.",
   },
   {
+    id: "preview-policy",
+    role: "contributor",
+    title: "Publier un fichier sans partager l’original",
+    first:
+      "Dans Documents, choisissez Importer, précisez l’Audience et sélectionnez votre fichier. Un classeur peut contenir des feuilles masquées ou des commentaires.",
+    second:
+      "Cochez Aperçu seul, puis choisissez Importer. Dans la source d’une réponse, vérifiez l’extrait, la version et le repère.",
+    caption:
+      "L’aperçu seul permet de vérifier un tarif dans la feuille sans télécharger le classeur.",
+    result:
+      "Le serveur conserve l’original pour l’indexation et la revue OCR. Les lecteurs voient le texte extrait sans image du fichier ni lien de téléchargement. Les remplacements et restaurations gardent cette restriction.",
+    fix: "L’aperçu ne retire pas les données sensibles présentes dans le texte visible. Pour partager un original par la suite, créez un document distinct à partir d’une copie expurgée et vérifiée.",
+  },
+  {
     id: "sheet-source",
     role: "member",
     title: "Retrouver un prix dans le bon exercice",
@@ -582,7 +596,7 @@ export const fr: Task[] = [
     first:
       "Dans Documents, ouvrez le Centre d’import, puis Nouveau lot. Choisissez l’Audience et le Dossier de destination. Toute l’arborescence reprend cette audience.",
     second:
-      "Cliquez sur Choisir un dossier ou déposez-le dans la zone. Vérifiez les chemins, la taille et les limites. Choisissez Préparer le lot, vérifiez les actions par fichier, puis cliquez sur Déposer.",
+      "Cliquez sur Choisir un dossier ou déposez-le dans la zone. Vérifiez les chemins, la taille et les limites. Si nécessaire, cochez Aperçu seul pour tout le lot. Ce choix s’applique aussi aux ajouts. Choisissez Préparer le lot, vérifiez les actions par fichier, puis cliquez sur Déposer.",
     caption:
       "Dossier Support, sous-dossier Équipe et audience avant la préparation",
     result:
@@ -650,8 +664,9 @@ export const fr: Task[] = [
     first:
       "Dans Documents, ouvrez Centre d’import, Nouveau lot. Vérifiez l’Audience et la destination. Ne mélangez pas les audiences dans une archive.",
     second:
-      "Cliquez sur Choisir un ZIP, sélectionnez une seule archive et choisissez Préparer le lot. Vérifiez les noms et les décisions. Cliquez sur Simuler, puis sur Confirmer l’import.",
-    caption: "Archive Support.zip prête pour les contrôles du serveur",
+      "Cliquez sur Choisir un ZIP, sélectionnez une archive et cochez Aperçu seul pour tout le lot pour garder les originaux privés. Choisissez Préparer le lot et vérifiez les noms et les décisions. Cliquez sur Simuler, puis sur Confirmer l’import.",
+    caption:
+      "L’option choisie pour Support.zip conserve les fichiers de l’archive en aperçu seul.",
     result:
       "Le serveur vérifie l’archive et réserve temporairement les fichiers valables. Vous pouvez reprendre sans joindre le ZIP. Annuler les fichiers restants libère la réservation.",
     fix: "Limitez chaque ZIP à 8 Mio et son contenu à 32 Mio. Retirez les liens, le chiffrement, les archives imbriquées et les chemins ambigus. Fractionnez le lot si nécessaire.",
@@ -2124,6 +2139,20 @@ export const en: Task[] = [
     fix: "If a reader is unavailable, export the content to another listed format. For a macro file, save a copy without macros. Changing the extension alone will not work.",
   },
   {
+    id: "preview-policy",
+    role: "contributor",
+    title: "Publish a file without sharing the original",
+    first:
+      "In Documents, choose Upload, set Audience and select your file. A workbook can contain hidden sheets or comments.",
+    second:
+      "Check Preview only, then choose Upload. In an answer source, verify the excerpt, version and location.",
+    caption:
+      "Preview only lets readers check a price on a sheet without downloading the workbook.",
+    result:
+      "The server keeps the original for indexing and OCR review. Readers see extracted text without an image of the file or a download link. Replacements and restorations keep this restriction.",
+    fix: "The preview cannot remove sensitive information present in visible text. To share an original later, create a separate document from a verified redacted copy.",
+  },
+  {
     id: "sheet-source",
     role: "member",
     title: "Find a price for the right year",
@@ -2276,7 +2305,7 @@ export const en: Task[] = [
     first:
       "In Documents, open Import center and choose New batch. Select the destination Audience and Folder. All files and subfolders share this audience.",
     second:
-      "Click Choose folder or drop it in the upload area. Check paths, size and limits. Select Prepare batch, review each action, then click Transfer.",
+      "Click Choose folder or drop it in the upload area. Check paths, size and limits. If needed, check Preview only for the entire batch. This option also applies to additions. Select Prepare batch, review each action, then click Transfer.",
     caption: "Support folder, Équipe subfolder and audience before preparation",
     result:
       "The center shows received bytes and verified files. The upload stays private until you decide. If the browser cannot select a folder, prepare a ZIP.",
@@ -2343,8 +2372,9 @@ export const en: Task[] = [
     first:
       "In Documents, open Import center and select New batch. Check Audience and destination. Use a separate archive for each audience.",
     second:
-      "Click Choose ZIP, select one archive and choose Prepare batch. Review the names and actions. Click Preview, then Confirm import.",
-    caption: "Support.zip ready for server checks",
+      "Click Choose ZIP, select an archive and check Preview only for the entire batch to keep originals private. Choose Prepare batch and review the names and actions. Click Preview, then Confirm import.",
+    caption:
+      "The option chosen for Support.zip keeps all files in the archive in preview-only mode.",
     result:
       "The server checks the archive and temporarily reserves space for valid files. You can resume without attaching the ZIP. Cancel remaining files releases this reservation.",
     fix: "Limit each ZIP to 8 MiB compressed and 32 MiB expanded. Remove links, encryption, nested archives and ambiguous paths. Split the batch if necessary.",

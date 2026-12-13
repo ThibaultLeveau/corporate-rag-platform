@@ -23,10 +23,10 @@ test("Find a price on the right sheet and open the cited row", async ({
     })
   ).json();
   const org = "/api/v1/organizations/" + owner.selected;
-  const directory = await (await request.get(org + "/directory")).json();
-  const team = (name: string) =>
-    directory.teams.find((x: { name: string }) => x.name === name).id;
-  const api = team("API");
+  async function nav(name: string) {
+    if (project.endsWith("mobile")) await button(t.menu).click();
+    await button(name).click();
+  }
   async function capture(name: string) {
     await page.evaluate(() => document.fonts.ready);
     for (const node of await page
@@ -51,22 +51,44 @@ test("Find a price on the right sheet and open the cited row", async ({
   const user = await (await page.request.get("/api/v1/session")).json();
   const book = readFileSync(process.env.FILES_DIR + "/prices.xlsx");
   const title = french ? "Catalogue Atlas" : "Atlas catalogue";
-  const response = await page.request.post(org + "/documents", {
-    headers: { "X-CSRF-Token": user.csrf },
-    data: {
-      format: "xlsx",
-      content: book.toString("base64"),
-      title,
-      team_id: api,
-    },
+  await nav(t.documents);
+  await button(t.import).press("Enter");
+  await label(t.audience).selectOption({ label: t.team + " · API" });
+  await label(t.files).setInputFiles({
+    name: title + ".xlsx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: book,
   });
+  const control = dialog.getByRole("checkbox", { name: t.previewOnly });
+  await expect(dialog).toContainText(t.attachmentWarning);
+  await control.press("Space");
+  await expect(control).toBeChecked();
+  await expect(dialog).toContainText(t.previewKeep);
+  const submit = dialog.getByRole("button", { name: t.import, exact: true });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  await capture("preview-policy");
+  const receipt = page.waitForResponse(
+    (r) =>
+      r.request().method() === "POST" && r.url().endsWith(org + "/documents"),
+  );
+  await submit.press("Enter");
+  const response = await receipt;
   expect(response.status()).toBe(202);
+  expect((await response.json()).latest.preview_only).toBe(true);
+  await expect(dialog).toHaveCount(0);
   const doc = org + "/documents/" + (await response.json()).id;
   await expect
     .poll(async () => (await (await page.request.get(doc)).json()).published, {
       timeout: 16000,
     })
     .toBe(1);
+  for (const suffix of ["", "?original=true", "?original=false"]) {
+    expect(
+      (await page.request.get(doc + "/versions/1/file" + suffix)).status(),
+    ).toBe(404);
+  }
+  await nav(t.assistant);
   const question = french
     ? "Quel est le tarif Pro 2026 ?"
     : "What is the Pro price for 2026?";
@@ -78,6 +100,8 @@ test("Find a price on the right sheet and open the cited row", async ({
   await expect(dialog).toContainText("Tarifs 2026 · " + t.cell + " D12");
   await expect(dialog.getByRole("rowheader")).toHaveText("Pro");
   await expect(dialog.getByRole("cell")).toHaveText("149 € HT");
+  await expect(dialog).toContainText(t.previewOnly);
+  await expect(dialog.getByRole("link")).toHaveCount(0);
   await button(t.viewRow).focus();
   await capture("sheet-source");
   await button(t.viewRow).press("Enter");

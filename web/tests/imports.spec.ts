@@ -123,6 +123,12 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(page.locator(".batchSelection")).not.toContainText(".env");
   await expect(page.locator(".batchSelection")).toContainText("Capture-1.png");
   await button(t.removeLocal + " · Catalogue.txt").focus();
+  await button(t.prepareBatch).evaluate((b) =>
+    b.scrollIntoView({ block: "end" }),
+  );
+  await expect(button(t.removeLocal + " · Catalogue.txt")).toBeInViewport({
+    ratio: 1,
+  });
   await capture("import-selection");
   await page.keyboard.press("Enter");
   await expect(zone).toBeFocused();
@@ -143,6 +149,9 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(button(t.prepareBatch)).toBeDisabled();
   await label(t.audience).selectOption({ label: t.common });
   await button(t.prepareBatch).focus();
+  await expect(label(t.audience)).toBeInViewport({ ratio: 1 });
+  await expect(button(t.prepareBatch)).toBeInViewport({ ratio: 1 });
+  await expect(label(t.pickZip)).toHaveCount(0);
   await capture("import-start");
   await page.keyboard.press("Enter");
   await expect(page.locator(".importEntry")).toHaveCount(3);
@@ -317,10 +326,20 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     buffer: readFileSync(process.env.FILES_DIR + "/bundle.zip"),
   };
   await label(t.pickZip).setInputFiles(zipped);
+  await expect(zone).toBeFocused();
   await label(t.audience).selectOption({ label: t.common });
+  const protectedBatch = page.getByRole("checkbox", {
+    name: t.batchPreviewOnly,
+  });
+  await protectedBatch.press("Space");
+  await expect(protectedBatch).toBeChecked();
   await button(t.prepareBatch).focus();
+  await expect(label(t.audience)).toBeInViewport({ ratio: 1 });
+  await expect(protectedBatch).toBeInViewport({ ratio: 1 });
+  await expect(label(t.pickDirectory)).toHaveCount(0);
   await capture("import-zip");
   await page.keyboard.press("Enter");
+  await expect(page.locator(".batchSummary")).toContainText(t.batchPreviewOnly);
   const zipPreview = button(t.previewBatch + " (4)");
   const replace = label(t.batchAction + " · Support/Agents.txt");
   const duplicate = label(t.batchAction + " · Support/Copie.txt");

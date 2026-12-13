@@ -215,10 +215,12 @@ export function Pager({
 }
 
 export function FileLink({
+  restricted,
   org,
   id,
   version,
 }: {
+  restricted: boolean | undefined;
   org: Pick<Org, "id">;
   id: string;
   version: number;
@@ -226,6 +228,7 @@ export function FileLink({
   const { t } = useText();
   const work = useWork();
   const link = useRef<HTMLAnchorElement>(null);
+  if (restricted) return <small>{t.previewOnly}</small>;
   async function download() {
     const result = await api.GET(
       "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/file",
@@ -325,6 +328,7 @@ export function Source({
           )}
           {!source.origin?.attachment && (
             <FileLink
+              restricted={source.preview_only}
               org={org}
               id={source.document_id}
               version={source.version}
@@ -383,6 +387,7 @@ export function Passage({
       )}
       {orgId &&
         value.position &&
+        !value.preview_only &&
         value.origin?.attachment?.downloadable !== false &&
         value.location?.kind === "region" &&
         (shown ? (

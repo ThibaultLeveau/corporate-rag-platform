@@ -2352,6 +2352,8 @@ export interface components {
       id: string;
       /** Items */
       items: components["schemas"]["ImportItem"][];
+      /** Preview Only */
+      preview_only?: boolean;
       /** Processing */
       processing: number;
       /** Ready */
@@ -2397,6 +2399,8 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Preview Only */
+      preview_only?: boolean;
       /** Processing */
       processing: number;
       /** Ready */
@@ -2965,6 +2969,11 @@ export interface components {
        * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
        */
       published_excluded_pages?: number[];
+      /**
+       * Published Preview Only
+       * @description Only published evidence is shared. Original file and image links are disabled.
+       */
+      published_preview_only?: boolean;
       /** Tags */
       tags?: string[];
       /** Team Id */
@@ -3749,6 +3758,11 @@ export interface components {
       files: components["schemas"]["Entry"][];
       /** Folder Id */
       folder_id?: string | null;
+      /**
+       * Preview Only
+       * @description Restrict every new file in this import to a published preview.
+       */
+      preview_only?: boolean;
       /** Request Id */
       request_id?: string | null;
       /** Team Id */
@@ -4051,6 +4065,11 @@ export interface components {
       page: number | null;
       /** Position */
       position?: number | null;
+      /**
+       * Preview Only
+       * @description Only published evidence is shared. Original file and image links are disabled.
+       */
+      preview_only?: boolean;
       /** Section */
       section: string | null;
       /** Title */
@@ -4159,6 +4178,8 @@ export interface components {
       latest: number;
       /** Published */
       published: number | null;
+      /** Published Preview Only */
+      published_preview_only?: boolean;
       /** Reassignment Needed */
       reassignment_needed: boolean;
       /** Review At */
@@ -4305,6 +4326,11 @@ export interface components {
         | "tif"
         | "tiff"
         | "bmp";
+      /**
+       * Preview Only
+       * @description Keep original bytes private. A replacement always preserves existing restrictions.
+       */
+      preview_only?: boolean;
       /**
        * Sha256
        * @description SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.
@@ -5208,6 +5234,11 @@ export interface components {
         | "tiff"
         | "bmp";
       /**
+       * Preview Only
+       * @description Keep original bytes private. A replacement always preserves existing restrictions.
+       */
+      preview_only?: boolean;
+      /**
        * Sha256
        * @description SHA-256 of the original bytes, as 64 hexadecimal digits before base64 encoding.
        */
@@ -5286,6 +5317,11 @@ export interface components {
       ocr_count?: number | null;
       /** Passage Count */
       passage_count?: number | null;
+      /**
+       * Preview Only
+       * @description Only published evidence is shared. Original file and image links are disabled.
+       */
+      preview_only?: boolean;
       /** Restored From */
       restored_from?: number | null;
       /**
@@ -5455,6 +5491,11 @@ export interface components {
       content: string;
       /** Folder Id */
       folder_id?: string | null;
+      /**
+       * Preview Only
+       * @description Restrict every new file in this import to a published preview.
+       */
+      preview_only?: boolean;
       /** Request Id */
       request_id?: string | null;
       /** Sha256 */

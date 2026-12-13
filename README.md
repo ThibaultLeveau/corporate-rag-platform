@@ -54,6 +54,10 @@ External services are off by default. After `make init`, run `make enable-provid
 
 ### Intégrité des originaux / Original file integrity
 
+Avec 0049, cochez **Aperçu seul** ou envoyez `preview_only: true` pour garder l’original privé sur le serveur. Les lecteurs vérifient les passages et citations. L’option s’applique aussi à tout un lot. Les remplacements et restaurations ne lèvent pas une restriction. L’aperçu ne masque pas les informations du texte extrait. Sauvegardez les deux volumes avant migration. Si une restriction existe, restaurez-les pour revenir à 0048.
+
+With 0049, select **Preview only** or send `preview_only: true` to keep the original private on the server. Readers can verify passages and citations. This option also works for an entire batch. Replacement and restoration preserve restrictions. A preview cannot redact information in the extracted text. Back up both volumes before migrating. If restrictions exist, restore both to return to 0048.
+
 Pour passer de 0004 à 0005, sauvegarder et vérifier la base et le volume de fichiers ensemble avant toute mise à jour. Arrêter les deux services d’écriture et conserver le volume monté pendant la migration. Celle-ci calcule la référence SHA-256 de chaque original existant à la date de migration. Tout original manquant ou de taille incorrecte bloque la mise à jour. Suivre la procédure de migration et de retour arrière du manuel opérateur. Les clients V1 peuvent omettre `sha256`. Le navigateur l’envoie pour contrôler le transfert.
 
 Before upgrading from 0004 to 0005, back up and verify the database and private file volume together. Stop both writers and keep the volume mounted during migration. The migration establishes a SHA-256 baseline for each existing original at migration time. Missing or incorrectly sized originals block the upgrade. Follow the operator manual for migration and rollback. V1 clients may omit `sha256`. The browser sends it to verify the transfer.

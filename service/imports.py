@@ -85,9 +85,9 @@ def prepare(
         ],
     )
     batch = db.execute(
-        text("""INSERT INTO import_batches(org_id,user_id,request_id,source,branch_id,team_id,folder_id,fingerprint,last_position)
-        VALUES (:org,:user,:request,:source,:branch,:team,:folder,:fingerprint,:last) RETURNING id"""),
-        {**params, "last": len(rows)},
+        text("""INSERT INTO import_batches(org_id,user_id,request_id,source,branch_id,team_id,folder_id,fingerprint,last_position,preview_only)
+        VALUES (:org,:user,:request,:source,:branch,:team,:folder,:fingerprint,:last,:preview) RETURNING id"""),
+        {**params, "last": len(rows), "preview": data.preview_only},
     ).scalar_one()
     add_rows(db, rights, batch, rows)
     return import_views.details(db, rights, batch)
@@ -111,8 +111,8 @@ def direct(
     # either their response or their existing version semantics.
     db.execute(
         text("""WITH receipt AS (
-        INSERT INTO import_batches(org_id,user_id,request_id,source,branch_id,team_id,folder_id,fingerprint)
-          SELECT d.org_id,:user,:request,'direct',d.branch_id,d.team_id,d.folder_id,v.sha256
+        INSERT INTO import_batches(org_id,user_id,request_id,source,branch_id,team_id,folder_id,fingerprint,preview_only)
+          SELECT d.org_id,:user,:request,'direct',d.branch_id,d.team_id,d.folder_id,v.sha256,v.preview_only
           FROM documents d JOIN versions v ON (d.org_id,d.id,d.latest)=(v.org_id,v.document_id,v.number)
           WHERE d.org_id=:org AND d.id=:doc RETURNING id
         )
@@ -229,7 +229,9 @@ def queue(
         previous = library.document(db, rights, item.existing_document, edit=True)
         if previous.article:
             raise Problem("article_required", 409)
-        return library.append_version(db, rights, previous, fmt, raw, digest)
+        return library.append_version(
+            db, rights, previous, fmt, raw, digest, preview_only=info.preview_only
+        )
     if item.collision and decision.action != "copy":
         raise Problem("import_changed", 409)
     parent = resolve(db, rights, info, item.path)
@@ -246,6 +248,7 @@ def queue(
         fmt,
         raw,
         digest,
+        preview_only=info.preview_only,
     )
 
 

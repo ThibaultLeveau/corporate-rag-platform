@@ -605,7 +605,7 @@ def list_versions(
     item = library.document(db, visibility(db, org_id, user, lock=True), document_id)
     rows = db.execute(
         text(
-            """SELECT number,created,format,size,state,error,excluded_pages,
+            """SELECT number,created,format,size,state,error,excluded_pages,preview_only,
             (:notes AND change_note IS NOT NULL) AS has_note,
             CASE WHEN restored_from>=first_visible THEN restored_from END AS restored_from,
             passage_count,reused_count,ocr_count,corrected_count FROM versions v JOIN documents d ON

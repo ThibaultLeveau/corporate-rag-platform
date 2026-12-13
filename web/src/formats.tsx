@@ -47,6 +47,40 @@ export function selectionError(file: File, policy: Policy) {
   if (file.size > entry.direct_mib * 1024 ** 2) return "file_limit";
 }
 
+export function OriginalPolicy({
+  restricted,
+  change,
+  batch = false,
+  disabled,
+}: {
+  restricted: boolean;
+  change: (value: boolean) => void;
+  batch?: boolean;
+  disabled: boolean;
+}) {
+  const { t } = useText();
+  return (
+    <div className="originalPolicy">
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={restricted}
+          disabled={disabled}
+          onChange={(event) => change(event.target.checked)}
+        />
+        {batch ? t.batchPreviewOnly : t.previewOnly}
+      </label>
+      <small aria-live="polite">
+        {restricted
+          ? t.previewHint + " " + t.previewKeep
+          : batch
+            ? t.previewException
+            : t.attachmentWarning}
+      </small>
+    </div>
+  );
+}
+
 export function FormatList({ policy, file }: { policy: Policy; file?: File }) {
   const { t } = useText();
   const [inspect, open] = useState(false);
@@ -66,7 +100,7 @@ export function FormatList({ policy, file }: { policy: Policy; file?: File }) {
           ) : null;
         })}
       </dl>
-      <p>{t.formatAdvice}</p>
+      {!file && <p>{t.formatAdvice}</p>}
       <button
         type="button"
         className="link checkFormat"

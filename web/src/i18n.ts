@@ -367,6 +367,14 @@ export const fr = {
   attachmentAdd: "Ajouter la pièce",
   attachmentChoose: "Choisir un fichier",
   attachmentResume: "Renvoyer le même fichier",
+  previewOnly: "Aperçu seul",
+  previewHint:
+    "Les lecteurs verront le texte extrait. Le serveur garde l’original pour l’indexation et la revue OCR.",
+  previewKeep:
+    "Les remplacements et restaurations conservent cette restriction.",
+  batchPreviewOnly: "Aperçu seul pour tout le lot",
+  previewException:
+    "Vérifiez les données masquées des originaux. Les restrictions existantes restent en place.",
   attachmentOriginal: "Autoriser le téléchargement de l’original",
   attachmentWarning:
     "L’original peut contenir des commentaires ou des données masquées. Vérifiez le fichier avant de le partager.",
@@ -1534,6 +1542,13 @@ export const en: typeof fr = {
   attachmentAdd: "Add attachment",
   attachmentChoose: "Choose file",
   attachmentResume: "Resend the same file",
+  previewOnly: "Preview only",
+  previewHint:
+    "Readers will see the extracted text. The server keeps the original for indexing and OCR review.",
+  previewKeep: "Replacements and restorations keep this restriction.",
+  batchPreviewOnly: "Preview only for the entire batch",
+  previewException:
+    "Check originals for hidden data. Existing restrictions stay in place.",
   attachmentOriginal: "Allow original download",
   attachmentWarning:
     "The original may contain comments or hidden data. Check the file before sharing it.",

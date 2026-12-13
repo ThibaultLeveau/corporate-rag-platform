@@ -256,6 +256,7 @@ export function LinkedDocument({
                     {t.version} {number(first.version)}
                   </strong>
                   <FileLink
+                    restricted={first.preview_only}
                     org={{ id: orgId }}
                     id={first.document_id}
                     version={first.version}

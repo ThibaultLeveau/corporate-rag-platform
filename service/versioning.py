@@ -126,7 +126,7 @@ def copy_original(
 ) -> s.Document:
     doc = previous.id
     row = db.execute(
-        text("""SELECT storage,format,size,sha256,disk_original,article_layout::text FROM versions v JOIN documents d ON
+        text("""SELECT storage,format,size,sha256,disk_original,preview_only,article_layout::text FROM versions v JOIN documents d ON
        (d.org_id,d.id)=(v.org_id,v.document_id)
        WHERE v.org_id=:org AND number>=first_visible AND document_id=:doc AND number=:number AND state='ready'"""),
         {"org": rights.org, "doc": doc, "number": version},
@@ -147,6 +147,7 @@ def copy_original(
         raw,
         row.sha256,
         restored_from=version,
+        preview_only=row.preview_only,
         article_layout=row.article_layout,
     )
     if previous.article:
