@@ -185,14 +185,28 @@ export const fr: Task[] = [
     role: "contributor",
     title: "Relire et corriger un scan",
     first:
-      "Dans Documents, choisissez l’état À vérifier et ouvrez À vérifier sur la ligne du document. Au clavier, utilisez Tab pour atteindre le bouton, puis Entrée. Passez d’une zone à l’autre avec Suivant ou Aller au passage. Comparez les chiffres et les noms avec la Zone d’origine.",
+      "Dans Documents, choisissez l’état À vérifier puis Vérifier le texte. Au clavier, utilisez Tab et Entrée. Passez d’une zone à l’autre avec Suivant ou Aller au passage. Sur mobile, alternez Zone d’origine et Transcription sans perdre votre saisie.",
     second:
-      "Modifiez uniquement le Texte reconnu qui diffère du scan, puis cliquez sur Enregistrer la correction. Répétez pour les autres zones et choisissez Valider la version après relecture de tous les passages. Confirmez la décision.",
+      "Comparez les nombres et les noms avec le scan. Modifiez le Texte reconnu, choisissez un Motif de la correction et cliquez sur Enregistrer la correction. Répétez pour les autres zones et choisissez Valider la version après relecture de tous les passages. Confirmez la décision.",
     caption:
       "Relecture du deuxième passage et enregistrement de la correction avant validation",
     result:
-      "Seules les corrections enregistrées passent dans l’index. L’original reste intact. L’ancienne publication reste disponible jusqu’à la fin de l’indexation.",
+      "Le texte validé est indexé. L’original reste intact. L’ancienne publication reste disponible jusqu’à la fin de l’indexation.",
     fix: "Si la page est illisible, choisissez Refuser et confirmez, puis remplacez le fichier. En cas de conflit, copiez votre texte, puis choisissez Annuler la modification et comparez la dernière révision.",
+  },
+  {
+    id: "correction-history",
+    role: "contributor",
+    title: "Retrouver l’origine d’une correction",
+    first:
+      "Après Enregistrer la correction, ouvrez Historique des corrections dans Vérifier le texte. Après publication, ouvrez Documents, Centre d’import, Suivi de l’indexation puis le diagnostic de la version et choisissez la même commande.",
+    second:
+      "Utilisez Correction plus ancienne ou Correction plus récente. Comparez Avant et Après avec la Zone d’origine. Agrandir la zone permet de contrôler un montant ou une référence.",
+    caption:
+      "Sur la page 4, Léa a rétabli l’espace avant l’unité. L’image, le motif et la date permettent de vérifier cette correction.",
+    result:
+      "Chaque enregistrement a sa propre révision. Échap vous ramène au passage ou au diagnostic. La citation montre le texte validé et signale la correction.",
+    fix: "Si le bouton manque, vérifiez la version et votre droit de contribution dans l’audience d’origine. Les versions antérieures à l’historique ne reconstituent pas les corrections. Motif non renseigné signale une modification sans motif détaillé.",
   },
   {
     id: "scan-source",
@@ -227,7 +241,7 @@ export const fr: Task[] = [
     first:
       "Dans Documents, ouvrez Vérifier le texte pour Atlas 2026. Dans Passages à vérifier, choisissez Page 4 · Passage 4.",
     second:
-      "Comparez la Zone d’origine avec le Texte reconnu. Dans cet exemple, rétablissez l’espace dans « Support 24 h », puis cliquez sur Enregistrer la correction.",
+      "Comparez la Zone d’origine avec le Texte reconnu. Dans cet exemple, rétablissez l’espace dans « Support 24 h », choisissez Espacement ou unité puis cliquez sur Enregistrer la correction.",
     caption:
       "La lecture locale du scan remplace le texte invisible du PDF. Vérifiez le nombre et l’unité.",
     result:
@@ -1388,13 +1402,27 @@ export const en: Task[] = [
     role: "contributor",
     title: "Review and correct a scan",
     first:
-      "In Documents, filter by In review and select In review on the document row. With a keyboard, use Tab to reach the button and press Enter. Browse regions using Next or Go to passage. Check numbers and names against the Original region.",
+      "In Documents, filter by In review and choose Review text. Use Tab and Enter on the keyboard. Browse regions using Next or Go to passage. On mobile, switch between Original region and Transcript without losing your edits.",
     second:
-      "Edit only Recognized text that differs from the scan, then select Save correction. Repeat for other regions and choose Approve version after reviewing all passages. Confirm your choice.",
+      "Check numbers and names against the scan. Edit Recognized text, choose a Reason for correction and select Save correction. Repeat for other regions and choose Approve version after reviewing all passages. Confirm your choice.",
     caption: "Reviewing passage two and saving the correction before approval",
     result:
-      "Only saved changes go into the index. The original stays intact. The previous publication stays available until indexing finishes.",
+      "The approved text is indexed. The original stays intact. The previous publication stays available until indexing finishes.",
     fix: "If the page is illegible, choose Reject and confirm, then replace the file. If there is a conflict, copy your text, choose Discard edit and compare with the latest revision.",
+  },
+  {
+    id: "correction-history",
+    role: "contributor",
+    title: "Trace a correction back to the scan",
+    first:
+      "After Save correction, open Correction history in Review text. After publication, open Documents, Import center, Indexing activity and the version diagnostics, then choose the same command.",
+    second:
+      "Use Older correction or Newer correction. Compare Before and After against the Original region. Select Enlarge region to check an amount or a reference.",
+    caption:
+      "On page 4, Léa restored the space before the unit. The original, reason and date let you check this correction.",
+    result:
+      "Every saved edit has its own revision. Escape returns to the passage or diagnostics. Citations show the approved reading and flag the correction.",
+    fix: "If the button is missing, check the version and your contribution rights in the original audience. Earlier versions cannot reconstruct past edits. No reason recorded identifies a change submitted without a detailed reason.",
   },
   {
     id: "scan-source",
@@ -1430,7 +1458,7 @@ export const en: Task[] = [
     first:
       "In Documents, choose Review text for Atlas 2026. In Passages to check, choose Page 4 · Passage 4.",
     second:
-      "Compare Original region with Recognized text. In this example, put the space back in “Support 24 h” and click Save correction.",
+      "Compare Original region with Recognized text. In this example, put the space back in “Support 24 h”, select Spacing or unit and click Save correction.",
     caption:
       "A local reading of the scan replaces invisible PDF text. Check the number and unit.",
     result:

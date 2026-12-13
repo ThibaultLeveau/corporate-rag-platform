@@ -148,8 +148,10 @@ export function RegionImage({
   doc,
   version,
   position,
+  correction,
 }: {
   orgId: string;
+  correction?: number;
   doc: string;
   version: number;
   position: number;
@@ -164,8 +166,9 @@ export function RegionImage({
     encodeURIComponent(doc) +
     "/versions/" +
     version +
-    "/regions/" +
-    position;
+    (correction === undefined
+      ? "/regions/" + position
+      : "/corrections/" + correction + "/region");
   if (failed)
     return (
       <div className="regionError">

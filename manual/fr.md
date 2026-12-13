@@ -194,6 +194,12 @@ Pour `ocr_missing` ou `ocr_failed`, vérifier les deux langues dans l’image du
 
 Si la touche Entrée rouvre le centre d’import en revenant aux documents, vérifier la restitution du focus dans `useReturnFocus`. La navigation restaure le bouton dès le retour. Le test `web/tests/ocr.spec.ts` déplace immédiatement le focus vers le document et contrôle l’ouverture de la bonne zone au clavier. Vérifier également l’accès en lecture de la version et l’état `review`.
 
+La migration 0031 ajoute `ocr_corrections` sans inventer d’historique pour les anciennes copies. Le verrou de l’organisation et la révision attendue protègent la modification. La même transaction ajoute l’ancien texte et la correction nettoyée, la position, la page, la zone, le motif éventuel, l’auteur, la date, l’audience d’origine et le SHA-256 du fichier. Un doublon périmé renvoie 409. Un refus abandonne le texte de travail et conserve les preuves privées avec la version. La suppression du document les purge par cascade. Une restauration vers une autre version ne réattribue aucune correction.
+
+Le diagnostic et la lecture de l’historique exigent un droit actif de contribution. La version doit être en cours de relecture ou prête et rester visible. Le changement d’audience masque les anciennes entrées, y compris si le numéro publié reste identique. Pour rendre une preuve, libérer la transaction, vérifier l’original, produire le PNG dans le processus isolé puis revérifier session, organisation, version et audience. Après un 404 vérifier ces droits et après un 503 vérifier l’intégrité du volume. Le test `tests/test_corrections.py` reproduit le retrait de délégation pendant le rendu. Contrôler le nombre d’entrées avec `SELECT count(*) FROM ocr_corrections`. Les contenus, y compris le texte précédent et le nom du correcteur, restent hors des journaux.
+
+Arrêter les écritures et le worker, sauvegarder ensemble la base et les originaux, appliquer `alembic upgrade head`, redémarrer les services de la même révision puis vérifier la santé et une correction sur l’instance de recette. `alembic downgrade 0030` refuse de perdre la moindre entrée. Si des corrections existent, restaurer sur des volumes neufs la sauvegarde appariée précédente et conserver les volumes actuels pour la reprise des écritures intervenues depuis.
+
 <!-- versions -->
 ## Comparaison et restauration
 

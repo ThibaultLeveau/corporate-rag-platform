@@ -194,6 +194,12 @@ For `ocr_missing` or `ocr_failed`, check both languages in the worker image and 
 
 If Enter reopens the import center after returning to Documents, check focus restoration in `useReturnFocus`. Navigation restores the button immediately on return. The `web/tests/ocr.spec.ts` test moves focus directly to the document and verifies keyboard access to the intended region. Also check read access to that version and its `review` state.
 
+Migration 0031 adds `ocr_corrections` without fabricating a history for earlier copies. The organization lock and expected revision guard each change. The same transaction records the previous text and cleaned correction, position, page, region, optional reason, author, date, original audience and file SHA-256. A stale duplicate returns 409. Rejection discards the working text and retains private evidence with the version. Document deletion cascades to these records. Restoring to another version never reassigns corrections.
+
+Diagnostics and history require an active contribution grant. The version must be under current review or ready and still visible. Changing audiences hides earlier entries even if the published number stays the same. To render evidence, release the transaction, verify the original, generate the PNG in the isolated process and recheck the session, organization, version and audience. On 404 check permissions and on 503 verify volume integrity. The test in `tests/test_corrections.py` withdraws a grant during rendering. Monitor the count with `SELECT count(*) FROM ocr_corrections`. Keep content, including the previous reading and contributor’s name, out of logs.
+
+Stop writes and the worker, back up the database and originals together, apply `alembic upgrade head`, restart matching services and verify health and a correction on the test instance. `alembic downgrade 0030` refuses to discard any records. If corrections exist, restore the previous paired backup to new volumes and retain current volumes for recovery of subsequent writes.
+
 <!-- versions -->
 ## Comparison and restoration
 

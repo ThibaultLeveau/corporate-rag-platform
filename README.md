@@ -233,6 +233,10 @@ Depuis 0030, une couche PDF suspecte déclenche une relecture. Consultez le [pro
 
 From 0030, suspect PDF text layers trigger review. See the [OCR protocol and results](docs/validation/pdf-layers-en.md). Finish active reviews and back up the volumes before migration. After the first warning, restore the backups and previous code to roll back.
 
+Avec 0031, choisissez un motif lors de la relecture d’un bloc OCR. **Historique des corrections** compare le texte antérieur au texte enregistré et à l’image d’origine. Après publication, ouvrez le diagnostic dans l’audience d’origine. `make check` vérifie les conflits de révision, le transfert et la révocation pendant le rendu. Sauvegardez base et fichiers à l’arrêt avant la migration. Un retour à 0030 refuse de supprimer un historique existant. Restaurez alors la sauvegarde appariée sur de nouveaux volumes.
+
+With 0031, choose a reason when correcting an OCR block. **Correction history** compares the earlier reading with the saved text and original image. After publication, open diagnostics in the original audience. `make check` verifies revision conflicts, transfers and revocation during rendering. Stop writes and back up the database and files together before upgrading. Reverting to 0030 refuses to discard existing history. In that case restore the paired backup to new volumes.
+
 ### Références et chiffres cités · References and figures
 
 Depuis la migration 0016, la recherche tient compte du titre et de la section. Dans **Assistant**, saisissez le code complet, par exemple `REF-4260`, puis ouvrez la citation pour comparer le chiffre et son unité. Une recherche peut retourner des références proches. L’assistant s’abstient si une référence composée demandée manque dans les huit résultats admissibles. Vérifier `tests/test_relevance.py` et le scénario `probes.spec.ts`. Sur PostgreSQL 17, prévoir une fenêtre de maintenance avec espace libre pour la réécriture des colonnes générées et des index. Sauvegarder la base et les fichiers avant migration. Mettre à jour API et worker ensemble. Retour vers 0015 avec les écritures suspendues et les versions précédentes des services.

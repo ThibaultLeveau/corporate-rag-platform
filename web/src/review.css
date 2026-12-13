@@ -213,3 +213,63 @@ dialog:has(.textReview) {
     width: 100%;
   }
 }
+.reviewReason {
+  display: grid;
+  min-width: 0;
+  flex: 0 0 100%;
+  gap: 6px;
+  margin: 4px 0;
+  font-size: 13px;
+}
+.reviewReason select {
+  min-width: 0;
+  font-size: 14px;
+}
+.reviewSwitch {
+  display: none;
+}
+.reviewDecision .correctionButton {
+  margin-right: auto;
+}
+@media (max-width: 740px) {
+  .reviewBody.hasOriginal:not(.showOriginal) > div:first-child,
+  .reviewBody.hasOriginal.showOriginal > div:last-child {
+    display: none;
+  }
+  .reviewSwitch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: #edf2f4;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 8px;
+  }
+  .reviewSwitch button {
+    background: transparent;
+    border-color: transparent;
+    padding: 7px 3px;
+    color: var(--muted);
+    font-size: 13px;
+    min-height: 34px;
+  }
+  .reviewSwitch button[aria-pressed="true"] {
+    background: white;
+    border-color: #cdd9dc;
+    color: var(--ink);
+  }
+  .reviewDecision .correctionButton {
+    flex-basis: 100%;
+  }
+  .reviewEdit button {
+    padding: 7px 8px;
+  }
+  .textReview:has(.reviewEdit) .reviewDecision {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .reviewEdit button {
+    flex: 1 1 100%;
+    min-height: 40px;
+  }
+}

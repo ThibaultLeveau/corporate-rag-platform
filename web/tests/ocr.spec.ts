@@ -124,6 +124,7 @@ test("Review scans before indexing, compare with the original and open a protect
     .getByRole("button", { name: t.next, exact: true })
     .press("Enter");
   await expect(label(t.reviewText)).toHaveValue(/15 minutes/);
+  if (mobile) await button(t.reviewOriginal).press("Enter");
   const url = await visual();
   expect(url).toMatch(/regions\/2$/);
   expect((await request.get(url ?? "")).status()).toBe(401);
@@ -135,8 +136,24 @@ test("Review scans before indexing, compare with the original and open a protect
   await button(t.reviewExpand).press("Enter");
   await expect(button(t.reviewReduce)).toBeFocused();
   await button(t.reviewReduce).press("Enter");
+  if (mobile) await button(t.reviewTranscript).press("Enter");
   await label(t.reviewText).fill("Incident P1 : 15 minutes.");
-  await expect(button(t.reviewApprove)).toBeDisabled();
+  if (mobile) await expect(button(t.reviewApprove)).toHaveCount(0);
+  else await expect(button(t.reviewApprove)).toBeDisabled();
+  await expect(button(t.reviewSave)).toBeDisabled();
+  await page
+    .getByRole("combobox", { name: t.correctionReason, exact: true })
+    .selectOption("wording");
+  if (mobile) {
+    await button(t.reviewOriginal).press("Enter");
+    expect(await visual()).toBe(url);
+    await button(t.reviewTranscript).press("Enter");
+    await expect(label(t.reviewText)).toHaveValue("Incident P1 : 15 minutes.");
+    await expect(
+      page.getByRole("combobox", { name: t.correctionReason, exact: true }),
+    ).toHaveValue("wording");
+    await expect(label(t.reviewJump)).toHaveValue("2");
+  }
   await button(t.reviewSave).focus();
   await screen("scan-review");
   await page.route("**/versions/*/review", (route) =>
@@ -153,6 +170,29 @@ test("Review scans before indexing, compare with the original and open a protect
   await expect(
     dialog.getByText(t.reviewCorrected, { exact: true }),
   ).toBeVisible();
+  const history = page.getByRole("dialog", {
+    name: t.correctionHistory,
+    exact: true,
+  });
+  await button(t.correctionHistory).press("Enter");
+  await expect(history).toContainText(t.reasonWording);
+  await expect(history.locator(".correctionCompare p").last()).toHaveText(
+    "Incident P1 : 15 minutes.",
+  );
+  const proof = history.getByAltText(t.reviewVisual);
+  await expect
+    .poll(() =>
+      proof.evaluate(
+        (el) => el instanceof HTMLImageElement && el.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+  const proofUrl = await proof.getAttribute("src");
+  expect(proofUrl).toMatch(/corrections\/2\/region$/);
+  expect((await request.get(proofUrl ?? "")).status()).toBe(404);
+  await expect(button(t.correctionOlder)).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(button(t.correctionHistory)).toBeFocused();
   await button(t.reviewReject).press("Enter");
   await expect(dialog).toContainText(t.reviewRejectQuestion);
   await page.keyboard.press("Escape");
@@ -162,6 +202,27 @@ test("Review scans before indexing, compare with the original and open a protect
   await expect(page.locator(".docRow .green")).toHaveCount(1, {
     timeout: 15000,
   });
+  await button(t.importCenter).press("Enter");
+  await button(t.monitor).press("Enter");
+  await page
+    .locator("button.monitorLine")
+    .filter({ hasText: "Intervention Atlas" })
+    .press("Enter");
+  await button(t.correctionHistory).press("Enter");
+  await expect(history).toContainText(t.reasonWording);
+  await expect(proof).toHaveAttribute("src", proofUrl ?? "");
+  await expect
+    .poll(() =>
+      proof.evaluate(
+        (el) => el instanceof HTMLImageElement && el.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(button(t.correctionHistory)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await button(t.importCenter).press("Enter");
+  await page.locator(".importCenter .batchBack").press("Enter");
   await label(t.pickFile + " · Intervention Atlas").check();
   await button(t.askFrom).press("Enter");
   await label(t.question).fill(
@@ -215,6 +276,7 @@ test("Review scans before indexing, compare with the original and open a protect
       .getByRole("button", { name: t.next, exact: true })
       .press("Enter");
     await expect(label(t.reviewText)).toHaveValue(/15 minutes/);
+    if (mobile) await button(t.reviewOriginal).press("Enter");
     const zone = await visual();
     expect(zone).toMatch(/regions\/2$/);
     expect((await request.get(zone ?? "")).status()).toBe(404);
@@ -301,20 +363,41 @@ test("Review scans before indexing, compare with the original and open a protect
     await expect(dialog).toContainText(t.layerHidden);
     await expect(dialog).not.toContainText("99 h");
     await expect(label(t.reviewText)).toHaveValue(/^Support 24 ?h$/);
+    if (mobile) await button(t.reviewOriginal).press("Enter");
     const fourth = await visual();
+    if (mobile) await button(t.reviewTranscript).press("Enter");
     expect(fourth).toMatch(/regions\/4$/);
     const exact = await label(t.reviewText).inputValue();
     await label(t.reviewText).fill(
       exact === "Support 24 h" ? "Support 24 h." : "Support 24 h",
     );
+    await page
+      .getByRole("combobox", { name: t.correctionReason, exact: true })
+      .selectOption("spacing");
     await button(t.reviewSave).focus();
     await screen("layer-review");
     await button(t.reviewSave).press("Enter");
     await expect(
       dialog.getByText(t.reviewCorrected, { exact: true }),
     ).toBeVisible();
+    await button(t.correctionHistory).press("Enter");
+    await expect(history).toContainText(t.reasonSpacing);
+    await expect(history.locator(".correctionCompare p").first()).toHaveText(
+      exact,
+    );
+    await expect
+      .poll(() =>
+        proof.evaluate(
+          (el) => el instanceof HTMLImageElement && el.naturalWidth > 0,
+        ),
+      )
+      .toBe(true);
+    await screen("correction-history");
+    await page.keyboard.press("Escape");
+    await expect(button(t.correctionHistory)).toBeFocused();
     await label(t.reviewJump).selectOption("2");
     await expect(label(t.reviewText)).toHaveValue("P1 sous 15 minutes");
+    if (mobile) await button(t.reviewOriginal).press("Enter");
     const second = await visual();
     expect(second).toMatch(/regions\/2$/);
     await button(t.reviewApprove).press("Enter");
