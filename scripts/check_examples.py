@@ -362,9 +362,12 @@ def exercise(folder: Path) -> None:
         pending = run("read_review")
         assert pending["total"] == 2
         header, line = pending["items"]
+        coverage = run("version_pages")
+        assert coverage["total"] == coverage["processed"] == 1
+        if source == "png":
+            assert coverage["items"][0]["status"] == "ocr"
+            assert abs(coverage["items"][0]["reading_rotation"]) <= 1
         if source == "pdf":
-            coverage = run("version_pages")
-            assert coverage["total"] == coverage["processed"] == 1
             assert coverage["items"][0]["status"] == "mixed"
             assert coverage["items"][0]["confidence_min"] > 0
             assert coverage["items"][0]["layer_warning"] is None

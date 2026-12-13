@@ -73,7 +73,7 @@ def duration(worker: str, project: str) -> None:
                 row = conn.execute(
                     text("""SELECT v.state,v.attempts,v.runs,d.published,
                     (v.lease IS NOT NULL AND v.available>clock_timestamp()) AS held,
-                    (SELECT count(*) FROM pdf_pages p WHERE (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)) AS pages
+                    (SELECT count(*) FROM extraction_pages p WHERE (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)) AS pages
                     FROM versions v JOIN documents d ON (v.org_id,v.document_id)=(d.org_id,d.id)
                     WHERE document_id=:doc AND number=2"""),
                     params,
@@ -136,7 +136,7 @@ def duration(worker: str, project: str) -> None:
             )
             assert not conn.scalar(
                 text(
-                    "SELECT 1 FROM pdf_pages WHERE document_id=:doc AND payload IS NOT NULL"
+                    "SELECT 1 FROM extraction_pages WHERE document_id=:doc AND payload IS NOT NULL"
                 ),
                 params,
             )

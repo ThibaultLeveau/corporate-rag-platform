@@ -12,9 +12,11 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr=5.5.0-1* tesseract-ocr-eng=1:4.1.0-2 tesseract-ocr-fra=1:4.1.0-2 && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+# Each isolated page starts a new Python process on a read-only filesystem.
+RUN uv sync --frozen --no-dev --no-install-project --compile-bytecode
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 COPY service service
+RUN python -m compileall -q service
 COPY manual manual
 COPY migrations migrations
 COPY alembic.ini .

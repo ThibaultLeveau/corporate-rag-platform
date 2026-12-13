@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 from pypdf.generic import ContentStream
 
-from service import embeddings, generation, originals, pdf_jobs, pdf_regions
-from service.blocks import CaptureSettings, Chunk, PdfPage, Region
+from service import embeddings, generation, originals, page_jobs, pdf_regions
+from service.blocks import CaptureSettings, Chunk, ExtractedPage, Region
 from service.pdf_regions import pdf_page
 from tests import fixtures
 from tests.ocr_checks import acceptance_pdf, add_heading
@@ -121,7 +121,7 @@ def test_layer_warning_requires_review_before_approved_text_can_reach_chat(
 
     def parse(
         raw: originals.Original, policy: CaptureSettings, number: int, used: int
-    ) -> PdfPage:
+    ) -> ExtractedPage:
         # Keep the real PDF parser and layer checks. The production Tesseract
         # executable and coordinates are verified in the Linux container.
         lines = {2: "P1 sous 15 minutes", 4: "Support 24h"}
@@ -142,7 +142,7 @@ def test_layer_warning_requires_review_before_approved_text_can_reach_chat(
             assert isinstance(raw, bytes)
             return pdf_page(raw, policy, number, used)
 
-    with patch.object(pdf_jobs, "parse_page", side_effect=parse) as reads:
+    with patch.object(page_jobs, "parse_page", side_effect=parse) as reads:
         drain()
         assert reads.call_count == 4
     assert editor.get(path).json()["latest"]["state"] == "review"
@@ -163,7 +163,7 @@ def test_layer_warning_requires_review_before_approved_text_can_reach_chat(
         "body": "Support 24 h",
     }
     assert reader.post(review, json=correction).status_code == 404
-    with patch.object(pdf_jobs, "parse_page") as reread:
+    with patch.object(page_jobs, "parse_page") as reread:
         editor.post(review, json=correction).raise_for_status()
         assert editor.post(review, json=correction).status_code == 409
         editor.post(

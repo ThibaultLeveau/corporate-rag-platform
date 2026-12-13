@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import review
-from service.blocks import CaptureSettings, Chunk
+from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk
 from service.errors import Problem
 from service.segments import bounded
 
@@ -28,8 +28,13 @@ class Job(BaseModel):
 
 def profile(job: Job, policy: CaptureSettings) -> bytes:
     # Change the format revision whenever extraction semantics change.
+    schema = b"extraction-v2\0"
+    if job.format == "pdf":
+        schema = b"pdf-visible-v1\0"
+    elif job.format in IMAGE_TYPES:
+        schema = b"image-pages-v1\0"
     return hashlib.sha256(
-        (b"pdf-visible-v1\0" if job.format == "pdf" else b"extraction-v2\0")
+        schema
         + job.org.bytes
         + job.doc.bytes
         + job.number.to_bytes(4)

@@ -11,7 +11,7 @@ from pypdf.generic import ContentStream, DictionaryObject, NameObject
 from service.blocks import IMAGE_TYPES, CaptureSettings, Region
 from service.errors import Problem
 from service.ingestion import extract
-from service.pdf_jobs import parse_page
+from service.page_jobs import parse_image, parse_page
 
 
 def page(text: str, angle: int = 0) -> Image.Image:
@@ -158,7 +158,97 @@ def verify_layers() -> None:
     assert valid, "Unexpected transcription or source region"
 
 
+def rotated_tiff() -> bytes:
+    first = page("Intervention Atlas")
+    empty = Image.new("L", first.size, "white")
+    last = page("P1 sous 15 minutes", 90)
+    stream = BytesIO()
+    first.save(
+        stream,
+        "TIFF",
+        save_all=True,
+        append_images=[empty, last],
+        compression="tiff_deflate",
+    )
+    return stream.getvalue()
+
+
+def verify_frames() -> None:
+    from statistics import median
+
+    timings = []
+    edits = characters = 0
+    policy = CaptureSettings(languages="fr+en")
+    files = []
+    for fmt, codec in IMAGE_TYPES.items():
+        truth = "Incident P1 : 15 minutes"
+        raw = encode(page(truth), codec)
+        start = monotonic()
+        result = parse_image(fmt, raw, policy, 1)
+        timings.append(round((monotonic() - start) * 1000))
+        files.append(timings[-1])
+        assert (
+            result.status == "ocr"
+            and result.number == result.total == 1
+            and result.scanned
+        )
+        actual = " ".join(c.body for c in result.chunks)
+        edits += errors(truth, actual)
+        characters += len(truth)
+        assert re.findall(r"\d+", actual) == ["1", "15"]
+    for fmt in ("tif", "tiff"):
+        raw = rotated_tiff()
+        opened = monotonic()
+        for number, truth in enumerate(
+            ("Intervention Atlas", "", "P1 sous 15 minutes"), 1
+        ):
+            start = monotonic()
+            result = parse_image(fmt, raw, policy, number)
+            timings.append(round((monotonic() - start) * 1000))
+            assert result.number == number and result.total == 3
+            if number == 2:
+                assert (
+                    result.status == "blank"
+                    and not result.scanned
+                    and not result.chunks
+                )
+                continue
+            assert result.status == "ocr" and result.scanned
+            actual = " ".join(c.body for c in result.chunks)
+            edits += errors(truth, actual)
+            characters += len(truth)
+            assert actual == truth, (fmt, number)
+            region = result.chunks[0].location
+            assert isinstance(region, Region)
+            if number == 3:
+                assert abs((90 + region.rotation + 180) % 360 - 180) <= 1
+        files.append(round((monotonic() - opened) * 1000))
+    print(
+        "Image files verified",
+        len(files),
+        "median/p95 ms",
+        median(files),
+        max(files),
+        "total ms",
+        sum(files),
+    )
+    print(
+        "Image pages verified",
+        len(timings),
+        "CER",
+        edits,
+        characters,
+        "median/p95 ms",
+        median(timings),
+        max(timings),
+        "total ms",
+        sum(timings),
+    )
+    assert edits / characters < 0.05
+
+
 def verify() -> None:
+    verify_frames()
     verify_layers()
     for fmt, codec in IMAGE_TYPES.items():
         data = encode(page("Incident P1 : 15 minutes"), codec)

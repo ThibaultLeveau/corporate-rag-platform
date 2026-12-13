@@ -47,7 +47,7 @@ if __name__ == "__main__":
     from pathlib import Path
 
     from tests.excel import binary
-    from tests.ocr_checks import acceptance_pdf, tiled_pdf
+    from tests.ocr_checks import acceptance_pdf, rotated_tiff, tiled_pdf
     from tests.office import deck, spreadsheet
     from tests.publications import DITA, book, msg
 
@@ -64,6 +64,7 @@ if __name__ == "__main__":
     (target / "layers.pdf").write_bytes(acceptance_pdf())
     (target / "tiles.pdf").write_bytes(tiled_pdf(80, mixed=True))
     (target / "notice.png").write_bytes(scan())
+    (target / "shift.tiff").write_bytes(rotated_tiff())
     import zipfile
 
     with zipfile.ZipFile(target / "bundle.zip", "w") as archive:

@@ -12,24 +12,10 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import BinaryIO, get_args
 
-import pypdfium2 as pdfium  # type: ignore[import-untyped]
-
 # -I omits the repository from sys.path. Add only this trusted module root.
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from service import (
-    binary_excel,
-    dita,
-    edition,
-    epub,
-    markup,
-    odf,
-    ooxml,
-    outlook,
-    rtf,
-    text_sources,
-)
 from service.blocks import (
     IMAGE_TYPES,
     INLINE_SIZE,
@@ -41,9 +27,15 @@ from service.blocks import (
     FileType,
     Region,
 )
-from service.packages import office_package
-from service.pdf_regions import pdf_page, read_pdf, render
-from service.scans import BINARY, LANGUAGES, frames, highlight, ocr_command, scan
+from service.scans import (
+    BINARY,
+    LANGUAGES,
+    frames,
+    highlight,
+    image_page,
+    ocr_command,
+    read_frame,
+)
 from service.segments import Block, Row, bounded, cells, split
 
 
@@ -97,26 +89,46 @@ def plain(text: str, fmt: str) -> Iterator[Chunk]:
 def chunks(
     fmt: str, data: bytes | BinaryIO, settings: CaptureSettings
 ) -> Iterator[Chunk]:
-    if not isinstance(data, bytes):
-        if fmt not in LARGE_FORMATS:
+    if isinstance(data, bytes):
+        if (
+            (fmt != "article" and fmt not in get_args(FileType))
+            or not data
+            or len(data) > INLINE_SIZE
+        ):
             raise ValueError("invalid_file")
-        if fmt == "pdf":
-            yield from read_pdf(data, settings)
-        else:
-            yield from scan_images(fmt, data, settings)
-        return
-    if (
-        (fmt != "article" and fmt not in get_args(FileType))
-        or not data
-        or len(data) > INLINE_SIZE
-    ):
+    elif fmt not in LARGE_FORMATS:
         raise ValueError("invalid_file")
-    if fmt == "article":
-        yield from edition.chunks(data)
-    elif fmt == "pdf":
+    # Each page starts a short-lived isolated process. Load only the
+    # adapters needed for this format, especially on multipage scans.
+    if fmt == "pdf":
+        from service.pdf_regions import read_pdf
+
         yield from read_pdf(data, settings)
     elif fmt in IMAGE_TYPES:
         yield from scan_images(fmt, data, settings)
+    elif isinstance(data, bytes):
+        yield from document_chunks(fmt, data)
+    else:
+        raise ValueError("invalid_file")
+
+
+def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
+    from service import (
+        binary_excel,
+        dita,
+        edition,
+        epub,
+        markup,
+        odf,
+        ooxml,
+        outlook,
+        rtf,
+        text_sources,
+    )
+    from service.packages import office_package
+
+    if fmt == "article":
+        yield from edition.chunks(data)
     elif fmt == "msg":
         yield from outlook.message(data)
     elif fmt == "rtf":
@@ -152,10 +164,13 @@ def chunks(
 def scan_images(
     fmt: str, data: bytes | BinaryIO, settings: CaptureSettings
 ) -> Iterator[Chunk]:
-    if not settings.enabled:
-        raise ValueError("ocr_disabled")
-    for number, image in frames(fmt, data, settings.page_limit):
-        yield from scan(image, number, settings)
+    for number, total, image in frames(fmt, data, settings.page_limit):
+        result = read_frame(image, number, total, settings)
+        if result.status == "disabled":
+            raise ValueError("ocr_disabled")
+        if result.error or result.status == "unreadable":
+            raise ValueError(result.error or "ocr_failed")
+        yield from result.chunks
 
 
 def parse(fmt: str, data: bytes) -> list[Chunk]:
@@ -166,6 +181,10 @@ def image_preview(
     fmt: str, data: bytes | BinaryIO, number: int, region: Region
 ) -> bytes:
     if fmt == "pdf":
+        import pypdfium2 as pdfium  # type: ignore[import-untyped]
+
+        from service.pdf_regions import render
+
         with pdfium.PdfDocument(data) as document:
             page = document[number - 1]
             try:
@@ -173,7 +192,7 @@ def image_preview(
             finally:
                 page.close()
     else:
-        _, image = next(frames(fmt, data, 100, only=number))
+        _, _, image = next(frames(fmt, data, 100, only=number))
     return highlight(image, region)
 
 
@@ -219,6 +238,8 @@ if __name__ == "__main__":
             if len(data) > INLINE_SIZE:
                 raise ValueError("parser_limit")
         if sys.argv[1] == "article-image" and isinstance(data, bytes):
+            from service import edition
+
             sys.stdout.buffer.write(edition.normalize(data))
         elif preview:
             sys.stdout.buffer.write(
@@ -229,7 +250,16 @@ if __name__ == "__main__":
                     Region.model_validate_json(sys.argv[4]),
                 )
             )
+        elif sys.argv[1] in IMAGE_TYPES and sys.argv[3:4] == ["page"]:
+            settings = CaptureSettings.model_validate_json(sys.argv[2])
+            print(
+                image_page(
+                    sys.argv[1], data, settings, int(sys.argv[4])
+                ).model_dump_json(exclude_none=True)
+            )
         elif sys.argv[1] == "pdf" and sys.argv[3:4] == ["page"]:
+            from service.pdf_regions import pdf_page
+
             settings = CaptureSettings.model_validate_json(sys.argv[2])
             print(
                 pdf_page(

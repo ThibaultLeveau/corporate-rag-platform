@@ -11,7 +11,7 @@ from typing import BinaryIO
 
 from PIL import Image, ImageDraw, ImageOps
 
-from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk, Region
+from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk, ExtractedPage, Region
 from service.segments import MAX_CHARS, clean, windows
 
 BINARY = "/usr/bin/tesseract"
@@ -26,7 +26,7 @@ type Pixels = tuple[int, int, int, int]
 
 def frames(
     fmt: str, data: bytes | BinaryIO, limit: int, *, only: int | None = None
-) -> Iterator[tuple[int, Image.Image]]:
+) -> Iterator[tuple[int, int, Image.Image]]:
     with Image.open(
         io.BytesIO(data) if isinstance(data, bytes) else data,
         formats=[IMAGE_TYPES[fmt]],
@@ -45,7 +45,52 @@ def frames(
                 opaque.paste(rgba, mask=rgba.getchannel("A"))
                 image = opaque
             image.thumbnail((MAX_EDGE, MAX_EDGE), Image.Resampling.LANCZOS)
-            yield index + 1, image.convert("L")
+            yield index + 1, count, image.convert("L")
+
+
+def image_page(
+    fmt: str, raw: bytes | BinaryIO, settings: CaptureSettings, number: int
+) -> ExtractedPage:
+    if not 1 <= number <= settings.page_limit:
+        raise ValueError("parser_limit")
+    _, total, image = next(frames(fmt, raw, settings.page_limit, only=number))
+    return read_frame(image, number, total, settings)
+
+
+def read_frame(
+    image: Image.Image, number: int, total: int, settings: CaptureSettings
+) -> ExtractedPage:
+    if not has_ink(image):
+        return ExtractedPage(number=number, total=total, status="blank", chunks=[])
+    if not settings.enabled:
+        return ExtractedPage(number=number, total=total, status="disabled", chunks=[])
+    try:
+        lines = list(scan(image, number, settings))
+    except ValueError as exc:
+        if str(exc) not in {"ocr_failed", "ocr_missing"}:
+            raise
+        return ExtractedPage(
+            number=number,
+            total=total,
+            status="failed",
+            scanned=True,
+            chunks=[],
+            error="ocr_failed" if str(exc) == "ocr_failed" else "ocr_missing",
+        )
+    return ExtractedPage(
+        number=number,
+        total=total,
+        status="ocr" if lines else "unreadable",
+        scanned=True,
+        chunks=lines,
+    )
+
+
+def has_ink(image: Image.Image) -> bool:
+    darkest = image.getextrema()[0]
+    if isinstance(darkest, tuple):
+        raise TypeError("invalid_file")
+    return darkest < 235
 
 
 def pixels(box: Box, width: int, height: int) -> Pixels:
@@ -210,10 +255,7 @@ def scan(
 ) -> Iterator[Chunk]:
     zone = zone or (0, 0, image.width, image.height)
     crop = image.crop(zone)
-    extrema = crop.getextrema()[0]
-    if isinstance(extrema, tuple):
-        raise TypeError("invalid_file")
-    if extrema >= 235:
+    if not has_ink(crop):
         return
     lines, angle, size = orient(crop, settings)
     for line in lines:

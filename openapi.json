@@ -4248,6 +4248,17 @@
             "title": "Passages",
             "type": "integer"
           },
+          "reading_rotation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading Rotation"
+          },
           "reused": {
             "title": "Reused",
             "type": "boolean"
@@ -4276,6 +4287,7 @@
           "layer_warning",
           "scanned",
           "languages",
+          "reading_rotation",
           "passages",
           "characters",
           "confidence_min",

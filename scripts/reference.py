@@ -515,8 +515,8 @@ operations = {
     ),
     "version_pages": (
         "contributor",
-        "Vérifier la couverture et les couches de texte écartées par page PDF",
-        "Inspect PDF coverage and discarded text layers by page",
+        "Vérifier la couverture, les rotations et les alertes par page de PDF ou d’image",
+        "Inspect coverage, rotations and warnings for PDF and image pages",
         "",
     ),
     "version_blocks": (

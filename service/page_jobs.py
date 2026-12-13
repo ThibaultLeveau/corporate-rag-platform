@@ -1,4 +1,4 @@
-"""Fenced PDF checkpoints and bounded coverage summaries. No texts in the report."""
+"""Fenced PDF and image checkpoints and bounded coverage summaries. No texts in the report."""
 
 import hashlib
 from typing import Literal
@@ -9,12 +9,20 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import checkpoints, diagnostics, originals, parsers
-from service.blocks import CaptureSettings, LayerWarning, PageStatus, PdfPage
+from service.blocks import (
+    IMAGE_TYPES,
+    LARGE_FORMATS,
+    CaptureSettings,
+    ExtractedPage,
+    LayerWarning,
+    PageStatus,
+    Region,
+)
 from service.checkpoints import Job
 from service.errors import Problem
 from service.visibility import Visibility
 
-PAGE = TypeAdapter(PdfPage)
+PAGE = TypeAdapter(ExtractedPage)
 PAGES_PER_TURN = 12
 TURN_SECONDS = 20
 MAX_BYTES = 4 * 1024**2
@@ -22,25 +30,34 @@ MAX_BYTES = 4 * 1024**2
 
 def parse_page(
     raw: originals.Original, policy: CaptureSettings, number: int, used: int
-) -> PdfPage:
+) -> ExtractedPage:
     return parsers.run("pdf", raw, policy, PAGE, "page", str(number), str(used))
 
 
+def parse_image(
+    fmt: str, raw: originals.Original, policy: CaptureSettings, number: int
+) -> ExtractedPage:
+    if fmt not in IMAGE_TYPES:
+        raise Problem("invalid_file", 422)
+    return parsers.run(fmt, raw, policy, PAGE, "page", str(number))
+
+
 def fingerprint(job: Job, policy: CaptureSettings) -> bytes:
-    return hashlib.sha256(b"pdf-v1" + checkpoints.profile(job, policy)).digest()
+    family = b"pdf-v1" if job.format == "pdf" else b"image-v1"
+    return hashlib.sha256(family + checkpoints.profile(job, policy)).digest()
 
 
 def checksum(key: bytes, number: int, data: bytes) -> bytes:
     return hashlib.sha256(key + number.to_bytes(2) + data).digest()
 
 
-def restore(db: Session, job: Job, policy: CaptureSettings) -> dict[int, PdfPage]:
+def restore(db: Session, job: Job, policy: CaptureSettings) -> dict[int, ExtractedPage]:
     key = fingerprint(job, policy)
     params = {**job.model_dump(), "profile": key}
     # Called after locking the current version. Never mix OCR settings or reuse
     # a failed page on manual retry. A pause preserves the complete report.
     db.execute(
-        text("""DELETE FROM pdf_pages p USING versions v
+        text("""DELETE FROM extraction_pages p USING versions v
         WHERE (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)
           AND v.org_id=:org AND v.document_id=:doc AND v.number=:number
           AND v.lease=:lease AND v.available>clock_timestamp() AND v.state='indexing'
@@ -48,7 +65,7 @@ def restore(db: Session, job: Job, policy: CaptureSettings) -> dict[int, PdfPage
         params,
     )
     rows = db.execute(
-        text("""UPDATE pdf_pages p SET reused=true FROM versions v
+        text("""UPDATE extraction_pages p SET reused=true FROM versions v
         WHERE (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)
           AND v.org_id=:org AND v.document_id=:doc AND v.number=:number
           AND v.lease=:lease AND v.available>clock_timestamp() AND v.state='indexing'
@@ -56,7 +73,7 @@ def restore(db: Session, job: Job, policy: CaptureSettings) -> dict[int, PdfPage
         RETURNING p.number,p.total,p.status,p.checksum,p.payload"""),
         params,
     )
-    result: dict[int, PdfPage] = {}
+    result: dict[int, ExtractedPage] = {}
     for row in rows:
         if checksum(key, row.number, row.payload) != row.checksum:
             raise Problem("integrity_failed", 503)
@@ -77,11 +94,16 @@ def restore(db: Session, job: Job, policy: CaptureSettings) -> dict[int, PdfPage
 
 
 def save(
-    db: Session, job: Job, policy: CaptureSettings, page: PdfPage, elapsed: int
+    db: Session, job: Job, policy: CaptureSettings, page: ExtractedPage, elapsed: int
 ) -> None:
     key = fingerprint(job, policy)
     data = PAGE.dump_json(page)
     metrics = diagnostics.measure(page.chunks, policy.threshold)
+    angles = {
+        chunk.location.rotation
+        for chunk in page.chunks
+        if isinstance(chunk.location, Region) and chunk.location.confidence is not None
+    }
     params = {
         **job.model_dump(),
         "page": page.number,
@@ -90,6 +112,7 @@ def save(
         "warning": page.layer_warning,
         "scanned": page.scanned,
         "languages": policy.languages if page.scanned else None,
+        "rotation": next(iter(angles)) if len(angles) == 1 and page.scanned else None,
         "passages": metrics.passages,
         "characters": metrics.characters,
         "confidence": metrics.confidence_min,
@@ -101,14 +124,14 @@ def save(
     }
     if not db.scalar(
         text("""SELECT coalesce(sum(octet_length(payload)),0)+:bytes<=:budget
-        FROM pdf_pages WHERE org_id=:org AND document_id=:doc AND version=:number"""),
+        FROM extraction_pages WHERE org_id=:org AND document_id=:doc AND version=:number"""),
         {**params, "bytes": len(data), "budget": MAX_BYTES},
     ):
         raise Problem("parser_limit", 422)
     if not db.scalar(
-        text("""INSERT INTO pdf_pages(org_id,document_id,version,number,total,status,layer_warning,
-        scanned,languages,passages,characters,confidence_min,low_confidence,elapsed_ms,profile,payload,checksum)
-        SELECT org_id,document_id,number,:page,:total,:status,:warning,:scanned,:languages,:passages,
+        text("""INSERT INTO extraction_pages(org_id,document_id,version,number,total,status,layer_warning,
+        scanned,languages,reading_rotation,passages,characters,confidence_min,low_confidence,elapsed_ms,profile,payload,checksum)
+        SELECT org_id,document_id,number,:page,:total,:status,:warning,:scanned,:languages,:rotation,:passages,
             :characters,:confidence,:low,:elapsed,:profile,:payload,:checksum
         FROM versions WHERE org_id=:org AND document_id=:doc AND number=:number
           AND lease=:lease AND available>clock_timestamp() AND state='indexing'
@@ -135,6 +158,7 @@ class PageResult(BaseModel):
     layer_warning: LayerWarning | None
     scanned: bool
     languages: Literal["fr", "en", "fr+en"] | None
+    reading_rotation: float | None
     passages: int
     characters: int
     confidence_min: int | None
@@ -153,13 +177,13 @@ class Coverage(BaseModel):
 def report(
     db: Session, rights: Visibility, doc: UUID, version: int, offset: int, limit: int
 ) -> Coverage:
-    if diagnostics.diagnose(db, rights, doc, version).format != "pdf":
+    if diagnostics.diagnose(db, rights, doc, version).format not in LARGE_FORMATS:
         raise Problem()
     result = (
         db.execute(
             text("""WITH summary AS (
-        SELECT number,total,status,layer_warning,scanned,languages,passages,characters,confidence_min,low_confidence,elapsed_ms,reused
-        FROM pdf_pages WHERE org_id=:org AND document_id=:doc AND version=:version
+        SELECT number,total,status,layer_warning,scanned,languages,reading_rotation,passages,characters,confidence_min,low_confidence,elapsed_ms,reused
+        FROM extraction_pages WHERE org_id=:org AND document_id=:doc AND version=:version
     ) SELECT max(total) AS total,count(*) AS processed,
        count(*) FILTER(WHERE layer_warning IS NOT NULL OR low_confidence OR status IN ('disabled','unreadable','failed')) AS attention,
        ARRAY(SELECT to_json(item) FROM (SELECT * FROM summary ORDER BY
@@ -176,6 +200,6 @@ def report(
         .mappings()
         .one()
     )
-    report = Coverage.model_validate(result)
+    coverage = Coverage.model_validate(result)
     diagnostics.diagnose(db, rights, doc, version)
-    return report
+    return coverage

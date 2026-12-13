@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy import text
 
-from service import embeddings, generation, ingestion, library, review
-from service.blocks import CaptureSettings, Chunk, Region
+from service import embeddings, generation, ingestion, library, page_jobs, review
+from service.blocks import CaptureSettings, Chunk, ExtractedPage, Region
 from service.db import engine
 from service.errors import Problem
 from tests import fixtures
@@ -109,11 +109,17 @@ def test_review_replace_and_revoke(
     # This deterministic recognizer simulates a single bad line for the authorization tests.
     with (
         patch.object(
-            ingestion,
-            "extract",
-            return_value=[
-                Chunk(body="Incident P1 : I5 minutes", location=region, page=1)
-            ],
+            page_jobs,
+            "parse_image",
+            return_value=ExtractedPage(
+                number=1,
+                total=1,
+                status="ocr",
+                scanned=True,
+                chunks=[
+                    Chunk(body="Incident P1 : I5 minutes", location=region, page=1)
+                ],
+            ),
         ),
         patch.object(embeddings, "encode") as encode,
     ):

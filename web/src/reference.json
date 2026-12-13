@@ -3968,8 +3968,8 @@
   {
     "id": "version_pages",
     "role": "contributor",
-    "fr": "Vérifier la couverture et les couches de texte écartées par page PDF",
-    "en": "Inspect PDF coverage and discarded text layers by page",
+    "fr": "Vérifier la couverture, les rotations et les alertes par page de PDF ou d’image",
+    "en": "Inspect coverage, rotations and warnings for PDF and image pages",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/pages",
     "status": "200",
     "output": "Coverage · attention, items, processed, total",
