@@ -1,0 +1,176 @@
+"""Replay the released V1 contract and a strict client on unextended data."""
+
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from service import embeddings, generation
+from service.main import app
+from tests import fixtures
+from tests.test_access import organization, pwd, signed
+from tests.test_knowledge import configured, drain, file
+
+V1 = "dd68192247b986197e18221edb157b23ea82455b"
+type Object = dict[str, Any]
+
+
+def snapshot(filename: str) -> Any:
+    # CI already checks out full history for the secret scan. Read only the
+    # published JSON artifacts, never run code from the earlier revision.
+    return json.loads(
+        subprocess.check_output(["git", "show", V1 + ":" + filename], timeout=10)
+    )
+
+
+def strict(original: Object, name: str, value: Object) -> None:
+    schema = original["components"]["schemas"][name]
+    assert set(schema.get("required", [])) <= value.keys()
+    if schema.get("additionalProperties") is False:
+        assert not value.keys() - schema["properties"].keys(), name
+    for key, prop in schema["properties"].items():
+        if "enum" in prop and key in value:
+            assert value[key] in prop["enum"]
+
+
+def test_v1_client_session_to_citation(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+    original = snapshot("openapi.json")
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    email = owner.get("/api/v1/session").json()["email"]
+    client = signed("/session", email=email, password=pwd)
+    strict(original, "Profile", client.get("/api/v1/session").json())
+    data = b"Incident P1 : 15 minutes."
+    old_body = {**file(data), "title": "Support"}
+    strict(original, "Publication", old_body)
+    created = client.post(org + "/documents", json=old_body).raise_for_status().json()
+    strict(original, "Document", created)
+    url = org + "/documents/" + created["id"]
+    drain()
+    current = client.get(url).raise_for_status().json()
+    listed = client.get(org + "/documents?state=ready").raise_for_status().json()
+    strict(original, "Library", listed)
+    assert listed["items"] == [current]
+    strict(original, "Document", current)
+    strict(original, "Version", current["latest"])
+    assert current["published"] == 1
+    question = {"question": "Quel délai pour un incident P1 ?"}
+    strict(original, "Ask", question)
+    evidence = client.post(org + "/search", json=question).raise_for_status().json()[0]
+    strict(original, "Passage", evidence)
+    answer = client.post(org + "/answers", json=question).raise_for_status().json()
+    strict(original, "Transcript", answer)
+    turn = answer["turns"][0]
+    strict(original, "Turn", turn)
+    assert "15 minutes" in turn["answer"] and turn["citations"] == [evidence["id"]]
+    history = client.get(org + "/conversations").json()[0]
+    strict(original, "Conversation", history)
+    assert history["id"] == answer["id"]
+    assert client.get(org + "/citations/" + evidence["id"]).json() == evidence
+    assert client.get(url + "/versions/1/file").content == data
+    assert client.delete("/api/v1/session").is_success
+    assert client.get(url).status_code == 401
+
+
+def verify_field(old: Object, new: Object) -> None:
+    """Only allow added enum values, including in nullable filters."""
+    for key in old.keys() | new.keys():
+        if key == "enum":
+            assert set(old[key]) <= set(new[key])
+        elif key == "anyOf":
+            for before, after in zip(old[key], new[key], strict=True):
+                verify_field(before, after)
+        elif key not in {"description", "title", "examples"}:
+            assert old[key] == new[key], key
+
+
+def parameters(operation: Object) -> dict[tuple[str, str], Object]:
+    return {
+        (param["in"], param["name"]): param for param in operation.get("parameters", [])
+    }
+
+
+def verify_contract(original: Object, current: Object) -> None:
+    for path, methods in original["paths"].items():
+        assert path in current["paths"], path
+        for method, operation in methods.items():
+            assert method in current["paths"][path], (path, method)
+            updated = current["paths"][path][method]
+            for key in ("operationId", "requestBody", "security"):
+                assert operation.get(key) == updated.get(key), (path, method, key)
+            for code, response in operation["responses"].items():
+                assert updated["responses"].get(code) == response, (path, method, code)
+            old, new = parameters(operation), parameters(updated)
+            assert old.keys() <= new.keys(), path
+            for identifier, param in new.items():
+                if identifier in old:
+                    assert old[identifier].get("required", False) == param.get(
+                        "required", False
+                    )
+                    verify_field(old[identifier]["schema"], param["schema"])
+                else:
+                    assert not param.get("required", False), identifier
+    for name, previous in original["components"]["schemas"].items():
+        assert name in current["components"]["schemas"], name
+        schema = current["components"]["schemas"][name]
+        assert set(previous.get("required", [])) == set(schema.get("required", [])), (
+            name
+        )
+        for key in ("type", "additionalProperties"):
+            assert previous.get(key) == schema.get(key), name
+        for field, definition in previous.get("properties", {}).items():
+            assert field in schema["properties"], (name, field)
+            verify_field(definition, schema["properties"][field])
+
+
+def test_released_operations_and_instructions() -> None:
+    original = snapshot("openapi.json")
+    verify_contract(original, app.openapi())
+    current = {
+        row["id"]: row for row in json.loads(Path("web/src/reference.json").read_text())
+    }
+    previous = snapshot("web/src/reference.json")
+    assert (
+        len(previous)
+        == sum(len(methods) for methods in original["paths"].values())
+        == 52
+    )
+    for operation in previous:
+        for key in ("route", "status", "role"):
+            assert current[operation["id"]][key] == operation[key]
+
+
+@pytest.mark.parametrize(
+    "change", ["route", "parameter", "format", "type", "property", "status", "body"]
+)
+def test_breaking_contract_is_rejected(change: str) -> None:
+    original = snapshot("openapi.json")
+    current = snapshot("openapi.json")
+    documents = current["paths"]["/api/v1/organizations/{org_id}/documents"]
+    schemas = current["components"]["schemas"]
+    match change:
+        case "route":
+            del documents["post"]
+        case "parameter":
+            documents["get"]["parameters"].append(
+                {"name": "folder", "in": "query", "required": True}
+            )
+        case "format":
+            schemas["Publication"]["properties"]["format"]["enum"].remove("pdf")
+        case "type":
+            schemas["Document"]["properties"]["title"]["type"] = "integer"
+        case "property":
+            del schemas["Version"]["properties"]["state"]
+        case "status":
+            del documents["post"]["responses"]["202"]
+        case "body":
+            schemas["Ask"]["required"].append("folder_id")
+    with pytest.raises(AssertionError):
+        verify_contract(original, current)

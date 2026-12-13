@@ -364,7 +364,8 @@ def test_archive_rechecks_direct_access_context_and_model(operator: TestClient) 
     assert reader.get(citation).is_success
     assert reader.get(url + "/versions/1/file").content == b"P1 : 15 minutes."
     assert owner.put(archive, json={"document_ids": [doc], "archived": True}).is_success
-    assert owner.get(org + "/documents?archived=true").json()["total"] == 1
+    archived = owner.get(org + "/documents?archived=true").json()
+    assert archived["total"] == 1 and archived["items"][0]["archived"] is True
     assert reader.get(org + "/documents?archived=true").json()["total"] == 0
     assert owner.put(archive, json=change).json()["code"] == "nested_archive"
     with engine.begin() as conn:

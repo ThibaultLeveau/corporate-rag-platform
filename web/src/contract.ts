@@ -1724,11 +1724,8 @@ export interface components {
        * Format: uuid
        */
       id: string;
-      /**
-       * Include Subfolders
-       * @default false
-       */
-      include_subfolders: boolean;
+      /** Include Subfolders */
+      include_subfolders?: boolean;
       /** Preview */
       preview: string;
       /** Team Id */
@@ -1870,12 +1867,9 @@ export interface components {
     /** Document */
     Document: {
       /** Archived */
-      archived: boolean;
-      /**
-       * Article
-       * @default false
-       */
-      article: boolean;
+      archived?: boolean;
+      /** Article */
+      article?: boolean;
       /** Branch Id */
       branch_id?: string | null;
       /** Editable */
@@ -1891,7 +1885,7 @@ export interface components {
       /** Published */
       published: number | null;
       /** Tags */
-      tags: string[];
+      tags?: string[];
       /** Team Id */
       team_id?: string | null;
       /** Title */
@@ -2949,11 +2943,8 @@ export interface components {
        * Format: uuid
        */
       id: string;
-      /**
-       * Include Subfolders
-       * @default false
-       */
-      include_subfolders: boolean;
+      /** Include Subfolders */
+      include_subfolders?: boolean;
       /** Preview */
       preview: string;
       /** Team Id */
