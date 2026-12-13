@@ -82,7 +82,7 @@ def test_preview_is_explicit_and_never_exposes_unreviewed_content(
     ):
         drain()
         encode.assert_not_called()
-        assert owner.get(doc).json()["latest"]["state"] == "review"
+        assert owner.get(doc).json()["latest"]["details"]["state"] == "review"
         location = owner.get(url + "/review").json()["items"][0]["chunk"]["location"]
         assert location["adjustment"]["black"] >= 235
         region = url + "/regions/1"
@@ -120,7 +120,7 @@ def test_preview_is_explicit_and_never_exposes_unreviewed_content(
         assert member.get(doc + "/passages").json()[0]["location"] == location
         assert member.get(region).content == before
         assert member.get(enhanced).content == response.content
-        assert member.get(url + "/file").content == raw
+        assert member.get(url + "/file?original=true").content == raw
         assert other.get(region).status_code == other.get(enhanced).status_code == 404
         owner.delete(doc).raise_for_status()
         assert member.get(enhanced).status_code == 404

@@ -90,6 +90,8 @@ fi
 EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python examples/administration.py
 python -m tests.seed
 if [[ "$suite" != browsers ]]; then
+  python -m tests.legacy
+  npm --prefix web run legacy
   # Interrupt only the worker of this disposable Compose project.
   python -m tests.import_drill "$(stack ps -q worker)" "rag-check-$$"
   python -m tests.ocr_drill "$(stack ps -q worker)" "rag-check-$$"

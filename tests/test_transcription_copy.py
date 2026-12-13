@@ -66,7 +66,7 @@ def test_private_copy_preserves_exclusions_edits_and_old_source(
         editor.post(create, json={"expected_latest": 1}, headers=headers).status_code
         == 409
     )
-    raw = author.get(version + "/file").raise_for_status().content
+    raw = author.get(version + "/file?original=true").raise_for_status().content
     selection = {"question": QUESTION, "document_ids": [doc.split("/")[-1]]}
 
     def answer() -> dict[str, Any]:
@@ -117,7 +117,7 @@ def test_private_copy_preserves_exclusions_edits_and_old_source(
     assert author.get(version + "/corrections").json()["total"] == 1
     assert owner.get(target + "/review").status_code == 404
     assert owner.get(target + "/regions/1").status_code == 404
-    assert editor.get(target + "/file").status_code == 404
+    assert editor.get(target + "/file?original=true").status_code == 404
     assert (
         editor.get(target + "/regions/1").content
         == author.get(version + "/regions/1").content
@@ -144,7 +144,7 @@ def test_private_copy_preserves_exclusions_edits_and_old_source(
     ):
         drain()
     assert "15 minutes" in answer()["answer"]
-    assert author.get(version + "/file").content == raw
+    assert author.get(version + "/file?original=true").content == raw
     assert editor.get(doc).json()["latest"]["state"] == "failed"
     editor.post(doc + "/retry").raise_for_status()
     new = editor.get(target + "/review").json()
@@ -160,7 +160,7 @@ def test_private_copy_preserves_exclusions_edits_and_old_source(
     with patch.object(page_jobs, "parse_page") as parse:
         drain()
         parse.assert_not_called()
-    assert editor.get(target + "/file").content == raw
+    assert editor.get(target + "/file?original=true").content == raw
     assert author.get(citation).status_code == 404
     latest = answer()
     assert "5 minutes" in latest["answer"] and "15 minutes" not in latest["answer"]
@@ -213,7 +213,10 @@ def test_failed_copy_cannot_replace_the_source(
             assert editor.get(doc).json()["latest"]["number"] == 2
         finally:
             path.write_bytes(pristine)
-        assert editor.get(version + "/file").raise_for_status().content == pristine
+        assert (
+            editor.get(version + "/file?original=true").raise_for_status().content
+            == pristine
+        )
         return
     assert start() == 202
     job = ingestion.claim()
@@ -244,7 +247,7 @@ def test_failed_copy_cannot_replace_the_source(
         ).raise_for_status()
     if event != "delete":
         assert author.get(doc).json()["published"] == 2
-        assert author.get(version + "/file").is_success
+        assert author.get(version + "/file?original=true").is_success
 
 
 def test_uncorrected_image_can_be_reviewed_without_repeating_ocr(
@@ -265,7 +268,7 @@ def test_uncorrected_image_can_be_reviewed_without_repeating_ocr(
         patch.object(embeddings, "remote") as encode,
     ):
         drain()
-        assert owner.get(path).json()["latest"]["state"] == "review"
+        assert owner.get(path).json()["latest"]["details"]["state"] == "review"
         owner.post(
             path + "/versions/2/review", json={"action": "approve", "revision": 1}
         ).raise_for_status()

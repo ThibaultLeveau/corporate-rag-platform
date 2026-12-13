@@ -136,9 +136,9 @@ def test_workbook_permissions_and_provenance(
     drain()
     assert lea.get(base).json()["latest"]["state"] == "failed"
     assert lea.get(ref).is_success
-    assert lea.get(base + "/versions/1/file").content == data
+    assert lea.get(base + "/versions/1/file?original=true").content == data
     assign(owner, org, lea, [])
-    for url in (base, ref, base + "/versions/1/file"):
+    for url in (base, ref, base + "/versions/1/file?original=true"):
         assert lea.get(url).status_code == 404
     assert not lea.get(org + "/conversations").json()
     batch = (
@@ -156,4 +156,4 @@ def test_workbook_permissions_and_provenance(
     drain()
     published = org + "/documents/" + item["document_id"]
     assert owner.get(published).json()["published"] == 1
-    assert owner.get(published + "/versions/1/file").content == data
+    assert owner.get(published + "/versions/1/file?original=true").content == data

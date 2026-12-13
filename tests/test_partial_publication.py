@@ -77,7 +77,9 @@ def test_confirmation_is_exact_search_and_history_follow_the_source(
         drain()
         sent.assert_not_called()
     pending = editor.get(path).json()
-    assert pending["published"] == 1 and pending["latest"]["state"] == "review"
+    assert (
+        pending["published"] == 1 and pending["latest"]["details"]["state"] == "review"
+    )
     assert reader.get(path + "/passages").json()[0]["body"] == "Archive"
     assert reader.get(version + "/file").status_code == 404
     draft = editor.get(review).raise_for_status().json()

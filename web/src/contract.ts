@@ -5095,6 +5095,8 @@ export interface components {
        * Format: date-time
        */
       created: string;
+      /** @description Use these source attributes when present. The outer fields describe the V1 download and status. */
+      details?: components["schemas"]["VersionDetails"] | null;
       /** Error */
       error: string | null;
       /**
@@ -5102,6 +5104,70 @@ export interface components {
        * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
        */
       excluded_pages?: number[];
+      /**
+       * Format
+       * @enum {string}
+       */
+      format: "pdf" | "docx" | "md" | "txt";
+      /**
+       * Has Note
+       * @description Present only for a contributor requesting note indicators.
+       */
+      has_note?: boolean;
+      /** Number */
+      number: number;
+      /** Ocr Count */
+      ocr_count?: number | null;
+      /** Passage Count */
+      passage_count?: number | null;
+      /** Restored From */
+      restored_from?: number | null;
+      /**
+       * Retryable
+       * @default false
+       */
+      retryable: boolean;
+      /** Reused Count */
+      reused_count?: number | null;
+      /** Size */
+      size: number;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "pending" | "indexing" | "ready" | "failed";
+    };
+    /** VersionComparison */
+    VersionComparison: {
+      /** Added */
+      added: number;
+      /** Against */
+      against: number;
+      /**
+       * Against Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      against_excluded_pages?: number[];
+      /** Changed */
+      changed: number;
+      /**
+       * Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      excluded_pages?: number[];
+      /** Items */
+      items: components["schemas"]["VersionDifference"][];
+      /** Removed */
+      removed: number;
+      /** Total */
+      total: number;
+      /** Unchanged */
+      unchanged: number;
+      /** Version */
+      version: number;
+    };
+    /** VersionDetails */
+    VersionDetails: {
       /**
        * Format
        * @enum {string}
@@ -5163,61 +5229,10 @@ export interface components {
         | "tiff"
         | "bmp";
       /**
-       * Has Note
-       * @description Present only for a contributor requesting note indicators.
-       */
-      has_note?: boolean;
-      /** Number */
-      number: number;
-      /** Ocr Count */
-      ocr_count?: number | null;
-      /** Passage Count */
-      passage_count?: number | null;
-      /** Restored From */
-      restored_from?: number | null;
-      /**
-       * Retryable
-       * @default false
-       */
-      retryable: boolean;
-      /** Reused Count */
-      reused_count?: number | null;
-      /** Size */
-      size: number;
-      /**
        * State
        * @enum {string}
        */
       state: "pending" | "indexing" | "review" | "ready" | "failed";
-    };
-    /** VersionComparison */
-    VersionComparison: {
-      /** Added */
-      added: number;
-      /** Against */
-      against: number;
-      /**
-       * Against Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
-       */
-      against_excluded_pages?: number[];
-      /** Changed */
-      changed: number;
-      /**
-       * Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
-       */
-      excluded_pages?: number[];
-      /** Items */
-      items: components["schemas"]["VersionDifference"][];
-      /** Removed */
-      removed: number;
-      /** Total */
-      total: number;
-      /** Unchanged */
-      unchanged: number;
-      /** Version */
-      version: number;
     };
     /** VersionDifference */
     VersionDifference: {
@@ -14259,7 +14274,10 @@ export interface operations {
   };
   download_api_v1_organizations__org_id__documents__document_id__versions__version__file_get: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Request original bytes for formats added after V1. Otherwise these formats download as UTF-8 passages. */
+        original?: boolean;
+      };
       header?: never;
       path: {
         org_id: string;

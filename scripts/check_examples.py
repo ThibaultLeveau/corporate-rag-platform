@@ -238,7 +238,8 @@ def exercise(folder: Path) -> None:
     def ready(target: str = "ready") -> None:
         deadline = time.monotonic() + 25
         while time.monotonic() < deadline:
-            state = run("get_document")["latest"]["state"]
+            latest = run("get_document")["latest"]
+            state = latest.get("details", latest)["state"]
             if state == target:
                 return
             assert state != "failed"
@@ -417,7 +418,7 @@ def exercise(folder: Path) -> None:
                 CORRECTION_TEXT=expected,
                 CORRECTION_REASON="wording",
             )
-            assert run("submit_review")["latest"]["state"] == "review"
+            assert run("submit_review")["latest"]["details"]["state"] == "review"
             assert run("submit_review", 409)["code"] == "review_conflict"
             del env["CORRECTION_TEXT"], env["CORRECTION_REASON"]
             entry = run("list_corrections")["items"][0]

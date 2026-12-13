@@ -786,11 +786,21 @@ def coverage_headers(excluded: list[int]) -> dict[str, str]:
     },
 )
 def download(
-    org_id: UUID, document_id: UUID, version: int, db: Db, user: User
+    org_id: UUID,
+    document_id: UUID,
+    version: int,
+    db: Db,
+    user: User,
+    original: Annotated[
+        bool,
+        Query(
+            description="Request original bytes for formats added after V1. Otherwise these formats download as UTF-8 passages."
+        ),
+    ] = False,
 ) -> Response:
     identity.limit("download:" + str(user.id), 60)
     filename, size, blocks, excluded = library.stream(
-        db, user, org_id, document_id, version
+        db, user, org_id, document_id, version, original_file=original
     )
     return StreamingResponse(
         content=blocks,

@@ -4705,7 +4705,7 @@
     "en": "Read version status and failure details",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "200",
-    "output": "Version[] · corrected_count, created, error, excluded_pages, format, has_note, number, ocr_count, passage_count, restored_from, retryable, reused_count, size, state",
+    "output": "Version[] · corrected_count, created, details, error, excluded_pages, format, has_note, number, ocr_count, passage_count, restored_from, retryable, reused_count, size, state",
     "inputs": [
       {
         "name": "org_id",
@@ -6896,6 +6896,12 @@
         "source": "path",
         "type": "integer",
         "required": true
+      },
+      {
+        "name": "original",
+        "source": "query",
+        "type": "boolean",
+        "required": false
       }
     ],
     "errors": [
@@ -6911,7 +6917,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/file\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/file?original=true\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "search",

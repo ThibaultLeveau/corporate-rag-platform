@@ -190,7 +190,7 @@ def main() -> None:
             source["location"]["address"] == "B2"
             and source["location"]["value"] == "15 minutes"
         )
-        file = path + "/versions/" + str(source["version"]) + "/file"
+        file = path + "/versions/" + str(source["version"]) + "/file?original=true"
         assert member.get(file).raise_for_status().content == original
         assert owner.get(file).status_code == owner.get(citation).status_code == 404
         versions = path + "/versions"
@@ -211,7 +211,10 @@ def main() -> None:
             versions + "/1/restore", json={"expected_latest": 2}
         ).raise_for_status()
         wait_until_ready(3)
-        assert member.get(versions + "/3/file").raise_for_status().content == original
+        assert (
+            member.get(versions + "/3/file?original=true").raise_for_status().content
+            == original
+        )
         assert member.get(citation).status_code == 404
         move = {
             "source": {"document_ids": [document["id"]]},
@@ -263,7 +266,7 @@ def main() -> None:
         while time.monotonic() < deadline:
             latest = member.get(path).raise_for_status().json()
             assert latest["published"] == 3
-            if latest["latest"]["state"] == "review":
+            if latest["latest"].get("details", latest["latest"])["state"] == "review":
                 break
             if latest["latest"]["state"] == "failed":
                 raise RuntimeError("OCR failed")

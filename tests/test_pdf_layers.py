@@ -145,7 +145,7 @@ def test_layer_warning_requires_review_before_approved_text_can_reach_chat(
     with patch.object(page_jobs, "parse_page", side_effect=parse) as reads:
         drain()
         assert reads.call_count == 4
-    assert editor.get(path).json()["latest"]["state"] == "review"
+    assert editor.get(path).json()["latest"]["details"]["state"] == "review"
     assert reader.get(report).status_code == owner.get(report).status_code == 404
     assert editor.post(org + "/search", json=query).json() == []
     coverage = editor.get(report).raise_for_status().json()

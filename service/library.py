@@ -349,12 +349,38 @@ def original(
 
 
 def stream(
-    db: Session, actor: identity.Actor, org: UUID, doc: UUID, version: int
+    db: Session,
+    actor: identity.Actor,
+    org: UUID,
+    doc: UUID,
+    version: int,
+    *,
+    original_file: bool = True,
 ) -> tuple[str, int, Iterator[bytes], list[int]]:
     name, source, excluded = original(
         db, visibility(db, org, actor, lock=True), doc, version
     )
     hashes = source.check()
+    filename = name
+    size = source.size
+    payload = source.blocks(hashes)
+    stem, _, extension = name.rpartition(".")
+    if not original_file and not s.legacy_format(extension):
+        # The four-format client gets exactly the published passages. Never
+        # fall back to the binary if there is no authorized representation.
+        rows = db.scalars(
+            text("""SELECT p.body FROM passages p JOIN documents d
+                ON (d.org_id,d.id,d.published)=(p.org_id,p.document_id,p.version)
+                WHERE p.org_id=:org AND p.document_id=:doc AND p.version=:version
+                ORDER BY p.position"""),
+            {"org": org, "doc": doc, "version": version},
+        )
+        content = "\n\n".join(rows).encode("utf-8")
+        if not content:
+            raise Problem("integrity_failed", 503)
+        filename = stem + ".txt"
+        size = len(content)
+        payload = iter([content])
 
     def authorize(session: Session) -> None:
         current = original(
@@ -368,13 +394,13 @@ def stream(
     authorize(db)
 
     def chunks() -> Iterator[bytes]:
-        for block in source.blocks(hashes):
+        for block in payload:
             # Release the lock before a slow client can stall a revocation.
             with Session(engine) as session, session.begin():
                 authorize(session)
             yield block
 
-    return name, source.size, chunks(), excluded
+    return filename, size, chunks(), excluded
 
 
 def download(

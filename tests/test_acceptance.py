@@ -89,7 +89,9 @@ def test_restricted_evidence_lifecycle(
     drain()
     review = url + "/versions/2/review"
     pending = author.get(url).json()
-    assert pending["latest"]["state"] == "review" and pending["published"] == 1
+    assert (
+        pending["latest"]["details"]["state"] == "review" and pending["published"] == 1
+    )
     assert author.get(source).json()["body"] == initial.decode()
     assert author.get(conversation).is_success
     assert [r["body"] for r in author.post(org + "/search", json=query).json()] == [

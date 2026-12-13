@@ -83,6 +83,7 @@ def seed() -> None:
                 "desktop.imports",
                 "mobile.imports",
                 "mobile.drill",
+                "mobile.legacy",
                 "mobile.concurrency",
                 "desktop.resume",
                 "mobile.resume",

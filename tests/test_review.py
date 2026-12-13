@@ -174,7 +174,7 @@ def test_review_replace_and_revoke(
         encode.assert_not_called()
     assert author.get(doc).json()["published"] == 1
     assert author.get(doc).json()["latest"]["state"] == "failed"
-    assert author.post(doc + "/retry").json()["latest"]["state"] == "review"
+    assert author.post(doc + "/retry").json()["latest"]["details"]["state"] == "review"
     revision = author.get(url).json()["revision"]
     assert author.post(url, json={"action": "approve", "revision": revision}).is_success
     with patch.object(embeddings, "encode", wraps=embeddings.encode) as encode:

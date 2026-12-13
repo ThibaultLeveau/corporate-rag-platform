@@ -139,7 +139,7 @@ def test_large_document_lifecycle(
         assert path == on_disk(key, 1)
         assert owner.get(org + "/import-limits").json()["staged_bytes"] == 0
         drain()
-        assert owner.get(doc).json()["latest"]["state"] == "review"
+        assert owner.get(doc).json()["latest"]["details"]["state"] == "review"
         assert path == on_disk(key, 1)
         preview = base + "/1/regions/1"
         assert reader.get(preview).status_code == 403

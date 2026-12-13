@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypeGuard, get_args
 from uuid import UUID
 
 from pydantic import (
@@ -9,6 +9,7 @@ from pydantic import (
     Field,
     SecretStr,
     StringConstraints,
+    field_serializer,
     field_validator,
 )
 
@@ -428,7 +429,25 @@ ExcludedPages = Annotated[
 ]
 
 
+LegacyFormat = Literal["pdf", "docx", "md", "txt"]
+LegacyState = Literal["pending", "indexing", "ready", "failed"]
+
+
+def legacy_format(fmt: str) -> TypeGuard[LegacyFormat]:
+    return fmt in get_args(LegacyFormat)
+
+
+class VersionDetails(BaseModel):
+    format: FileType
+    state: Stage
+
+
 class Version(BaseModel):
+    details: VersionDetails | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Use these source attributes when present. The outer fields describe the V1 download and status.",
+    )
     has_note: bool = Field(
         default_factory=bool,
         exclude_if=lambda value: not value,
@@ -449,6 +468,20 @@ class Version(BaseModel):
     reused_count: int | None = None
     ocr_count: int | None = None
     corrected_count: int | None = None
+
+    # Database rows always carry the real format and state. Project only
+    # at serialization time, never when deciding how to process a version.
+    def model_post_init(self, context: object) -> None:
+        if self.state == "review" or not legacy_format(self.format):
+            self.details = VersionDetails(format=self.format, state=self.state)
+
+    @field_serializer("format")
+    def download_format(self, value: FileType) -> LegacyFormat:
+        return value if legacy_format(value) else "txt"
+
+    @field_serializer("state")
+    def released_state(self, value: Stage) -> LegacyState:
+        return "pending" if value == "review" else value
 
 
 class ReviewCopy(BaseModel):
