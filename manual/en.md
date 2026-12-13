@@ -158,6 +158,17 @@ Identical blocks retain their identifiers in occurrence order after a move. Betw
 
 Before 0040, stop writes and the worker, back up the database and files, migrate and restart matching services. Check `SELECT count(*) FROM versions WHERE article_layout IS NOT NULL`, health and the recovery tests. Returning to 0039 will refuse to discard any map. Restore both previous volumes together in that case.
 
+With 0041, `passages.article_index` records the zero-based starting block in the map for the matching edition. Search windows retain their section context. Cells share their table position and retain their address. Earlier passages without a map have no target. Recovery uses a new extraction profile for articles. Authorized reads resolve the UUID through the passage’s organization, document and version. Revocation or replacement removes citations and dependent answers from view.
+
+Before 0041, stop writes and the worker and back up the database and files together. Migrate, restart matching services and check health. The following query should return zero. Otherwise isolate the edition and verify its original and block map before republishing. Returning to 0040 refuses to drop the column if targets are in use. Restore both saved volumes in that case.
+
+```sql
+SELECT count(*) FROM passages p JOIN versions v
+ON (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)
+WHERE p.article_index IS NOT NULL
+AND (v.article_layout->'blocks'->(p.article_index::integer)->>'id') IS NULL;
+```
+
 `article_drafts` links the organization, author, audience, folder and optional document with its base version. Check read and publication rights, including for the owner. Allow one personal revision per document and 100 drafts per user and organization. Updates carry a revision number. An exact replay after a lost response returns the recorded state. A divergent revision raises a conflict. An intervening document version prevents submission. The client keeps local text during a connection failure and offers comparison, a private copy or a reload after a conflict. Revocation stops subsequent reads. Archival hides related drafts. Moving a document within an audience updates the folder, while an audience change purges its private revisions. Drafts for new articles in a transferred or deleted folder return to the root of their original audience. Check the destination before submitting.
 
 `draft_images` holds up to 12 PNGs per draft. A PNG, JPEG or WebP input must fit in 2 MiB, 12 million pixels and 12,000 pixels per side. The isolated process rejects animations, applies orientation and limits the longest side to 1,920 pixels. Output is capped at 2 MiB. Two concurrent validations per API instance, 8 CPU seconds and 768 MiB of virtual address space on Linux, wall time limits of 10 seconds for conversion and 12 seconds for articles. Never log text, hashes or image paths. Markdown bytes and PNGs, including images removed from the text, count towards storage until the draft is discarded or submitted. Monitor draft storage without extracting content.

@@ -334,6 +334,8 @@ export const fr = {
   articleEdit: "Modifier l’article",
   articleOpen: "Lire l’article",
   articleContents: "Sommaire",
+  articleAnchorMissing:
+    "La mise en page ne permet pas de localiser la citation avec certitude. Vérifiez le Markdown de la source.",
   articleBlank: "Page vierge",
   articleUntitled: "Sans titre",
   articleTemplate: "Modèle",
@@ -1362,6 +1364,8 @@ export const en: typeof fr = {
   articleEdit: "Edit article",
   articleOpen: "Read article",
   articleContents: "Contents",
+  articleAnchorMissing:
+    "The layout prevents an exact match for this citation. Check the source Markdown.",
   articleBlank: "Blank page",
   articleUntitled: "Untitled",
   articleTemplate: "Template",

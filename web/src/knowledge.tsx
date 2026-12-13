@@ -313,6 +313,7 @@ export function Source({
           {source.article && (
             <ArticleLink
               org={org}
+              citation={source}
               id={source.document_id}
               version={source.version}
             />

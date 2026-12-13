@@ -955,6 +955,20 @@ export const fr: Task[] = [
     fix: "Si l’article n’est plus disponible, contrôlez l’organisation et vos accès. Posez une nouvelle question pour retrouver la version active.",
   },
   {
+    id: "article-anchor",
+    role: "member",
+    title: "Retrouver la section citée parmi deux titres identiques",
+    first:
+      "Dans Assistant, ouvrez la citation du délai P1. Relevez le numéro de version et l’extrait.",
+    second:
+      "Choisissez Lire l’article. Vérifiez le titre mis en évidence puis le délai dans le paragraphe qui suit.",
+    caption:
+      "Le second titre Astreinte mène au délai de 5 minutes dans la version 2.",
+    result:
+      "La citation ouvre le bloc de la version qui a servi à la réponse. Une cellule citée est repérée directement dans son tableau. Pendant une révision ou un échec d’indexation, le délai publié reste celui de la version précédente.",
+    fix: "Sans repère sur une ancienne publication, cherchez l’extrait à l’aide du sommaire. Si le rendu diffère, vérifiez le texte source affiché. Si la citation a expiré, reposez la question.",
+  },
+  {
     id: "article-edit",
     role: "contributor",
     title: "Réviser un article publié",
@@ -2352,6 +2366,20 @@ export const en: Task[] = [
     result:
       "You see the version published to your audience. The downloaded file includes Markdown and images.",
     fix: "If the article is unavailable, check your organization and access. Ask a new question to find the active version.",
+  },
+  {
+    id: "article-anchor",
+    role: "member",
+    title: "Find the cited section when two headings have the same name",
+    first:
+      "In Assistant, open the citation for the P1 response time. Check its version number and excerpt.",
+    second:
+      "Choose Read article. Check the highlighted heading and the delay in the paragraph that follows.",
+    caption:
+      "The second On-call heading leads to the 5-minute response time in version 2.",
+    result:
+      "The citation opens a block in the version used for the answer. A cited cell is highlighted in its table. During an edit or after a failed indexing attempt, readers still see the previous published response time.",
+    fix: "For an older release without anchors, use Contents to find the excerpt. If the rendering differs, check the source text shown. If the citation is no longer available, ask again.",
   },
   {
     id: "article-edit",
