@@ -775,6 +775,18 @@ def exercise(folder: Path) -> None:
     run("discard_draft")
     env.update(DRAFT_ID=source_id, REVISION=saved_revision)
     del env["ARTICLE_TEXT"]
+    # Resolve a text-only attachment by its own position in the published source.
+    env.update(IDEMPOTENCY_KEY=str(uuid4()), ALLOW_DOWNLOAD="false")
+    evidence = run("declare_attachment")
+    saved_revision = str(evidence["revision"])
+    env.update(REVISION=saved_revision, ATTACHMENT_ID=evidence["id"])
+    run("upload_attachment")
+    deadline = time.monotonic() + 35
+    while (status := run("attachment_status"))["state"] in {"pending", "checking"}:
+        assert time.monotonic() < deadline
+        time.sleep(0.25)
+    assert status["state"] == "ready"
+    env.update(IDEMPOTENCY_KEY=str(uuid4()))
     env.update(
         DOCUMENT_ID=run("publish_article")["id"], VERSION="1", LATEST_VERSION="1"
     )
@@ -802,6 +814,17 @@ def exercise(folder: Path) -> None:
         run("preview_document")[0]["origin"]["article_block_id"]
         == blocks["blocks"][0]["id"]
     )
+    passage = run("preview_document")[-1]
+    ref = {
+        "id": evidence["id"],
+        "downloadable": False,
+        "position": 1,
+        "filename": "Atlas.txt",
+    }
+    assert passage["origin"]["attachment"] == ref
+    env["PASSAGE_ID"] = passage["id"]
+    assert run("get_citation") == passage
+    assert run("version_blocks")["items"][-1]["parts"][0]["attachment"] == ref
     run("article_illustration")
     # Both contributors accepted with the same display name. UUID order is random.
     people = run("list_contributors")
@@ -820,6 +843,7 @@ def exercise(folder: Path) -> None:
     assert expired["expired"]
     run("get_document", 404)
     run("article_illustration", 404)
+    run("get_citation", 404)
     env.update(POLICY_REVISION=str(expired["revision"]), RENEW="true")
     run("schedule_maintenance")
     env.pop("RENEW")

@@ -847,6 +847,52 @@ def upgrade_originals(org: UUID) -> None:
             VALUES(:org,:user,'reserve',:receipt)"""),
             keys,
         )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0047")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text(
+                "SELECT 1 FROM passages WHERE attachment_id IS NOT NULL OR attachment_position IS NOT NULL"
+            )
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text(
+                    "UPDATE passages SET attachment_position=1 WHERE document_id=:doc"
+                ),
+                keys,
+            )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text(
+                    "UPDATE passages SET article_index=NULL,attachment_id=gen_random_uuid(),attachment_position=1 WHERE document_id=:doc"
+                ),
+                keys,
+            )
+        conn.execute(
+            text("""INSERT INTO article_attachments(org_id,document_id,version,filename,name_key,size,digest,downloadable,state,preview,checksum)
+            VALUES(:org,:doc,1,'Atlas.txt','atlas.txt',6,sha256('legacy'),false,'ready','[]',sha256('[]'))"""),
+            keys,
+        )
+        conn.execute(
+            text("""UPDATE passages p SET article_index=NULL,attachment_id=a.id,attachment_position=1
+            FROM article_attachments a WHERE (p.org_id,p.document_id,p.version)=(a.org_id,a.document_id,a.version) AND p.document_id=:doc"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="attachment anchors"):
+        command.downgrade(config, "0046")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE passages SET attachment_position=NULL,attachment_id=NULL,article_index=0 WHERE document_id=:doc"
+            ),
+            keys,
+        )
+        conn.execute(
+            text("DELETE FROM article_attachments WHERE document_id=:doc"), keys
+        )
+    command.downgrade(config, "0046")
     with pytest.raises(DBAPIError, match="article attachments"):
         command.downgrade(config, "0045")
     with engine.begin() as conn:

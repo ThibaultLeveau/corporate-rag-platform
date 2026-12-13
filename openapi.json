@@ -717,6 +717,38 @@
         "title": "AttachmentPreview",
         "type": "object"
       },
+      "AttachmentReference": {
+        "properties": {
+          "downloadable": {
+            "title": "Downloadable",
+            "type": "boolean"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "description": "One-based passage position within this specific attachment.",
+            "maximum": 1200.0,
+            "minimum": 1.0,
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "downloadable",
+          "position"
+        ],
+        "title": "AttachmentReference",
+        "type": "object"
+      },
       "AttachmentText": {
         "additionalProperties": false,
         "properties": {
@@ -5059,6 +5091,16 @@
       },
       "Part": {
         "properties": {
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "body": {
             "title": "Body",
             "type": "string"
@@ -5280,6 +5322,16 @@
             ],
             "description": "Target in the same version of the active article, if available.",
             "title": "Article Block Id"
+          },
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "block_id": {
             "format": "uuid",
@@ -8677,6 +8729,16 @@
       },
       "VersionPassage": {
         "properties": {
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachmentReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "body": {
             "title": "Body",
             "type": "string"

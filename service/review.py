@@ -9,7 +9,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import diagnostics, identity, library, originals
+from service import article_assets, diagnostics, identity, library, originals, uploads
 from service import schemas as s
 from service.blocks import CaptureSettings, Chunk, Region
 from service.db import engine
@@ -268,11 +268,12 @@ def preview(
 ) -> tuple[bytes, list[int]]:
     rights = visibility(db, org, actor, lock=True)
     revision: int | None = None
+    attachment: UUID | None = None
     item = library.document(db, rights, doc)
     params = {"org": rights.org, "doc": doc, "number": number, "position": position - 1}
     if item.published == number:
         row = db.execute(
-            text("""SELECT v.format,v.size,v.storage,v.sha256,p.page,p.location
+            text("""SELECT v.format,v.size,v.storage,v.sha256,p.page,p.location,p.attachment_id
             FROM versions v JOIN passages p ON (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)
             WHERE v.org_id=:org AND v.document_id=:doc AND v.number=:number AND v.state='ready' AND p.position=:position"""),
             params,
@@ -280,10 +281,26 @@ def preview(
         if not row or not row.location or row.location["kind"] != "region":
             raise Problem()
         location, page = Region.model_validate(row.location), row.page
-        fmt = row.format
-        data: originals.Original = originals.Stored(
-            library.FILES / str(row.storage), row.size, row.sha256
-        )
+        attachment = row.attachment_id
+        data: originals.Original
+        if attachment:
+            article_assets.verify(db, org, doc, number)
+            original = db.execute(
+                text("""SELECT filename,size,digest,content FROM article_attachments
+              WHERE org_id=:org AND document_id=:doc AND version=:number AND id=:attachment
+                AND downloadable AND state='ready'"""),
+                {**params, "attachment": attachment},
+            ).one_or_none()
+            if not original:
+                raise Problem()
+            fmt = uploads.file_type(original.filename)
+            data = bytes(original.content)
+            originals.verify(data, original.size, original.digest)
+        else:
+            fmt = row.format
+            data = originals.Stored(
+                library.FILES / str(row.storage), row.size, row.sha256
+            )
     else:
         revision, chunks, _ = draft(db, rights, doc, number)
         if position > len(chunks):
@@ -316,6 +333,8 @@ def preview(
         if revision is None:
             if library.document(check, current, doc).published != number:
                 raise Problem()
+            if attachment:
+                article_assets.verify(check, org, doc, number)
         elif draft(check, current, doc, number)[0] != revision:
             raise Problem()
         return (

@@ -136,6 +136,23 @@ def verify_attachment(
     url = f"{org}/documents/{document.id}/versions/1/article"
     (file,) = author.get(url).raise_for_status().json()["attachments"]
     assert file["state"] == "ready" and file["downloadable"]
+    proof = (
+        author.get(f"{org}/documents/{document.id}/passages")
+        .raise_for_status()
+        .json()[-1]
+    )
+    assert proof["origin"]["attachment"] == {
+        "id": file["id"],
+        "position": 1,
+        "filename": file["filename"],
+        "downloadable": True,
+    }
+    citation = org + "/citations/" + proof["id"]
+    assert (
+        author.get(citation).raise_for_status().json() == proof
+        and "12 minutes" in proof["body"]
+    )
+    assert outsider.get(citation).status_code == 404
     target = org + "/article-attachments/" + file["id"]
     for path in (target, target + "/file"):
         q = f"?document_id={document.id}&version=1"
