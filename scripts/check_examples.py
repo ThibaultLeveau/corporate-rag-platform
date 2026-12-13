@@ -180,6 +180,7 @@ def exercise(folder: Path) -> None:
     env["PASSAGE_ID"] = result["turns"][0]["citations"][0]
     citation = run("get_citation")
     assert "15 minutes" in citation["body"]
+    assert "REF-4260" in citation["title"] and "REF-4260" not in citation["body"]
     assert (
         citation["location"]["address"] == "B2"
         and citation["location"]["label"] == "Incident P1"

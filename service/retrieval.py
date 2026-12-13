@@ -2,6 +2,7 @@
 
 import json
 import re
+import unicodedata
 from collections.abc import Callable
 from uuid import UUID
 
@@ -10,20 +11,21 @@ from sqlalchemy.orm import Session
 
 from service import embeddings, identity, windows
 from service.errors import Problem
-from service.library import ACTIVE, PASSAGE
+from service.library import ACTIVE, ACTIVE_FROM, PASSAGE
 from service.schemas import Passage, Scope, Search
 from service.visibility import VISIBLE, Visibility, visibility
 
 CANDIDATES = (
     """
 WITH eligible AS MATERIALIZED (
- SELECT p.org_id,p.id,p.words,p.identifiers,p.embedding FROM documents d JOIN versions v ON
+ SELECT p.org_id,p.id,p.words||d.title_words AS words,
+        p.identifiers||d.title_ids AS identifiers,p.embedding FROM documents d JOIN versions v ON
  (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)
  JOIN passages p ON (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
  WHERE """
     + VISIBLE
     + """ AND v.profile=:profile
-), q AS (SELECT to_tsquery('simple',:terms) AS query,technical_ids(:question) AS ids),
+), q AS (SELECT to_tsquery('simple',search_fold(:terms)) AS query,technical_ids(:question) AS ids),
 exact_matches AS (
  SELECT id, count(*) AS hits FROM eligible,q,
    LATERAL unnest(q.ids) AS term WHERE term=ANY(identifiers) GROUP BY id
@@ -161,7 +163,9 @@ def search(
     tokens = list(
         dict.fromkeys(
             w
-            for w in re.findall(r"[^\W_]+", query.question.lower())
+            for w in re.findall(
+                r"[^\W_]+", unicodedata.normalize("NFC", query.question.lower())
+            )
             if w not in STOP and len(w.encode()) <= 256
         )
     )
@@ -177,12 +181,60 @@ def search(
             CANDIDATES
             + "SELECT "
             + PASSAGE
-            + ACTIVE
-            + " AND p.id IN (SELECT id FROM ranked) ORDER BY (SELECT score FROM ranked WHERE id=p.id) DESC,p.id LIMIT 8"
+            + ACTIVE_FROM
+            + " JOIN ranked r ON r.id=p.id WHERE "
+            + VISIBLE
+            + " ORDER BY r.score DESC,p.id LIMIT 8"
         ),
         params,
     )
     return [Passage.model_validate(row) for row in rows.mappings()]
+
+
+def requested_references(db: Session, question: str) -> list[str]:
+    # Only compound identifiers constrain generation. Compact words such as
+    # "24h" or "2026Q1" remain ranking hints, as do terms in free search.
+    if not any(ch.isdigit() for ch in question) or not re.search(r"[-_/]", question):
+        return []
+    return list(
+        db.scalars(
+            text("""SELECT code FROM unnest(technical_ids(:question)) code
+                   WHERE code ~ '[-_/]' ORDER BY code"""),
+            {"question": question},
+        )
+    )
+
+
+def reference_matches(
+    db: Session,
+    rights: Visibility,
+    scope: Search,
+    passages: list[Passage],
+    references: list[str],
+) -> dict[UUID, list[str]]:
+    # Keep mutable titles out of the model payload. Send only identifiers
+    # already present in the question, independently checked on each read.
+    if not references or not passages:
+        return {}
+    rows = db.execute(
+        text(
+            """SELECT p.id,ARRAY(
+         SELECT code FROM unnest(CAST(:references AS text[])) code
+         WHERE code=ANY(p.identifiers) OR code=ANY(d.title_ids) ORDER BY code
+        ) AS matches"""
+            + ACTIVE
+            + " AND p.id=ANY(CAST(:passages AS uuid[]))"
+        ),
+        {
+            **rights.filter(db, scope),
+            "references": references,
+            "passages": [p.id for p in passages],
+        },
+    )
+    found = {row.id: row.matches for row in rows if row.matches}
+    if set(references) != {code for codes in found.values() for code in codes}:
+        return {}
+    return found
 
 
 type Dependency = tuple[UUID, int]
