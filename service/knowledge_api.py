@@ -34,6 +34,7 @@ from service import (
     provenance,
     providers,
     quotas,
+    recognition,
     retrieval,
     review,
     uploads,
@@ -904,6 +905,81 @@ def set_capture(
     return review.configure(db, org_id, data)
 
 
+recognitions = doc + "/versions/{version}/recognitions"
+
+
+@router.post(
+    recognitions,
+    status_code=202,
+    responses={
+        202: {
+            "headers": {
+                "Location": {
+                    "description": "Follow the private recognition. Poll every two seconds until the state changes from pending.",
+                    "schema": {"type": "string", "format": "uri-reference"},
+                }
+            }
+        }
+    },
+)
+def start_recognition(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    data: recognition.RecognitionRequest,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    db: Db,
+    user: User,
+    response: Response,
+) -> recognition.RecognitionReceipt:
+    identity.limit("start-recognition:" + str(user.id), 15)
+    result = recognition.start(
+        db, visibility(db, org_id, user, lock=True), document_id, version, data, key
+    )
+    response.headers["Location"] = (
+        f"/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/recognitions/{result.id}"
+    )
+    return result
+
+
+@router.get(recognitions + "/{run_id}")
+def compare_recognition(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    run_id: UUID,
+    db: Db,
+    user: User,
+    page: Annotated[int | None, Query(ge=1, le=300)] = None,
+) -> recognition.RecognitionComparison:
+    return recognition.compare(
+        db, visibility(db, org_id, user, lock=True), document_id, version, run_id, page
+    )
+
+
+@router.put(recognitions + "/{run_id}/decision")
+def decide_recognition(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    run_id: UUID,
+    data: recognition.RecognitionDecision,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    db: Db,
+    user: User,
+) -> recognition.RecognitionReceipt:
+    identity.limit("decide-recognition:" + str(user.id), 30)
+    return recognition.decide(
+        db,
+        visibility(db, org_id, user, lock=True),
+        document_id,
+        version,
+        run_id,
+        data,
+        key,
+    )
+
+
 @router.get(doc + "/versions/{version}/corrections")
 def list_corrections(
     org_id: UUID,
@@ -962,6 +1038,29 @@ PNG: dict[int | str, dict[str, object]] = {
 REGION_PNG: dict[int | str, dict[str, object]] = {
     200: {**PNG[200], "headers": COVERAGE_HEADER}
 }
+
+
+@router.get(
+    recognitions + "/{run_id}/pages/{page}/original",
+    response_class=Response,
+    responses=REGION_PNG,
+)
+def recognition_original(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    run_id: UUID,
+    page: Annotated[int, Path(ge=1, le=300)],
+    db: Db,
+    user: User,
+) -> Response:
+    identity.limit("region:" + str(user.id), 60)
+    data, excluded = recognition.original(
+        db, user, org_id, document_id, version, run_id, page
+    )
+    return Response(
+        content=data, media_type="image/png", headers=coverage_headers(excluded)
+    )
 
 
 @router.get(

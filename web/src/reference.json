@@ -2448,7 +2448,7 @@
     "en": "Inspect priority passages and get the revision",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
-    "output": "ReviewPage · excluded_pages, has_corrections, items, priorities, revision, total",
+    "output": "ReviewPage · excluded_pages, has_corrections, items, physical_pages, priorities, recognition_id, revision, total",
     "inputs": [
       {
         "name": "org_id",
@@ -2574,6 +2574,256 @@
       "503"
     ],
     "curl": "jq -nc '{revision:(env.REVIEW_REVISION|tonumber)} + (if env.REVIEW_ACTION==\"correct\" then {action:\"correct\",position:(env.POSITION|tonumber),body:env.CORRECTION_TEXT,reason:env.CORRECTION_REASON} elif env.REVIEW_ACTION==\"approve\" and (env.CORRECTION_TEXT|not) then {action:\"approve\"} + (if env.EXCLUDED_PAGES then {excluded_pages:(env.EXCLUDED_PAGES|fromjson)} else {} end) else error(\"REVIEW_ACTION\") end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "start_recognition",
+    "role": "contributor",
+    "fr": "Relire les pages sélectionnées sans modifier le texte en revue",
+    "en": "Reread selected pages while preserving the draft",
+    "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/recognitions",
+    "status": "202",
+    "output": "RecognitionReceipt · expires_at, id, language, mode, pages, processed, revision, state",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "language",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "mode",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "pages",
+        "source": "body",
+        "type": "integer[]",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{pages:[(env.PAGE|tonumber)],mode:\"force\",language:\"auto\",revision:(env.REVIEW_REVISION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/recognitions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+  },
+  {
+    "id": "compare_recognition",
+    "role": "contributor",
+    "fr": "Suivre la lecture et comparer une page avant et après",
+    "en": "Track the reading and compare one page before and after",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/recognitions/{run_id}",
+    "status": "200",
+    "output": "RecognitionComparison · after, before, expires_at, id, language, mode, next_status, page, pages, previous_status, processed, revision, state",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "run_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "page",
+        "source": "query",
+        "type": "integer | null",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/recognitions/$RUN_ID?page=$PAGE\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "recognition_original",
+    "role": "contributor",
+    "fr": "Afficher une page sélectionnée de l’original pendant la comparaison",
+    "en": "Inspect a selected page of the original during comparison",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/recognitions/{run_id}/pages/{page}/original",
+    "status": "200",
+    "output": "image/png",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "run_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "page",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/recognitions/$RUN_ID/pages/$PAGE/original\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "decide_recognition",
+    "role": "contributor",
+    "fr": "Appliquer ou écarter la nouvelle lecture sans publier",
+    "en": "Apply or discard the new reading without publishing",
+    "route": "PUT /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/recognitions/{run_id}/decision",
+    "status": "200",
+    "output": "RecognitionReceipt · expires_at, id, language, mode, pages, processed, revision, state",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "run_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "action",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{action:env.OCR_DECISION,revision:(env.REVIEW_REVISION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/recognitions/$RUN_ID/decision\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "list_corrections",

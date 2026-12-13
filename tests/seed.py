@@ -74,6 +74,8 @@ def seed() -> None:
                 "mobile.ocr",
                 "desktop.partial",
                 "mobile.partial",
+                "desktop.reread",
+                "mobile.reread",
                 "desktop.checks",
                 "mobile.checks",
                 "desktop.imports",

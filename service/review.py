@@ -87,6 +87,24 @@ def draft(
     )
 
 
+def active_recognition(db: Session, org: UUID, doc: UUID, number: int) -> UUID | None:
+    identifier = db.scalar(
+        text("""SELECT id FROM ocr_runs WHERE org_id=:org AND document_id=:doc
+        AND version=:number AND state='ready' AND expires_at>clock_timestamp()"""),
+        {"org": org, "doc": doc, "number": number},
+    )
+    return identifier if isinstance(identifier, UUID) else None
+
+
+def physical_count(db: Session, org: UUID, doc: UUID, number: int) -> int | None:
+    total = db.scalar(
+        text("""SELECT max(total) FROM extraction_pages
+        WHERE org_id=:org AND document_id=:doc AND version=:number HAVING count(*)=min(total) AND min(total)=max(total)"""),
+        {"org": org, "doc": doc, "number": number},
+    )
+    return total if isinstance(total, int) else None
+
+
 def inspect(
     db: Session, rights: Visibility, doc: UUID, number: int, offset: int, limit: int
 ) -> s.ReviewPage:
@@ -109,6 +127,8 @@ def inspect(
         and item.location.confidence is not None
     ]
     return s.ReviewPage(
+        physical_pages=physical_count(db, rights.org, doc, number),
+        recognition_id=active_recognition(db, rights.org, doc, number),
         excluded_pages=excluded,
         has_corrections=diagnostics.diagnose(db, rights, doc, number).has_corrections,
         priorities=priorities,
@@ -125,7 +145,7 @@ def decide(
     db: Session, rights: Visibility, doc: UUID, number: int, action: s.ReviewAction
 ) -> s.Document:
     revision, chunks, excluded = draft(db, rights, doc, number)
-    if action.revision != revision:
+    if action.revision != revision or active_recognition(db, rights.org, doc, number):
         raise Problem("review_conflict", 409)
     state = "review"
     reviewer = None

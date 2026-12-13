@@ -25,6 +25,7 @@ from service.blocks import (
     CaptureSettings,
     Chunk,
     FileType,
+    PageSettings,
     Region,
 )
 from service.scans import (
@@ -251,7 +252,7 @@ if __name__ == "__main__":
                 )
             )
         elif sys.argv[1] in IMAGE_TYPES and sys.argv[3:4] == ["page"]:
-            settings = CaptureSettings.model_validate_json(sys.argv[2])
+            settings: CaptureSettings = PageSettings.model_validate_json(sys.argv[2])
             print(
                 image_page(
                     sys.argv[1], data, settings, int(sys.argv[4])
@@ -260,7 +261,7 @@ if __name__ == "__main__":
         elif sys.argv[1] == "pdf" and sys.argv[3:4] == ["page"]:
             from service.pdf_regions import pdf_page
 
-            settings = CaptureSettings.model_validate_json(sys.argv[2])
+            settings = PageSettings.model_validate_json(sys.argv[2])
             print(
                 pdf_page(
                     data, settings, int(sys.argv[4]), int(sys.argv[5])

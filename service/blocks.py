@@ -140,6 +140,11 @@ class CaptureSettings(Source):
             raise ValueError("Automatic recognition needs both language packs")
 
 
+class PageSettings(CaptureSettings):
+    # A full-page reread is scoped to an explicit selection, never an org default.
+    force: bool = False
+
+
 Location = Annotated[Cell | Slide | Lines | Region, Field(discriminator="kind")]
 
 

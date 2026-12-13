@@ -100,35 +100,9 @@ def save(
 ) -> None:
     key = fingerprint(job, policy)
     data = PAGE.dump_json(page)
-    metrics = diagnostics.measure(page.chunks, policy.threshold)
-    angles = {
-        chunk.location.rotation
-        for chunk in page.chunks
-        if isinstance(chunk.location, Region) and chunk.location.confidence is not None
-    }
     params = {
         **job.model_dump(),
-        "page": page.number,
-        "total": page.total,
-        "status": page.status,
-        "warning": page.layer_warning,
-        "scanned": page.scanned,
-        "languages": policy.languages if page.scanned else None,
-        "automatic": policy.automatic_language if page.scanned else None,
-        "recognized": sorted(
-            {
-                chunk.location.ocr_languages or policy.languages
-                for chunk in page.chunks
-                if isinstance(chunk.location, Region)
-                and chunk.location.confidence is not None
-            }
-        ),
-        "rotation": next(iter(angles)) if len(angles) == 1 and page.scanned else None,
-        "passages": metrics.passages,
-        "characters": metrics.characters,
-        "confidence": metrics.confidence_min,
-        "low": metrics.below_threshold > 0,
-        "elapsed": elapsed,
+        **measure(policy, page, elapsed),
         "profile": key,
         "payload": data,
         "checksum": checksum(key, page.number, data),
@@ -150,6 +124,40 @@ def save(
         params,
     ):
         raise Problem()
+
+
+def measure(
+    policy: CaptureSettings, page: ExtractedPage, elapsed: int
+) -> dict[str, object]:
+    metrics = diagnostics.measure(page.chunks, policy.threshold)
+    angles = {
+        chunk.location.rotation
+        for chunk in page.chunks
+        if isinstance(chunk.location, Region) and chunk.location.confidence is not None
+    }
+    return {
+        "page": page.number,
+        "total": page.total,
+        "status": page.status,
+        "warning": page.layer_warning,
+        "scanned": page.scanned,
+        "languages": policy.languages if page.scanned else None,
+        "automatic": policy.automatic_language if page.scanned else None,
+        "recognized": sorted(
+            {
+                chunk.location.ocr_languages or policy.languages
+                for chunk in page.chunks
+                if isinstance(chunk.location, Region)
+                and chunk.location.confidence is not None
+            }
+        ),
+        "rotation": next(iter(angles)) if len(angles) == 1 and page.scanned else None,
+        "passages": metrics.passages,
+        "characters": metrics.characters,
+        "confidence": metrics.confidence_min,
+        "low": metrics.below_threshold > 0,
+        "elapsed": elapsed,
+    }
 
 
 def copy_report(db: Session, job: Job, source: int) -> None:
