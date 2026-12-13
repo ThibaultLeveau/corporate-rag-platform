@@ -12,6 +12,7 @@ from service import embeddings, providers, windows
 from service import schemas as s
 from service.db import engine
 from service.errors import Problem
+from service.visibility import CURRENT
 
 
 def settings(db: Session, org: UUID) -> s.OrganizationIndex:
@@ -19,9 +20,13 @@ def settings(db: Session, org: UUID) -> s.OrganizationIndex:
     if default not in embeddings.available():
         default = None
     row = db.execute(
-        text("""SELECT embedding_provider,embedding_model,
-        EXISTS(SELECT FROM documents WHERE org_id=:org AND published IS NOT NULL) AS indexed
-        FROM organizations WHERE id=:org"""),
+        text(
+            """SELECT embedding_provider,embedding_model,
+        EXISTS(SELECT FROM documents d WHERE org_id=:org AND published IS NOT NULL AND """
+            + CURRENT
+            + """) AS indexed
+        FROM organizations WHERE id=:org"""
+        ),
         {"org": org},
     ).one()
     job = (
@@ -166,13 +171,18 @@ def authorize(db: Session, job: Job, *, lock: bool = False) -> embeddings.Space:
     return space
 
 
-REMAINING = """SELECT p.id,p.body FROM passages p JOIN documents d
+REMAINING = (
+    """SELECT p.id,p.body FROM passages p JOIN documents d
     ON (d.org_id,d.id,d.published)=(p.org_id,p.document_id,p.version)
     JOIN embedding_jobs j ON j.org_id=p.org_id
     JOIN memberships m ON (m.org_id,m.user_id)=(j.org_id,j.owner_id)
     WHERE p.org_id=:org AND j.lease=:lease AND m.active AND m.role='owner'
+    AND """
+    + CURRENT
+    + """
     AND NOT EXISTS (SELECT FROM staged_vectors s
         WHERE s.org_id=p.org_id AND s.passage_id=p.id) ORDER BY p.id LIMIT 16"""
+)
 
 
 def batch(job: Job) -> None:
@@ -198,6 +208,10 @@ def batch(job: Job) -> None:
     with Session(engine) as db, db.begin():
         space = authorize(db, job, lock=True)
         if rows:
+            if [r.id for r in rows] != [
+                r.id for r in db.execute(text(REMAINING), job.model_dump())
+            ]:
+                raise Problem("interrupted", 409)
             dimension = job.dimensions or len(vectors[0][0])
             if any(len(v) != dimension for group in vectors for v in group):
                 raise Problem("embedding_failed", 502)
@@ -224,6 +238,19 @@ def batch(job: Job) -> None:
             return
         if db.execute(text(REMAINING), job.model_dump()).first():
             raise Problem("index_busy", 409)
+        # Drop a whole version if it expired after an earlier batch. Derive
+        # both profiles and vectors from this same frozen set at cutover.
+        db.execute(
+            text(
+                """DELETE FROM staged_vectors s USING passages p,documents d
+           WHERE s.org_id=:org AND (s.org_id,s.passage_id)=(p.org_id,p.id)
+             AND (p.org_id,p.document_id)=(d.org_id,d.id)
+             AND (p.version IS DISTINCT FROM d.published OR NOT """
+                + CURRENT
+                + ")"
+            ),
+            job.model_dump(),
+        )
         db.execute(
             text("""UPDATE passages p SET embedding=s.embedding FROM staged_vectors s
             WHERE p.org_id=:org AND s.part=0 AND (p.org_id,p.id)=(s.org_id,s.passage_id)"""),
@@ -231,7 +258,9 @@ def batch(job: Job) -> None:
         )
         db.execute(
             text("""UPDATE versions v SET profile=:profile FROM documents d WHERE d.org_id=:org
-            AND (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)"""),
+            AND (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)
+            AND EXISTS (SELECT FROM passages p JOIN staged_vectors s ON (s.org_id,s.passage_id)=(p.org_id,p.id)
+                 WHERE (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published))"""),
             job.model_dump(),
         )
         db.execute(

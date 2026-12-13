@@ -20,6 +20,7 @@ from service import (
     imports,
     index_changes,
     library,
+    maintenance,
     manifest,
     probes,
     providers,
@@ -312,10 +313,18 @@ def rename_document(
 
 
 @router.delete(doc)
-def delete_document(org_id: UUID, document_id: UUID, db: Db, user: User) -> s.Done:
-    library.document(
-        db, visibility(db, org_id, user, lock=True), document_id, edit=True
-    )
+def delete_document(
+    org_id: UUID,
+    document_id: UUID,
+    db: Db,
+    user: User,
+    expired_revision: Annotated[int | None, Query(ge=1, le=2147483647)] = None,
+) -> s.Done:
+    rights = visibility(db, org_id, user, lock=True)
+    if expired_revision is not None:
+        maintenance.allow_expired_removal(db, rights, document_id, expired_revision)
+    else:
+        library.document(db, rights, document_id, edit=True)
     db.execute(
         text("DELETE FROM documents WHERE org_id=:org AND id=:doc"),
         {"org": org_id, "doc": document_id},
@@ -672,7 +681,7 @@ def show_region(
     data = review.preview(
         db, visibility(db, org_id, user, lock=True), document_id, version, position
     )
-    visibility(db, org_id, user)
+    library.document(db, visibility(db, org_id, user), document_id)
     return Response(content=data, media_type="image/png")
 
 
@@ -774,7 +783,7 @@ def read_article(
     data, _ = articles.published(
         db, visibility(db, org_id, user, lock=True), document_id, version
     )
-    visibility(db, org_id, user)
+    library.document(db, visibility(db, org_id, user), document_id)
     return data
 
 
@@ -791,7 +800,83 @@ def article_illustration(
     _, images = articles.published(
         db, visibility(db, org_id, user, lock=True), document_id, version
     )
-    visibility(db, org_id, user)
+    library.document(db, visibility(db, org_id, user), document_id)
     if digest not in images:
         raise Problem()
     return Response(content=images[digest], media_type="image/png")
+
+
+@router.get(org + "/maintenance")
+def list_maintenance(
+    org_id: UUID,
+    db: Db,
+    user: User,
+    view: maintenance.View = "all",
+    title: Annotated[str, Query(max_length=96)] = "",
+    offset: Offset = 0,
+    limit: Limit = 25,
+) -> maintenance.PolicyPage:
+    return maintenance.listing(
+        db, visibility(db, org_id, user, lock=True), view, title, offset, limit
+    )
+
+
+policy = doc + "/maintenance"
+
+
+@router.get(policy)
+def read_maintenance(
+    org_id: UUID, document_id: UUID, db: Db, user: User
+) -> maintenance.Policy:
+    return maintenance.details(
+        db, visibility(db, org_id, user, lock=True), document_id
+    )[0]
+
+
+@router.get(policy + "/contributors")
+def list_contributors(
+    org_id: UUID,
+    document_id: UUID,
+    db: Db,
+    user: User,
+    name: Annotated[str, Query(max_length=96)] = "",
+    offset: Offset = 0,
+    limit: Limit = 25,
+) -> maintenance.Candidates:
+    return maintenance.candidates(
+        db, visibility(db, org_id, user, lock=True), document_id, name, offset, limit
+    )
+
+
+@router.put(policy)
+def schedule_maintenance(
+    org_id: UUID, document_id: UUID, data: maintenance.Schedule, db: Db, user: User
+) -> s.Done:
+    identity.limit("schedule:" + str(user.id), 60)
+    if data.renew:
+        identity.limit("upload:" + str(user.id), 30)
+    return maintenance.schedule(
+        db, visibility(db, org_id, user, lock=True), document_id, data
+    )
+
+
+@router.post(policy + "/confirm")
+def confirm_review(
+    org_id: UUID, document_id: UUID, data: maintenance.ConfirmReview, db: Db, user: User
+) -> maintenance.Policy:
+    return maintenance.confirm(
+        db, visibility(db, org_id, user, lock=True), document_id, data
+    )
+
+
+@router.post(policy + "/expire")
+def expire_document(
+    org_id: UUID,
+    document_id: UUID,
+    data: maintenance.PolicyRevision,
+    db: Db,
+    user: User,
+) -> maintenance.Policy:
+    return maintenance.expire(
+        db, visibility(db, org_id, user, lock=True), document_id, data.revision
+    )

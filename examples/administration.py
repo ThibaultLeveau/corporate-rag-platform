@@ -386,6 +386,43 @@ def main() -> None:
             == digest
         )
         assert owner.get(picture).status_code == 404
+        policy = article + "/maintenance"
+        assert owner.get(policy).status_code == 404
+        candidates = member.get(policy + "/contributors").raise_for_status().json()
+        assert user["id"] in [p["id"] for p in candidates["items"]]
+        plan = {
+            "steward_id": user["id"],
+            "review_at": "2098-01-01T10:00:00Z",
+            "expires_at": "2099-01-01T10:00:00Z",
+        }
+        revision = member.get(policy).raise_for_status().json()["revision"]
+        member.put(policy, json={**plan, "revision": revision}).raise_for_status()
+        queue = (
+            member.get(org + "/maintenance", params={"view": "mine"})
+            .raise_for_status()
+            .json()
+        )
+        (assigned,) = queue["items"]
+        assert assigned["id"] == submitted["id"]
+        decision = {
+            "revision": assigned["revision"],
+            "expected_version": assigned["published"],
+            "review_at": None,
+        }
+        checked = (
+            member.post(policy + "/confirm", json=decision).raise_for_status().json()
+        )
+        assert member.post(policy + "/confirm", json=decision).status_code == 409
+        expired = (
+            member.post(policy + "/expire", json={"revision": checked["revision"]})
+            .raise_for_status()
+            .json()
+        )
+        assert expired["expired"] and member.get(picture).status_code == 404
+        member.put(
+            policy, json={**plan, "revision": expired["revision"], "renew": True}
+        ).raise_for_status()
+        assert member.get(picture).is_success
         for client in (member, owner, operator):
             client.delete("session").raise_for_status()
         print("Team, answer, citation, comparison, restoration and denials verified.")

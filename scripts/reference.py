@@ -390,6 +390,42 @@ operations = {
         "Rename the document without changing its audience",
         '{title:"Support P1"}',
     ),
+    "list_maintenance": (
+        "contributor",
+        "Retrouver les contenus à réviser ou à renouveler",
+        "Find content due for review or renewal",
+        "",
+    ),
+    "read_maintenance": (
+        "contributor",
+        "Vérifier le responsable et les échéances",
+        "Read the content steward and deadlines",
+        "",
+    ),
+    "list_contributors": (
+        "contributor",
+        "Rechercher les responsables habilités pour cette audience",
+        "Find eligible stewards for this audience",
+        "",
+    ),
+    "schedule_maintenance": (
+        "contributor",
+        "Attribuer le contenu et gérer les échéances",
+        "Assign the content and manage deadlines",
+        '{revision:(env.POLICY_REVISION|tonumber),steward_id:env.USER_ID,review_at:"2098-01-01T10:00:00Z",expires_at:"2099-01-01T10:00:00Z",renew:(env.RENEW=="true")}',
+    ),
+    "confirm_review": (
+        "contributor",
+        "Confirmer la révision de la version publiée et fixer la prochaine date",
+        "Confirm review of the published version and set the next date",
+        '{revision:(env.POLICY_REVISION|tonumber),expected_version:(env.VERSION|tonumber),review_at:"2098-06-01T10:00:00Z"}',
+    ),
+    "expire_document": (
+        "contributor",
+        "Faire expirer immédiatement le contenu",
+        "Expire content immediately",
+        "{revision:(env.POLICY_REVISION|tonumber)}",
+    ),
     "list_versions": (
         "member",
         "Consulter les états et les causes d’échec des versions",
@@ -606,6 +642,10 @@ def generate() -> None:
         url = re.sub(r"{(\w+)}", lambda m: "$" + str(m.group(1)).upper(), str(path))
         if action == "disconnect_provider":
             url += "?provider=$PROVIDER"
+        if action == "list_maintenance":
+            url += "?view=mine&offset=0&limit=20"
+        if action == "list_contributors":
+            url += "?offset=0&limit=20"
         if action == "list_drafts":
             url += "?offset=0&limit=20"
         if action == "discard_draft":

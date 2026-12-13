@@ -15,7 +15,7 @@ from service.manifest import (
     ImportPage,
 )
 from service.schemas import Scope
-from service.visibility import AUDIENCE, EDITABLE, Visibility
+from service.visibility import AUDIENCE, CURRENT, EDITABLE, Visibility
 
 # Filter before counting. A transferred item is also purged by the migration
 # trigger so that moving it back cannot resurrect an obsolete receipt.
@@ -43,7 +43,9 @@ VISIBLE_BATCHES = (
     FROM batches b JOIN import_items i ON (i.org_id,i.batch_id)=(b.org_id,b.id)
     LEFT JOIN documents d ON (d.org_id,d.id)=(i.org_id,i.document_id)
     LEFT JOIN versions v ON (v.org_id,v.document_id,v.number)=(i.org_id,i.document_id,i.version)
-    WHERE i.document_id IS NULL OR (d.audience=b.audience AND NOT d.archived AND i.version>=d.first_visible)
+    WHERE i.document_id IS NULL OR (d.audience=b.audience AND NOT d.archived AND i.version>=d.first_visible AND """
+    + CURRENT
+    + """)
 )"""
 )
 
@@ -95,6 +97,9 @@ LEFT JOIN LATERAL (
    FROM documents d JOIN versions v ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
    LEFT JOIN versions pub ON (pub.org_id,pub.document_id,pub.number)=(d.org_id,d.id,d.published)
    WHERE d.org_id=:org AND d.audience=p.audience AND d.folder_id IS NOT DISTINCT FROM p.parent_id AND NOT d.archived
+     AND """
+    + CURRENT
+    + """
      AND (lower(d.title)=lower(i.title) OR (v.sha256=i.digest AND v.state<>'failed') OR pub.sha256=i.digest)
    ORDER BY same_title DESC,identical DESC,d.id LIMIT 1
 ) m ON true

@@ -17,7 +17,7 @@ from service import edition, folders, ingestion, library, originals, quotas
 from service import schemas as s
 from service.errors import Problem
 from service.segments import clean
-from service.visibility import AUDIENCE, EDITABLE, Visibility
+from service.visibility import AUDIENCE, CURRENT, EDITABLE, Visibility
 
 PARSERS = BoundedSemaphore(2)
 
@@ -86,7 +86,9 @@ SOURCE = (
     + EDITABLE
     + """
     AND (d.folder_id IS NULL OR (f.id IS NOT NULL AND f.archive_root IS NULL))
-    AND (d.document_id IS NULL OR (a.article AND NOT a.archived AND d.base_version>=a.first_visible
+    AND (d.document_id IS NULL OR (a.article AND NOT a.archived AND """
+    + CURRENT.replace("d.expires_at", "a.expires_at")
+    + """ AND d.base_version>=a.first_visible
        AND d.folder_id IS NOT DISTINCT FROM a.folder_id))"""
 )
 
