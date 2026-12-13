@@ -61,12 +61,86 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   await page.keyboard.press("Escape");
   if (mobile) await button(t.browseFolders).click();
   await button(t.catalogueNew).press("Enter");
-  await label(t.draftTitle).fill(title);
+  await expect(body).toBeEditable();
+  await expect(
+    page
+      .getByRole("combobox", { name: t.articleTemplate, exact: true })
+      .locator("option"),
+  ).toHaveCount(4);
+  await expect(label(t.audience)).toHaveValue("-");
+  expect(
+    (await (await page.request.get(org + "/article-drafts")).json()).total,
+  ).toBe(0);
   await label(t.audience).selectOption({ label: t.team + " · API" });
   await expect(label(t.chooseFolder)).toBeEnabled();
-  await button(t.draftNew).focus();
+  await page
+    .getByRole("combobox", { name: t.articleTemplate, exact: true })
+    .focus();
+  await expect(button(t.articlePublish)).toBeInViewport({ ratio: 1 });
   await capture("article-create");
-  await page.keyboard.press("Enter");
+  const collection = org + "/article-drafts";
+  let attempts = 0,
+    firstKey = "";
+  await page.route(collection, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    attempts++;
+    const key = route.request().headers()["idempotency-key"];
+    if (!key) throw new Error("Missing first save key");
+    if (attempts === 1) {
+      firstKey = key;
+      expect((await route.fetch()).status()).toBe(201);
+      return route.abort("failed");
+    }
+    expect(key).toBe(firstKey);
+    await route.continue();
+  });
+  const sample = french ? "Rétablir l’accès à Atlas" : "Restore Atlas access";
+  await label(t.draftTitle).fill(sample);
+  await page
+    .getByRole("combobox", { name: t.articleTemplate, exact: true })
+    .selectOption("procedure");
+  await expect(body.locator("h2").first()).toHaveText(
+    french ? "Objectif" : "Goal",
+  );
+  await expect(page.getByRole("alert")).toContainText(t.unavailable);
+  await body.locator("p").first().click();
+  await body.locator("p").first().selectText();
+  await expect
+    .poll(() => page.evaluate(() => getSelection()?.toString()))
+    .toBe(
+      french ? "Quel résultat faut-il obtenir ?" : "What result do you need?",
+    );
+  await page.keyboard.insertText(
+    french
+      ? "Retrouver l’accès au portail Atlas après un changement d’équipe."
+      : "Restore access to the Atlas portal after a team change.",
+  );
+  await expect(saved).toBeVisible();
+  expect(attempts).toBe(2);
+  await page.unroute(collection);
+  await expect(body.locator("p").first()).toContainText("Atlas");
+  const us = await (await page.request.get(collection)).json();
+  expect(us.total).toBe(1);
+  expect(us.items[0].revision).toBe(2);
+  const draftURL = collection + "/" + us.items[0].id;
+  expect((await (await page.request.get(draftURL)).json()).markdown).toContain(
+    " Atlas",
+  );
+  expect((await request.get(draftURL)).status()).toBe(404);
+  await button(t.articlePreview).press("Enter");
+  await expect(dialog.getByRole("article")).toContainText(
+    french ? "Vérification" : "Verification",
+  );
+  await capture("article-template");
+  await button(t.draftDiscard).press("Enter");
+  await dialog
+    .last()
+    .getByRole("button", { name: t.draftDiscard, exact: true })
+    .press("Enter");
+  await expect(page.getByText(t.draftEmpty)).toBeVisible();
+  await button(t.articleNew).press("Enter");
+  await label(t.draftTitle).fill(title);
+  await label(t.audience).selectOption({ label: t.team + " · API" });
   await body.click();
   await button(t.articleHeading).click();
   await page.keyboard.insertText(title2);
@@ -278,4 +352,29 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   expect(
     (await (await page.request.get(org + "/article-drafts")).json()).total,
   ).toBe(0);
+
+  await button(t.newFolder).press("Enter");
+  await label(t.folderName).fill("Atlas");
+  await label(t.audience).selectOption({ label: t.team + " · API" });
+  await button(t.save).press("Enter");
+  await expect(page.locator(".pathTrail")).toHaveText("APIAtlas");
+  await button(t.catalogueNew).press("Enter");
+  await expect(body).toBeEditable();
+  await expect(label(t.chooseFolder)).toHaveValue(/^[a-f0-9-]{36}$/);
+  const parent = await label(t.chooseFolder).inputValue();
+  const audience = await label(t.audience).inputValue();
+  await page
+    .getByRole("combobox", { name: t.articleTemplate, exact: true })
+    .selectOption("incident");
+  await expect(saved).toBeVisible();
+  await expect(body).toContainText(french ? "Symptômes" : "Symptoms");
+  const inFolder = (await (await page.request.get(collection)).json()).items[0];
+  expect(inFolder.folder_id).toBe(parent);
+  expect("t" + inFolder.team_id).toBe(audience);
+  expect(inFolder.title).toBe(t.articleUntitled);
+  await expect(
+    page.getByRole("combobox", { name: t.articleTemplate, exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".draftResume")).toContainText(t.articleUntitled);
 });

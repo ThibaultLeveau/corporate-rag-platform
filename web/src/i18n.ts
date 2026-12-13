@@ -333,7 +333,9 @@ export const fr = {
   articleNew: "Nouvel article",
   articleEdit: "Modifier l’article",
   articleOpen: "Lire l’article",
-  draftNew: "Créer le brouillon",
+  articleBlank: "Page vierge",
+  articleUntitled: "Sans titre",
+  articleTemplate: "Modèle",
   drafts: "Mes brouillons",
   draftIntro:
     "Seul votre compte peut consulter ces brouillons. Une publication crée une version dans Documents.",
@@ -1349,7 +1351,9 @@ export const en: typeof fr = {
   articleNew: "New article",
   articleEdit: "Edit article",
   articleOpen: "Read article",
-  draftNew: "Create draft",
+  articleBlank: "Blank page",
+  articleUntitled: "Untitled",
+  articleTemplate: "Template",
   drafts: "My drafts",
   draftIntro:
     "Only you can read these drafts. Publishing creates a version in Documents.",

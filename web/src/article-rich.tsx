@@ -33,6 +33,7 @@ import { safeHref, mediaURL, safeMarkdown } from "./article-content";
 
 type Props = {
   source: string;
+  focusStart?: boolean;
   media: string;
   change?: (text: string) => void;
   draft?: { org_id: string; draft_id: string };
@@ -45,10 +46,16 @@ function plainPaste(view: EditorView, event: ClipboardEvent) {
   return true;
 }
 
-export default function RichArticle({ source, media, change, draft }: Props) {
+export default function RichArticle({
+  source,
+  media,
+  change,
+  draft,
+  focusStart,
+}: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const props = useRef({ source, change });
-  props.current = { source, change };
+  const props = useRef({ source, change, media });
+  props.current = { source, change, media };
   const { t } = useText();
   const [editor, set] = useState<Editor>();
   const [, refresh] = useState(0);
@@ -61,6 +68,7 @@ export default function RichArticle({ source, media, change, draft }: Props) {
       const engine = new Editor({
         element,
         editable,
+        autofocus: focusStart ? "start" : false,
         injectCSS: false,
         content: safeMarkdown(props.current.source),
         contentType: "markdown",
@@ -83,7 +91,8 @@ export default function RichArticle({ source, media, change, draft }: Props) {
             draggable: false,
             addInputRules: () => [],
             renderHTML({ HTMLAttributes }) {
-              const url = mediaURL(media, HTMLAttributes.src);
+              const base = props.current.media;
+              const url = base && mediaURL(base, HTMLAttributes.src);
               const alt =
                 typeof HTMLAttributes.alt === "string"
                   ? HTMLAttributes.alt
@@ -124,7 +133,7 @@ export default function RichArticle({ source, media, change, draft }: Props) {
       element.replaceChildren();
       fail(true);
     }
-  }, [editable, media, t]);
+  }, [editable, focusStart, t]);
   if (failed)
     return (
       <p className="error" role="alert">
@@ -133,7 +142,7 @@ export default function RichArticle({ source, media, change, draft }: Props) {
     );
   return (
     <div className="articleSurface">
-      {draft && editor && editable && <Tools editor={editor} draft={draft} />}
+      {editor && editable && <Tools editor={editor} draft={draft} />}
       <div className="articleProse" ref={root} />
     </div>
   );
@@ -144,7 +153,7 @@ function Tools({
   draft,
 }: {
   editor: Editor;
-  draft: NonNullable<Props["draft"]>;
+  draft: Props["draft"];
 }) {
   const { t } = useText();
   const [fileName, chooseFile] = useState("");
@@ -239,7 +248,7 @@ function Tools({
           command(Unlink, t.articleRemoveLink, () =>
             e.chain().focus().extendMarkRange("link").unsetLink().run(),
           )}
-        {command(ImagePlus, t.articlePicture, () => show("image"))}
+        {draft && command(ImagePlus, t.articlePicture, () => show("image"))}
         {command(
           Table2,
           t.articleTable,
@@ -304,6 +313,7 @@ function Tools({
                       .run();
                   }
                 } else {
+                  if (!draft) throw new Failure("not_found");
                   const file = data.get("image"),
                     alt = String(data.get("alt")).trim();
                   const format =
