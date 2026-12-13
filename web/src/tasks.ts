@@ -534,6 +534,20 @@ export const fr: Task[] = [
     fix: "Après 24 h ou si les réglages ont changé, le système relit l’original. Si le service reste indisponible, transmettez la version et l’étape à votre responsable.",
   },
   {
+    id: "diagnostic-windows",
+    role: "contributor",
+    title: "Vérifier la reprise du calcul des vecteurs",
+    first:
+      "Dans Suivi de l’indexation, ouvrez le Diagnostic d’une version interrompue après extraction.",
+    second:
+      "Dépliez Calcul des vecteurs. Comparez le total prévu aux résultats calculés et conservés avant de choisir Réessayer.",
+    caption:
+      "Seize entrées sur vingt sont disponibles pour une reprise de la même version",
+    result:
+      "Après succès, Repris sans nouvel envoi indique les entrées récupérées et Calculés à cette tentative celles qui ont nécessité un nouveau calcul. Texte traité couvre seulement les calculs confirmés de cette tentative.",
+    fix: "Si les résultats ont expiré ou si le profil a changé, la relance refait les calculs concernés. Le nombre de tokens est affiché uniquement si la mesure exacte est disponible.",
+  },
+  {
     id: "diagnostic-retry",
     role: "contributor",
     title: "Comprendre et relancer un échec",
@@ -1663,6 +1677,19 @@ export const en: Task[] = [
     result:
       "Reopen diagnostics for the same version. Text reused from the previous extraction confirms that the system skipped parsing the file again. The previous publication stays available until this one succeeds.",
     fix: "After 24 hours or a settings change, the system reads the original again. If the service is still unavailable, tell your owner the version and stage.",
+  },
+  {
+    id: "diagnostic-windows",
+    role: "contributor",
+    title: "Check how much embedding work was recovered",
+    first:
+      "In Indexing activity, open Diagnostics for a version interrupted after extraction.",
+    second:
+      "Expand Embedding progress. Compare the planned total with the computed and saved results before selecting Retry.",
+    caption: "Sixteen of twenty inputs available to resume the same version",
+    result:
+      "After success, Resumed without resending shows recovered inputs and Computed in this attempt counts new calculations. Text processed covers only confirmed calculations in this attempt.",
+    fix: "If results expired or the profile changed, a retry recomputes affected inputs. Token counts appear only when exact measurements are available.",
   },
   {
     id: "diagnostic-retry",
