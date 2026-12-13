@@ -347,7 +347,8 @@
     padding: 11px 9px;
     gap: 6px;
   }
-  .batchDrop > svg {
+  .batchDrop > svg,
+  .batchDrop > strong {
     display: none;
   }
   .pickSources {
@@ -416,7 +417,7 @@
   }
   .importCenter .two,
   .createBatch form {
-    gap: 12px;
+    gap: 8px;
   }
   .batchDrop small,
   .batchName small {

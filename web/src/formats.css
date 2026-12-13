@@ -27,14 +27,17 @@
 }
 @media (max-width: 640px) {
   form:has(> .formats[open]) {
-    gap: 12px;
+    gap: 8px;
+  }
+  form:has(> .formats[open]) > .stack {
+    gap: 5px;
   }
   .formats[open] {
     line-height: 1.4;
   }
   .formats dl {
-    gap: 7px;
-    margin: 9px 0;
+    gap: 6px;
+    margin: 7px 0;
   }
 }
 

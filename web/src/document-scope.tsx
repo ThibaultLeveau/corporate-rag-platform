@@ -132,7 +132,7 @@ export function DocumentScope({
     !selection.error &&
     !invalid;
   return (
-    <Modal title={t.chooseDocuments} close={close} busy={work.busy}>
+    <Modal title={t.chooseDocuments} close={close} busy={work.busy} focusSearch>
       <div className="documentScope">
         {!invalid && audience && (
           <p className="scopeContext">
