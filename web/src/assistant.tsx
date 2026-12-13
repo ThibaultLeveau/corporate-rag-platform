@@ -40,7 +40,7 @@ export function Assistant({
   const [selected, setSelected] = useState<string[]>(initial?.selected ?? []);
   const [folder, chooseFolder] = useState(initial?.folder ?? "");
   const [recursive, include] = useState(initial?.recursive ?? false);
-  const folders = useFolders(org, scope);
+  const folders = useFolders(org, scope, true);
   const currentFolder = folders.value?.find((n) => n.id === folder);
   const restricted = !!(selected.length || folder);
   const [selecting, select] = useState(false);
@@ -227,8 +227,10 @@ export function Assistant({
             >
               <Files />
               <span>
-                {currentFolder?.name ??
-                  (folders.value ? t.not_found : t.loading)}
+                {currentFolder?.root && !scopeKey(currentFolder)
+                  ? t.commonOnly
+                  : (currentFolder?.name ??
+                    (folders.value ? t.not_found : t.loading))}
               </span>
               <small>{recursive ? t.withChildren : t.directOnly}</small>
             </button>

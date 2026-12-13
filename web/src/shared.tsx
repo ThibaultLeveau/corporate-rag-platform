@@ -126,7 +126,9 @@ export function Actions({
   busy,
   children,
   danger,
+  disabled,
 }: {
+  disabled?: boolean;
   close: Close;
   busy: boolean;
   children: ReactNode;
@@ -138,7 +140,7 @@ export function Actions({
       <button type="button" onClick={close} disabled={busy}>
         {t.cancel}
       </button>
-      <Submit busy={busy} danger={danger}>
+      <Submit busy={busy} danger={danger} disabled={disabled}>
         {children}
       </Submit>
     </div>

@@ -115,7 +115,10 @@ function Destination({
   const trail = folderTrail(folders, info.folder_id ?? "");
   return (
     <small className="importTarget">
-      {[scope?.label ?? t.not_found, ...trail.map((n) => n.name)].join(" / ")}
+      {[
+        scope?.path ?? scope?.label ?? t.not_found,
+        ...trail.map((n) => n.name),
+      ].join(" / ")}
     </small>
   );
 }
@@ -340,11 +343,11 @@ function CreateBatch({
   const [audience, choose] = useState(
     folder
       ? scopeKey(folder)
-      : editors.some((e) => e.key === scope)
+      : scope.startsWith("t") && editors.some((e) => e.key === scope)
         ? scope
         : "-",
   );
-  const [parent, select] = useState(folder?.id ?? "");
+  const [parent, select] = useState(folder?.root ? "" : (folder?.id ?? ""));
   const [chosen, pick] = useState(initial);
   const [dragging, drag] = useState(false);
   const work = useWork();
@@ -401,11 +404,7 @@ function CreateBatch({
           <div className="stack">
             <strong>{t.audience}</strong>
             <ScopeSelect
-              items={
-                audience === "-"
-                  ? [{ key: "-", label: t.chooseImportAudience }, ...editors]
-                  : editors
-              }
+              items={editors}
               value={audience}
               disabled={work.busy}
               change={(key) => {

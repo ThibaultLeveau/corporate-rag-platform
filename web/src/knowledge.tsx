@@ -82,16 +82,28 @@ export function useScopes(org: Org) {
     return parts.join(" / ");
   };
   const options = [
-    { key: "", title: t.global, label: t.global, editable: grants?.common },
+    {
+      key: "",
+      title: t.global,
+      label: t.global,
+      path: org.name,
+      editable: grants?.common,
+    },
     ...(access.value?.branches ?? []).map((b) => ({
       key: "b" + b.id,
       title: b.name,
+      parentPath: path(b.parent_id),
+      path: [org.name, path(b.id)].join(" / "),
       label: t.branch + " · " + path(b.id),
       editable: grants?.branches?.includes(b.id),
     })),
     ...(access.value?.teams ?? []).map((team) => ({
       key: "t" + team.id,
       title: team.name,
+      parentPath: path(team.parent_id),
+      path: [org.name, path(team.parent_id), team.name]
+        .filter(Boolean)
+        .join(" / "),
       label:
         t.team +
         " · " +
@@ -120,7 +132,7 @@ export function ScopeSelect({
   publishing = false,
   disabled = false,
 }: {
-  items: { label: string; key: string }[];
+  items: { label: string; key: string; path?: string }[];
   value: string;
   change: (k: string) => void;
   publishing?: boolean;
@@ -129,26 +141,35 @@ export function ScopeSelect({
   const { t } = useText();
   const Icon = value.startsWith("t") ? Users : value ? Network : Globe2;
   return (
-    <label className="scopeSelect">
-      <Icon size={16} />
-      <select
-        aria-label={publishing ? t.audience : t.scope}
-        value={value}
-        onChange={(event) => change(event.target.value)}
-        disabled={disabled}
-      >
-        {!items.some((o) => o.key === value) && (
-          <option value={value} disabled>
-            {t.not_found}
-          </option>
-        )}
-        {items.map((o) => (
-          <option key={o.key} value={o.key}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <>
+      <label className="scopeSelect">
+        <Icon size={16} />
+        <select
+          aria-label={publishing ? t.audience : t.scope}
+          value={value}
+          onChange={(event) => change(event.target.value)}
+          disabled={disabled}
+        >
+          {!items.some((o) => o.key === value) && (
+            <option value={value} disabled>
+              {publishing && value === "-"
+                ? t.chooseImportAudience
+                : t.not_found}
+            </option>
+          )}
+          {items.map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {publishing && value !== "-" && (
+        <small className="audiencePath">
+          {items.find((o) => o.key === value)?.path}
+        </small>
+      )}
+    </>
   );
 }
 

@@ -63,8 +63,7 @@ import { message, useText } from "./i18n";
 import {
   FolderRail,
   Recursive,
-  folderTrail,
-  useFolders,
+  useFolderPath,
   useTags,
   type Directory,
   type Focus,
@@ -141,9 +140,9 @@ export function Documents({
   const [picked, pick] = useState<string[]>([]);
   const dragging = useRef<Batch | undefined>(undefined);
   const [dropping, showDrop] = useState(false);
-  const folders = useFolders(org, scope, archived);
+  const folders = useFolderPath(org, scope, folder);
   const tags = useTags(org, scope, folder, recursive, archived);
-  const current = folders.value?.find((n) => n.id === folder);
+  const current = folders.value?.trail.at(-1);
   const canEdit = folder ? current?.editable : editors.length > 0;
   const work = useWork();
   useEffect(() => {
@@ -190,7 +189,7 @@ export function Documents({
     archive(showArchive);
     filterTag("");
     setStatus(undefined);
-    include(false);
+    include(!!id);
     search("");
     apply("");
     pick([]);
@@ -325,6 +324,8 @@ export function Documents({
         }}
       >
         <FolderRail
+          org={org}
+          scope={scope}
           state={folders}
           options={options}
           folder={folder}
@@ -373,14 +374,14 @@ export function Documents({
           {current && (
             <div className="libraryPath">
               <div className="pathTrail">
-                {folderTrail(folders.value ?? [], folder).map((n) => (
+                {folders.value?.trail.map((n) => (
                   <button
                     key={n.id}
                     className="link"
                     onClick={() => navigate(n.id)}
                     disabled={n.id === folder}
                   >
-                    {n.name}
+                    {n.root && !scopeKey(n) ? t.commonOnly : n.name}
                   </button>
                 ))}
               </div>
@@ -393,12 +394,15 @@ export function Documents({
                   move(0);
                 }}
               />
-              {!archived && org.ready && !!rows?.length && !picked.length && (
-                <button className="link" onClick={() => askLibrary([])}>
-                  <MessageSquare />
-                  {t.askFrom}
-                </button>
-              )}
+              {!archived &&
+                org.ready &&
+                rows?.some((d) => d.published) &&
+                !picked.length && (
+                  <button className="link" onClick={() => askLibrary([])}>
+                    <MessageSquare />
+                    {t.askFolder}
+                  </button>
+                )}
             </div>
           )}
           <div
@@ -548,9 +552,7 @@ export function Documents({
                         ? Network
                         : Building2;
                     const checked = picked.includes(d.id);
-                    const location = folders.value?.find(
-                      (n) => n.id === d.folder_id,
-                    );
+                    const location = d.folder_name;
                     const draggable =
                       d.editable && !archived && (!checked || editable);
                     return (
@@ -600,8 +602,8 @@ export function Documents({
                                 ? t.article
                                 : d.latest.format.toUpperCase()}{" "}
                               · {date(d.latest.created)}
-                              {location && location.id !== folder
-                                ? " · " + location.name
+                              {location && d.folder_id !== folder
+                                ? " · " + location
                                 : ""}
                             </small>
                             {!!d.tags?.length && (
@@ -1246,8 +1248,13 @@ function UploadDialog({
 }) {
   const { t, number } = useText();
   const [audience, choose] = useState(
-    editors.some((e) => e.key === scope) ? scope : (editors[0]?.key ?? ""),
+    doc ||
+      folder ||
+      (scope.startsWith("t") && editors.some((e) => e.key === scope))
+      ? scope
+      : "-",
   );
+  const writable = editors.some((e) => e.key === audience);
   const [files, select] = useState<File[]>(dropped ?? []);
   const [outcomes, update] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
@@ -1255,7 +1262,7 @@ function UploadDialog({
     (status) => status !== "pending" && status !== "queued",
   ).length;
   async function submit() {
-    if (busy || !files.length) return;
+    if (busy || !writable || !files.length) return;
     setBusy(true);
     let failed = false;
     for (const [index, file] of files.entries()) {
@@ -1320,7 +1327,7 @@ function UploadDialog({
         </div>
         {folder && (
           <p>
-            {t.folderLabel} · {folder.name}
+            {t.folderLabel} · {folder.root ? t.rootFolder : folder.name}
           </p>
         )}
         {doc && (
@@ -1378,7 +1385,11 @@ function UploadDialog({
             })}
           </div>
         )}
-        <Actions busy={busy} close={close}>
+        <Actions
+          busy={busy}
+          close={close}
+          disabled={!writable || !files.length}
+        >
           {rejected
             ? t.retryUploads + " (" + number(rejected) + ")"
             : doc

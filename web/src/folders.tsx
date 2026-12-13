@@ -12,11 +12,16 @@ import {
 } from "lucide-react";
 import { api, read, useLoad, type Org, type Model } from "./client";
 import { useText } from "./i18n";
-import { scopeKey, scopeOf, useRefresh } from "./knowledge";
+import { Pager, scopeKey, scopeOf, useRefresh } from "./knowledge";
 import { Loading } from "./shared";
 
 export type Directory = Model["Folder"];
-export type Option = { key: string; label: string };
+export type Option = {
+  key: string;
+  label: string;
+  path?: string;
+  parentPath?: string;
+};
 export type Focus = {
   scope: string;
   folder: string;
@@ -34,23 +39,55 @@ async function pages<T>(
     if (!items.length || all.length >= total) return all;
   }
 }
-export function useFolders(org: Org, scope = "", archived = false) {
-  const state = useLoad(
-    () =>
-      pages((offset) =>
-        read(
-          api.GET("/api/v1/organizations/{org_id}/folders", {
-            params: {
-              path: { org_id: org.id },
-              query: { ...scopeOf(scope), offset, limit: 100, archived },
-            },
-          }),
-        ),
+const endpoint = "/api/v1/organizations/{org_id}/folders";
+export function useFolders(org: Org, scope = "", withRoots = false) {
+  function load(roots: boolean) {
+    return pages((offset) =>
+      read(
+        api.GET(endpoint, {
+          params: {
+            path: { org_id: org.id },
+            query: { ...scopeOf(scope), offset, limit: 100, roots },
+          },
+        }),
       ),
-    JSON.stringify([org.id, scope, archived]),
+    );
+  }
+  const state = useLoad(
+    async () =>
+      withRoots
+        ? (await Promise.all([load(true), load(false)])).flat()
+        : load(false),
+    JSON.stringify([org.id, scope, withRoots]),
   );
   useRefresh(state.reload);
   return state;
+}
+export function useFolderPath(org: Org, scope: string, folder: string) {
+  const [revision, update] = useState(0);
+  const state = useLoad<Model["FolderPath"]>(
+    () =>
+      folder
+        ? read(
+            api.GET("/api/v1/organizations/{org_id}/folders/{folder_id}", {
+              params: {
+                path: { org_id: org.id, folder_id: folder },
+                query: scopeOf(scope),
+              },
+            }),
+          )
+        : Promise.resolve({ trail: [], audience_path: [] }),
+    JSON.stringify([org.id, scope, folder]),
+  );
+  useRefresh(state.reload);
+  return {
+    ...state,
+    revision,
+    reload: () => {
+      update((n) => n + 1);
+      state.reload();
+    },
+  };
 }
 export function useTags(
   org: Org,
@@ -86,7 +123,7 @@ export function useTags(
 export function folderTrail(items: Directory[], id: string) {
   const path: Directory[] = [];
   let node = items.find((n) => n.id === id);
-  while (node && path.length < 12) {
+  while (node && path.length < 13) {
     path.unshift(node);
     const parent = node.parent_id;
     node = items.find((n) => n.id === parent);
@@ -128,10 +165,17 @@ export function FolderChoice({
         )}
         {items.map((n) => {
           const prefix = options?.find((o) => o.key === scopeKey(n))?.label;
+          if (n.root)
+            return (
+              <option key={n.id} value={n.id}>
+                {scopeKey(n) ? prefix : t.commonOnly}
+              </option>
+            );
           return (
             <option key={n.id} value={n.id}>
               {prefix ? prefix + " · " : ""}
               {folderTrail(items, n.id)
+                .filter((f) => !f.root)
                 .map((f) => f.name)
                 .join(" / ")}
             </option>
@@ -152,7 +196,10 @@ export function Recursive({
 }) {
   const { t } = useText();
   return (
-    <label className="check recursive">
+    <label
+      className="check recursive"
+      title={checked ? t.directOnly : t.subfolders}
+    >
       <input
         type="checkbox"
         checked={checked}
@@ -165,6 +212,8 @@ export function Recursive({
 }
 
 export function FolderRail({
+  org,
+  scope,
   state,
   options,
   folder,
@@ -176,7 +225,9 @@ export function FolderRail({
   drag,
   drop,
 }: {
-  state: ReturnType<typeof useFolders>;
+  org: Org;
+  scope: string;
+  state: ReturnType<typeof useFolderPath>;
   options: Option[];
   folder: string;
   archived: boolean;
@@ -188,108 +239,134 @@ export function FolderRail({
   drop: (e: DragEvent, target: Directory) => void;
 }) {
   const { t } = useText();
-  const [closed, collapse] = useState<string[]>([]),
-    [over, hover] = useState("");
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [over, hover] = useState("");
   const [shown, show] = useState(false);
-  const items = state.value ?? [];
-  const label =
-    items.find((n) => n.id === folder)?.name ??
-    (folder ? t.not_found : archived ? t.archives : t.allDocs);
+  const activePath = state.value?.trail ?? [];
+  const selected = activePath.at(-1);
+  function name(node: Directory) {
+    return node.root && !scopeKey(node) ? t.commonOnly : node.name;
+  }
+  const label = selected
+    ? name(selected)
+    : folder
+      ? state.error
+        ? t.not_found
+        : t.loading
+      : archived
+        ? t.archives
+        : t.allDocs;
   function visit(id: string, archive = false) {
+    setExpanded((prev) => ({
+      ...prev,
+      ...Object.fromEntries(activePath.map((n) => [n.id, true])),
+      [id]: true,
+    }));
     choose(id, archive);
     show(false);
   }
-  function children(parent: string | null, depth: number): React.ReactNode {
-    return items
-      .filter((n) => (archived ? null : n.parent_id) === parent)
-      .map((node) => {
-        const nested = !archived && items.some((n) => n.parent_id === node.id),
-          expanded = !closed.includes(node.id);
-        const active = folder === node.id;
-        const Icon = active ? FolderOpen : Folder;
-        const audience = options.find((o) => o.key === scopeKey(node))?.label;
-        return (
-          <li key={node.id}>
-            <div
-              className={
-                "folderLine" +
-                (active ? " current" : "") +
-                (over === node.id ? " dragOver" : "")
-              }
-              draggable={node.editable && !archived}
-              onDragStart={(e) => drag(e, node)}
-              onDragOver={(e) => {
-                if (node.editable && !archived) {
-                  e.preventDefault();
-                  hover(node.id);
+  function children(
+    parent: string | undefined,
+    depth: number,
+  ): React.ReactNode {
+    return (
+      <FolderLevel
+        key={JSON.stringify([org.id, scope, archived, parent])}
+        org={org}
+        scope={scope}
+        parent={parent}
+        archived={archived}
+        revision={state.revision}
+        render={(node) => {
+          const nested = !archived && node.has_children,
+            opened =
+              expanded[node.id] ?? activePath.some((n) => n.id === node.id);
+          const active = folder === node.id;
+          const Icon = active ? FolderOpen : Folder;
+          const option = options.find((o) => o.key === scopeKey(node));
+          const audience = node.root
+            ? [node.team_id ? t.team : t.branch, option?.parentPath]
+                .filter(Boolean)
+                .join(" · ")
+            : option?.label;
+          return (
+            <li key={node.id}>
+              <div
+                className={
+                  "folderLine" +
+                  (active ? " current" : "") +
+                  (over === node.id ? " dragOver" : "")
                 }
-              }}
-              onDragLeave={(e) => {
-                if (
-                  !e.currentTarget.contains(
-                    e.relatedTarget instanceof Node ? e.relatedTarget : null,
-                  )
-                )
-                  hover("");
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                hover("");
-                if (node.editable && !archived) drop(e, node);
-              }}
-            >
-              {nested ? (
-                <button
-                  className="disclose"
-                  aria-expanded={expanded}
-                  aria-label={t.subfolders + " · " + node.name}
-                  onClick={() =>
-                    collapse(
-                      expanded
-                        ? [...closed, node.id]
-                        : closed.filter((id) => id !== node.id),
-                    )
+                draggable={!node.root && node.editable && !archived}
+                onDragStart={(e) => drag(e, node)}
+                onDragOver={(e) => {
+                  if (node.editable && !archived) {
+                    e.preventDefault();
+                    hover(node.id);
                   }
-                >
-                  {expanded ? <ChevronDown /> : <ChevronRight />}
-                </button>
-              ) : (
-                <span className="indent" />
-              )}
-              <button
-                className="folderEntry"
-                aria-label={
-                  (archived ? t.releaseItems + " · " : "") + node.name
-                }
-                aria-current={active ? "location" : undefined}
-                title={node.name + " · " + audience}
-                onClick={() => (archived ? actions(node) : visit(node.id))}
+                }}
+                onDragLeave={(e) => {
+                  if (
+                    !e.currentTarget.contains(
+                      e.relatedTarget instanceof Node ? e.relatedTarget : null,
+                    )
+                  )
+                    hover("");
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  hover("");
+                  if (node.editable && !archived) drop(e, node);
+                }}
               >
-                <Icon />
-                <span>
-                  {node.name}
-                  {!depth && (
-                    <small>{scopeKey(node) ? audience : t.common}</small>
-                  )}
-                </span>
-              </button>
-              {node.editable && !archived && (
+                {nested ? (
+                  <button
+                    className="disclose"
+                    aria-expanded={opened}
+                    aria-label={t.subfolders + " · " + name(node)}
+                    onClick={() =>
+                      setExpanded((prev) => ({ ...prev, [node.id]: !opened }))
+                    }
+                  >
+                    {opened ? <ChevronDown /> : <ChevronRight />}
+                  </button>
+                ) : (
+                  <span className="indent" />
+                )}
                 <button
-                  className="folderMore"
-                  aria-label={t.folderOptions + " · " + node.name}
-                  onClick={() => actions(node)}
+                  className="folderEntry"
+                  aria-label={
+                    (archived ? t.releaseItems + " · " : "") + name(node)
+                  }
+                  aria-current={active ? "location" : undefined}
+                  title={name(node) + " · " + (option?.path ?? audience)}
+                  onClick={() => (archived ? actions(node) : visit(node.id))}
                 >
-                  <Ellipsis />
+                  <Icon />
+                  <span>
+                    {name(node)}
+                    {!depth && (!node.root || !!scopeKey(node)) && (
+                      <small>{scopeKey(node) ? audience : t.common}</small>
+                    )}
+                  </span>
                 </button>
-              )}
-            </div>
-            {nested && expanded && depth < 12 && (
-              <ul>{children(node.id, depth + 1)}</ul>
-            )}
-          </li>
-        );
-      });
+                {!node.root && node.editable && !archived && (
+                  <button
+                    className="folderMore"
+                    aria-label={t.folderOptions + " · " + node.name}
+                    onClick={() => actions(node)}
+                  >
+                    <Ellipsis />
+                  </button>
+                )}
+              </div>
+              {nested && opened && depth < 12 && children(node.id, depth + 1)}
+            </li>
+          );
+        }}
+      />
+    );
   }
   return (
     <nav className="folderRail box" aria-label={t.folders}>
@@ -329,14 +406,56 @@ export function FolderRail({
           </button>
         )}
         <h2>{archived ? t.archives : t.folders}</h2>
-        {!state.value ? (
-          <Loading state={state} />
-        ) : items.length ? (
-          <ul>{children(null, 0)}</ul>
-        ) : (
-          <p>{t.noFolders}</p>
-        )}
+        {children(undefined, 0)}
       </div>
     </nav>
+  );
+}
+
+function FolderLevel({
+  org,
+  scope,
+  archived,
+  parent,
+  revision,
+  render,
+}: {
+  org: Org;
+  scope: string;
+  archived: boolean;
+  parent?: string;
+  revision: number;
+  render: (node: Directory) => React.ReactNode;
+}) {
+  const { t } = useText();
+  const [page, move] = useState(0);
+  const query = {
+    ...scopeOf(scope),
+    archived,
+    roots: !archived && !parent,
+    parent_id: parent,
+    offset: page * 25,
+    limit: 25,
+  };
+  const state = useLoad(
+    () =>
+      read(api.GET(endpoint, { params: { path: { org_id: org.id }, query } })),
+    JSON.stringify([org.id, query, revision]),
+  );
+  useRefresh(state.reload);
+  if (!state.value) return <Loading state={state} />;
+  return (
+    <>
+      {state.value.items.length ? (
+        <ul>{state.value.items.map(render)}</ul>
+      ) : (
+        <p>{t.noFolders}</p>
+      )}
+      <Pager
+        page={page}
+        move={move}
+        more={state.value.total > (page + 1) * 25}
+      />
+    </>
   );
 }

@@ -59,6 +59,7 @@ if __name__ == "__main__":
     (target / "rates.xls").write_bytes(binary(mac=True))
     (target / "guidance.pptx").write_bytes(deck())
     (target / "atlas.pdf").write_bytes(pdf())
+    (target / "common.pdf").write_bytes(pdf("Incident P1 : 27 minutes."))
     (target / "scan.pdf").write_bytes(pdf(None))
     (target / "tiles.pdf").write_bytes(tiled_pdf(80, mixed=True))
     (target / "notice.png").write_bytes(scan())

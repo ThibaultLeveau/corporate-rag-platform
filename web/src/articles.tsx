@@ -73,7 +73,7 @@ function Address({
     : [];
   return (
     <span className="draftAddress">
-      {audience?.label ?? t.not_found}
+      {audience?.path ?? audience?.label ?? t.not_found}
       {entry.folder_id ? " / " + (names.join(" / ") || t.not_found) : ""}
       {entry.base_version ? " · v" + number(entry.base_version) : ""}
     </span>
@@ -219,11 +219,11 @@ function NewArticle({
   const work = useWork(),
     folders = useFolders(org);
   const [title, rename] = useState("");
-  const [parent, select] = useState(folder?.id ?? "");
+  const [parent, select] = useState(folder?.root ? "" : (folder?.id ?? ""));
   const [target, choose] = useState(
     folder
       ? scopeKey(folder)
-      : editors.some((o) => o.key === scope)
+      : scope.startsWith("t") && editors.some((o) => o.key === scope)
         ? scope
         : "-",
   );
@@ -266,11 +266,7 @@ function NewArticle({
         <div className="stack">
           <strong>{t.draftAudience}</strong>
           <ScopeSelect
-            items={
-              target === "-"
-                ? [{ key: "-", label: t.chooseImportAudience }, ...editors]
-                : editors
-            }
+            items={editors}
             value={target}
             change={(key) => {
               choose(key);

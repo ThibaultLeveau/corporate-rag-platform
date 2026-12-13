@@ -151,7 +151,7 @@ export function DocumentScope({
                 options={options}
                 root={t.allFolders}
                 disabled={work.busy}
-                change={(id) => changeFolder(id, false)}
+                change={(id) => changeFolder(id, true)}
               />
               {!!folder && (
                 <Recursive
