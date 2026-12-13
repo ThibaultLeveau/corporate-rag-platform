@@ -1136,9 +1136,17 @@ def show_region(
     position: Annotated[int, Path(ge=1, le=1200)],
     db: Db,
     user: User,
+    enhanced: Annotated[
+        bool,
+        Query(
+            description="Render the recorded scan adjustments. Defaults to the unmodified region. Unavailable adjustments return 404."
+        ),
+    ] = False,
 ) -> Response:
     identity.limit("region:" + str(user.id), 60)
-    data, excluded = review.preview(db, user, org_id, document_id, version, position)
+    data, excluded = review.preview(
+        db, user, org_id, document_id, version, position, enhanced=enhanced
+    )
     return Response(
         content=data, media_type="image/png", headers=coverage_headers(excluded)
     )

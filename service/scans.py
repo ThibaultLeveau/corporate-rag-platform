@@ -22,6 +22,7 @@ from service.blocks import (
     UncertainValue,
     ValueKind,
 )
+from service.scan_quality import apply, has_ink, prepare
 from service.segments import MAX_CHARS, clean, windows
 
 BINARY = "/usr/bin/tesseract"
@@ -94,13 +95,6 @@ def read_frame(
         scanned=True,
         chunks=lines,
     )
-
-
-def has_ink(image: Image.Image) -> bool:
-    darkest = image.getextrema()[0]
-    if isinstance(darkest, tuple):
-        raise TypeError("invalid_file")
-    return darkest < 235
 
 
 def pixels(box: Box, width: int, height: int) -> Pixels:
@@ -463,9 +457,12 @@ def scan(
     crop = image.crop(zone)
     if not has_ink(crop):
         return
+    crop, adjustment = prepare(crop)
     lines, angle, size = orient(crop, settings)
     for line in lines:
-        region = page_region(line, angle, size, zone, image.size)
+        region = page_region(line, angle, size, zone, image.size).model_copy(
+            update={"adjustment": adjustment}
+        )
         # A reviewer can replace one OCR passage. Keep editable pieces
         # independent so a neighbor cannot repeat the superseded text.
         text = clean(line.content)
@@ -497,7 +494,7 @@ def scan(
             )
 
 
-def highlight(image: Image.Image, region: Region) -> bytes:
+def highlight(image: Image.Image, region: Region, *, enhanced: bool = False) -> bytes:
     left, top, right, bottom = pixels(
         (region.left, region.top, region.right, region.bottom), *image.size
     )
@@ -508,7 +505,12 @@ def highlight(image: Image.Image, region: Region) -> bytes:
         min(image.width, right + padding),
         min(image.height, bottom + padding),
     )
-    crop = image.crop(bounds).convert("RGB")
+    sample = image.crop(bounds)
+    if enhanced:
+        if not region.adjustment:
+            raise ValueError("invalid_file")
+        sample = apply(sample, region.adjustment)
+    crop = sample.convert("RGB")
     draw = ImageDraw.Draw(crop)
     draw.rectangle(
         (

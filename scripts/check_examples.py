@@ -499,6 +499,25 @@ def exercise(folder: Path) -> None:
         and chunk["body"][value["start"] : value["end"]] == "14/02/2026"
     )
     assert value["confidence"] < 93 <= chunk["location"]["confidence"]
+    env.update(POSITION="1", ENHANCED="true")
+    run("show_region", 404)
+    run("delete_document")
+    env.update(
+        SOURCE_FORMAT="png",
+        SOURCE_BASE64=base64.b64encode(
+            (Path(os.environ["FILES_DIR"]) / "pale.png").read_bytes()
+        ).decode(),
+    )
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    del env["SOURCE_FORMAT"], env["SOURCE_BASE64"]
+    ready("review")
+    pending = run("read_review")
+    assert pending["items"][0]["chunk"]["location"]["adjustment"]["denoise"]
+    run("show_region")
+    adjusted = out.read_bytes()
+    del env["ENHANCED"]
+    run("show_region")
+    assert adjusted != out.read_bytes()
     run("delete_document")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf)
     assert run("set_capture")["enabled"]

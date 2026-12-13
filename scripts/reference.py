@@ -417,8 +417,8 @@ operations = {
     ),
     "show_region": (
         "member",
-        "Ouvrir la zone publiée, ou en contrôle avec délégation",
-        "Open a published region, or a pending one with a contribution grant",
+        "Ouvrir la zone d’origine ou sa vue de lecture si disponible",
+        "Open the original region or its adjusted view when available",
         "",
     ),
     "list_folders": (
@@ -885,6 +885,8 @@ def generate() -> None:
             url += "?document_id=$DOCUMENT_ID&offset=0&limit=20"
         if action == "compare_recognition":
             url += "?page=$PAGE"
+        if action == "show_region":
+            url += "?enhanced=${ENHANCED:-false}"
         if action == "list_corrections":
             url += "?position=$POSITION&offset=0&limit=20"
         if action == "correction_region":

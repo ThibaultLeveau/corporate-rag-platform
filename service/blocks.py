@@ -105,7 +105,24 @@ class Lines(Source):
 OcrLanguage = Literal["fr", "en", "fr+en"]
 
 
+class ScanAdjustment(Source):
+    denoise: bool
+    black: int = Field(ge=0, le=254)
+    white: int = Field(ge=1, le=255)
+
+    def model_post_init(self, context: object) -> None:
+        if (
+            self.black >= self.white
+            or not self.denoise
+            and (self.black, self.white) == (0, 255)
+        ):
+            raise ValueError("Invalid scan adjustment")
+
+
 class Region(Source):
+    adjustment: ScanAdjustment | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     ocr_languages: OcrLanguage | None = Field(
         default=None, exclude_if=lambda value: value is None
     )

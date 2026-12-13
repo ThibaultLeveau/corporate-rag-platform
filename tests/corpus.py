@@ -49,6 +49,7 @@ if __name__ == "__main__":
     from tests.excel import binary
     from tests.ocr_checks import (
         acceptance_pdf,
+        degraded,
         flagged_invoice,
         partial_pdf,
         rotated_tiff,
@@ -69,6 +70,9 @@ if __name__ == "__main__":
     (target / "scan.pdf").write_bytes(pdf(None))
     (target / "layers.pdf").write_bytes(acceptance_pdf())
     (target / "invoice.png").write_bytes(flagged_invoice())
+    (target / "pale.png").write_bytes(
+        degraded("P1 sous 15 minutes", "pale-noise", 0, "png")
+    )
     (target / "partial.pdf").write_bytes(partial_pdf())
     (target / "tiles.pdf").write_bytes(tiled_pdf(80, mixed=True))
     (target / "notice.png").write_bytes(scan())

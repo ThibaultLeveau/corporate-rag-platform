@@ -55,6 +55,7 @@ def requires_review(policy: CaptureSettings, chunks: list[Chunk]) -> bool:
         and (
             policy.validation == "scans"
             or c.location.confidence < policy.threshold
+            or c.location.adjustment is not None
             or bool(c.uncertain_values)
         )
         for c in chunks
@@ -251,7 +252,14 @@ def decide(
 
 
 def preview(
-    db: Session, actor: identity.Actor, org: UUID, doc: UUID, number: int, position: int
+    db: Session,
+    actor: identity.Actor,
+    org: UUID,
+    doc: UUID,
+    number: int,
+    position: int,
+    *,
+    enhanced: bool = False,
 ) -> tuple[bytes, list[int]]:
     rights = visibility(db, org, actor, lock=True)
     revision: int | None = None
@@ -295,7 +303,9 @@ def preview(
     # Even a pending image is rendered without holding an organization
     # lock. An edit, publication or grant change invalidates this preview.
     db.close()
-    png = render(fmt, data, page, location)
+    if enhanced and not location.adjustment:
+        raise Problem()
+    png = render(fmt, data, page, location, enhanced)
     with Session(engine) as check, check.begin():
         current = visibility(check, org, actor, lock=True)
         if revision is None:
@@ -312,7 +322,11 @@ def preview(
 
 
 def render(
-    fmt: str, data: originals.Original, page: int | None, location: Region
+    fmt: str,
+    data: originals.Original,
+    page: int | None,
+    location: Region,
+    enhanced: bool = False,
 ) -> bytes:
     if not page:
         raise Problem()
@@ -328,6 +342,7 @@ def render(
                     "preview",
                     str(page),
                     location.model_dump_json(),
+                    "enhanced" if enhanced else "original",
                 ],
                 stdin=stream,
                 input=data if isinstance(data, bytes) else None,

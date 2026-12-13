@@ -3757,6 +3757,7 @@ export interface components {
     };
     /** Region */
     Region: {
+      adjustment?: components["schemas"]["ScanAdjustment"] | null;
       /** Bottom */
       bottom: number;
       /** Confidence */
@@ -3921,6 +3922,15 @@ export interface components {
       position: number;
     };
     Revision: number;
+    /** ScanAdjustment */
+    ScanAdjustment: {
+      /** Black */
+      black: number;
+      /** Denoise */
+      denoise: boolean;
+      /** White */
+      white: number;
+    };
     /** Schedule */
     Schedule: {
       expires_at: components["schemas"]["Deadline"];
@@ -11297,7 +11307,10 @@ export interface operations {
   };
   show_region_api_v1_organizations__org_id__documents__document_id__versions__version__regions__position__get: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Render the recorded scan adjustments. Defaults to the unmodified region. Unavailable adjustments return 404. */
+        enhanced?: boolean;
+      };
       header?: never;
       path: {
         org_id: string;

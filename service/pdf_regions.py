@@ -22,6 +22,7 @@ from service.blocks import (
     PageStatus,
     Region,
 )
+from service.scan_quality import has_ink
 from service.scans import MAX_EDGE, Box, pixels, scan
 from service.segments import Block, split
 
@@ -267,13 +268,6 @@ def open_pdf(data: bytes | BinaryIO) -> Iterator[Any]:
         yield document
 
 
-def ink(image: Image.Image) -> bool:
-    darkest = image.getextrema()[0]
-    if isinstance(darkest, tuple):
-        raise TypeError("invalid_file")
-    return darkest < 235
-
-
 def merge(texts: list[Chunk], recognized: list[Chunk]) -> list[Chunk]:
     # Identical labels can occur several times. Suppress only the same
     # transcription at the same place. Never fold distinct technical IDs.
@@ -364,7 +358,7 @@ def inspect_page(
         had_native = bool(texts)
         scanned = missing = False
         for crop in areas:
-            if not ink(image.crop(crop)):
+            if not has_ink(image.crop(crop)):
                 continue
             if not settings.enabled:
                 return report("disabled")

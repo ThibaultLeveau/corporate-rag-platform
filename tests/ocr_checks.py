@@ -84,6 +84,92 @@ def mixed_pdf() -> bytes:
     return buffer.getvalue()
 
 
+def degraded(text: str, mode: str, angle: int, fmt: str) -> bytes:
+    from random import Random
+
+    raster = page(text, angle)
+    if "pale" in mode:
+        raster = raster.point(lambda level: 242 + level * 13 // 255)
+    if "noise" in mode:
+        # Seeded isolated dark flecks rather than unrepeatable sensor samples.
+        rng = Random(2847)
+        pixels = bytearray(raster.tobytes())
+        for pos in rng.sample(range(len(pixels)), len(pixels) // 50):
+            pixels[pos] = 0
+        raster = Image.frombytes("L", raster.size, bytes(pixels))
+    return encode(raster, fmt.upper())
+
+
+def measure_degraded(check: bool = True) -> None:
+    from pathlib import Path
+    from statistics import median
+
+    timings = []
+    digits = correct = changes = chars = 0
+    policy = CaptureSettings()
+    for lang, truth in (("fr", "P1 sous 15 minutes"), ("en", "P1 within 15 minutes")):
+        for mode, angle, fmt in [
+            ("clean", 0, "png"),
+            ("pale", 0, "png"),
+            ("pale", 90, "pdf"),
+            ("noise", 3, "png"),
+            ("noise", 0, "pdf"),
+            ("pale-noise", 0, "png"),
+        ]:
+            raw = degraded(truth, mode, angle, fmt)
+            start = monotonic()
+            result = (
+                parse_image(fmt, raw, policy, 1)
+                if fmt == "png"
+                else parse_page(raw, policy, 1, 0)
+            )
+            timings.append(round((monotonic() - start) * 1000))
+            actual = " ".join(c.body for c in result.chunks)
+            location = result.chunks[0].location if result.chunks else None
+            expected = re.findall(r"\d+", truth)
+            digits += len(expected)
+            read = re.findall(r"\d+", actual)
+            if read == expected:
+                correct += len(expected)
+            chars += len(truth)
+            changes += errors(truth, actual)
+            print(
+                "DEGRADED",
+                lang,
+                mode,
+                angle,
+                fmt,
+                result.status,
+                errors(truth, actual),
+                timings[-1],
+                flush=True,
+            )
+            if check:
+                assert result.status == "ocr" and isinstance(location, Region)
+                assert actual == truth and len(result.chunks) == 1
+                assert abs((angle + location.rotation + 180) % 360 - 180) <= 1
+                assert bool(location.adjustment) == (mode != "clean")
+                if angle == 90:
+                    assert 0.21 < location.left < 0.25 and 0.94 < location.bottom < 0.99
+                else:
+                    assert 0.02 < location.left < 0.05 and 0.35 < location.right < 0.41
+                    assert 0.2 < location.top < 0.35 and 0.33 < location.bottom < 0.50
+    print(
+        "SCORES",
+        len(timings),
+        changes,
+        chars,
+        correct,
+        digits,
+        median(timings),
+        max(timings),
+        sum(timings),
+        Path("/sys/fs/cgroup/memory.peak").read_text().strip()
+        if Path("/sys/fs/cgroup/memory.peak").is_file()
+        else "unavailable",
+    )
+
+
 def flagged_invoice() -> bytes:
     image = Image.new("L", (1800, 190), "white")
     ImageDraw.Draw(image).text(
@@ -342,6 +428,7 @@ def verify_invoice() -> None:
 
 
 def verify() -> None:
+    measure_degraded()
     verify_invoice()
     verify_language()
     verify_frames()
