@@ -789,6 +789,12 @@
       "CaptureSettings": {
         "additionalProperties": false,
         "properties": {
+          "automatic_language": {
+            "default": false,
+            "description": "Start with the bilingual engine and evaluate a single language on unambiguous regions.",
+            "title": "Automatic Language",
+            "type": "boolean"
+          },
           "enabled": {
             "default": true,
             "title": "Enabled",
@@ -4242,6 +4248,17 @@
       },
       "PageResult": {
         "properties": {
+          "automatic_language": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Automatic Language"
+          },
           "characters": {
             "title": "Characters",
             "type": "integer"
@@ -4315,6 +4332,18 @@
             ],
             "title": "Reading Rotation"
           },
+          "recognized_languages": {
+            "items": {
+              "enum": [
+                "fr",
+                "en",
+                "fr+en"
+              ],
+              "type": "string"
+            },
+            "title": "Recognized Languages",
+            "type": "array"
+          },
           "reused": {
             "title": "Reused",
             "type": "boolean"
@@ -4343,6 +4372,8 @@
           "layer_warning",
           "scanned",
           "languages",
+          "automatic_language",
+          "recognized_languages",
           "reading_rotation",
           "passages",
           "characters",
@@ -5578,6 +5609,22 @@
             "minimum": 0.0,
             "title": "Left",
             "type": "number"
+          },
+          "ocr_languages": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fr",
+                  "en",
+                  "fr+en"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocr Languages"
           },
           "right": {
             "exclusiveMinimum": 0.0,

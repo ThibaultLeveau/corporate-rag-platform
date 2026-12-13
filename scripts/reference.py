@@ -365,7 +365,7 @@ operations = {
         "owner",
         "Définir l’OCR local et le contrôle avant publication",
         "Set local OCR and pre-publication review",
-        '{enabled:(env.OCR_DISABLED!="1"),languages:"fr+en",threshold:80,page_limit:30,validation:"scans"}',
+        '{enabled:(env.OCR_DISABLED!="1"),automatic_language:(env.OCR_AUTO=="1"),languages:"fr+en",threshold:80,page_limit:30,validation:"scans"}',
     ),
     "read_review": (
         "contributor",

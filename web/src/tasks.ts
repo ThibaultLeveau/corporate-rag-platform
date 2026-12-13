@@ -171,13 +171,13 @@ export const fr: Task[] = [
     role: "owner",
     title: "Choisir quand relire les scans",
     first:
-      "Dans Paramètres, ouvrez OCR et validation. Cochez Activer la reconnaissance locale. Choisissez Français, English ou les deux, puis le nombre de pages à traiter par fichier.",
+      "Dans Paramètres, ouvrez OCR et validation. Cochez Activer la reconnaissance locale. Dans Langues du document, choisissez Automatique, Français, English ou Français + English. Limitez les pages à traiter par fichier.",
     second:
       "Dans Validation avant publication, choisissez Toutes les versions avec OCR et cliquez sur Enregistrer les règles. Pour limiter la relecture aux cas incertains, choisissez Sous le seuil de confiance et saisissez le seuil souhaité.",
     caption:
       "Règles de reconnaissance locale et de validation enregistrées pour Atlas",
     result:
-      "La règle s’applique aux prochaines extractions de l’organisation. Le seuil par défaut est 80 %. Toutes les versions inclut les fichiers sans OCR.",
+      "La règle s’applique aux prochaines extractions de l’organisation. Dans Diagnostic, ouvrez Rapport par page. Automatique puis FR+EN indique qu’une lecture bilingue a été conservée. Le seuil par défaut est 80 %. Toutes les versions inclut les fichiers sans OCR.",
     fix: "Si une indexation est en cours, attendez sa fin. Pour les gros scans, répartissez les pages entre plusieurs fichiers.",
   },
   {
@@ -1445,12 +1445,12 @@ export const en: Task[] = [
     role: "owner",
     title: "Choose when to review scans",
     first:
-      "In Settings, open OCR and review. Select Enable local recognition. Choose Français, English or both, then set the number of pages per file.",
+      "In Settings, open OCR and review. Select Enable local recognition. Under Document languages, choose Automatic, Français, English or Français + English. Set the number of pages per file.",
     second:
       "Under Review before publication, select All versions with OCR and choose Save rules. To review only uncertain scans, select Below the confidence threshold and enter a percentage.",
     caption: "Local recognition and review rules saved for Atlas",
     result:
-      "The rule applies to future extractions for this organization. The default threshold is 80%. All versions includes files with no OCR.",
+      "The rule applies to future extractions for this organization. In Diagnostics, open Page report. Automatic followed by FR+EN indicates a retained bilingual reading. The default threshold is 80%. All versions includes files with no OCR.",
     fix: "If indexing is in progress, wait for it to finish. Split large scans into smaller files.",
   },
   {

@@ -59,9 +59,16 @@ test("Review scans before indexing, compare with the original and open a protect
   await page.goto("/");
   await login("camille");
   await nav(t.settings);
-  await page
-    .getByRole("combobox", { name: t.captureLanguage, exact: true })
-    .selectOption("fr+en");
+  const languages = page.getByRole("combobox", {
+    name: t.captureLanguage,
+    exact: true,
+  });
+  await expect(languages).toHaveValue("fr+en");
+  await languages.selectOption("auto");
+  await expect(page.getByText(t.automaticRule)).toBeVisible();
+  await languages.selectOption("en");
+  await expect(page.getByText(t.automaticRule)).toHaveCount(0);
+  await languages.selectOption("auto");
   await page
     .getByRole("combobox", { name: t.captureValidation, exact: true })
     .selectOption("scans");
@@ -72,6 +79,9 @@ test("Review scans before indexing, compare with the original and open a protect
     .locator(".capturePolicy")
     .evaluate((el) => el.scrollIntoView({ block: "center" }));
   await screen("capture-policy");
+  await page.reload();
+  await nav(t.settings);
+  await expect(languages).toHaveValue("auto");
   await nav(t.signOut);
   await login("lea");
   await nav(t.documents);
@@ -349,6 +359,7 @@ test("Review scans before indexing, compare with the original and open a protect
     const priority = sheet.getByRole("listitem").first();
     await expect(priority).toContainText(t.page + " 4");
     await expect(priority).toContainText(t.layerHidden);
+    await expect(priority).toContainText(t.automaticLanguage + " · FR+EN");
     await expect(sheet).not.toContainText("15 minutes");
     await expect(sheet).toBeInViewport();
     await screen("diagnostic-pages");
@@ -464,6 +475,7 @@ test("Review scans before indexing, compare with the original and open a protect
       .getByRole("listitem")
       .filter({ hasText: t.page + " 3" });
     await expect(third).toContainText(t.ocrText);
+    await expect(third).toContainText(t.automaticLanguage + " · FR+EN");
     await expect(third).toContainText(t.pageRotation);
     await expect(third).toBeInViewport({ ratio: 1 });
     await screen("tiff-pages");

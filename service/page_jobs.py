@@ -1,7 +1,6 @@
 """Fenced PDF and image checkpoints and bounded coverage summaries. No texts in the report."""
 
 import hashlib
-from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
@@ -17,6 +16,7 @@ from service.blocks import (
     Chunk,
     ExtractedPage,
     LayerWarning,
+    OcrLanguage,
     PageStatus,
     Region,
 )
@@ -114,6 +114,15 @@ def save(
         "warning": page.layer_warning,
         "scanned": page.scanned,
         "languages": policy.languages if page.scanned else None,
+        "automatic": policy.automatic_language if page.scanned else None,
+        "recognized": sorted(
+            {
+                chunk.location.ocr_languages or policy.languages
+                for chunk in page.chunks
+                if isinstance(chunk.location, Region)
+                and chunk.location.confidence is not None
+            }
+        ),
         "rotation": next(iter(angles)) if len(angles) == 1 and page.scanned else None,
         "passages": metrics.passages,
         "characters": metrics.characters,
@@ -132,8 +141,8 @@ def save(
         raise Problem("parser_limit", 422)
     if not db.scalar(
         text("""INSERT INTO extraction_pages(org_id,document_id,version,number,total,status,layer_warning,
-        scanned,languages,reading_rotation,passages,characters,confidence_min,low_confidence,elapsed_ms,profile,payload,checksum)
-        SELECT org_id,document_id,number,:page,:total,:status,:warning,:scanned,:languages,:rotation,:passages,
+        scanned,languages,automatic_language,recognized_languages,reading_rotation,passages,characters,confidence_min,low_confidence,elapsed_ms,profile,payload,checksum)
+        SELECT org_id,document_id,number,:page,:total,:status,:warning,:scanned,:languages,:automatic,CAST(:recognized AS text[]),:rotation,:passages,
             :characters,:confidence,:low,:elapsed,:profile,:payload,:checksum
         FROM versions WHERE org_id=:org AND document_id=:doc AND number=:number
           AND lease=:lease AND available>clock_timestamp() AND state='indexing'
@@ -148,10 +157,10 @@ def copy_report(db: Session, job: Job, source: int) -> None:
     # never the old worker payload or authorization.
     db.execute(
         text("""INSERT INTO extraction_pages (org_id,document_id,version,number,total,status,
-        layer_warning,scanned,languages,reading_rotation,passages,characters,confidence_min,
+        layer_warning,scanned,languages,automatic_language,recognized_languages,reading_rotation,passages,characters,confidence_min,
         low_confidence,elapsed_ms,profile,reused)
         SELECT p.org_id,p.document_id,:number,p.number,p.total,p.status,p.layer_warning,p.scanned,
-        p.languages,p.reading_rotation,p.passages,p.characters,p.confidence_min,p.low_confidence,0,p.profile,true
+        p.languages,p.automatic_language,p.recognized_languages,p.reading_rotation,p.passages,p.characters,p.confidence_min,p.low_confidence,0,p.profile,true
         FROM extraction_pages p JOIN versions v ON (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,:number)
         WHERE p.org_id=:org AND p.document_id=:doc AND p.version=:source AND v.restored_from=:source
           AND v.lease=:lease AND v.available>clock_timestamp() ON CONFLICT DO NOTHING"""),
@@ -190,7 +199,9 @@ class PageResult(BaseModel):
     status: PageStatus
     layer_warning: LayerWarning | None
     scanned: bool
-    languages: Literal["fr", "en", "fr+en"] | None
+    languages: OcrLanguage | None
+    automatic_language: bool | None
+    recognized_languages: list[OcrLanguage]
     reading_rotation: float | None
     passages: int
     characters: int
@@ -218,7 +229,7 @@ def report(
     result = (
         db.execute(
             text("""WITH summary AS (
-        SELECT number,total,status,layer_warning,scanned,languages,reading_rotation,passages,characters,confidence_min,low_confidence,elapsed_ms,reused
+        SELECT number,total,status,layer_warning,scanned,languages,automatic_language,recognized_languages,reading_rotation,passages,characters,confidence_min,low_confidence,elapsed_ms,reused
         FROM extraction_pages WHERE org_id=:org AND document_id=:doc AND version=:version
     ) SELECT max(total) AS total,count(*) AS processed,
        count(*) FILTER(WHERE layer_warning IS NOT NULL OR low_confidence OR status IN ('disabled','unreadable','failed')) AS attention,

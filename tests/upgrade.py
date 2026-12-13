@@ -666,6 +666,31 @@ def upgrade_originals(org: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0033")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0034")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text(
+                "SELECT bool_and(automatic_language IS NULL AND cardinality(recognized_languages)=0) FROM extraction_pages"
+            )
+        )
+        conn.execute(
+            text(
+                """UPDATE organizations SET capture_settings=capture_settings||jsonb_build_object('automatic_language',true) WHERE id=:org"""
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="automatic OCR"):
+        command.downgrade(config, "0033")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE organizations SET capture_settings=capture_settings-'automatic_language' WHERE id=:org"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0033")
     with engine.begin() as conn:
         assert conn.scalar(text("SELECT bool_and(excluded_pages='{}') FROM versions"))
         for pages in ([2, 1], [0], [1, 1], [301], [None]):
