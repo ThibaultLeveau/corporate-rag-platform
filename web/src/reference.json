@@ -4395,11 +4395,11 @@
   {
     "id": "version_diagnostic",
     "role": "contributor",
-    "fr": "Contrôler le traitement et la qualité d’une version",
-    "en": "Inspect processing and extraction quality for a version",
+    "fr": "Contrôler le traitement, la qualité et les cellules indisponibles d’une version",
+    "en": "Inspect processing, extraction quality and unavailable cells in a version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic",
     "status": "200",
-    "output": "Diagnostic · article, branch_id, can_open_review, created, delayed, document_id, embedding, error, excluded_pages, extraction_reused, extraction_saved, format, has_blocks, has_corrections, latest, number, phase, published, quality, recovery, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
+    "output": "Diagnostic · article, branch_id, can_open_review, cell_issue_files, created, delayed, document_id, embedding, error, excluded_pages, extraction_reused, extraction_saved, format, has_blocks, has_corrections, latest, number, phase, published, quality, recovery, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
     "inputs": [
       {
         "name": "org_id",

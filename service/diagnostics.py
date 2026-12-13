@@ -4,13 +4,23 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from service import article_assets
 from service import schemas as s
-from service.blocks import LARGE_FORMATS, Cell, Chunk, FileType, Region, Slide
+from service.blocks import (
+    LARGE_FORMATS,
+    Cell,
+    CellIssues,
+    Chunk,
+    FileType,
+    Region,
+    Slide,
+)
 from service.errors import Problem
+from service.sheet_issues import combine
 from service.visibility import EDITABLE, VISIBLE, Visibility
 
 Phase = Literal["integrity", "extraction", "embedding", "publication"]
@@ -18,6 +28,11 @@ QueueFilter = Literal["all", "processing", "review", "failed", "ready", "delayed
 
 
 class Quality(BaseModel):
+    cell_issues: CellIssues | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Unavailable visible cells and up to 20 addresses. No expressions or error text.",
+    )
     passages: int
     characters: int
     repeated_passages: int
@@ -41,6 +56,7 @@ def measure(chunks: list[Chunk], threshold: int) -> Quality:
         if isinstance(c.location, Region) and c.location.confidence is not None
     ]
     return Quality(
+        cell_issues=combine(chunks),
         passages=len(chunks),
         characters=sum(len(c.body) for c in chunks),
         repeated_passages=len(chunks) - len({c.body for c in chunks}),
@@ -69,7 +85,9 @@ class Durations(BaseModel):
     publication: int | None = None
 
 
-Warning = Literal["low_confidence", "replacement_characters", "repetition"]
+Warning = Literal[
+    "low_confidence", "replacement_characters", "repetition", "cell_issues"
+]
 
 
 class Progress(BaseModel):
@@ -90,6 +108,8 @@ def progress(
         warnings=[],
     )
     if quality:
+        if quality.cell_issues:
+            result.warnings.append("cell_issues")
         if quality.below_threshold:
             result.warnings.append("low_confidence")
         if quality.replacement_characters:
@@ -132,6 +152,11 @@ class EmbeddingProgress(BaseModel):
 
 
 class Diagnostic(QueueEntry):
+    cell_issue_files: dict[UUID, str] = Field(
+        default_factory=dict,
+        exclude_if=lambda value: not value,
+        description="Names of sampled attachments in this version, by UUID.",
+    )
     recovery: s.ReadingRecovery | None = None
     can_open_review: bool
     excluded_pages: s.ExcludedPages
@@ -285,6 +310,18 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
     if not result:
         raise Problem()
     value = Diagnostic.model_validate(result)
+    if value.quality and value.quality.cell_issues:
+        references = {
+            sample.attachment_id
+            for sample in value.quality.cell_issues.samples
+            if sample.attachment_id is not None
+        }
+        if references:
+            value.cell_issue_files = {
+                file.id: file.filename
+                for file in article_assets.published(db, rights.org, doc, version)
+                if file.id in references
+            }
     if value.state == "failed" and value.format in LARGE_FORMATS:
         value.recovery = recovery(db, rights.org, doc, version)
     value.retryable = value.number == value.latest and s.can_retry(

@@ -80,6 +80,40 @@
   gap: 9px;
   overflow-wrap: anywhere;
 }
+.cellIssues dl {
+  margin: 0;
+  font-size: 13px;
+}
+.cellIssues dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  gap: 12px;
+}
+.cellIssues dd,
+.cellIssues p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.cellIssues dd {
+  text-align: right;
+}
+.cellIssues dt {
+  font-weight: 550;
+}
+.cellIssues small {
+  display: block;
+}
+.cellIssues p {
+  margin: 5px 0;
+}
+.cellIssues summary svg {
+  flex: none;
+}
+.cellIssues summary,
 .embeddingUsage summary {
   display: flex;
   align-items: center;
@@ -91,14 +125,17 @@
   cursor: pointer;
   border-top: 1px solid var(--line);
 }
+.cellIssues summary::-webkit-details-marker,
 .embeddingUsage summary::-webkit-details-marker {
   display: none;
 }
+.cellIssues summary strong,
 .embeddingUsage summary strong {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.cellIssues[open] summary svg,
 .embeddingUsage[open] summary svg {
   transform: rotate(90deg);
 }

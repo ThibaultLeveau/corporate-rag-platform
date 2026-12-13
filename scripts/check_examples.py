@@ -357,6 +357,20 @@ def exercise(folder: Path) -> None:
         passages = run("preview_document")
         assert "15 minutes" in passages[0]["body"] and "MASKED" not in str(passages)
         run("delete_document")
+    env["SOURCE_FORMAT"] = "xlsx"
+    env["SOURCE_BASE64"] = base64.b64encode(
+        (Path(os.environ["FILES_DIR"]) / "prices.xlsx").read_bytes()
+    ).decode()
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    ready()
+    issues = run("version_diagnostic")["quality"]["cell_issues"]
+    assert issues["missing"] == 2 and issues["errors"] == 0
+    assert issues["samples"][1] == {
+        "sheet": "Tarifs 2026",
+        "address": "F12",
+        "reason": "missing",
+    }
+    run("delete_document")
     del env["SOURCE_BASE64"], env["SOURCE_FORMAT"]
     env["XLS_BASE64"] = base64.b64encode(
         (Path(os.environ["FILES_DIR"]) / "rates.xls").read_bytes()
