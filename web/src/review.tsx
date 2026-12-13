@@ -88,14 +88,20 @@ export function CapturePolicy({ org }: { org: Org }) {
             <label>
               {t.captureLanguage}
               <select
-                value={policy.languages}
+                value={policy.automatic_language ? "auto" : policy.languages}
                 onChange={(e) => {
+                  if (e.target.value === "auto") {
+                    change({ languages: "fr+en", automatic_language: true });
+                    return;
+                  }
                   const languages = locales.find(
                     (value) => value === e.target.value,
                   );
-                  if (languages) change({ languages });
+                  if (languages)
+                    change({ languages, automatic_language: false });
                 }}
               >
+                <option value="auto">{t.automaticLanguage}</option>
                 <option value="fr">Français</option>
                 <option value="en">English</option>
                 <option value="fr+en">Français + English</option>
@@ -113,6 +119,9 @@ export function CapturePolicy({ org }: { org: Org }) {
               />
             </label>
           </div>
+        )}
+        {policy.enabled && policy.automatic_language && (
+          <p className="monitorHint">{t.automaticRule}</p>
         )}
         <div className="two">
           <label>

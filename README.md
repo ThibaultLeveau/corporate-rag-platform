@@ -261,6 +261,19 @@ Avec 0033, une page non lue impose une revue de la version si des passages reste
 
 From 0033, an unread page requires a review when usable passages remain. **Approve partial reading** requires confirmation of all excluded pages. The downloaded file remains complete. `tests/test_partial_publication.py` and `web/tests/partial.spec.ts` cover review, the answer, its source and denials. Stop writes and the worker, back up both volumes, apply `alembic upgrade head` and restart matching service versions. To revert to 0032 when any exclusions exist, restore both backed-up volumes.
 
+**Choix de la langue OCR · OCR language selection**
+
+Depuis 0034, le responsable peut choisir **Automatique** sous **OCR et validation**. Le mode mixte reste le réglage initial. `tests/ocr_checks.py` vérifie sept scans, deux en français, deux en anglais, un mixte et deux courts, avec deux rotations. Sur le même Mac M5 Pro et le worker Linux ARM64 isolé, une exécution par mode donne les mesures suivantes. Les deux modes conservent les 154 caractères et les huit groupes numériques. Le p95 est le maximum sur ces sept observations. Sur un document réel, vérifier les chiffres avant publication.
+
+From 0034, the owner can choose **Automatic** under **OCR and review**. Mixed recognition remains the default. `tests/ocr_checks.py` checks seven scans, two French, two English, one mixed and two short, with two rotations. On the same M5 Pro Mac and isolated Linux ARM64 worker, one pass in each mode gave the following measurements. Both modes preserve all 154 characters and eight numeric groups. The p95 is the maximum of these seven observations. Check numbers before publishing real content.
+
+| Langues · Languages | p50 | p95 | Fichiers/s · Files/s | Pic du conteneur · Container peak |
+| --- | ---: | ---: | ---: | ---: |
+| 0033 · FR+EN | 269 ms | 499 ms | 3.14 | 131,358,720 B |
+| 0034 · Automatique · Automatic | 323 ms | 552 ms | 2.73 | 131,395,584 B |
+
+Sauvegarder les volumes ensemble avant `alembic upgrade head`. Le retour à 0033 impose la restauration en présence de lectures ou réglages automatiques. Back up both volumes together before `alembic upgrade head`. Returning to 0033 requires restoration when automatic readings or settings exist.
+
 ### Références et chiffres cités · References and figures
 
 Depuis la migration 0016, la recherche tient compte du titre et de la section. Dans **Assistant**, saisissez le code complet, par exemple `REF-4260`, puis ouvrez la citation pour comparer le chiffre et son unité. Une recherche peut retourner des références proches. L’assistant s’abstient si une référence composée demandée manque dans les huit résultats admissibles. Vérifier `tests/test_relevance.py` et le scénario `probes.spec.ts`. Sur PostgreSQL 17, prévoir une fenêtre de maintenance avec espace libre pour la réécriture des colonnes générées et des index. Sauvegarder la base et les fichiers avant migration. Mettre à jour API et worker ensemble. Retour vers 0015 avec les écritures suspendues et les versions précédentes des services.

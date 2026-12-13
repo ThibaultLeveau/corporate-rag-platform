@@ -660,6 +660,9 @@ export const fr = {
     "Le serveur lit les images et les zones scannées des PDF. Les réglages s’appliquent aux prochaines extractions.",
   captureEnable: "Activer la reconnaissance locale",
   captureLanguage: "Langues du document",
+  automaticLanguage: "Automatique",
+  automaticRule:
+    "Par zone, la lecture démarre en français et anglais. Une zone ambiguë garde les deux langues.",
   captureValidation: "Validation avant publication",
   captureLow: "Sous le seuil de confiance",
   captureScans: "Toutes les versions avec OCR",
@@ -1600,6 +1603,9 @@ export const en: typeof fr = {
     "The server reads images and scanned areas in PDFs. Changes apply to future extractions.",
   captureEnable: "Enable local recognition",
   captureLanguage: "Document languages",
+  automaticLanguage: "Automatic",
+  automaticRule:
+    "Recognition starts in French and English for each region. Ambiguous regions keep both languages.",
   captureValidation: "Review before publication",
   captureLow: "Below the confidence threshold",
   captureScans: "All versions with OCR",

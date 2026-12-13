@@ -45,9 +45,17 @@ function Result({ item }: { item: Model["PageResult"] }) {
       {item.languages && (
         <small>
           {[
-            item.languages.toUpperCase(),
+            item.automatic_language
+              ? t.automaticLanguage
+              : item.languages.toUpperCase(),
+            item.automatic_language && item.recognized_languages.length > 0
+              ? item.recognized_languages.join(", ").toUpperCase()
+              : null,
             item.confidence_min !== null
-              ? t.diagMin + " " + number(item.confidence_min) + " / 100"
+              ? t.diagMin +
+                " " +
+                number(item.confidence_min) +
+                "\u00a0/\u00a0100"
               : null,
             item.low_confidence ? t.captureLow : null,
           ]
