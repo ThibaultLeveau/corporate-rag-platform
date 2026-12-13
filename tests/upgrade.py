@@ -265,6 +265,55 @@ def upgrade_originals(org: UUID) -> None:
         )
         assert not conn.scalar(text("SELECT 1 FROM file_purges WHERE failures<>0"))
     command.downgrade(config, "0014")
+    command.upgrade(config, "0015")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE documents SET title='Équipe REF-4200' WHERE id=:doc"), keys
+        )
+        conn.execute(
+            text(
+                "UPDATE passages SET section='Échéance DOC-4201' WHERE document_id=:doc"
+            ),
+            keys,
+        )
+        previous = conn.execute(
+            text(
+                "SELECT id,embedding::text FROM passages WHERE document_id=:doc ORDER BY id"
+            ),
+            keys,
+        ).all()
+        assert previous
+    command.upgrade(config, "0016")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text(
+                "SELECT title_words @@ to_tsquery('simple','equipe') AND 'ref-4200'=ANY(title_ids) FROM documents WHERE id=:doc"
+            ),
+            keys,
+        )
+        assert conn.scalar(
+            text(
+                "SELECT words @@ to_tsquery('simple','echeance') AND 'doc-4201'=ANY(identifiers) FROM passages WHERE document_id=:doc"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0015")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text(
+                "SELECT 'doc-4201'=ANY(identifiers) FROM passages WHERE document_id=:doc"
+            ),
+            keys,
+        )
+        assert (
+            previous
+            == conn.execute(
+                text(
+                    "SELECT id,embedding::text FROM passages WHERE document_id=:doc ORDER BY id"
+                ),
+                keys,
+            ).all()
+        )
     command.upgrade(config, "head")
     with engine.begin() as conn:
         assert conn.scalar(text("SELECT 1 FROM search_checks WHERE org_id=:org"), keys)

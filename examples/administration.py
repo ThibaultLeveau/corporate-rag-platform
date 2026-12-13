@@ -112,7 +112,7 @@ def main() -> None:
             member.post(
                 org + "/documents",
                 json={
-                    "title": "Incident P1",
+                    "title": "Incident P1 · REF-4260",
                     "folder_id": folder["id"],
                     "team_id": team["id"],
                     "format": "csv",
@@ -144,7 +144,7 @@ def main() -> None:
         query = {
             "folder_id": folder["id"],
             "include_subfolders": True,
-            "question": "What is the response time for a P1 incident?",
+            "question": "What is the response time for a P1 incident REF-4260?",
             "team_id": team["id"],
             "document_ids": [document["id"]],
         }
@@ -156,6 +156,15 @@ def main() -> None:
         citation = org + "/citations/" + answer["citations"][0]
         source = member.get(citation).raise_for_status().json()
         assert "15 minutes" in source["body"]
+        assert "REF-4260" in source["title"] and "REF-4260" not in source["body"]
+        missing = (
+            member.post(
+                org + "/answers", json={**query, "question": "P1 delay for REF-42600?"}
+            )
+            .raise_for_status()
+            .json()["turns"][0]
+        )
+        assert missing["abstained"] and not missing["citations"]
         checks = org + "/search-checks"
         witness = {**query, "passage_id": source["id"]}
         assert owner.post(checks, json=witness).status_code == 404

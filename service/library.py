@@ -24,11 +24,9 @@ SOURCE = (
     + VISIBLE
 )
 PASSAGE = """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body"""
-ACTIVE = (
-    """ FROM documents d JOIN passages p ON
-    (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published) WHERE """
-    + VISIBLE
-)
+ACTIVE_FROM = """ FROM documents d JOIN passages p ON
+    (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)"""
+ACTIVE = ACTIVE_FROM + " WHERE " + VISIBLE
 
 
 def as_document(row: dict[str, object], rights: Visibility) -> s.Document:

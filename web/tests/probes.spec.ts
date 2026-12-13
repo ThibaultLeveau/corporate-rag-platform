@@ -182,4 +182,44 @@ test("Track a private question through index cutover, inspect its passage and de
   await button(t.delete).click();
   await expect(modal).toContainText(t.probeEmpty);
   expect((await (await page.request.get(url)).json()).total).toBe(0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  const reference = "Atlas · REF-4260";
+  const added = await page.request.post(org + "/documents", {
+    headers,
+    data: {
+      title: reference,
+      format: "txt",
+      content: Buffer.from("Incident P1 · 20 minutes.").toString("base64"),
+    },
+  });
+  expect(added.status()).toBe(202);
+  const target = org + "/documents/" + (await added.json()).id;
+  await expect
+    .poll(
+      async () => (await (await page.request.get(target)).json()).published,
+      { timeout: 15000 },
+    )
+    .toBe(1);
+  await nav(t.assistant);
+  const ask = french
+    ? "Quel délai pour REF-4260 ?"
+    : "What is the P1 delay for REF-4260?";
+  await label(t.question).fill(ask);
+  await label(t.question).press("Enter");
+  await expect(page.locator(".answer")).toContainText("20 minutes");
+  await expect(page.locator(".answer")).not.toContainText("30 minutes");
+  await expect(page.locator(".cite")).toHaveCount(1);
+  await button(t.seeSource + " 1").press("Enter");
+  const source = page.getByRole("dialog", { name: t.source, exact: true });
+  await expect(source).toContainText(reference);
+  await expect(source).toContainText("20 minutes");
+  await capture("reference-source");
+  await page.keyboard.press("Escape");
+  await label(t.question).fill(ask.replace("4260", "42600"));
+  await label(t.question).press("Enter");
+  await expect(page.locator(".answer").last()).toContainText(
+    french ? "pas trouvé" : "couldn’t find",
+  );
+  await expect(page.locator(".answer").last().locator(".cite")).toHaveCount(0);
 });

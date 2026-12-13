@@ -388,7 +388,7 @@ operations = {
         "contributor",
         "Renommer le document sans changer son audience",
         "Rename the document without changing its audience",
-        '{title:"Support P1"}',
+        '{title:"Support P1 · REF-4260"}',
     ),
     "ingestion_queue": (
         "contributor",
@@ -552,7 +552,7 @@ operations = {
         "member",
         "Chercher des passages par recherche hybride",
         "Find passages with hybrid search",
-        '{question:"Incident P1",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}',
+        '{question:"Incident P1 REF-4260",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}',
     ),
     "create_search_check": (
         "contributor",
@@ -582,7 +582,7 @@ operations = {
         "member",
         "Poser une question ou continuer une conversation dans son périmètre",
         "Ask a question or continue a conversation in its scope",
-        '{question:"Quel délai pour un incident P1 ?",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
+        '{question:"Quel délai pour un incident P1 REF-4260 ?",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
     ),
     "get_citation": (
         "member",
