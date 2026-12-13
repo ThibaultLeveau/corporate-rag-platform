@@ -3856,7 +3856,7 @@
     "en": "Inspect processing and extraction quality for a version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic",
     "status": "200",
-    "output": "Diagnostic · article, branch_id, created, delayed, document_id, error, extraction_reused, extraction_saved, format, latest, number, phase, published, quality, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
+    "output": "Diagnostic · article, branch_id, created, delayed, document_id, embedding, error, extraction_reused, extraction_saved, format, latest, number, phase, published, quality, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
     "inputs": [
       {
         "name": "org_id",

@@ -261,6 +261,9 @@ def exercise(folder: Path) -> None:
     assert report["retryable"] is False
     assert report["extraction_saved"] is False
     assert report["extraction_reused"] is False
+    progress = report["embedding"]
+    assert progress["planned"] == progress["completed"] + progress["resumed"]
+    assert progress["saved"] == 0 and progress["tokens"] is None
     assert run("preview_document")[0]["version"] == 2
     run("download")
     assert run("search")[0]["version"] == 2

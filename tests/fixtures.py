@@ -21,8 +21,11 @@ OUTAGES = {
 
 def vectors(model: str, inputs: list[str]) -> list[list[float]]:
     assert model == "fixture"
-    if len(inputs) == 1 and inputs[0] in OUTAGES:
-        OUTAGES.remove(inputs[0])
+    marker = next(
+        (name for name in OUTAGES if any(s.endswith(name) for s in inputs)), None
+    )
+    if marker:
+        OUTAGES.remove(marker)
         raise Problem("embedding_missing", 503)
     concepts = (
         "p1|urgent|priority|critique",

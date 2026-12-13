@@ -558,6 +558,30 @@ def upgrade_originals(org: UUID) -> None:
             )
             == queued
         )
+    command.upgrade(config, "0026")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0027")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text("SELECT 1 FROM versions WHERE embedding_progress IS NOT NULL")
+        )
+        conn.execute(
+            text("""INSERT INTO embedding_batches(org_id,document_id,version,first_window,entries,
+             profile,checksum,payload) VALUES(:org,:doc,3,0,1,sha256('input'),sha256('vector'),'12345678')"""),
+            keys,
+        )
+    command.downgrade(config, "0026")
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(
+                text(
+                    "SELECT pending FROM versions WHERE document_id=:doc AND number=3"
+                ),
+                keys,
+            )
+            == queued
+        )
     command.upgrade(config, "head")
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200

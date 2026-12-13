@@ -201,6 +201,9 @@ def verify(
         diagnostic["runs"] == 2
         and diagnostic["extraction_reused"]
         and not diagnostic["extraction_saved"]
+        and diagnostic["embedding"]["resumed"] > 0
+        and not diagnostic["embedding"]["completed"]
+        and not diagnostic["embedding"]["saved"]
     )
     for pos in (5, 6):
         assert (
