@@ -16,7 +16,7 @@ from uuid import UUID
 
 from pydantic import Field, ValidationError, field_validator
 
-from service import library
+from service import diagnostics, library
 from service import schemas as s
 from service.blocks import INLINE_SIZE, LARGE_FORMATS, MAX_BINARY_SIZE, FileType
 from service.errors import Problem
@@ -103,6 +103,9 @@ class Choice(s.Payload):
 
 
 class ImportItem(s.Payload):
+    cancellable: bool = False
+    retryable: bool = False
+    progress: diagnostics.Progress | None = None
     received_bytes: int = 0
     upload_id: UUID | None = None
     path: str

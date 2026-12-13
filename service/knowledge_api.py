@@ -472,9 +472,15 @@ def submit_item(
 
 @router.post(batch + "/cancel")
 def cancel_import(
-    org_id: UUID, batch_id: UUID, db: Db, user: User
+    org_id: UUID, batch_id: UUID, db: Db, user: User, include_processing: bool = False
 ) -> manifest.BatchDetails:
-    return imports.cancel(db, visibility(db, org_id, user, lock=True), batch_id)
+    identity.limit("cancel-import:" + str(user.id), 60)
+    return imports.cancel(
+        db,
+        visibility(db, org_id, user, lock=True),
+        batch_id,
+        include_processing=include_processing,
+    )
 
 
 @router.delete(batch)

@@ -26,7 +26,6 @@ ReportView = Literal[
 Outcome = Literal[
     "empty", "receiving", "processing", "review", "with_errors", "partial", "published"
 ]
-Warning = Literal["low_confidence", "replacement_characters", "repetition"]
 
 STATES: dict[ReportView, frozenset[manifest.ImportState]] = {
     "all": frozenset(),
@@ -49,6 +48,9 @@ ERRORS = frozenset(
         "forbidden",
         "integrity_failed",
         "interrupted",
+        "import_cancelled",
+        "review_rejected",
+        "unavailable",
         "invalid_file",
         "no_text",
         "ocr_disabled",
@@ -62,17 +64,14 @@ ERRORS = frozenset(
 )
 
 
-class ReportItem(BaseModel):
+class ReportItem(diagnostics.Progress):
+    retryable: bool
     path: str
     size: int
     received_bytes: int
     state: manifest.ImportState
     version: int | None
     error: str | None
-    phase: diagnostics.Phase | None
-    elapsed_ms: int | None
-    pages_with_text: int | None
-    warnings: list[Warning]
 
 
 class ImportReport(BaseModel):
@@ -94,15 +93,7 @@ class _Record(BaseModel):
     quality: diagnostics.Quality | None
 
     def export(self) -> ReportItem:
-        warnings: list[Warning] = []
-        if self.quality:
-            if self.quality.below_threshold:
-                warnings.append("low_confidence")
-            if self.quality.replacement_characters:
-                warnings.append("replacement_characters")
-            if self.quality.repeated_passages:
-                warnings.append("repetition")
-        times = self.timings.model_dump(exclude_none=True) if self.timings else {}
+        metrics = diagnostics.progress(self.phase, self.timings, self.quality)
         try:
             path = manifest.Entry.relative(self.path)
         except ValueError:
@@ -117,10 +108,8 @@ class _Record(BaseModel):
             error=self.error
             if not self.error or self.error in ERRORS
             else "unavailable",
-            phase=self.phase,
-            elapsed_ms=sum(times.values()) if times else None,
-            pages_with_text=self.quality.pages_with_text if self.quality else None,
-            warnings=warnings,
+            retryable=schemas.can_retry(self.state, self.error),
+            **metrics.model_dump(),
         )
 
 
@@ -203,6 +192,7 @@ def as_csv(data: ImportReport) -> bytes:
             "elapsed_ms",
             "pages_with_text",
             "warnings",
+            "retryable",
         )
     )
     for item in data.items:
@@ -218,6 +208,7 @@ def as_csv(data: ImportReport) -> bytes:
                 item.elapsed_ms,
                 item.pages_with_text,
                 " ".join(item.warnings),
+                str(item.retryable).lower(),
             )
         )
     return stream.getvalue().encode("utf-8-sig")

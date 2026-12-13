@@ -64,6 +64,36 @@ class Durations(BaseModel):
     publication: int | None = None
 
 
+Warning = Literal["low_confidence", "replacement_characters", "repetition"]
+
+
+class Progress(BaseModel):
+    phase: Phase | None
+    elapsed_ms: int | None
+    pages_with_text: int | None
+    warnings: list[Warning]
+
+
+def progress(
+    phase: Phase | None, timings: Durations | None, quality: Quality | None
+) -> Progress:
+    times = timings.model_dump(exclude_none=True) if timings else {}
+    result = Progress(
+        phase=phase,
+        elapsed_ms=sum(times.values()) if times else None,
+        pages_with_text=quality.pages_with_text if quality else None,
+        warnings=[],
+    )
+    if quality:
+        if quality.below_threshold:
+            result.warnings.append("low_confidence")
+        if quality.replacement_characters:
+            result.warnings.append("replacement_characters")
+        if quality.repeated_passages:
+            result.warnings.append("repetition")
+    return result
+
+
 class QueueEntry(BaseModel):
     document_id: UUID
     title: str
@@ -88,6 +118,7 @@ class Queue(BaseModel):
 
 
 class Diagnostic(QueueEntry):
+    retryable: bool = False
     latest: int
     published: int | None
     format: FileType
@@ -184,4 +215,8 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
     )
     if not result:
         raise Problem()
-    return Diagnostic.model_validate(result)
+    value = Diagnostic.model_validate(result)
+    value.retryable = value.number == value.latest and s.can_retry(
+        value.state, value.error
+    )
+    return value

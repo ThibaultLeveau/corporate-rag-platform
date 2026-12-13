@@ -1510,6 +1510,11 @@
               }
             ]
           },
+          "retryable": {
+            "default": false,
+            "title": "Retryable",
+            "type": "boolean"
+          },
           "reused_count": {
             "anyOf": [
               {
@@ -2657,6 +2662,11 @@
       "ImportItem": {
         "additionalProperties": false,
         "properties": {
+          "cancellable": {
+            "default": false,
+            "title": "Cancellable",
+            "type": "boolean"
+          },
           "collision": {
             "anyOf": [
               {
@@ -2749,6 +2759,16 @@
             "title": "Position",
             "type": "integer"
           },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "received_bytes": {
             "default": 0,
             "title": "Received Bytes",
@@ -2767,6 +2787,11 @@
           },
           "replaceable": {
             "title": "Replaceable",
+            "type": "boolean"
+          },
+          "retryable": {
+            "default": false,
+            "title": "Retryable",
             "type": "boolean"
           },
           "sha256": {
@@ -4411,6 +4436,69 @@
         "title": "Profile",
         "type": "object"
       },
+      "Progress": {
+        "properties": {
+          "elapsed_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Ms"
+          },
+          "pages_with_text": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages With Text"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "enum": [
+                  "integrity",
+                  "extraction",
+                  "embedding",
+                  "publication"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "warnings": {
+            "items": {
+              "enum": [
+                "low_confidence",
+                "replacement_characters",
+                "repetition"
+              ],
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "phase",
+          "elapsed_ms",
+          "pages_with_text",
+          "warnings"
+        ],
+        "title": "Progress",
+        "type": "object"
+      },
       "ProviderName": {
         "additionalProperties": false,
         "properties": {
@@ -4990,6 +5078,10 @@
             "title": "Received Bytes",
             "type": "integer"
           },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          },
           "size": {
             "title": "Size",
             "type": "integer"
@@ -5035,16 +5127,17 @@
           }
         },
         "required": [
+          "phase",
+          "elapsed_ms",
+          "pages_with_text",
+          "warnings",
+          "retryable",
           "path",
           "size",
           "received_bytes",
           "state",
           "version",
-          "error",
-          "phase",
-          "elapsed_ms",
-          "pages_with_text",
-          "warnings"
+          "error"
         ],
         "title": "ReportItem",
         "type": "object"
@@ -6062,6 +6155,11 @@
               }
             ],
             "title": "Restored From"
+          },
+          "retryable": {
+            "default": false,
+            "title": "Retryable",
+            "type": "boolean"
           },
           "reused_count": {
             "anyOf": [
@@ -18096,6 +18194,16 @@
               "format": "uuid",
               "title": "Batch Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_processing",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Processing",
+              "type": "boolean"
             }
           }
         ],

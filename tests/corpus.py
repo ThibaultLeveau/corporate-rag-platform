@@ -69,3 +69,4 @@ if __name__ == "__main__":
         archive.writestr("Support/Agents.txt", "Service Atlas - poste 27")
         archive.writestr("Support/Copie.txt", "Service Atlas")
         archive.writestr("Support/Notice.pdf", b"%PDF-Broken")
+        archive.writestr("Support/Consigne.png", scan())
