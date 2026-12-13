@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 
 
 def request(command: str, values: dict[str, str], expected: int) -> None:
-    dump = ' -D "$OUT.headers"' if expected >= 400 else ""
+    dump = ' -D "$OUT.headers"' if expected == 202 or expected >= 400 else ""
     result = subprocess.run(
         [
             "bash",
@@ -128,6 +128,7 @@ def exercise(folder: Path) -> None:
             name
             in {
                 "correction_region",
+                "recognition_original",
                 "show_region",
                 "draft_illustration",
                 "article_illustration",
@@ -434,6 +435,27 @@ def exercise(folder: Path) -> None:
     assert pending["excluded_pages"] == [3] and pending["total"] == 1
     env["REVIEW_REVISION"] = str(pending["revision"])
     assert run("submit_review", 409)["code"] == "review_conflict"
+    env.update(PAGE="3", IDEMPOTENCY_KEY=str(uuid4()))
+    env["RUN_ID"] = run("start_recognition")["id"]
+    with (folder / "response.headers").open("rb") as headers_file:
+        headers_file.readline()
+        assert parse_headers(headers_file)["Location"].endswith(
+            "/recognitions/" + env["RUN_ID"]
+        )
+    assert run("start_recognition")["id"] == env["RUN_ID"]
+    ready("review")
+    comparison = run("compare_recognition")
+    assert comparison["before"] == [] and "Annexe" in comparison["after"][0]["body"]
+    run("recognition_original")
+    env.update(
+        REVIEW_REVISION=str(comparison["revision"]),
+        OCR_DECISION="discard",
+        IDEMPOTENCY_KEY=str(uuid4()),
+    )
+    assert run("decide_recognition")["state"] == "discarded"
+    assert run("decide_recognition")["state"] == "discarded"
+    run("recognition_original", 404)
+    env["REVIEW_REVISION"] = str(run("read_review")["revision"])
     env["EXCLUDED_PAGES"] = "[3]"
     assert run("submit_review")["latest"]["state"] == "pending"
     del env["EXCLUDED_PAGES"]

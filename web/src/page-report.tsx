@@ -5,7 +5,7 @@ import { useText, type Messages } from "./i18n";
 import { Pager, useRefresh } from "./knowledge";
 import { Loading, Modal, type Close } from "./shared";
 
-const statuses = {
+export const statuses = {
   native: "nativeText",
   mixed: "pageMixed",
   ocr: "ocrText",

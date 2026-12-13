@@ -48,6 +48,8 @@ ERRORS = frozenset(
         "forbidden",
         "integrity_failed",
         "interrupted",
+        "recognition_expired",
+        "recognition_limit",
         "import_cancelled",
         "review_rejected",
         "unavailable",

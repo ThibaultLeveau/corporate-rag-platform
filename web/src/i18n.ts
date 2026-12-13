@@ -605,6 +605,41 @@ export const fr = {
   fileHint: "PDF, images, Office et autres · 8 Mo par fichier",
   imageFormat: "Images et scans",
   review: "À vérifier",
+  recognition_expired:
+    "Comparaison expirée. Réessayez pour rouvrir le texte précédent.",
+  recognition_limit:
+    "Limite de lecture atteinte. Réessayez pour revenir au texte précédent.",
+  readAgain: "Relire des pages",
+  readSelection: "Pages à relire",
+  readRule: "Mode de lecture",
+  readForce: "Forcer l’OCR",
+  readOff: "Désactiver l’OCR",
+  readAutoHint: "Conserver le texte fiable et lire les zones scannées.",
+  readForceHint: "Lire toute l’image, même si la page contient déjà du texte.",
+  readOffHint:
+    "Garder uniquement le texte natif des pages entièrement lisibles.",
+  readStart: "Lancer la lecture",
+  readWait: "Lecture lancée. Rouvrez la revue pour comparer les résultats.",
+  readCompare: "Comparer les lectures",
+  readBefore: "Texte en revue",
+  readAfter: "Nouvelle lecture",
+  readNone: "Aucun texte exploitable",
+  readApply: "Appliquer la lecture",
+  readDiscard: "Garder le texte actuel",
+  readApplied:
+    "Lecture appliquée. Vérifiez le texte avant de valider la version.",
+  readKept: "Texte actuel conservé.",
+  readPending:
+    "Comparaison disponible pendant 24 h. Le texte en revue reste inchangé.",
+  readChoose:
+    "Sélectionnez de 1 à 100 pages. La lecture reste privée pendant 24 h.",
+  readReplace:
+    "Le nouveau texte remplacera les corrections des pages choisies. L’historique sera conservé. La version restera à vérifier.",
+  readRemove:
+    "La nouvelle lecture sera supprimée. Les corrections actuelles resteront en place.",
+  readConfirm: "Confirmer le choix",
+  readMissing:
+    "La nouvelle lecture ne contient pas de texte pour cette page. Elle sera exclue si vous appliquez la lecture.",
   reviewOpen: "Vérifier le texte",
   reviewReject: "Refuser",
   reviewApprove: "Valider la version",
@@ -1551,6 +1586,39 @@ export const en: typeof fr = {
   fileHint: "PDF, images, Office and more · 8 MB per file",
   imageFormat: "Images and scans",
   review: "In review",
+  recognition_expired:
+    "The comparison expired. Retry to reopen the previous draft.",
+  recognition_limit:
+    "Reading limit reached. Retry to reopen the previous draft.",
+  readAgain: "Reread pages",
+  readSelection: "Pages to reread",
+  readRule: "Reading mode",
+  readForce: "Force OCR",
+  readOff: "Disable OCR",
+  readAutoHint: "Keep reliable text and read scanned areas.",
+  readForceHint:
+    "Read the entire image even if the page already contains text.",
+  readOffHint: "Keep native text only on fully readable pages.",
+  readStart: "Start reading",
+  readWait: "Reading started. Reopen the review to compare results.",
+  readCompare: "Compare readings",
+  readBefore: "Text in review",
+  readAfter: "New reading",
+  readNone: "No usable text",
+  readApply: "Apply reading",
+  readDiscard: "Keep current text",
+  readApplied: "Reading applied. Check the text before approving this version.",
+  readKept: "Current text retained.",
+  readPending:
+    "Comparison available for 24 hours. The current text remains unchanged.",
+  readChoose: "Select 1 to 100 pages. The reading stays private for 24 hours.",
+  readReplace:
+    "The new text will replace corrections on the selected pages. The history will be kept. The version will remain in review.",
+  readRemove:
+    "The new reading will be deleted. Existing corrections will be kept.",
+  readConfirm: "Confirm choice",
+  readMissing:
+    "The new reading has no text on this page. Applying it will exclude this page.",
   reviewOpen: "Review text",
   reviewReject: "Reject",
   reviewApprove: "Approve version",

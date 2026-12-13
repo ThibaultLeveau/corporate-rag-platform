@@ -391,6 +391,8 @@ class Publication(Upload, Destination, Title):
 RECOVERABLE = frozenset(
     {
         "interrupted",
+        "recognition_expired",
+        "recognition_limit",
         "embedding_failed",
         "embedding_missing",
         "unavailable",
@@ -667,6 +669,8 @@ CorrectionReason = Literal["number", "reference", "wording", "spacing"]
 
 
 class ReviewPage(BaseModel):
+    recognition_id: UUID | None = None
+    physical_pages: int | None = None
     excluded_pages: ExcludedPages = Field(
         default_factory=list, exclude_if=lambda value: not value
     )

@@ -1,3 +1,4 @@
+import { ComparePages, SelectPages } from "./recognition";
 import { CoverageNotice } from "./coverage";
 import { useState } from "react";
 import {
@@ -185,7 +186,9 @@ export function Review({
   org,
   close,
   finish,
+  queued,
 }: {
+  queued: Close;
   doc: Model["Document"];
   org: Org;
   close: Close;
@@ -198,6 +201,7 @@ export function Review({
   const [draft, edit] = useState<Edit>();
   const [original, showOriginal] = useState(false);
   const [decision, decide] = useState<Decision>();
+  const [reread, openReread] = useState<number>();
   const [discard, askDiscard] = useState(false);
   const path = {
     org_id: org.id,
@@ -234,6 +238,7 @@ export function Review({
   const dirty = draft !== undefined && draft.text !== passage?.body;
   const conflict = draft && result?.revision !== draft.revision;
   const locked = work.busy || dirty || !!conflict;
+  const comparing = !!result?.recognition_id;
   function select(index: number) {
     work.clear();
     edit(undefined);
@@ -448,7 +453,7 @@ export function Review({
                   </div>
                   <textarea
                     aria-label={t.reviewText}
-                    disabled={work.busy}
+                    disabled={work.busy || comparing}
                     maxLength={550}
                     value={draft?.text ?? passage.body}
                     onChange={(e) => {
@@ -506,7 +511,8 @@ export function Review({
                           !draft?.text.trim() ||
                           !draft.reason ||
                           work.busy ||
-                          conflict
+                          conflict ||
+                          comparing
                         }
                         onClick={() => work.run(save)}
                       >
@@ -535,6 +541,52 @@ export function Review({
               )}
             </div>
             <Feedback work={work} />
+            {!!result.physical_pages && !dirty && (
+              <div className="rereadPrompt">
+                {comparing && <span>{t.readPending}</span>}
+                <button
+                  disabled={locked}
+                  className={comparing ? "primary" : "link"}
+                  onClick={() => openReread(result.revision)}
+                >
+                  <ScanText />
+                  {comparing ? t.readCompare : t.readAgain}
+                </button>
+                {reread !== undefined &&
+                  (reread !== result.revision ? (
+                    <Modal
+                      title={t.readAgain}
+                      close={() => openReread(undefined)}
+                    >
+                      <p role="alert">{t.review_conflict}</p>
+                    </Modal>
+                  ) : result.recognition_id ? (
+                    <ComparePages
+                      path={path}
+                      id={result.recognition_id}
+                      revision={result.revision}
+                      title={doc.title}
+                      close={() => openReread(undefined)}
+                      done={(action) => {
+                        openReread(undefined);
+                        select(1);
+                        state.reload();
+                        work.setNotice(
+                          action === "apply" ? "readApplied" : "readKept",
+                        );
+                      }}
+                    />
+                  ) : (
+                    <SelectPages
+                      path={path}
+                      title={doc.title}
+                      review={result}
+                      queued={queued}
+                      close={() => openReread(undefined)}
+                    />
+                  ))}
+              </div>
+            )}
             <div className="reviewDecision">
               {result.has_corrections ? (
                 <CorrectionHistory
@@ -545,29 +597,33 @@ export function Review({
               ) : (
                 <p>{t.captureControl}</p>
               )}
-              <button
-                className="textDanger"
-                disabled={locked}
-                onClick={() =>
-                  decide({ action: "reject", revision: result.revision })
-                }
-              >
-                {t.reviewReject}
-              </button>
-              <button
-                className={dirty ? "" : "primary"}
-                disabled={locked}
-                onClick={() =>
-                  decide({
-                    action: "approve",
-                    revision: result.revision,
-                    excluded_pages: result.excluded_pages,
-                  })
-                }
-              >
-                <Check />
-                {t.reviewApprove}
-              </button>
+              {!comparing && (
+                <>
+                  <button
+                    className="textDanger"
+                    disabled={locked}
+                    onClick={() =>
+                      decide({ action: "reject", revision: result.revision })
+                    }
+                  >
+                    {t.reviewReject}
+                  </button>
+                  <button
+                    className={dirty ? "" : "primary"}
+                    disabled={locked}
+                    onClick={() =>
+                      decide({
+                        action: "approve",
+                        revision: result.revision,
+                        excluded_pages: result.excluded_pages,
+                      })
+                    }
+                  >
+                    <Check />
+                    {t.reviewApprove}
+                  </button>
+                </>
+              )}
             </div>
           </>
         ) : (

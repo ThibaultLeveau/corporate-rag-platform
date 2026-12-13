@@ -22,6 +22,7 @@ from service import (
     parsers,
     probes,
     provenance,
+    recognition,
     review,
     windows,
 )
@@ -76,7 +77,7 @@ def claim() -> Job | None:
         return Job.model_validate(row) if row else None
 
 
-def current(db: Session, job: Job, *, publish: bool = False) -> None:
+def current(db: Session, job: Job, *, publish: bool = False) -> recognition.Run | None:
     if publish:
         db.execute(
             text("SELECT id FROM organizations WHERE id=:org FOR UPDATE"),
@@ -85,7 +86,7 @@ def current(db: Session, job: Job, *, publish: bool = False) -> None:
     row = (
         db.execute(
             text(
-                """SELECT d.branch_id,d.team_id,v.reviewer,"""
+                """SELECT d.branch_id,d.team_id,v.reviewer,v.working_copy IS NOT NULL AS has_copy,"""
                 + CURRENT
                 + """ AS live FROM documents d JOIN versions v
        ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
@@ -104,10 +105,30 @@ def current(db: Session, job: Job, *, publish: bool = False) -> None:
     if not row["live"]:
         raise Problem("content_expired", 409)
     scope = Scope(branch_id=row["branch_id"], team_id=row["team_id"])
-    for actor in {job.author, row["reviewer"]} - {None}:
+    actors = {job.author, row["reviewer"]} - {None}
+    run = None
+    if row["has_copy"] and row["reviewer"] is None:
+        # A retained but unapproved draft can only be processed for a live comparison.
+        run_id = db.scalar(
+            text("""SELECT id FROM ocr_runs WHERE org_id=:org AND document_id=:doc
+             AND version=:number AND state='pending' AND expires_at>clock_timestamp()"""),
+            job.model_dump(),
+        )
+        if not run_id:
+            raise Problem("recognition_expired", 409)
+        run = recognition.load(db, job.org, job.doc, job.number, run_id)
+        if (
+            run.state != "pending"
+            or run.revision + 1 != run.current_revision
+            or run.digest != job.sha256
+        ):
+            raise Problem("review_conflict", 409)
+        actors.add(run.actor)
+    for actor in actors:
         rights = Visibility(job.org, actor, directory.access(db, job.org, actor))
         if not rights.can_edit(scope):
             raise Problem("forbidden", 403)
+    return run
 
 
 def renew(job: Job) -> None:
@@ -422,20 +443,30 @@ def stage(
 
 
 def read_pages(
-    job: Job, raw: originals.Original, policy: CaptureSettings
+    job: Job,
+    raw: originals.Original,
+    policy: CaptureSettings,
+    run: recognition.Run | None = None,
 ) -> tuple[list[Chunk], bool, list[int]] | None:
     start = time.monotonic()
     with Session(engine) as db, db.begin():
-        current(db, job, publish=True)
-        pages = page_jobs.restore(db, job, policy)
-    total = next((p.total for p in pages.values()), None)
-    used = sum(p.scanned for p in pages.values())
+        active = current(db, job, publish=True)
+        if active != run:
+            raise Problem("review_conflict", 409)
+        if run:
+            pages = {n: item[0] for n, item in recognition.readings(db, run).items()}
+            used = recognition.retained_scans(db, run)
+        else:
+            pages = page_jobs.restore(db, job, policy)
+            used = 0
+    total = run.total if run else next((p.total for p in pages.values()), None)
+    used += sum(p.scanned for p in pages.values())
     count = sum(len(p.chunks) for p in pages.values())
     chars = sum(len(c.body) for p in pages.values() for c in p.chunks)
     completed = 0
     number = 1
     while total is None or number <= total:
-        if number in pages:
+        if number in pages or (run and number not in run.pages):
             number += 1
             continue
         if completed and (
@@ -464,15 +495,24 @@ def read_pages(
             raise Problem("parser_limit", 422)
         with Session(engine) as db, db.begin():
             current(db, job, publish=True)
-            page_jobs.save(db, job, policy, result, elapsed)
+            if run:
+                recognition.save(db, job, run, result, elapsed)
+            else:
+                page_jobs.save(db, job, policy, result, elapsed)
         pages[number] = result
         completed += 1
         number += 1
+    if run:
+        with Session(engine) as db, db.begin():
+            current(db, job, publish=True)
+            recognition.finish(db, job, run, raw)
+        # Controlled separately from normal extraction. Never pass a trial to embeddings.
+        return [], True, []
     chunks = []
     excluded = []
     for number, page in sorted(pages.items()):
         # Drop even a native heading when the rest of that page is missing.
-        if page.status in ("disabled", "failed", "unreadable"):
+        if page.status in recognition.OMITTED:
             excluded.append(number)
         else:
             chunks.extend(page.chunks)
@@ -494,13 +534,25 @@ def ingest_version(job: Job) -> str:
         raise Problem("interrupted", 409)
     start = time.monotonic()
     with Session(engine) as db, db.begin():
-        current(db, job)
+        run = current(db, job)
         raw = original_bytes(db, job)
         policy = review.settings(db, job.org)
-        saved, approved, excluded = prepared(db, job)
-        if saved is None:
-            saved = checkpoints.load(db, job, policy)
+        if run is None:
+            saved, approved, excluded = prepared(db, job)
+            if saved is None:
+                saved = checkpoints.load(db, job, policy)
     originals.verify(raw, job.size, job.sha256)
+    if run:
+        progress(job, "extraction")
+        try:
+            return (
+                "paused" if read_pages(job, raw, run.policy, run) is None else "review"
+            )
+        except Problem as exc:
+            if exc.code == "parser_limit":
+                # Retry reopens only the retained draft. It cannot grant an oversized trial another pass.
+                raise Problem("recognition_limit", 422) from None
+            raise
     check_layer = False
     if saved is not None:
         chunks = saved
@@ -533,6 +585,12 @@ def ingest_version(job: Job) -> str:
 
 def purge() -> bool:
     with engine.begin() as conn:
+        conn.execute(
+            text("""WITH expired AS (
+            SELECT org_id,id FROM ocr_runs WHERE state IN ('pending','ready') AND expires_at<=clock_timestamp()
+            ORDER BY expires_at LIMIT 100 FOR UPDATE SKIP LOCKED)
+            UPDATE ocr_runs r SET state='expired' FROM expired e WHERE (r.org_id,r.id)=(e.org_id,e.id)""")
+        )
         conn.execute(
             text("""WITH expired AS (
             SELECT org_id,document_id,version,number FROM extraction_pages WHERE payload IS NOT NULL

@@ -379,6 +379,30 @@ operations = {
         "Correct a passage or approve the reviewed revision",
         '{revision:(env.REVIEW_REVISION|tonumber)} + (if env.REVIEW_ACTION=="correct" then {action:"correct",position:(env.POSITION|tonumber),body:env.CORRECTION_TEXT,reason:env.CORRECTION_REASON} elif env.REVIEW_ACTION=="approve" and (env.CORRECTION_TEXT|not) then {action:"approve"} + (if env.EXCLUDED_PAGES then {excluded_pages:(env.EXCLUDED_PAGES|fromjson)} else {} end) else error("REVIEW_ACTION") end)',
     ),
+    "start_recognition": (
+        "contributor",
+        "Relire les pages sélectionnées sans modifier le texte en revue",
+        "Reread selected pages while preserving the draft",
+        '{pages:[(env.PAGE|tonumber)],mode:"force",language:"auto",revision:(env.REVIEW_REVISION|tonumber)}',
+    ),
+    "compare_recognition": (
+        "contributor",
+        "Suivre la lecture et comparer une page avant et après",
+        "Track the reading and compare one page before and after",
+        "",
+    ),
+    "recognition_original": (
+        "contributor",
+        "Afficher une page sélectionnée de l’original pendant la comparaison",
+        "Inspect a selected page of the original during comparison",
+        "",
+    ),
+    "decide_recognition": (
+        "contributor",
+        "Appliquer ou écarter la nouvelle lecture sans publier",
+        "Apply or discard the new reading without publishing",
+        "{action:env.OCR_DECISION,revision:(env.REVIEW_REVISION|tonumber)}",
+    ),
     "list_corrections": (
         "contributor",
         "Comparer les corrections d’un passage dans son audience d’origine",
@@ -853,6 +877,8 @@ def generate() -> None:
             url += "?facet=author&folder_id=$FOLDER_ID&query=minutes&file_type=txt&language=fr&limit=20"
         if action == "list_search_checks":
             url += "?document_id=$DOCUMENT_ID&offset=0&limit=20"
+        if action == "compare_recognition":
+            url += "?page=$PAGE"
         if action == "list_corrections":
             url += "?position=$POSITION&offset=0&limit=20"
         if action == "correction_region":
@@ -868,7 +894,12 @@ def generate() -> None:
             command += ' -H "X-CSRF-Token: $CSRF"'
         if action in ("create_import", "import_zip"):
             command += ' -H "Idempotency-Key: $REQUEST_ID"'
-        if action in ("commit_import", "add_import_items"):
+        if action in (
+            "commit_import",
+            "add_import_items",
+            "start_recognition",
+            "decide_recognition",
+        ):
             command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
         if body == "application/octet-stream":
             command += ' -H "Content-Type: application/octet-stream" -H "X-Part-SHA256: $PART_SHA256" --data-binary "@$PART_FILE"'

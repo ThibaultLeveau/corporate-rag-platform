@@ -18,6 +18,7 @@ from service.blocks import (
     Chunk,
     ExtractedPage,
     LayerWarning,
+    PageSettings,
     PageStatus,
     Region,
 )
@@ -314,6 +315,9 @@ def inspect_page(
             rectangle(page, obj.get_bounds())
             for obj in page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE])
         )
+        if isinstance(settings, PageSettings) and settings.force:
+            # The rendered page is the only evidence for a forced read.
+            texts.clear()
         if layer.reread and texts:
             # Text regions that failed validation remain unmasked. A full
             # pass covers suspect lines outside image objects, too.

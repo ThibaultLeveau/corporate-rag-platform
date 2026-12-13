@@ -669,6 +669,23 @@ def upgrade_originals(org: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0034")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0035")
+    with engine.begin() as conn:
+        assert not conn.scalar(text("SELECT 1 FROM ocr_runs"))
+        conn.execute(
+            text("""INSERT INTO ocr_runs(org_id,document_id,version,audience,digest,actor,request_id,
+              revision,total,pages,mode,language,policy,state)
+            SELECT org_id,document_id,number,'scope',sha256,author,gen_random_uuid(),
+              1,1,'{1}','auto','fr','{}','expired' FROM versions WHERE document_id=:doc AND number=3"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="OCR decisions"):
+        command.downgrade(config, "0034")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM ocr_runs WHERE document_id=:doc"), keys)
+    command.downgrade(config, "0034")
     with engine.begin() as conn:
         assert conn.scalar(
             text(

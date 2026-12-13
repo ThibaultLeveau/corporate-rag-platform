@@ -1265,6 +1265,11 @@ function BatchPage({
       )}
       {review && (
         <Review
+          queued={() => {
+            edit(undefined);
+            batch.reload();
+            work.setNotice("readWait");
+          }}
           org={org}
           doc={review}
           close={() => edit(undefined)}

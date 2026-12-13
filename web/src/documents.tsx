@@ -844,6 +844,10 @@ export function Documents({
         doc.latest.state === "review" &&
         doc.latest.number === dialog.version && (
           <Review
+            queued={() => {
+              finish();
+              work.setNotice("readWait");
+            }}
             org={org}
             doc={doc}
             close={close}
