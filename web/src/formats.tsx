@@ -97,6 +97,13 @@ export function FormatList() {
   );
 }
 
+export const readingLabels = {
+  native: "nativeText",
+  article: "article",
+  ocr: "ocrText",
+  corrected: "reviewCorrected",
+} as const satisfies Record<Model["SourceBlock"]["method"], keyof Messages>;
+
 export function sourceLabel(
   value: Pick<Model["Passage"], "location" | "page" | "section">,
   { t, number }: ReturnType<typeof useText>,

@@ -21,6 +21,7 @@ test("Recover a saved extraction after an embedding outage", async ({
     page.getByRole("heading", { name: t.assistant, exact: true }),
   ).toBeVisible();
   const me = await (await page.request.get("/api/v1/session")).json();
+  const heading = project.startsWith("fr") ? "Délai cible" : "Response time";
   const documents = "/api/v1/organizations/" + me.selected + "/documents";
   const created = await page.request.post(documents, {
     headers: { "X-CSRF-Token": me.csrf },
@@ -28,12 +29,14 @@ test("Recover a saved extraction after an embedding outage", async ({
       title: "Support Atlas",
       format: "csv",
       content: Buffer.from(
-        "ID,Label\n" +
+        "ID," +
+          heading +
+          "\n" +
           Array.from(
             { length: 8 },
-            (_, i) => "KEY-" + i + ",Section " + i,
+            (_, i) => "P" + (i + 1) + "," + 15 * (i + 1) + " minutes",
           ).join("\n") +
-          "\nKEY-8,Checkpoint " +
+          "\nP9,Checkpoint " +
           project,
       ).toString("base64"),
     },
@@ -122,6 +125,34 @@ test("Recover a saved extraction after an embedding outage", async ({
   await expect(usage).toContainText("20 / 20");
   await expect(usage.locator("dd")).toHaveText(["4", "16", "0", /^[0-9]/]);
   await expect(button(t.retry)).toHaveCount(0);
+  await button(t.inspectBlocks).press("Enter");
+  const inspector = page.getByRole("dialog", { name: t.sourceBlocks });
+  await expect(inspector.locator("mark")).toHaveText("ID");
+  for (let i = 0; i < 3; i++) await button(t.blockNext).press("Enter");
+  await expect(inspector.locator("mark")).toHaveText("15 minutes");
+  await expect(inspector).toContainText("P1 · " + heading);
+  await expect(inspector).toContainText(t.cell + " B2");
+  await expect(inspector).toContainText(t.nativeText);
+  await expect(inspector).toContainText("4 / 20");
+  for (const node of await inspector
+    .locator(".blockPager,.sourceBlocks,.blockText,.normalizedText")
+    .all())
+    expect(await node.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+      true,
+    );
+  if (process.env.CAPTURE)
+    await page.screenshot({
+      path: "public/guide/source-blocks-" + project + ".png",
+      animations: "disabled",
+    });
+  for (let i = 0; i < 7; i++) await button(t.blockNext).press("Enter");
+  await expect(inspector).toContainText("11 / 20");
+  await expect(button(t.blockNext)).toBeFocused();
+  await button(t.blockPrevious).press("Enter");
+  await expect(inspector).toContainText("10 / 20");
+  await expect(button(t.blockPrevious)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(button(t.inspectBlocks)).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(row).toBeFocused();
 });

@@ -382,6 +382,7 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
       ),
     )
     .toBe(true);
+  await expect(dialog.locator(".sourceDoc")).toContainText(t.nativeText);
   await screen("source");
   const link = dialog.getByRole("link");
   await page.route(
