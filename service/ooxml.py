@@ -6,9 +6,10 @@ from xml.etree.ElementTree import Element
 from zipfile import ZipFile
 
 from service import excel
-from service.blocks import Chunk
+from service.blocks import CellIssueKind, Chunk
 from service.packages import part, valid_path
 from service.segments import MAX_COL, Block, Row, cells, sheet_name, split
+from service.sheet_issues import SheetIssues
 
 NS = "http://schemas.openxmlformats.org/"
 W = "{" + NS + "wordprocessingml/2006/main}"
@@ -34,7 +35,10 @@ def open_xml(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
     if fmt == "docx":
         yield from document(part(archive, name, W + "document"))
     elif fmt == "xlsx":
-        yield from workbook(archive, part(archive, name, S + "workbook"))
+        issues = SheetIssues()
+        yield from issues.extract(
+            workbook(archive, part(archive, name, S + "workbook"), issues)
+        )
     else:
         yield from presentation(archive, part(archive, name, P + "presentation"))
 
@@ -97,19 +101,9 @@ def rich_text(node: Element) -> str:
     return "".join(text.text or "" for text in node.iter(S + "t"))
 
 
-def xlsx_value(
-    cell: Element, shared: list[str], styles: list[str], mac: bool, fallback: str
-) -> str:
-    index = cell.get("s", fallback)
-    if not index.isdecimal() or int(index) >= len(styles):
-        raise ValueError("invalid_file")
-    code = styles[int(index)]
+def xlsx_value(cell: Element, shared: list[str], code: str, mac: bool) -> str:
     kind = cell.get("t", "n")
     value = cell.findtext(S + "v") or ""
-    if kind == "e":
-        return ""
-    if cell.find(S + "f") is not None and not value:
-        return ""
     if kind == "inlineStr":
         return excel.visible_text(rich_text(cell), code)
     if kind == "s":
@@ -123,8 +117,20 @@ def xlsx_value(
     return excel.visible_text(value, code)
 
 
+def cell_style(cell: Element, styles: list[str], fallback: str) -> str:
+    index = cell.get("s", fallback)
+    if not index.isdecimal() or int(index) >= len(styles):
+        raise ValueError("invalid_file")
+    return styles[int(index)]
+
+
 def xlsx_rows(
-    root: Element, shared: list[str], styles: list[str], mac: bool
+    root: Element,
+    shared: list[str],
+    styles: list[str],
+    mac: bool,
+    name: str,
+    issues: SheetIssues,
 ) -> Iterator[Row]:
     hidden: set[int] = set()
     columns: dict[int, str] = {}
@@ -146,6 +152,7 @@ def xlsx_rows(
         if row.get("hidden") in ("1", "true") or float(row.get("ht", "1")) <= 0:
             continue
         values: dict[int, str] = {}
+        absent: dict[int, CellIssueKind] = {}
         index = 0
         for cell in row.findall(S + "c"):
             reference = cell.get("r")
@@ -161,13 +168,24 @@ def xlsx_rows(
                 index = position
             else:
                 index += 1
+            if index > MAX_COL:
+                raise ValueError("parser_limit")
             if index not in hidden:
                 fallback = row.get("s", columns.get(index, "0"))
-                values[index] = xlsx_value(cell, shared, styles, mac, fallback)
+                code = cell_style(cell, styles, fallback)
+                if cell.get("t") == "e":
+                    if excel.visible_text("error", code):
+                        absent[index] = "error"
+                elif cell.find(S + "f") is not None and not cell.findtext(S + "v"):
+                    if excel.visible_text("missing", code):
+                        absent[index] = "missing"
+                else:
+                    values[index] = xlsx_value(cell, shared, code, mac)
+        issues.record(name, row_number, absent)
         yield row_number, values
 
 
-def workbook(archive: ZipFile, root: Element) -> Iterator[Chunk]:
+def workbook(archive: ZipFile, root: Element, issues: SheetIssues) -> Iterator[Chunk]:
     references = relationships(archive, "xl/workbook.xml", "worksheet")
     props = root.find(S + "workbookPr")
     mac = props is not None and props.get("date1904") in ("1", "true")
@@ -192,7 +210,8 @@ def workbook(archive: ZipFile, root: Element) -> Iterator[Chunk]:
             continue
         key = sheet.attrib["{" + REL + "}id"]
         data = part(archive, references[key], S + "worksheet")
-        yield from cells(xlsx_rows(data, shared, styles, mac), sheet.attrib["name"])
+        name = sheet.attrib["name"]
+        yield from cells(xlsx_rows(data, shared, styles, mac, name, issues), name)
 
 
 def presentation(archive: ZipFile, root: Element) -> Iterator[Chunk]:

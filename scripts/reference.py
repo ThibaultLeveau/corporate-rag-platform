@@ -557,8 +557,8 @@ operations = {
     ),
     "version_diagnostic": (
         "contributor",
-        "Contrôler le traitement et la qualité d’une version",
-        "Inspect processing and extraction quality for a version",
+        "Contrôler le traitement, la qualité et les cellules indisponibles d’une version",
+        "Inspect processing, extraction quality and unavailable cells in a version",
         "",
     ),
     "list_maintenance": (

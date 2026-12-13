@@ -4,9 +4,10 @@ from collections.abc import Iterator
 from xml.etree.ElementTree import Element
 from zipfile import ZipFile
 
-from service.blocks import Chunk
+from service.blocks import CellIssueKind, Chunk
 from service.packages import part
 from service.segments import MAX_COL, MAX_ROW, Block, Row, cells, sheet_name, split
+from service.sheet_issues import SheetIssues
 
 
 def ns(kind: str) -> str:
@@ -29,7 +30,7 @@ def count(element: Element, attribute: str, limit: int) -> int:
     return value
 
 
-def rows(table: Element) -> Iterator[Row]:
+def rows(table: Element, issues: SheetIssues) -> Iterator[Row]:
     hidden: set[int] = set()
     start = 1
     for col in table.iter(TABLE + "table-column"):
@@ -46,6 +47,7 @@ def rows(table: Element) -> Iterator[Row]:
             raise ValueError("parser_limit")
         if row.get(TABLE + "visibility", "visible") == "visible":
             values: dict[int, str] = {}
+            absent: dict[int, CellIssueKind] = {}
             start = 1
             for cell in row:
                 if cell.tag not in (TABLE + "table-cell", TABLE + "covered-table-cell"):
@@ -57,15 +59,52 @@ def rows(table: Element) -> Iterator[Row]:
                     value = "\n".join(
                         "".join(p.itertext()) for p in cell.findall(TEXT + "p")
                     )
-                    if not value:
-                        value = cell.get(OFFICE + "value", "") or cell.get(
-                            OFFICE + "date-value", ""
+                    if not value.strip():
+                        value = next(
+                            (
+                                cell.get(OFFICE + key, "")
+                                for key in (
+                                    "value",
+                                    "date-value",
+                                    "boolean-value",
+                                    "time-value",
+                                    "string-value",
+                                )
+                                if OFFICE + key in cell.attrib
+                            ),
+                            "",
                         )
-                    if value.strip():
+                    formula = TABLE + "formula" in cell.attrib
+                    failed = (
+                        cell.get(OFFICE + "value-type") == "error"
+                        or cell.get(
+                            "{urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0}value-type"
+                        )
+                        == "error"
+                        or formula
+                        and value.strip().upper()
+                        in {
+                            "#DIV/0!",
+                            "#REF!",
+                            "#VALUE!",
+                            "#NAME?",
+                            "#NUM!",
+                            "#N/A",
+                            "#NULL!",
+                        }
+                    )
+                    if failed or formula and not value.strip():
+                        for c in range(start, end):
+                            if c not in hidden:
+                                absent[c] = "error" if failed else "missing"
+                    elif value.strip():
                         values.update(
                             (c, value) for c in range(start, end) if c not in hidden
                         )
                 start = end
+            issues.record(
+                table.attrib[TABLE + "name"], number, absent, repeats=stop - number
+            )
             if values:
                 for index in range(number, stop):
                     yield index, values
@@ -97,6 +136,19 @@ def visible(body: Element) -> None:
                 child.text = "\n"
 
 
+def sheets(
+    body: Element, hidden: set[str | None], issues: SheetIssues
+) -> Iterator[Chunk]:
+    names: set[str] = set()
+    for table in body.findall(TABLE + "table"):
+        sheet_name(table.attrib[TABLE + "name"], names)
+        if (
+            table.get(TABLE + "display") != "false"
+            and table.get(TABLE + "style-name") not in hidden
+        ):
+            yield from cells(rows(table, issues), table.attrib[TABLE + "name"])
+
+
 def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
     media = MEDIA[fmt]
     if (
@@ -122,14 +174,8 @@ def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
                 for prop in s.findall(STYLE + "table-properties")
             )
         }
-        names: set[str] = set()
-        for table in body.findall(TABLE + "table"):
-            sheet_name(table.attrib[TABLE + "name"], names)
-            if (
-                table.get(TABLE + "display") != "false"
-                and table.get(TABLE + "style-name") not in hidden
-            ):
-                yield from cells(rows(table), table.attrib[TABLE + "name"])
+        issues = SheetIssues()
+        yield from issues.extract(sheets(body, hidden, issues))
     elif fmt == "odp":
         for number, page in enumerate(body.findall(DRAW + "page"), 1):
             if number > 300:

@@ -1307,6 +1307,80 @@
         "title": "Cell",
         "type": "object"
       },
+      "CellIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,6}$",
+            "title": "Address",
+            "type": "string"
+          },
+          "attachment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attachment Id"
+          },
+          "reason": {
+            "enum": [
+              "missing",
+              "error"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "sheet": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "address",
+          "reason"
+        ],
+        "title": "CellIssue",
+        "type": "object"
+      },
+      "CellIssues": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "minimum": 0.0,
+            "title": "Errors",
+            "type": "integer"
+          },
+          "missing": {
+            "minimum": 0.0,
+            "title": "Missing",
+            "type": "integer"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/CellIssue"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Samples",
+            "type": "array"
+          }
+        },
+        "required": [
+          "missing",
+          "errors",
+          "samples"
+        ],
+        "title": "CellIssues",
+        "type": "object"
+      },
       "CellSegment": {
         "properties": {
           "cell": {
@@ -1575,6 +1649,16 @@
             "minLength": 1,
             "title": "Body",
             "type": "string"
+          },
+          "cell_issues": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CellIssues"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "fragment": {
             "anyOf": [
@@ -2159,6 +2243,17 @@
           "can_open_review": {
             "title": "Can Open Review",
             "type": "boolean"
+          },
+          "cell_issue_files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Names of sampled attachments in this version, by UUID.",
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Cell Issue Files",
+            "type": "object"
           },
           "created": {
             "format": "date-time",
@@ -6283,7 +6378,8 @@
               "enum": [
                 "low_confidence",
                 "replacement_characters",
-                "repetition"
+                "repetition",
+                "cell_issues"
               ],
               "type": "string"
             },
@@ -6544,6 +6640,17 @@
           "below_threshold": {
             "title": "Below Threshold",
             "type": "integer"
+          },
+          "cell_issues": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CellIssues"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unavailable visible cells and up to 20 addresses. No expressions or error text."
           },
           "cell_passages": {
             "title": "Cell Passages",
@@ -7256,7 +7363,8 @@
               "enum": [
                 "low_confidence",
                 "replacement_characters",
-                "repetition"
+                "repetition",
+                "cell_issues"
               ],
               "type": "string"
             },
@@ -29686,8 +29794,8 @@
               "defusedxml"
             ],
             "excluded": {
-              "en": "Hidden content, formula evaluation and charts",
-              "fr": "\u00c9l\u00e9ments masqu\u00e9s, calcul des formules et graphiques"
+              "en": "Hidden content, unresolved formulas, errors and charts",
+              "fr": "\u00c9l\u00e9ments masqu\u00e9s, formules sans r\u00e9sultat, erreurs et graphiques"
             },
             "extensions": [
               "xlsx"
@@ -29712,8 +29820,8 @@
               "xlrd"
             ],
             "excluded": {
-              "en": "Hidden content, formula evaluation and charts",
-              "fr": "\u00c9l\u00e9ments masqu\u00e9s, calcul des formules et graphiques"
+              "en": "Hidden content, unresolved formulas, errors and charts",
+              "fr": "\u00c9l\u00e9ments masqu\u00e9s, formules sans r\u00e9sultat, erreurs et graphiques"
             },
             "extensions": [
               "xls"
@@ -29790,8 +29898,8 @@
               "defusedxml"
             ],
             "excluded": {
-              "en": "Formula evaluation, hidden sheets and complex styles",
-              "fr": "Calcul des formules, feuilles masqu\u00e9es et styles complexes"
+              "en": "Unresolved formulas, errors, hidden sheets and complex styles",
+              "fr": "Formules sans r\u00e9sultat, erreurs, feuilles masqu\u00e9es et styles complexes"
             },
             "extensions": [
               "ods"

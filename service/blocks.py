@@ -3,7 +3,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from service import formats
 
@@ -132,7 +132,37 @@ class UncertainValue(Source):
     )
 
 
+CellIssueKind = Literal["missing", "error"]
+
+
+class CellIssue(Source):
+    sheet: str = Field(min_length=1, max_length=160)
+    address: str = Field(pattern=r"^[A-Z]{1,3}[1-9][0-9]{0,6}$")
+    reason: CellIssueKind
+    attachment_id: UUID | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @field_validator("attachment_id", mode="before")
+    @classmethod
+    def from_jsonb(cls, value: object) -> object:
+        # The database driver has already decoded JSONB into Python types.
+        return UUID(value) if isinstance(value, str) else value
+
+
+ISSUE_SAMPLES = 20
+
+
+class CellIssues(Source):
+    missing: int = Field(ge=0)
+    errors: int = Field(ge=0)
+    samples: list[CellIssue] = Field(min_length=1, max_length=ISSUE_SAMPLES)
+
+
 class Chunk(Source):
+    cell_issues: CellIssues | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     article_index: int | None = Field(
         default=None, ge=0, lt=2400, exclude_if=lambda value: value is None
     )

@@ -328,6 +328,7 @@ if __name__ == "__main__":
             "unsafe_article",
             "encrypted",
             "no_text",
+            "unresolved_cells",
             "parser_limit",
             "ocr_missing",
             "ocr_failed",

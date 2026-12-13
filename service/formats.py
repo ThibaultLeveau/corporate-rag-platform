@@ -139,8 +139,8 @@ WORKBOOK = Coverage(
         "Saved values, labels, dates and common units",
     ),
     excluded=describe(
-        "Éléments masqués, calcul des formules et graphiques",
-        "Hidden content, formula evaluation and charts",
+        "Éléments masqués, formules sans résultat, erreurs et graphiques",
+        "Hidden content, unresolved formulas, errors and charts",
     ),
     citation=describe("Feuille, cellule et ligne", "Sheet, cell and row"),
 )
@@ -150,8 +150,8 @@ ODS = Coverage(
         "Cell text and saved numbers or dates",
     ),
     excluded=describe(
-        "Calcul des formules, feuilles masquées et styles complexes",
-        "Formula evaluation, hidden sheets and complex styles",
+        "Formules sans résultat, erreurs, feuilles masquées et styles complexes",
+        "Unresolved formulas, errors, hidden sheets and complex styles",
     ),
     citation=describe("Feuille, cellule et ligne", "Sheet, cell and row"),
 )

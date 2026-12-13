@@ -2519,6 +2519,29 @@ export interface components {
       /** Value */
       value: string;
     };
+    /** CellIssue */
+    CellIssue: {
+      /** Address */
+      address: string;
+      /** Attachment Id */
+      attachment_id?: string | null;
+      /**
+       * Reason
+       * @enum {string}
+       */
+      reason: "missing" | "error";
+      /** Sheet */
+      sheet: string;
+    };
+    /** CellIssues */
+    CellIssues: {
+      /** Errors */
+      errors: number;
+      /** Missing */
+      missing: number;
+      /** Samples */
+      samples: components["schemas"]["CellIssue"][];
+    };
     /** CellSegment */
     CellSegment: {
       cell: components["schemas"]["Cell"];
@@ -2611,6 +2634,7 @@ export interface components {
       article_index?: number | null;
       /** Body */
       body: string;
+      cell_issues?: components["schemas"]["CellIssues"] | null;
       fragment?: components["schemas"]["Fragment"] | null;
       /** Location */
       location?:
@@ -2811,6 +2835,13 @@ export interface components {
       branch_id: string | null;
       /** Can Open Review */
       can_open_review: boolean;
+      /**
+       * Cell Issue Files
+       * @description Names of sampled attachments in this version, by UUID.
+       */
+      cell_issue_files?: {
+        [key: string]: string;
+      };
       /**
        * Created
        * Format: date-time
@@ -4248,7 +4279,12 @@ export interface components {
       /** Phase */
       phase: ("integrity" | "extraction" | "embedding" | "publication") | null;
       /** Warnings */
-      warnings: ("low_confidence" | "replacement_characters" | "repetition")[];
+      warnings: (
+        | "low_confidence"
+        | "replacement_characters"
+        | "repetition"
+        | "cell_issues"
+      )[];
     };
     /** ProviderName */
     ProviderName: {
@@ -4415,6 +4451,8 @@ export interface components {
     Quality: {
       /** Below Threshold */
       below_threshold: number;
+      /** @description Unavailable visible cells and up to 20 addresses. No expressions or error text. */
+      cell_issues?: components["schemas"]["CellIssues"] | null;
       /** Cell Passages */
       cell_passages: number;
       /** Characters */
@@ -4693,7 +4731,12 @@ export interface components {
       /** Version */
       version: number | null;
       /** Warnings */
-      warnings: ("low_confidence" | "replacement_characters" | "repetition")[];
+      warnings: (
+        | "low_confidence"
+        | "replacement_characters"
+        | "repetition"
+        | "cell_issues"
+      )[];
     };
     /** ResourceBatch */
     ResourceBatch: {
@@ -24509,8 +24552,8 @@ export const documentFormats = [
     container: "package",
     dependencies: ["defusedxml"],
     excluded: {
-      en: "Hidden content, formula evaluation and charts",
-      fr: "Éléments masqués, calcul des formules et graphiques",
+      en: "Hidden content, unresolved formulas, errors and charts",
+      fr: "Éléments masqués, formules sans résultat, erreurs et graphiques",
     },
     extensions: ["xlsx"],
     group: "office",
@@ -24529,8 +24572,8 @@ export const documentFormats = [
     container: "ole",
     dependencies: ["xlrd"],
     excluded: {
-      en: "Hidden content, formula evaluation and charts",
-      fr: "Éléments masqués, calcul des formules et graphiques",
+      en: "Hidden content, unresolved formulas, errors and charts",
+      fr: "Éléments masqués, formules sans résultat, erreurs et graphiques",
     },
     extensions: ["xls"],
     group: "office",
@@ -24587,8 +24630,8 @@ export const documentFormats = [
     container: "package",
     dependencies: ["defusedxml"],
     excluded: {
-      en: "Formula evaluation, hidden sheets and complex styles",
-      fr: "Calcul des formules, feuilles masquées et styles complexes",
+      en: "Unresolved formulas, errors, hidden sheets and complex styles",
+      fr: "Formules sans résultat, erreurs, feuilles masquées et styles complexes",
     },
     extensions: ["ods"],
     group: "office",
