@@ -20,6 +20,7 @@ import {
   type Model,
   type Org,
 } from "./client";
+import { AttachmentLink } from "./article-attachments";
 import { ArticleLink } from "./articles";
 import {
   CellEvidence,
@@ -318,11 +319,13 @@ export function Source({
               version={source.version}
             />
           )}
-          <FileLink
-            org={org}
-            id={source.document_id}
-            version={source.version}
-          />
+          {!source.origin?.attachment && (
+            <FileLink
+              org={org}
+              id={source.document_id}
+              version={source.version}
+            />
+          )}
           <button className="returnSource" onClick={close}>
             <ChevronLeft />
             {t.back}
@@ -350,6 +353,9 @@ export function Passage({
   const label = sourceLabel(value, copy);
   return (
     <div className="passage">
+      {value.origin?.attachment && orgId && (
+        <AttachmentLink source={value} org={orgId} />
+      )}
       <strong>
         {label ??
           (value.section ? t.section + " · " + value.section : t.original)}
@@ -361,6 +367,7 @@ export function Passage({
       )}
       {orgId &&
         value.position &&
+        value.origin?.attachment?.downloadable !== false &&
         value.location?.kind === "region" &&
         (shown ? (
           <RegionImage

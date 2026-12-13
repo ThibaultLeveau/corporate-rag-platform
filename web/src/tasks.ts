@@ -1027,6 +1027,32 @@ export const fr: Task[] = [
     fix: "Si le fichier a changé, choisissez Retirer la pièce et confirmez. Ajoutez la version corrigée. Le retrait clôt les relectures ouvertes.",
   },
   {
+    id: "article-attachment-source",
+    role: "member",
+    title: "Identifier la pièce citée",
+    first:
+      "Dans une nouvelle conversation, posez la question « Quel délai pour un incident P1 ? ».",
+    second:
+      "Dans la réponse, choisissez Consulter la source 1. Vérifiez le nom du fichier et le numéro du passage.",
+    caption: "Le délai de 15 minutes vient du passage 8 d’Engagements.md.",
+    result:
+      "Le nom de l’article identifie la publication. Le fichier sous l’extrait indique où vérifier la réponse.",
+    fix: "Si la source a été retirée, posez à nouveau la question pour chercher une preuve encore disponible.",
+  },
+  {
+    id: "article-attachment-proof",
+    role: "member",
+    title: "Vérifier le passage dans son contexte",
+    first:
+      "Dans la source, choisissez Ouvrir la pièce · Passage 8 sous Engagements.md.",
+    second:
+      "Repérez le passage en surbrillance dans la section Astreinte. Lisez la phrase entière pour confirmer qu’elle concerne bien les incidents P1.",
+    caption: "L’aperçu s’ouvre sur le passage 8, entre Formation et Contacts.",
+    result:
+      "Le délai de prise en charge est de 15 minutes. Précédent et Suivant permettent de parcourir les autres passages. Échap ramène à la source.",
+    fix: "Si le repère manque, seul l’extrait cité reste affiché. Consultez la dernière publication. En mode texte seul, l’original et le zoom sur l’image sont indisponibles.",
+  },
+  {
     id: "article-attachment-check",
     role: "contributor",
     title: "Vérifier le texte avant de publier",
@@ -2617,6 +2643,32 @@ export const en: Task[] = [
     result:
       "The list distinguishes ready files from failed and pending ones. You can publish only when every file is ready.",
     fix: "If the file changed, choose Remove attachment and confirm. Add the corrected version. Removing an attachment closes open reviews.",
+  },
+  {
+    id: "article-attachment-source",
+    role: "member",
+    title: "Identify the cited attachment",
+    first: "In a new conversation, ask “What is the P1 response time?”",
+    second:
+      "In the answer, choose Open source 1. Check the file name and passage number.",
+    caption:
+      "The 15-minute response time comes from passage 8 of Commitments.md.",
+    result:
+      "The article name identifies the publication. The file below the extract tells you where to check the answer.",
+    fix: "If the source has been withdrawn, ask again to find evidence that is still available.",
+  },
+  {
+    id: "article-attachment-proof",
+    role: "member",
+    title: "Check the passage in context",
+    first:
+      "In the source, choose Open attachment · Passage 8 under Commitments.md.",
+    second:
+      "Locate the highlighted passage in the On-call section. Read the whole sentence to confirm that it covers P1 incidents.",
+    caption: "The preview opens at passage 8, between Training and Contacts.",
+    result:
+      "The response time is 15 minutes. Use Previous and Next to read other passages. Escape returns to the source.",
+    fix: "If the location is unavailable, you will see only the cited extract. Check the latest publication. In text-only mode you cannot download the original or zoom into an image.",
   },
   {
     id: "article-attachment-check",

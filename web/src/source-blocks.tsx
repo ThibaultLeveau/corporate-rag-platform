@@ -51,6 +51,12 @@ function BlockText({ block }: { block: Block }) {
         <strong>{label ?? t[kinds[block.kind]]}</strong>
         <span>{t[readingLabels[block.method]]}</span>
       </div>
+      {part.attachment && (
+        <p className="blockSection">
+          {part.attachment.filename} · {t.passage}{" "}
+          {number(part.attachment.position)}
+        </p>
+      )}
       {block.section && !label?.includes(block.section) && (
         <p className="blockSection">{block.section}</p>
       )}
