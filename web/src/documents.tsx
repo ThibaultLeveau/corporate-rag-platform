@@ -1061,34 +1061,33 @@ function Details({
                       {t.reviewOpen}
                     </button>
                   )}
-                  {doc.latest.state === "failed" &&
-                    doc.latest.error !== "integrity_failed" && (
-                      <button
-                        disabled={work.busy}
-                        className="primary"
-                        onClick={() =>
-                          work.run(async () => {
-                            await read(
-                              api.POST(
-                                "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
-                                {
-                                  params: {
-                                    ...path(org, doc),
-                                    query: {
-                                      expected_latest: doc.latest.number,
-                                    },
+                  {doc.latest.state === "failed" && doc.latest.retryable && (
+                    <button
+                      disabled={work.busy}
+                      className="primary"
+                      onClick={() =>
+                        work.run(async () => {
+                          await read(
+                            api.POST(
+                              "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
+                              {
+                                params: {
+                                  ...path(org, doc),
+                                  query: {
+                                    expected_latest: doc.latest.number,
                                   },
                                 },
-                              ),
-                            );
-                            finish();
-                          })
-                        }
-                      >
-                        <RotateCcw />
-                        {t.retry}
-                      </button>
-                    )}
+                              },
+                            ),
+                          );
+                          finish();
+                        })
+                      }
+                    >
+                      <RotateCcw />
+                      {t.retry}
+                    </button>
+                  )}
                   <button onClick={() => change("maintenance")}>
                     <CalendarClock />
                     {t.policy}

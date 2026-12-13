@@ -29,6 +29,8 @@ function waiting(path: string, sha256: string): Model["ImportItem"] {
     replaceable: false,
     identical: false,
     excluded: false,
+    retryable: false,
+    cancellable: false,
     related_path: null,
     error: null,
     document_id: null,
