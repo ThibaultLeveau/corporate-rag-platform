@@ -346,7 +346,7 @@ def test_reindex_lost_lease_and_owner_revocation(operator: TestClient) -> None:
             current.model_dump(),
         )
 
-    def cancel_during_request(*args: object) -> embeddings.Vectors:
+    def cancel_during_request(*args: object, **kwargs: object) -> embeddings.Vectors:
         assert owner.delete(url + "/job").is_success
         return [[0.1, 0.2]]
 

@@ -259,6 +259,8 @@ def exercise(folder: Path) -> None:
     report = run("version_diagnostic")
     assert report["state"] == "ready" and report["quality"]["passages"] > 0
     assert report["retryable"] is False
+    assert report["extraction_saved"] is False
+    assert report["extraction_reused"] is False
     assert run("preview_document")[0]["version"] == 2
     run("download")
     assert run("search")[0]["version"] == 2

@@ -1403,6 +1403,14 @@
             ],
             "title": "Error"
           },
+          "extraction_reused": {
+            "title": "Extraction Reused",
+            "type": "boolean"
+          },
+          "extraction_saved": {
+            "title": "Extraction Saved",
+            "type": "boolean"
+          },
           "format": {
             "enum": [
               "pdf",
@@ -1590,6 +1598,8 @@
           "state",
           "phase",
           "delayed",
+          "extraction_saved",
+          "extraction_reused",
           "latest",
           "published",
           "format",

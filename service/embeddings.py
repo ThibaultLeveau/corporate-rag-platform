@@ -176,11 +176,24 @@ def request_vectors(
     )
 
 
-def encode(db: Session, org: UUID, space: Space, inputs: list[str]) -> Vectors:
+def encode(
+    db: Session,
+    org: UUID,
+    space: Space,
+    inputs: list[str],
+    *,
+    finish_read: bool = False,
+) -> Vectors:
+    # Workers have a dedicated read session for this batch. The caller must
+    # revalidate the claim after inference and before persisting its result.
     if space.provider is None:
+        if finish_read:
+            db.close()
         return embed(space.model, inputs)
     dest = providers.destination("embedding", space.provider, space.model)
     key = providers.open_key(db, org, "embedding", space.provider, dest)
+    if finish_read:
+        db.close()
     return validated(
         lambda: request_vectors(dest, key, space.model, inputs), len(inputs)
     )

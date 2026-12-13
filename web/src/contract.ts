@@ -1985,6 +1985,10 @@ export interface components {
       document_id: string;
       /** Error */
       error: string | null;
+      /** Extraction Reused */
+      extraction_reused: boolean;
+      /** Extraction Saved */
+      extraction_saved: boolean;
       /**
        * Format
        * @enum {string}

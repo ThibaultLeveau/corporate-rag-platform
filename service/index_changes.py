@@ -200,7 +200,7 @@ def batch(job: Job) -> None:
                 r.id for r in db.execute(text(REMAINING), job.model_dump())
             ]:
                 raise Problem("interrupted", 409)
-            return embeddings.encode(db, job.org, space, values)
+            return embeddings.encode(db, job.org, space, values, finish_read=True)
 
         vectors = windows.encode(inputs, encode)
     # Do not keep an organization lock during network I/O. Recheck the lease,

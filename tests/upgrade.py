@@ -531,6 +531,33 @@ def upgrade_originals(org: UUID) -> None:
         conn.execute(text("DELETE FROM import_batches WHERE id=:batch"), keys)
         assert not conn.scalar(text("SELECT 1 FROM import_additions"))
     command.downgrade(config, "0024")
+    command.upgrade(config, "0025")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0026")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text(
+                "SELECT bool_or(extraction_reused) FROM versions WHERE document_id=:doc"
+            ),
+            keys,
+        )
+        conn.execute(
+            text("""INSERT INTO extraction_checkpoints(org_id,document_id,version,profile,checksum,payload,elapsed_ms)
+            VALUES(:org,:doc,3,sha256('profile'),sha256('record'),'record',15)"""),
+            keys,
+        )
+    command.downgrade(config, "0025")
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(
+                text(
+                    "SELECT pending FROM versions WHERE document_id=:doc AND number=3"
+                ),
+                keys,
+            )
+            == queued
+        )
     command.upgrade(config, "head")
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200
