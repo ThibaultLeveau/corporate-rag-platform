@@ -292,6 +292,10 @@ Avec 0036, choisissez **Traitement → Corriger la transcription → Préparer l
 
 With 0036, choose **Processing → Correct transcript → Prepare review** on the latest published version of a PDF or image with a complete report. This reserves a copy of the original, preserves corrections and exclusions and requires fresh approval. `tests/test_transcription_copy.py` covers replay, revocation, the previous citation and vector reuse. Back up both volumes before `alembic upgrade head`. After a copy, restore them together to return to 0035.
 
+Avec 0037, ouvrez **Traitement → Relire des pages** sur un scan en échec avec un rapport complet et sans texte exploitable. Choisissez des pages non blanches puis comparez le texte à l’original. Seule une transcription utilisable et approuvée peut rejoindre la recherche. Vérifiez aussi l’expiration et le refus à vide avec `tests/test_empty_scan.py` dans `make check`.
+
+With 0037, open **Processing → Reread pages** on a failed scan with a complete report and no usable text. Select nonblank pages and compare the result against the original. Only usable, approved text can enter search. Check expiry and rejection of empty submissions with `tests/test_empty_scan.py` in `make check`.
+
 ### Références et chiffres cités · References and figures
 
 Depuis la migration 0016, la recherche tient compte du titre et de la section. Dans **Assistant**, saisissez le code complet, par exemple `REF-4260`, puis ouvrez la citation pour comparer le chiffre et son unité. Une recherche peut retourner des références proches. L’assistant s’abstient si une référence composée demandée manque dans les huit résultats admissibles. Vérifier `tests/test_relevance.py` et le scénario `probes.spec.ts`. Sur PostgreSQL 17, prévoir une fenêtre de maintenance avec espace libre pour la réécriture des colonnes générées et des index. Sauvegarder la base et les fichiers avant migration. Mettre à jour API et worker ensemble. Retour vers 0015 avec les écritures suspendues et les versions précédentes des services.

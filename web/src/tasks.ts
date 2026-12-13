@@ -305,6 +305,20 @@ export const fr: Task[] = [
     fix: "Si le résultat est moins fiable, choisissez Garder le texte actuel puis Confirmer le choix. Une lecture sans aucun passage utilisable est refusée. Après expiration ou modification concurrente, rouvrez la revue.",
   },
   {
+    id: "scan-recovery",
+    role: "contributor",
+    title: "Récupérer un scan sans texte",
+    first:
+      "Dans Documents, ouvrez Garde Atlas en échec, puis Traitement. Si l’OCR était désactivé, consultez le rapport des pages.",
+    second:
+      "Choisissez Relire des pages au bas du rapport. Réservez Réessayer à une reprise avec les réglages de l’organisation.",
+    caption:
+      "La reprise ciblée permet de choisir le mode de lecture sans changer le réglage de l’organisation.",
+    result:
+      "Cochez Page 1, choisissez Forcer l’OCR puis Lancer la lecture. Ouvrez Vérifier le texte puis Comparer les lectures dans les 24 h. Vérifiez les 15 minutes sur l’original, choisissez Appliquer la lecture puis Confirmer le choix. Contrôlez les passages avant de valider la version.",
+    fix: "Si le texte est inutilisable, choisissez Écarter la lecture puis confirmez. Relancez la lecture avec une autre langue. Une page blanche ou un fichier refusé exige un meilleur original.",
+  },
+  {
     id: "review-copy",
     role: "contributor",
     title: "Corriger un document déjà publié",
@@ -1659,6 +1673,20 @@ export const en: Task[] = [
     result:
       "Choose Apply reading then Confirm choice to replace the text of the selected pages, including their corrections. Other pages and history are retained. In passage 2, change À to A, choose a reason and select Save correction before approving the version.",
     fix: "For a less reliable result, choose Keep current text then Confirm choice. A reading leaving no usable passages is refused. Reopen the review after expiry or a concurrent change.",
+  },
+  {
+    id: "scan-recovery",
+    role: "contributor",
+    title: "Recover a scan with no text",
+    first:
+      "In Documents, open the failed Atlas shift file and choose Processing. If OCR was off, check the page report.",
+    second:
+      "Choose Reread pages at the bottom of the report. Choose Retry only to use the organization’s settings again.",
+    caption:
+      "Reread selected pages with a different reading mode while keeping the organization’s settings.",
+    result:
+      "Tick Page 1, choose Force OCR and Start reading. Open Review text then Compare readings within 24 hours. Check the 15 minutes against the original, choose Apply reading then Confirm choice. Check the passages before approving the version.",
+    fix: "If the proposed text is unusable, choose Discard reading and confirm. Read the page again in another language. A blank page or a rejected file requires a better original.",
   },
   {
     id: "review-copy",

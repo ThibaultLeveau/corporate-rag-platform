@@ -628,6 +628,14 @@ export const fr = {
   readBefore: "Texte en revue",
   readAfter: "Nouvelle lecture",
   readNone: "Aucun texte exploitable",
+  emptyScan:
+    "Aucun passage à valider. Relancez la lecture des pages illisibles avant de publier.",
+  readDrop: "Écarter la lecture",
+  readDropped: "Lecture écartée. Vous pouvez choisir d’autres pages.",
+  readRestore:
+    "Le texte récupéré sera soumis à votre vérification. La version restera privée.",
+  readDropHint:
+    "Le texte proposé sera supprimé. Vous pourrez relancer la lecture.",
   readApply: "Appliquer la lecture",
   readDiscard: "Garder le texte actuel",
   readApplied:
@@ -659,8 +667,7 @@ export const fr = {
     "Une autre personne a modifié cette version. Copiez votre texte avant d’actualiser.",
   review_rejected:
     "Version refusée. Remplacez le fichier ou relancez l’extraction.",
-  ocr_disabled:
-    "L’OCR est désactivé. Contactez le responsable ou importez une version avec texte.",
+  ocr_disabled: "L’OCR était désactivé lors de cette lecture.",
   ocr_missing:
     "Moteur OCR indisponible. Contactez le support avant de réessayer.",
   ocr_failed: "L’OCR a échoué. Vérifiez la lisibilité du scan, puis réessayez.",
@@ -1627,6 +1634,14 @@ export const en: typeof fr = {
   readBefore: "Text in review",
   readAfter: "New reading",
   readNone: "No usable text",
+  emptyScan:
+    "No passages to approve. Read the missing pages again before publishing.",
+  readDrop: "Discard reading",
+  readDropped: "Reading discarded. You can select other pages.",
+  readRestore:
+    "You will review the recovered text. This version will stay private.",
+  readDropHint:
+    "The proposed text will be deleted. You can read the pages again.",
   readApply: "Apply reading",
   readDiscard: "Keep current text",
   readApplied: "Reading applied. Check the text before approving this version.",
@@ -1655,7 +1670,7 @@ export const en: typeof fr = {
   review_conflict:
     "Someone else changed this version. Copy your text before refreshing.",
   review_rejected: "Version rejected. Replace the file or restart extraction.",
-  ocr_disabled: "OCR is off. Contact the owner or upload a file with text.",
+  ocr_disabled: "OCR was off during this reading.",
   ocr_missing: "OCR engine unavailable. Contact support before trying again.",
   ocr_failed: "OCR failed. Check the scan for legibility and try again.",
   preview_failed: "Region unavailable. Try again or check the original.",

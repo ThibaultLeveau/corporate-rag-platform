@@ -38,6 +38,7 @@ import {
 } from "./knowledge";
 import { useText, message, type Messages } from "./i18n";
 import { Review } from "./review";
+import { SelectPages } from "./recognition";
 import { CorrectionHistory } from "./corrections";
 import { pageFormats } from "./formats";
 import { PageReport } from "./page-report";
@@ -391,6 +392,7 @@ export function Diagnostic({
   const { t, number, date } = useText();
   const [review, edit] = useState<Model["Document"]>();
   const [coverage, showCoverage] = useState(false);
+  const [recover, resume] = useState<Model["ReadingRecovery"]>();
   const [copyKey, prepare] = useState<string>();
   const [inspect, showBlocks] = useState(false);
   const work = useWork();
@@ -616,16 +618,52 @@ export function Diagnostic({
               {t.reviewOpen}
             </button>
           )}
-          {current && data.state === "failed" && data.retryable && (
-            <button
-              className="primary"
-              disabled={work.busy}
-              onClick={() => void work.run(retry)}
-            >
-              <RotateCcw />
-              {t.retry}
-            </button>
+          {recover && (
+            <SelectPages
+              path={{ ...path, version }}
+              title={data.title}
+              review={{
+                revision: recover.revision,
+                recovery: recover,
+                priorities: [],
+              }}
+              queued={() => {
+                resume(undefined);
+                state.reload();
+                work.setNotice("readWait");
+              }}
+              close={() => resume(undefined)}
+            />
           )}
+          {current && data.recovery && (
+            <p className="monitorHint">{t.emptyScan}</p>
+          )}
+          {current &&
+            data.state === "failed" &&
+            (data.retryable || data.recovery) && (
+              <div className="actions">
+                {data.retryable && (
+                  <button
+                    className={data.recovery ? "" : "primary"}
+                    disabled={work.busy}
+                    onClick={() => void work.run(retry)}
+                  >
+                    <RotateCcw />
+                    {t.retry}
+                  </button>
+                )}
+                {data.recovery && (
+                  <button
+                    className="primary"
+                    disabled={work.busy}
+                    onClick={() => resume(data.recovery ?? undefined)}
+                  >
+                    <ScanText />
+                    {t.readAgain}
+                  </button>
+                )}
+              </div>
+            )}
           {review && (
             <Review
               queued={() => {
