@@ -223,6 +223,10 @@ Dans **Éditeur**, collez une image, décrivez-la et confirmez avec **Insérer**
 
 In **Editor**, paste an image, describe it and confirm with **Insert**. `make check` covers lost responses in `web/tests/article-clipboard.spec.ts` and revocation during conversion in `tests/test_article_clipboard.py`. No additional migration.
 
+Avec 0043, après une coupure en publiant un article, choisissez **Renvoyer la demande** pour retrouver la même version. Conservez `Idempotency-Key` et suivez `Location` (diagnostic de cette version). `make check` couvre deux demandes simultanées, le transfert et la perte de réponse. Sauvegardez base et fichiers avant migration. En présence de reçus, restaurez les deux pour revenir en arrière.
+
+With 0043, select **Resend request** to recover the same version after a connection loss while publishing an article. Keep `Idempotency-Key` and follow `Location` for that version’s diagnostic. `make check` covers concurrent requests, transfers and a lost response. Back up the database and files before migrating. Restore both to roll back if receipts exist.
+
 ### Suivi des contenus / Content reviews
 
 La migration 0014 ajoute aux documents et articles une attribution facultative, une échéance de révision et une expiration à la seconde. Dans **Documents → Révisions**, les contributeurs peuvent filtrer par responsable, vérifier une version précise puis fixer une autre date en UTC. Une échéance de révision laisse le contenu disponible. L’expiration coupe l’accès aux sources et aux réponses dépendantes, même si le worker est arrêté. Un renouvellement explicite peut rétablir les liens de la même version. Une archive reste archivée. Sauvegardez ensemble la base et les fichiers, appliquez la migration et actualisez API et worker ensemble. `make check` couvre les conflits, les transferts, l’expiration pendant la génération et le refus après restauration.

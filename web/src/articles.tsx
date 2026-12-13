@@ -304,6 +304,10 @@ function DraftEditor({
     !dirty &&
     !saving;
   const finished = useRef(false);
+  const publication = useRef<{ revision: number; key: string } | undefined>(
+    undefined,
+  );
+  const [unconfirmed, uncertain] = useState(false);
   const current = useRef(stored);
   current.current = stored;
   useRefresh(() => {
@@ -321,6 +325,7 @@ function DraftEditor({
       .catch((e) => {
         if (
           !finished.current &&
+          !lock.current &&
           ["unauthorized", "not_found", "forbidden"].includes(reason(e))
         )
           deny(true);
@@ -440,6 +445,58 @@ function DraftEditor({
     if (data.outdated) throw new Failure("draft_outdated");
     return { path: draftParams(org, data).path, revision: data.revision };
   }
+  async function publish() {
+    if (!stored || finished.current || (!canPost && !unconfirmed))
+      throw new Failure("draft_conflict");
+    if (publication.current?.revision !== stored.revision) {
+      publication.current = {
+        revision: stored.revision,
+        key: crypto.randomUUID(),
+      };
+    }
+    // A missing draft between POST and its response can be a successful
+    // submission. The server verifies access again on every replay.
+    lock.current = true;
+    try {
+      await read(
+        api.POST(
+          "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/publish",
+          {
+            params: {
+              ...draftParams(org, stored),
+              header: { "Idempotency-Key": publication.current.key },
+            },
+            body: { revision: stored.revision },
+          },
+        ),
+      );
+      finished.current = true;
+      finish();
+    } catch (e) {
+      const code = reason(e);
+      if (code === "unavailable") {
+        uncertain(true);
+        if (unconfirmed) throw e;
+        return;
+      }
+      lock.current = false;
+      if (["unauthorized", "forbidden", "not_found"].includes(code)) {
+        deny(true);
+        return;
+      }
+      if (
+        unconfirmed ||
+        code === "draft_conflict" ||
+        code === "draft_outdated"
+      ) {
+        uncertain(false);
+        confirm(undefined);
+        warn(code);
+        return;
+      }
+      throw e;
+    }
+  }
   function change(text: string) {
     if (error && !conflict && !stale) warn("");
     write(text);
@@ -457,6 +514,17 @@ function DraftEditor({
           {t.not_found}
         </p>
       </Modal>
+    );
+  if (unconfirmed)
+    return (
+      <Confirm
+        title={t.articlePending}
+        label={t.articleResend}
+        danger={false}
+        close={close}
+        description={t.articleLostReply}
+        submit={publish}
+      />
     );
   const modes = [
     [PenLine, "rich", t.articleRich],
@@ -776,19 +844,7 @@ function DraftEditor({
               </>
             }
             close={() => confirm(undefined)}
-            submit={async () => {
-              await read(
-                api.POST(
-                  "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/publish",
-                  {
-                    params: draftParams(org, stored),
-                    body: { revision: stored.revision },
-                  },
-                ),
-              );
-              finished.current = true;
-              finish();
-            }}
+            submit={publish}
           />
         )}
       </div>

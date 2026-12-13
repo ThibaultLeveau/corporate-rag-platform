@@ -951,6 +951,7 @@ def generate() -> None:
             "create_draft",
             "import_markdown",
             "copy_draft",
+            "publish_article",
         ):
             command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
         if body == "application/octet-stream":

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from service import (
     article_files,
     article_paste,
+    article_publication,
     article_templates,
     articles,
     assistant,
@@ -1360,18 +1361,47 @@ def draft_illustration(
     return Response(content=raw, media_type="image/png")
 
 
-@router.post(draft + "/publish", status_code=202)
+@router.post(
+    draft + "/publish",
+    status_code=202,
+    responses={
+        202: {
+            "headers": {
+                "Location": {
+                    "description": "Diagnostic for this exact submission, even after later edits. Poll every two seconds until ready or failed.",
+                    "schema": {"type": "string", "format": "uri-reference"},
+                }
+            }
+        }
+    },
+)
 def publish_article(
-    org_id: UUID, draft_id: UUID, data: articles.DraftRevision, db: Db, user: User
+    org_id: UUID,
+    draft_id: UUID,
+    data: articles.DraftRevision,
+    response: Response,
+    db: Db,
+    user: User,
+    key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> s.Document:
     identity.limit("upload:" + str(user.id), 30)
-    snapshot, raw, blocks = articles.prepare(
-        db, visibility(db, org_id, user), draft_id, data.revision
+    rights = visibility(db, org_id, user, lock=True)
+    job = article_publication.replay(db, rights, key, draft_id, data.revision)
+    if job is None:
+        snapshot, raw, blocks = articles.prepare(db, rights, draft_id, data.revision)
+        with Session(engine) as write, write.begin():
+            job = article_publication.submit(
+                write,
+                visibility(write, org_id, user, lock=True),
+                key,
+                snapshot,
+                raw,
+                blocks,
+            )
+    response.headers["Location"] = (
+        f"/api/v1/organizations/{org_id}/documents/{job.document.id}/versions/{job.version}/diagnostic"
     )
-    with Session(engine) as write, write.begin():
-        return articles.submit(
-            write, visibility(write, org_id, user, lock=True), snapshot, raw, blocks
-        )
+    return job.document
 
 
 @router.post(doc + "/draft")

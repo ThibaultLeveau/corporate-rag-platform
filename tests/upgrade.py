@@ -779,6 +779,39 @@ def upgrade_originals(org: UUID) -> None:
             VALUES(:org,:user,'other',:receipt)"""),
                 keys,
             )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0043")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text("SELECT 1 FROM versions WHERE submitted_draft IS NOT NULL")
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text("UPDATE versions SET submitted_revision=1 WHERE document_id=:doc"),
+                keys,
+            )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text("""INSERT INTO article_publications(org_id,user_id,request_id,document_id,version)
+             VALUES(:org,:user,:receipt,:doc,9999)"""),
+                keys,
+            )
+        conn.execute(
+            text("""INSERT INTO article_publications(org_id,user_id,request_id)
+            VALUES(:org,:user,:receipt)"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="article publication receipts"):
+        command.downgrade(config, "0042")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "DELETE FROM article_publications WHERE org_id=:org AND request_id=:receipt"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0042")
     with pytest.raises(DBAPIError, match="Markdown import receipts"):
         command.downgrade(config, "0041")
     with engine.begin() as conn:
