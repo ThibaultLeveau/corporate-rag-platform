@@ -364,6 +364,7 @@ export function Passage({
         (shown ? (
           <RegionImage
             key={value.id}
+            adjustment={value.location.adjustment}
             orgId={orgId}
             doc={value.document_id}
             version={value.version}

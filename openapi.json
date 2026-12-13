@@ -5866,6 +5866,16 @@
       "Region": {
         "additionalProperties": false,
         "properties": {
+          "adjustment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanAdjustment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "bottom": {
             "exclusiveMinimum": 0.0,
             "maximum": 1.0,
@@ -6374,6 +6384,34 @@
         "maximum": 2147483647.0,
         "minimum": 1.0,
         "type": "integer"
+      },
+      "ScanAdjustment": {
+        "additionalProperties": false,
+        "properties": {
+          "black": {
+            "maximum": 254.0,
+            "minimum": 0.0,
+            "title": "Black",
+            "type": "integer"
+          },
+          "denoise": {
+            "title": "Denoise",
+            "type": "boolean"
+          },
+          "white": {
+            "maximum": 255.0,
+            "minimum": 1.0,
+            "title": "White",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "denoise",
+          "black",
+          "white"
+        ],
+        "title": "ScanAdjustment",
+        "type": "object"
       },
       "Schedule": {
         "additionalProperties": false,
@@ -17177,6 +17215,18 @@
               "minimum": 1,
               "title": "Position",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Render the recorded scan adjustments. Defaults to the unmodified region. Unavailable adjustments return 404.",
+            "in": "query",
+            "name": "enhanced",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Render the recorded scan adjustments. Defaults to the unmodified region. Unavailable adjustments return 404.",
+              "title": "Enhanced",
+              "type": "boolean"
             }
           }
         ],

@@ -444,6 +444,7 @@ export function Review({
                   </div>
                   <RegionImage
                     key={position}
+                    adjustment={region.adjustment}
                     orgId={org.id}
                     doc={doc.id}
                     version={doc.latest.number}

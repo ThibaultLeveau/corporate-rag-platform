@@ -2938,8 +2938,8 @@
   {
     "id": "show_region",
     "role": "member",
-    "fr": "Ouvrir la zone publiée, ou en contrôle avec délégation",
-    "en": "Open a published region, or a pending one with a contribution grant",
+    "fr": "Ouvrir la zone d’origine ou sa vue de lecture si disponible",
+    "en": "Open the original region or its adjusted view when available",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/regions/{position}",
     "status": "200",
     "output": "image/png",
@@ -2967,6 +2967,12 @@
         "source": "path",
         "type": "integer",
         "required": true
+      },
+      {
+        "name": "enhanced",
+        "source": "query",
+        "type": "boolean",
+        "required": false
       }
     ],
     "errors": [
@@ -2982,7 +2988,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/regions/$POSITION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/regions/$POSITION?enhanced=${ENHANCED:-false}\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "list_folders",

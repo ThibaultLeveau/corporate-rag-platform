@@ -179,7 +179,12 @@ def parse(fmt: str, data: bytes) -> list[Chunk]:
 
 
 def image_preview(
-    fmt: str, data: bytes | BinaryIO, number: int, region: Region
+    fmt: str,
+    data: bytes | BinaryIO,
+    number: int,
+    region: Region,
+    *,
+    enhanced: bool = False,
 ) -> bytes:
     if fmt == "pdf":
         import pypdfium2 as pdfium  # type: ignore[import-untyped]
@@ -194,7 +199,7 @@ def image_preview(
                 page.close()
     else:
         _, _, image = next(frames(fmt, data, 100, only=number))
-    return highlight(image, region)
+    return highlight(image, region, enhanced=enhanced)
 
 
 if __name__ == "__main__":
@@ -249,6 +254,7 @@ if __name__ == "__main__":
                     data,
                     int(sys.argv[3]),
                     Region.model_validate_json(sys.argv[4]),
+                    enhanced=sys.argv[5:6] == ["enhanced"],
                 )
             )
         elif sys.argv[1] in IMAGE_TYPES and sys.argv[3:4] == ["page"]:

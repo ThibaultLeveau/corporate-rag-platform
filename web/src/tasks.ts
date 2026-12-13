@@ -181,6 +181,34 @@ export const fr: Task[] = [
     fix: "Si une indexation est en cours, attendez sa fin. Pour les gros scans, répartissez les pages entre plusieurs fichiers.",
   },
   {
+    id: "scan-adjusted",
+    role: "contributor",
+    title: "Relire une image pâle ou bruitée",
+    first:
+      "Dans Documents, ouvrez Vérifier le texte sur Délai de réponse. Sur mobile, sélectionnez Zone d’origine. Vérifiez la page avant de comparer.",
+    second:
+      "Choisissez Voir la lecture. Comparez P1 et 15 minutes avec la transcription. Utilisez Voir l’original pour revenir aux pixels du fichier.",
+    caption:
+      "La vue de lecture renforce le contraste et réduit le bruit sans modifier l’original.",
+    result:
+      "Une lecture ajustée impose une revue même si le score est élevé. Vérifiez les autres passages, enregistrez les corrections nécessaires et choisissez Valider la version.",
+    fix: "Si le texte reste illisible, demandez un meilleur scan. Un trait fin peut disparaître avec la réduction de bruit.",
+  },
+  {
+    id: "scan-adjusted-source",
+    role: "member",
+    title: "Vérifier une citation tirée d’un scan peu lisible",
+    first:
+      "Dans Assistant, ouvrez la citation de Délai de réponse. Vérifiez le titre, la version, la page et la zone encadrée.",
+    second:
+      "Choisissez Voir la lecture puis Agrandir la zone au besoin. Comparez les 15 minutes avec le texte cité.",
+    caption:
+      "La citation et la vue de lecture montrent la même zone. Voir l’original rétablit l’affichage initial.",
+    result:
+      "Vous pouvez contrôler la valeur puis revenir à la réponse avec Échap. Télécharger le fichier conserve la qualité d’origine.",
+    fix: "La commande est disponible uniquement pour les passages dont la reconnaissance a nécessité un ajustement. Si l’image ne s’ouvre plus, vérifiez votre accès et la version publiée.",
+  },
+  {
     id: "uncertain-value",
     role: "contributor",
     title: "Contrôler une date, un montant ou une référence",
@@ -1507,6 +1535,34 @@ export const en: Task[] = [
     result:
       "The rule applies to future extractions for this organization. In Diagnostics, open Page report. Automatic followed by FR+EN indicates a retained bilingual reading. The default threshold is 80 out of 100. All versions includes files with no OCR.",
     fix: "If indexing is in progress, wait for it to finish. Split large scans into smaller files.",
+  },
+  {
+    id: "scan-adjusted",
+    role: "contributor",
+    title: "Review a faint or noisy image",
+    first:
+      "In Documents, choose Review text on Response time. On mobile, select Original region. Check the page before comparing.",
+    second:
+      "Choose Show adjusted view. Check P1 and 15 minutes against the transcript. Select Show original to return to the original pixels.",
+    caption:
+      "The adjusted view enhances contrast and reduces noise without changing the original.",
+    result:
+      "An adjusted reading requires review even with a high score. Check the other passages, save any necessary corrections and choose Approve version.",
+    fix: "If the text is still unreadable, ask for a better scan. Noise reduction can erase thin strokes.",
+  },
+  {
+    id: "scan-adjusted-source",
+    role: "member",
+    title: "Verify a citation from a hard-to-read scan",
+    first:
+      "In Assistant, open the Response time citation. Check the title, version, page and outlined region.",
+    second:
+      "Choose Show adjusted view, then Enlarge region if needed. Check the 15 minutes against the quoted text.",
+    caption:
+      "The citation and adjusted view show the same region. Show original restores the initial display.",
+    result:
+      "Check the value, then press Escape to return to the answer. Download file preserves the original quality.",
+    fix: "The option is available only for passages that needed adjustment during recognition. If the image no longer opens, check your access and the current publication.",
   },
   {
     id: "uncertain-value",
