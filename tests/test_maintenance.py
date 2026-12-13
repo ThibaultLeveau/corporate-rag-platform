@@ -444,9 +444,14 @@ def test_inflight_download_and_background_publication(operator: TestClient) -> N
     encode = embeddings.encode
 
     def during(
-        db: Session, org_id: UUID, model: embeddings.Space, values: list[str]
+        db: Session,
+        org_id: UUID,
+        model: embeddings.Space,
+        values: list[str],
+        *,
+        finish_read: bool = False,
     ) -> embeddings.Vectors:
-        result = encode(db, org_id, model, values)
+        result = encode(db, org_id, model, values, finish_read=finish_read)
         elapse(doc)
         return result
 

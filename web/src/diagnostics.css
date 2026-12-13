@@ -80,6 +80,18 @@
   gap: 9px;
   overflow-wrap: anywhere;
 }
+.savedExtraction {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--faint);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.savedExtraction strong {
+  color: var(--accent);
+}
 .versionReport h3 {
   margin: 8px 0 0;
   font-size: 14px;

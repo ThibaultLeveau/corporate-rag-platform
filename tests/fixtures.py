@@ -5,13 +5,25 @@ import re
 from typing import Any
 
 from service import embeddings, generation, ingestion
+from service.errors import Problem
 from service.main import app
 
 __all__ = ["app"]
 
 
+# One outage per deterministic browser project, isolated to the test worker.
+OUTAGES = {
+    f"Checkpoint {lang}-{device}"
+    for lang in ("fr", "en")
+    for device in ("mobile", "desktop")
+}
+
+
 def vectors(model: str, inputs: list[str]) -> list[list[float]]:
     assert model == "fixture"
+    if len(inputs) == 1 and inputs[0] in OUTAGES:
+        OUTAGES.remove(inputs[0])
+        raise Problem("embedding_missing", 503)
     concepts = (
         "p1|urgent|priority|critique",
         "escalade|escalation",

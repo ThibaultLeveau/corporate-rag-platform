@@ -6,13 +6,14 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import uuid4
 
-from pydantic import BaseModel, TypeAdapter
+from pydantic import TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import (
+    checkpoints,
     diagnostics,
     directory,
     embeddings,
@@ -23,6 +24,7 @@ from service import (
     windows,
 )
 from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk
+from service.checkpoints import Job
 from service.db import engine
 from service.errors import Problem
 from service.library import FILES
@@ -33,29 +35,31 @@ log = logging.getLogger("worker")
 DEFAULT_POLICY = CaptureSettings()
 
 
-class Job(BaseModel):
-    org: UUID
-    doc: UUID
-    number: int
-    lease: UUID
-    format: str
-    storage: UUID
-    author: UUID
-    attempts: int
-    size: int
-    sha256: bytes
-
-
 def claim() -> Job | None:
+    # Prefer the least occupied tenant, then its oldest turn. A 30-second
+    # head start for small originals cannot indefinitely delay a larger one.
     with engine.begin() as conn:
         row = (
             conn.execute(
                 text("""
-        WITH next AS (SELECT org_id,document_id,number FROM versions
+        WITH candidate AS (
+          SELECT o.id FROM organizations o
+          WHERE EXISTS(SELECT FROM versions q WHERE q.org_id=o.id
+              AND q.state IN ('pending','indexing') AND q.available<=now())
+          ORDER BY (SELECT count(*) FROM versions active WHERE active.org_id=o.id
+              AND active.state='indexing' AND active.available>now()),
+              o.last_dispatch NULLS FIRST,o.id
+          FOR NO KEY UPDATE OF o SKIP LOCKED LIMIT 1
+        ), turn AS (
+          UPDATE organizations SET last_dispatch=clock_timestamp()
+          FROM candidate WHERE organizations.id=candidate.id RETURNING organizations.id
+        ), next AS (
+          SELECT org_id,document_id,number FROM versions q JOIN turn ON turn.id=q.org_id
           WHERE state IN ('pending','indexing') AND available<=now()
-          ORDER BY available FOR UPDATE SKIP LOCKED LIMIT 1)
-        UPDATE versions v SET lease=gen_random_uuid(),state='indexing',
-          attempts=attempts+1,available=now()+interval '3 minutes' FROM next
+          ORDER BY available - CASE WHEN size<=1048576 THEN interval '30 seconds' ELSE interval '0' END,
+                   available,document_id,number FOR UPDATE OF q SKIP LOCKED LIMIT 1)
+        UPDATE versions v SET lease=gen_random_uuid(),state='indexing',extraction_reused=false,
+          attempts=attempts+1,available=clock_timestamp()+interval '3 minutes' FROM next
         WHERE (v.org_id,v.document_id,v.number)=(next.org_id,next.document_id,next.number)
         RETURNING v.org_id AS org,v.document_id AS doc,v.number,v.lease,
                   CASE WHEN EXISTS (SELECT FROM documents d WHERE d.org_id=v.org_id AND d.id=v.document_id AND d.article)
@@ -82,7 +86,9 @@ def current(db: Session, job: Job, *, publish: bool = False) -> None:
                 + CURRENT
                 + """ AS live FROM documents d JOIN versions v
        ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
-       WHERE d.org_id=:org AND NOT d.archived AND d.id=:doc AND v.number=:number AND v.lease=:lease"""
+       WHERE d.org_id=:org AND NOT d.archived AND d.id=:doc AND v.number=:number AND v.lease=:lease
+       AND v.state='indexing' AND v.available>clock_timestamp() AND v.author=:author
+       AND EXISTS(SELECT FROM folders f WHERE f.org_id=d.org_id AND f.id=d.folder_id AND f.archive_root IS NULL)"""
                 + (" FOR UPDATE" if publish else "")
             ),
             job.model_dump(),
@@ -99,6 +105,20 @@ def current(db: Session, job: Job, *, publish: bool = False) -> None:
         rights = Visibility(job.org, actor, directory.access(db, job.org, actor))
         if not rights.can_edit(scope):
             raise Problem("forbidden", 403)
+
+
+def renew(job: Job) -> None:
+    # Each parser invocation is capped at 55 s, each provider call at 12 s.
+    # Extend before bounded work instead of holding a transaction while waiting.
+    with Session(engine) as db, db.begin():
+        current(db, job)
+        if not db.scalar(
+            text("""UPDATE versions SET available=clock_timestamp()+interval '3 minutes'
+            WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease
+              AND state='indexing' AND available>clock_timestamp() RETURNING number"""),
+            job.model_dump(),
+        ):
+            raise Problem()
 
 
 def extract(
@@ -131,15 +151,19 @@ def extract(
 
 
 def progress(
-    job: Job, phase: diagnostics.Phase, quality: diagnostics.Quality | None = None
+    job: Job,
+    phase: diagnostics.Phase,
+    quality: diagnostics.Quality | None = None,
+    *,
+    save: tuple[CaptureSettings, list[Chunk]] | None = None,
 ) -> None:
     with Session(engine) as db, db.begin():
-        current(db, job)
+        current(db, job, publish=save is not None)
         if not db.scalar(
-            text("""UPDATE versions SET phase=:phase,
+            text("""UPDATE versions SET phase=:phase,available=clock_timestamp()+interval '3 minutes',
                    quality=COALESCE(CAST(:quality AS jsonb),quality)
                 WHERE org_id=:org AND document_id=:doc AND number=:number
-                AND lease=:lease AND state='indexing' RETURNING number"""),
+                AND lease=:lease AND state='indexing' AND available>clock_timestamp() RETURNING number"""),
             {
                 **job.model_dump(),
                 "phase": phase,
@@ -147,6 +171,8 @@ def progress(
             },
         ):
             raise Problem()
+        if save is not None:
+            checkpoints.save(db, job, *save)
 
 
 def publish_version(
@@ -204,10 +230,10 @@ def publish_version(
             originals.store(FILES / str(job.storage), raw, job.sha256)
         elif raw.key != job.storage:
             raise Problem("integrity_failed", 503)
-        db.execute(
+        if not db.scalar(
             text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL,
             working_copy=NULL,window_count=:windows,passage_count=:count,reused_count=:reused,ocr_count=:ocr_count,corrected_count=:corrected_count
-            WHERE org_id=:org AND document_id=:doc AND number=:number"""),
+            WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease AND available>clock_timestamp() RETURNING number"""),
             {
                 **job.model_dump(),
                 "profile": model.fingerprint(),
@@ -216,7 +242,8 @@ def publish_version(
                 "reused": reused,
                 **review.summary(chunks),
             },
-        )
+        ):
+            raise Problem()
         if not db.scalar(
             text(
                 """UPDATE documents d SET published=:number,updated=now()
@@ -278,11 +305,12 @@ def incremental_vectors(
     def encode(batch: list[str]) -> embeddings.Vectors:
         if time.monotonic() - start > 120:
             raise Problem("parser_limit", 422)
+        renew(job)
         with Session(engine) as db:
             current(db, job)
             if embeddings.configured(db, job.org) != model:
                 raise Problem("reindex_required", 409)
-            return embeddings.encode(db, job.org, model, batch)
+            return embeddings.encode(db, job.org, model, batch, finish_read=True)
 
     computed = windows.encode([inputs[body] for body in missing], encode)
     existing.update(zip(missing, computed, strict=True))
@@ -314,7 +342,7 @@ def original_bytes(db: Session, job: Job) -> originals.Original:
         restored = source.duplicate(FILES / str(job.storage))
         if not db.scalar(
             text("""UPDATE versions SET disk_original=true WHERE org_id=:org AND document_id=:doc
-             AND number=:number AND lease=:lease AND storage=:storage RETURNING number"""),
+             AND number=:number AND lease=:lease AND available>clock_timestamp() AND storage=:storage RETURNING number"""),
             job.model_dump(),
         ):
             raise Problem()
@@ -322,7 +350,7 @@ def original_bytes(db: Session, job: Job) -> originals.Original:
     raw = originals.read(FILES / str(row.storage), job.size, job.sha256)
     if not db.scalar(
         text("""UPDATE versions SET pending=:raw WHERE org_id=:org AND document_id=:doc
-             AND number=:number AND lease=:lease AND pending IS NULL RETURNING number"""),
+             AND number=:number AND lease=:lease AND available>clock_timestamp() AND pending IS NULL RETURNING number"""),
         {**job.model_dump(), "raw": raw},
     ):
         raise Problem()
@@ -369,7 +397,7 @@ def stage(job: Job, chunks: list[Chunk], quality: diagnostics.Quality) -> None:
             text("""UPDATE versions SET state='review',lease=NULL,reviewer=NULL,
               revision=revision+1,working_copy=CAST(:data AS jsonb),quality=CAST(:quality AS jsonb),ocr_count=:ocr_count,corrected_count=:corrected_count
               WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease
-              AND ((disk_original AND storage=:storage) OR sha256(pending)=:sha256) AND sha256=:sha256 RETURNING number"""),
+              AND available>clock_timestamp() AND ((disk_original AND storage=:storage) OR sha256(pending)=:sha256) AND sha256=:sha256 RETURNING number"""),
             {
                 **job.model_dump(),
                 "data": review.CHUNKS.dump_json(chunks).decode(),
@@ -387,10 +415,11 @@ def ingest_version(job: Job) -> str:
     start = time.monotonic()
     with Session(engine) as db, db.begin():
         current(db, job)
-        model = embeddings.configured(db, job.org)
         raw = original_bytes(db, job)
         policy = review.settings(db, job.org)
         saved, approved = prepared(db, job)
+        if saved is None:
+            saved = checkpoints.load(db, job, policy)
     originals.verify(raw, job.size, job.sha256)
     if saved is not None:
         chunks = saved
@@ -401,7 +430,12 @@ def ingest_version(job: Job) -> str:
     if not approved and review.requires_review(policy, chunks):
         stage(job, chunks, quality)
         return "review"
-    progress(job, "embedding", quality)
+    progress(
+        job, "embedding", quality, save=(policy, chunks) if saved is None else None
+    )
+    with Session(engine) as db:
+        current(db, job)
+        model = embeddings.configured(db, job.org)
     inputs, groups, reused = incremental_vectors(job, model, chunks, start)
     progress(job, "publication")
     publish_version(job, model, raw, chunks, groups, inputs, reused=reused)
@@ -410,6 +444,13 @@ def ingest_version(job: Job) -> str:
 
 def purge() -> bool:
     with engine.begin() as conn:
+        conn.execute(
+            text("""WITH expired AS (
+            SELECT org_id,document_id,version FROM extraction_checkpoints
+            WHERE created<=now()-interval '24 hours' ORDER BY created LIMIT 100 FOR UPDATE SKIP LOCKED
+        ) DELETE FROM extraction_checkpoints c USING expired e
+        WHERE (c.org_id,c.document_id,c.version)=(e.org_id,e.document_id,e.version)""")
+        )
         conn.execute(
             text("""WITH expired AS (
             SELECT org_id,id FROM import_batches WHERE created<now()-interval '30 days'
@@ -467,17 +508,19 @@ def process() -> bool:
         with engine.begin() as conn:
             conn.execute(
                 text("""UPDATE versions SET state=:state,error=:error,
-               lease=NULL,available=now()+interval '5 seconds'
-               WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
+               lease=NULL,available=clock_timestamp()+:delay*interval '1 second'
+               WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease AND available>clock_timestamp()"""),
                 {
                     **job.model_dump(),
                     "state": "pending" if transient else "failed",
+                    "delay": 5 * min(job.attempts, 3),
                     "error": None if transient else outcome,
                 },
             )
+    # A claim authorizes writes. Use a separate identifier for the log.
     log.info(
         "job=%s org=%s document=%s version=%s outcome=%s",
-        job.lease,
+        uuid4(),
         job.org,
         job.doc,
         job.number,

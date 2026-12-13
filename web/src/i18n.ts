@@ -50,6 +50,10 @@ export const fr = {
   diagFilter: "Filtrer les traitements",
   diagPhase: "Étape",
   diagRuns: "Traitements lancés",
+  extractionSaved: "Extraction conservée",
+  extractionSavedHint:
+    "Une reprise sous 24 h peut réutiliser le texte si le fichier et les réglages sont inchangés.",
+  extractionReused: "Texte récupéré depuis l’extraction précédente.",
   diagReused: "Passages sans recalcul",
   diagAnalysis: "Extraction",
   diagIntegrity: "Contrôle d’intégrité",
@@ -933,6 +937,10 @@ export const en: typeof fr = {
   diagFilter: "Filter processing",
   diagPhase: "Step",
   diagRuns: "Processing runs",
+  extractionSaved: "Extraction saved",
+  extractionSavedHint:
+    "A retry within 24 hours can reuse the text if the file and settings are unchanged.",
+  extractionReused: "Text reused from the previous extraction.",
   diagReused: "Passages without recomputation",
   diagAnalysis: "Extraction",
   diagIntegrity: "Integrity check",

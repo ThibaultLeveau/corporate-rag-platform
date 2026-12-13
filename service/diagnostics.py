@@ -118,6 +118,8 @@ class Queue(BaseModel):
 
 
 class Diagnostic(QueueEntry):
+    extraction_saved: bool
+    extraction_reused: bool
     retryable: bool = False
     latest: int
     published: int | None
@@ -202,6 +204,9 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
                 + FIELDS
                 + """,
         d.latest,d.published,v.format,v.error,v.runs,v.timings AS timings_ms,
+        v.extraction_reused,EXISTS(SELECT FROM extraction_checkpoints c
+            WHERE (c.org_id,c.document_id,c.version)=(v.org_id,v.document_id,v.number)
+            AND c.created>clock_timestamp()-interval '24 hours') AS extraction_saved,
         v.quality,v.window_count,v.reused_count
         FROM documents d JOIN versions v ON
             (v.org_id,v.document_id)=(d.org_id,d.id)

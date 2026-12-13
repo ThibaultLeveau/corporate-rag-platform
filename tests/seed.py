@@ -72,6 +72,8 @@ def seed() -> None:
                 "desktop.imports",
                 "mobile.imports",
                 "mobile.drill",
+                "desktop.resume",
+                "mobile.resume",
                 "desktop.articles",
                 "mobile.articles",
                 "desktop.maintenance",

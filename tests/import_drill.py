@@ -192,11 +192,15 @@ def verify(
         finished.remaining,
     ) == (3, 1, 2, 0, 1)
     assert [i.error for i in finished.items[4:6]] == ["encrypted", "invalid_file"]
-    assert (
+    diagnostic = (
         client.get(f"{org}/documents/{scan_id}/versions/1/diagnostic")
         .raise_for_status()
-        .json()["runs"]
-        == 2
+        .json()
+    )
+    assert (
+        diagnostic["runs"] == 2
+        and diagnostic["extraction_reused"]
+        and not diagnostic["extraction_saved"]
     )
     for pos in (5, 6):
         assert (

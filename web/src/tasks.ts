@@ -520,6 +520,20 @@ export const fr: Task[] = [
     fix: "Si l’attente se prolonge après actualisation, communiquez le numéro de version et l’étape à votre administrateur.",
   },
   {
+    id: "diagnostic-resume",
+    role: "contributor",
+    title: "Reprendre après une panne d’indexation",
+    first:
+      "Dans Documents, ouvrez le Centre d’import puis Suivi de l’indexation. Sélectionnez la version en échec et cherchez Extraction conservée.",
+    second:
+      "Après rétablissement du service indiqué, sélectionnez Réessayer. Gardez le même fichier et les mêmes réglages pour réutiliser le texte.",
+    caption:
+      "Texte disponible pour une reprise après une interruption du calcul des vecteurs",
+    result:
+      "Rouvrez le diagnostic de la même version. La mention Texte récupéré depuis l’extraction précédente confirme que la lecture du fichier a été évitée. La publication précédente reste visible jusqu’au succès.",
+    fix: "Après 24 h ou si les réglages ont changé, le système relit l’original. Si le service reste indisponible, transmettez la version et l’étape à votre responsable.",
+  },
+  {
     id: "diagnostic-retry",
     role: "contributor",
     title: "Comprendre et relancer un échec",
@@ -1635,6 +1649,20 @@ export const en: Task[] = [
     result:
       "The counts cover the latest version of each item you can edit. Personal batches remain private.",
     fix: "If the delay persists after refreshing, tell your administrator the version number and processing step.",
+  },
+  {
+    id: "diagnostic-resume",
+    role: "contributor",
+    title: "Resume after an indexing outage",
+    first:
+      "In Documents, open Import center then Indexing activity. Select the failed version and look for Extraction saved.",
+    second:
+      "When the affected service is available again, select Retry. Keep the same file and settings to reuse the text.",
+    caption:
+      "Extracted text available for a retry after an interruption in embedding generation",
+    result:
+      "Reopen diagnostics for the same version. Text reused from the previous extraction confirms that the system skipped parsing the file again. The previous publication stays available until this one succeeds.",
+    fix: "After 24 hours or a settings change, the system reads the original again. If the service is still unavailable, tell your owner the version and stage.",
   },
   {
     id: "diagnostic-retry",
