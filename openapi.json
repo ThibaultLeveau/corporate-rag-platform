@@ -729,6 +729,17 @@
       },
       "BlockPage": {
         "properties": {
+          "excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Excluded Pages",
+            "type": "array"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/SourceBlock"
@@ -1433,6 +1444,17 @@
       },
       "CorrectionPage": {
         "properties": {
+          "excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Excluded Pages",
+            "type": "array"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/Correction"
@@ -1457,6 +1479,17 @@
           "attention": {
             "title": "Attention",
             "type": "integer"
+          },
+          "excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Excluded Pages",
+            "type": "array"
           },
           "items": {
             "items": {
@@ -1579,6 +1612,17 @@
               }
             ],
             "title": "Error"
+          },
+          "excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Excluded Pages",
+            "type": "array"
           },
           "extraction_reused": {
             "title": "Extraction Reused",
@@ -1783,6 +1827,7 @@
           "state",
           "phase",
           "delayed",
+          "excluded_pages",
           "has_corrections",
           "has_blocks",
           "embedding",
@@ -1912,6 +1957,17 @@
               }
             ],
             "title": "Published"
+          },
+          "published_excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Published Excluded Pages",
+            "type": "array"
           },
           "tags": {
             "items": {
@@ -4342,6 +4398,42 @@
         "title": "Part",
         "type": "object"
       },
+      "PartialSource": {
+        "properties": {
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Excluded Pages",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id",
+          "version",
+          "title",
+          "excluded_pages"
+        ],
+        "title": "PartialSource",
+        "type": "object"
+      },
       "Passage": {
         "properties": {
           "article": {
@@ -4357,6 +4449,17 @@
             "format": "uuid",
             "title": "Document Id",
             "type": "string"
+          },
+          "excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Excluded Pages",
+            "type": "array"
           },
           "id": {
             "format": "uuid",
@@ -5699,6 +5802,25 @@
             ],
             "title": "Body"
           },
+          "excluded_pages": {
+            "anyOf": [
+              {
+                "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+                "items": {
+                  "maximum": 300.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "maxItems": 299,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For approval only. Repeat the exact ordered list returned by the review.",
+            "title": "Excluded Pages"
+          },
           "position": {
             "anyOf": [
               {
@@ -5772,6 +5894,17 @@
       },
       "ReviewPage": {
         "properties": {
+          "excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Excluded Pages",
+            "type": "array"
+          },
           "has_corrections": {
             "title": "Has Corrections",
             "type": "boolean"
@@ -6539,6 +6672,13 @@
             "title": "Id",
             "type": "string"
           },
+          "partial_sources": {
+            "items": {
+              "$ref": "#/components/schemas/PartialSource"
+            },
+            "title": "Partial Sources",
+            "type": "array"
+          },
           "question": {
             "title": "Question",
             "type": "string"
@@ -6736,6 +6876,17 @@
             ],
             "title": "Error"
           },
+          "excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Excluded Pages",
+            "type": "array"
+          },
           "format": {
             "enum": [
               "pdf",
@@ -6887,9 +7038,31 @@
             "title": "Against",
             "type": "integer"
           },
+          "against_excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Against Excluded Pages",
+            "type": "array"
+          },
           "changed": {
             "title": "Changed",
             "type": "integer"
+          },
+          "excluded_pages": {
+            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "items": {
+              "maximum": 300.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 299,
+            "title": "Excluded Pages",
+            "type": "array"
           },
           "items": {
             "items": {
@@ -15043,7 +15216,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Excluded-Pages": {
+                "description": "Comma-separated physical pages excluded from the transcription, if partial. The original still includes them.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -15374,7 +15555,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Excluded-Pages": {
+                "description": "Comma-separated physical pages excluded from the transcription, if partial. The original still includes them.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -15742,7 +15931,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Excluded-Pages": {
+                "description": "Comma-separated physical pages excluded from the transcription, if partial. The original still includes them.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {

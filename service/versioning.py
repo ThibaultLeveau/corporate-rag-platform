@@ -72,7 +72,19 @@ def compare(
             if not changes_only or kind != "unchanged":
                 items.append(s.VersionDifference(kind=kind, before=left, after=right))
     library.document(db, rights, doc, edit=True)
+    limits = dict(
+        db.execute(
+            text("""
+        SELECT number,excluded_pages FROM versions WHERE org_id=:org AND document_id=:doc
+            AND number IN (:version,:against) AND state='ready'"""),
+            {"org": rights.org, "doc": doc, "version": version, "against": against},
+        )
+        .tuples()
+        .all()
+    )
     return s.VersionComparison(
+        excluded_pages=limits[version],
+        against_excluded_pages=limits[against],
         version=version,
         against=against,
         added=counts["added"],

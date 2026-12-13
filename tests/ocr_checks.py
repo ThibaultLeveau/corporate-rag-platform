@@ -84,6 +84,20 @@ def mixed_pdf() -> bytes:
     return buffer.getvalue()
 
 
+def partial_pdf() -> bytes:
+    writer = PdfWriter()
+    first = writer.add_blank_page(595, 842)
+    add_heading(first, writer, 780)
+    stream = ContentStream(None, writer)
+    stream.set_data(b"BT /F1 14 Tf 50 775 Td (Incident P1 - 15 minutes) Tj ET")
+    first.replace_contents(stream)
+    writer.add_blank_page(595, 842)
+    writer.add_page(PdfReader(BytesIO(encode(page("Annexe A"), "PDF"))).pages[0])
+    buffer = BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
 def acceptance_pdf(english: bool = False) -> bytes:
     writer = PdfWriter()
     add_heading(writer.add_blank_page(595, 842), writer, 780)

@@ -71,7 +71,7 @@ def summary(chunks: list[Chunk]) -> dict[str, int]:
 
 def draft(
     db: Session, rights: Visibility, doc: UUID, number: int
-) -> tuple[int, list[Chunk]]:
+) -> tuple[int, list[Chunk], list[int]]:
     current = library.document(db, rights, doc, edit=True)
     if current.latest.state != "review" or current.latest.number != number:
         raise Problem()
@@ -80,13 +80,17 @@ def draft(
        WHERE org_id=:org AND document_id=:doc AND number=:number AND state='review'"""),
         {"org": rights.org, "doc": doc, "number": number},
     ).one()
-    return row.revision, CHUNKS.validate_python(row.working_copy, strict=True)
+    return (
+        row.revision,
+        CHUNKS.validate_python(row.working_copy, strict=True),
+        current.latest.excluded_pages,
+    )
 
 
 def inspect(
     db: Session, rights: Visibility, doc: UUID, number: int, offset: int, limit: int
 ) -> s.ReviewPage:
-    revision, chunks = draft(db, rights, doc, number)
+    revision, chunks, excluded = draft(db, rights, doc, number)
     warnings = dict(
         db.execute(
             text("""SELECT number,layer_warning FROM extraction_pages
@@ -105,6 +109,7 @@ def inspect(
         and item.location.confidence is not None
     ]
     return s.ReviewPage(
+        excluded_pages=excluded,
         has_corrections=diagnostics.diagnose(db, rights, doc, number).has_corrections,
         priorities=priorities,
         revision=revision,
@@ -119,7 +124,7 @@ def inspect(
 def decide(
     db: Session, rights: Visibility, doc: UUID, number: int, action: s.ReviewAction
 ) -> s.Document:
-    revision, chunks = draft(db, rights, doc, number)
+    revision, chunks, excluded = draft(db, rights, doc, number)
     if action.revision != revision:
         raise Problem("review_conflict", 409)
     state = "review"
@@ -163,6 +168,8 @@ def decide(
     elif action.action == "reject":
         state, error = "failed", "review_rejected"
     elif action.action == "approve":
+        if (action.excluded_pages or []) != excluded:
+            raise Problem("review_conflict", 409)
         library.check_index(db, rights.org)
         state, reviewer = "pending", rights.user
     else:
@@ -170,7 +177,7 @@ def decide(
     quality = diagnostics.measure(chunks, settings(db, rights.org).threshold)
     changed = db.scalar(
         text("""UPDATE versions SET revision=revision+1,working_copy=CAST(:copy AS jsonb),
-        state=:state,error=:error,quality=CAST(:quality AS jsonb),available=now(),attempts=0,reviewer=:reviewer,ocr_count=:ocr_count,corrected_count=:corrected_count
+        state=:state,error=:error,excluded_pages=:excluded,quality=CAST(:quality AS jsonb),available=now(),attempts=0,reviewer=:reviewer,ocr_count=:ocr_count,corrected_count=:corrected_count
         WHERE org_id=:org AND document_id=:doc AND number=:number AND revision=:rev AND state='review'
         RETURNING number"""),
         {
@@ -180,6 +187,7 @@ def decide(
             "rev": revision,
             "copy": None if error else CHUNKS.dump_json(chunks).decode(),
             "state": state,
+            "excluded": [] if error else excluded,
             "error": error,
             "reviewer": reviewer,
             "quality": quality.model_dump_json(),
@@ -208,7 +216,7 @@ def decide(
 
 def preview(
     db: Session, actor: identity.Actor, org: UUID, doc: UUID, number: int, position: int
-) -> bytes:
+) -> tuple[bytes, list[int]]:
     rights = visibility(db, org, actor, lock=True)
     revision: int | None = None
     item = library.document(db, rights, doc)
@@ -228,7 +236,7 @@ def preview(
             library.FILES / str(row.storage), row.size, row.sha256
         )
     else:
-        revision, chunks = draft(db, rights, doc, number)
+        revision, chunks, _ = draft(db, rights, doc, number)
         if position > len(chunks):
             raise Problem()
         chunk = chunks[position - 1]
@@ -259,7 +267,12 @@ def preview(
                 raise Problem()
         elif draft(check, current, doc, number)[0] != revision:
             raise Problem()
-        return png
+        return (
+            png,
+            item.published_excluded_pages
+            if revision is None
+            else item.latest.excluded_pages,
+        )
 
 
 def render(

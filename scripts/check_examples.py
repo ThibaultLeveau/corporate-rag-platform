@@ -409,6 +409,35 @@ def exercise(folder: Path) -> None:
             run("correction_region")
         run("delete_document")
         run("show_region", 404)
+    env.update(
+        OCR_DISABLED="1",
+        SOURCE_FORMAT="pdf",
+        SOURCE_BASE64=base64.b64encode(
+            (Path(os.environ["FILES_DIR"]) / "partial.pdf").read_bytes()
+        ).decode(),
+    )
+    # Keep the owner and contributor sessions separate throughout the reading.
+    member_csrf = env["CSRF"]
+    assert run("set_capture", 403)["code"] == "forbidden"
+    env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf)
+    assert not run("set_capture")["enabled"]
+    env.update(JAR=str(folder / "member"), CSRF=member_csrf)
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    del env["SOURCE_FORMAT"], env["SOURCE_BASE64"], env["OCR_DISABLED"]
+    ready("review")
+    pending = run("read_review")
+    assert pending["excluded_pages"] == [3] and pending["total"] == 1
+    env["REVIEW_REVISION"] = str(pending["revision"])
+    assert run("submit_review", 409)["code"] == "review_conflict"
+    env["EXCLUDED_PAGES"] = "[3]"
+    assert run("submit_review")["latest"]["state"] == "pending"
+    del env["EXCLUDED_PAGES"]
+    ready()
+    assert run("preview_document")[0]["excluded_pages"] == [3]
+    run("delete_document")
+    env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf)
+    assert run("set_capture")["enabled"]
+    env.update(JAR=str(folder / "member"), CSRF=member_csrf)
     env.update(REQUEST_ID=str(uuid4()), POSITION="1")
     env["BATCH_ID"] = run("create_import")["id"]
     assert run("create_import")["id"] == env["BATCH_ID"]

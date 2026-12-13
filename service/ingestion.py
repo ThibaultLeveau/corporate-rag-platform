@@ -355,22 +355,24 @@ def original_bytes(db: Session, job: Job) -> originals.Original:
     return raw
 
 
-def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool]:
+def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool, list[int]]:
     row = db.execute(
-        text("""SELECT working_copy,reviewer,restored_from FROM versions
+        text("""SELECT working_copy,reviewer,restored_from,excluded_pages FROM versions
       WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
         job.model_dump(),
     ).one()
     if row.working_copy is not None and row.reviewer is not None:
-        return review.CHUNKS.validate_python(row.working_copy, strict=True), True
+        chunks = review.CHUNKS.validate_python(row.working_copy, strict=True)
+        page_jobs.verify_coverage(db, job, chunks, row.excluded_pages)
+        return chunks, True, row.excluded_pages
     if row.restored_from is not None:
         rows = (
             db.execute(
-                text("""SELECT p.page,p.section,p.body,p.location
+                text("""SELECT p.page,p.section,p.body,p.location,v.excluded_pages
             FROM passages p JOIN documents d ON (d.org_id,d.id)=(p.org_id,p.document_id)
             JOIN versions v ON (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)
             WHERE p.org_id=:org AND p.document_id=:doc AND p.version=:source AND v.sha256=:sha256
-            AND p.version>=d.first_visible AND v.state='ready' AND v.corrected_count>0
+            AND p.version>=d.first_visible AND v.state='ready' AND (v.corrected_count>0 OR cardinality(v.excluded_pages)>0)
             ORDER BY p.position"""),
                 {**job.model_dump(), "source": row.restored_from},
             )
@@ -378,13 +380,24 @@ def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool]:
             .all()
         )
         if rows:
-            return [Chunk.model_validate(dict(r)) for r in rows], False
-    return None, False
+            current(db, job, publish=True)
+            page_jobs.copy_report(db, job, row.restored_from)
+            excluded = rows[0]["excluded_pages"]
+            restored = [
+                Chunk(page=r.page, section=r.section, body=r.body, location=r.location)
+                for r in rows
+            ]
+            page_jobs.verify_coverage(db, job, restored, excluded)
+            return restored, False, excluded
+    return None, False, []
 
 
-def stage(job: Job, chunks: list[Chunk], quality: diagnostics.Quality) -> None:
+def stage(
+    job: Job, chunks: list[Chunk], quality: diagnostics.Quality, excluded: list[int]
+) -> None:
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
+        page_jobs.verify_coverage(db, job, chunks, excluded)
         if db.scalar(
             text("""SELECT disk_original FROM versions WHERE org_id=:org AND document_id=:doc
                          AND number=:number AND lease=:lease"""),
@@ -393,11 +406,12 @@ def stage(job: Job, chunks: list[Chunk], quality: diagnostics.Quality) -> None:
             originals.Stored(FILES / str(job.storage), job.size, job.sha256).check()
         changed = db.scalar(
             text("""UPDATE versions SET state='review',lease=NULL,reviewer=NULL,
-              revision=revision+1,working_copy=CAST(:data AS jsonb),quality=CAST(:quality AS jsonb),ocr_count=:ocr_count,corrected_count=:corrected_count
+              revision=revision+1,excluded_pages=:excluded,working_copy=CAST(:data AS jsonb),quality=CAST(:quality AS jsonb),ocr_count=:ocr_count,corrected_count=:corrected_count
               WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease
               AND available>clock_timestamp() AND ((disk_original AND storage=:storage) OR sha256(pending)=:sha256) AND sha256=:sha256 RETURNING number"""),
             {
                 **job.model_dump(),
+                "excluded": excluded,
                 "data": review.CHUNKS.dump_json(chunks).decode(),
                 "quality": quality.model_dump_json(),
                 **review.summary(chunks),
@@ -409,7 +423,7 @@ def stage(job: Job, chunks: list[Chunk], quality: diagnostics.Quality) -> None:
 
 def read_pages(
     job: Job, raw: originals.Original, policy: CaptureSettings
-) -> tuple[list[Chunk], bool] | None:
+) -> tuple[list[Chunk], bool, list[int]] | None:
     start = time.monotonic()
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
@@ -455,15 +469,24 @@ def read_pages(
         completed += 1
         number += 1
     chunks = []
-    for _, page in sorted(pages.items()):
-        if page.status == "disabled":
-            raise Problem("ocr_disabled", 422)
-        if page.error or page.status == "unreadable":
-            raise Problem(page.error or "ocr_failed", 422)
-        chunks.extend(page.chunks)
+    excluded = []
+    for number, page in sorted(pages.items()):
+        # Drop even a native heading when the rest of that page is missing.
+        if page.status in ("disabled", "failed", "unreadable"):
+            excluded.append(number)
+        else:
+            chunks.extend(page.chunks)
     if not chunks:
+        if excluded:
+            first = pages[excluded[0]]
+            raise Problem(
+                "ocr_disabled"
+                if first.status == "disabled"
+                else first.error or "ocr_failed",
+                422,
+            )
         raise Problem("no_text", 422)
-    return chunks, any(page.layer_warning for page in pages.values())
+    return chunks, any(page.layer_warning for page in pages.values()), excluded
 
 
 def ingest_version(job: Job) -> str:
@@ -474,7 +497,7 @@ def ingest_version(job: Job) -> str:
         current(db, job)
         raw = original_bytes(db, job)
         policy = review.settings(db, job.org)
-        saved, approved = prepared(db, job)
+        saved, approved, excluded = prepared(db, job)
         if saved is None:
             saved = checkpoints.load(db, job, policy)
     originals.verify(raw, job.size, job.sha256)
@@ -487,12 +510,14 @@ def ingest_version(job: Job) -> str:
             complete = read_pages(job, raw, policy)
             if complete is None:
                 return "paused"
-            chunks, check_layer = complete
+            chunks, check_layer, excluded = complete
         else:
             chunks = extract(job.format, raw, policy)
     quality = diagnostics.measure(chunks, policy.threshold)
-    if not approved and (check_layer or review.requires_review(policy, chunks)):
-        stage(job, chunks, quality)
+    if not approved and (
+        excluded or check_layer or review.requires_review(policy, chunks)
+    ):
+        stage(job, chunks, quality, excluded)
         return "review"
     progress(
         job, "embedding", quality, save=(policy, chunks) if saved is None else None

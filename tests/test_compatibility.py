@@ -74,7 +74,8 @@ def test_v1_client_session_to_citation(
     strict(original, "Conversation", history)
     assert history["id"] == answer["id"]
     assert client.get(org + "/citations/" + evidence["id"]).json() == evidence
-    assert client.get(url + "/versions/1/file").content == data
+    download = client.get(url + "/versions/1/file")
+    assert download.content == data and "X-Excluded-Pages" not in download.headers
     assert client.delete("/api/v1/session").is_success
     assert client.get(url).status_code == 401
 
@@ -106,7 +107,27 @@ def verify_contract(original: Object, current: Object) -> None:
             for key in ("operationId", "requestBody", "security"):
                 assert operation.get(key) == updated.get(key), (path, method, key)
             for code, response in operation["responses"].items():
-                assert updated["responses"].get(code) == response, (path, method, code)
+                actual = updated["responses"].get(code)
+                assert actual is not None, (path, method, code)
+                if (
+                    method == "get"
+                    and code == "200"
+                    and path.endswith("/versions/{version}/file")
+                    and "headers" in actual
+                ):
+                    # Only this optional response header can enrich the V1
+                    # download. The binary schema and status remain identical.
+                    header = actual["headers"].get("X-Excluded-Pages")
+                    assert header and set(header) == {"schema", "description"}
+                    assert header["schema"] == {"type": "string"}
+                    response = {
+                        **response,
+                        "headers": {
+                            **response.get("headers", {}),
+                            "X-Excluded-Pages": header,
+                        },
+                    }
+                assert actual == response, (path, method, code)
             old, new = parameters(operation), parameters(updated)
             assert old.keys() <= new.keys(), path
             for identifier, param in new.items():
@@ -148,7 +169,18 @@ def test_released_operations_and_instructions() -> None:
 
 
 @pytest.mark.parametrize(
-    "change", ["route", "parameter", "format", "type", "property", "status", "body"]
+    "change",
+    [
+        "route",
+        "parameter",
+        "format",
+        "type",
+        "property",
+        "status",
+        "body",
+        "required_header",
+        "binary_body",
+    ],
 )
 def test_breaking_contract_is_rejected(change: str) -> None:
     original = snapshot("openapi.json")
@@ -168,6 +200,20 @@ def test_breaking_contract_is_rejected(change: str) -> None:
             schemas["Document"]["properties"]["title"]["type"] = "integer"
         case "property":
             del schemas["Version"]["properties"]["state"]
+        case "required_header" | "binary_body":
+            binary = current["paths"][
+                "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/file"
+            ]["get"]["responses"]["200"]
+            binary["headers"] = {
+                "X-Excluded-Pages": {
+                    "schema": {"type": "string"},
+                    "description": "page numbers",
+                }
+            }
+            if change == "required_header":
+                binary["headers"]["X-Excluded-Pages"]["required"] = True
+            else:
+                binary["content"] = {}
         case "status":
             del documents["post"]["responses"]["202"]
         case "body":

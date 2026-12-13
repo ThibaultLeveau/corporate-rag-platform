@@ -2433,7 +2433,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{enabled:true,languages:\"fr+en\",threshold:80,page_limit:30,validation:\"scans\"}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/capture\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{enabled:(env.OCR_DISABLED!=\"1\"),languages:\"fr+en\",threshold:80,page_limit:30,validation:\"scans\"}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/capture\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "read_review",
@@ -2442,7 +2442,7 @@
     "en": "Inspect priority passages and get the revision",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
-    "output": "ReviewPage · has_corrections, items, priorities, revision, total",
+    "output": "ReviewPage · excluded_pages, has_corrections, items, priorities, revision, total",
     "inputs": [
       {
         "name": "org_id",
@@ -2497,7 +2497,7 @@
     "en": "Correct a passage or approve the reviewed revision",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -2527,6 +2527,12 @@
         "name": "body",
         "source": "body",
         "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "excluded_pages",
+        "source": "body",
+        "type": "integer[] | null",
         "required": false
       },
       {
@@ -2561,7 +2567,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{revision:(env.REVIEW_REVISION|tonumber)} + (if env.REVIEW_ACTION==\"correct\" then {action:\"correct\",position:(env.POSITION|tonumber),body:env.CORRECTION_TEXT,reason:env.CORRECTION_REASON} elif env.REVIEW_ACTION==\"approve\" and (env.CORRECTION_TEXT|not) then {action:\"approve\"} else error(\"REVIEW_ACTION\") end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{revision:(env.REVIEW_REVISION|tonumber)} + (if env.REVIEW_ACTION==\"correct\" then {action:\"correct\",position:(env.POSITION|tonumber),body:env.CORRECTION_TEXT,reason:env.CORRECTION_REASON} elif env.REVIEW_ACTION==\"approve\" and (env.CORRECTION_TEXT|not) then {action:\"approve\"} + (if env.EXCLUDED_PAGES then {excluded_pages:(env.EXCLUDED_PAGES|fromjson)} else {} end) else error(\"REVIEW_ACTION\") end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "list_corrections",
@@ -2570,7 +2576,7 @@
     "en": "Compare revisions of a passage in its original audience",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/corrections",
     "status": "200",
-    "output": "CorrectionPage · items, total",
+    "output": "CorrectionPage · excluded_pages, items, total",
     "inputs": [
       {
         "name": "org_id",
@@ -3424,7 +3430,7 @@
     "en": "Publish a base64-encoded file to a team",
     "route": "POST /api/v1/organizations/{org_id}/documents",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -3770,7 +3776,7 @@
     "en": "Track indexing and find the published version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}",
     "status": "200",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -3807,7 +3813,7 @@
     "en": "Rename the document without changing its audience",
     "route": "PUT /api/v1/organizations/{org_id}/documents/{document_id}",
     "status": "200",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -3972,7 +3978,7 @@
     "en": "Inspect coverage, rotations and warnings for PDF and image pages",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/pages",
     "status": "200",
-    "output": "Coverage · attention, items, processed, total",
+    "output": "Coverage · attention, excluded_pages, items, processed, total",
     "inputs": [
       {
         "name": "org_id",
@@ -4027,7 +4033,7 @@
     "en": "Inspect source blocks and segments for a ready version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/blocks",
     "status": "200",
-    "output": "BlockPage · items, legacy, total",
+    "output": "BlockPage · excluded_pages, items, legacy, total",
     "inputs": [
       {
         "name": "org_id",
@@ -4082,7 +4088,7 @@
     "en": "Inspect processing and extraction quality for a version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic",
     "status": "200",
-    "output": "Diagnostic · article, branch_id, created, delayed, document_id, embedding, error, extraction_reused, extraction_saved, format, has_blocks, has_corrections, latest, number, phase, published, quality, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
+    "output": "Diagnostic · article, branch_id, created, delayed, document_id, embedding, error, excluded_pages, extraction_reused, extraction_saved, format, has_blocks, has_corrections, latest, number, phase, published, quality, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
     "inputs": [
       {
         "name": "org_id",
@@ -4437,7 +4443,7 @@
     "en": "Read version status and failure details",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "200",
-    "output": "Version[] · corrected_count, created, error, format, number, ocr_count, passage_count, restored_from, retryable, reused_count, size, state",
+    "output": "Version[] · corrected_count, created, error, excluded_pages, format, number, ocr_count, passage_count, restored_from, retryable, reused_count, size, state",
     "inputs": [
       {
         "name": "org_id",
@@ -4486,7 +4492,7 @@
     "en": "Compare passages in two ready versions",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/compare",
     "status": "200",
-    "output": "VersionComparison · added, against, changed, items, removed, total, unchanged, version",
+    "output": "VersionComparison · added, against, against_excluded_pages, changed, excluded_pages, items, removed, total, unchanged, version",
     "inputs": [
       {
         "name": "org_id",
@@ -4553,7 +4559,7 @@
     "en": "Restore a previous original as a new version",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/restore",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -4890,7 +4896,7 @@
     "en": "Validate and submit a draft for indexing",
     "route": "POST /api/v1/organizations/{org_id}/article-drafts/{draft_id}/publish",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -5111,7 +5117,7 @@
     "en": "Index a replacement before publishing",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -5166,7 +5172,7 @@
     "en": "Retry the latest version after a recoverable failure",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/retry",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -5209,7 +5215,7 @@
     "en": "Read passages in the published version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/passages",
     "status": "200",
-    "output": "Passage[] · article, body, document_id, id, location, origin, page, position, section, title, version",
+    "output": "Passage[] · article, body, document_id, excluded_pages, id, location, origin, page, position, section, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -5295,7 +5301,7 @@
     "en": "Find passages with hybrid search",
     "route": "POST /api/v1/organizations/{org_id}/search",
     "status": "200",
-    "output": "Passage[] · article, body, document_id, id, location, origin, page, position, section, title, version",
+    "output": "Passage[] · article, body, document_id, excluded_pages, id, location, origin, page, position, section, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -5631,7 +5637,7 @@
     "en": "Verify the exact passage for a citation",
     "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}",
     "status": "200",
-    "output": "Passage · article, body, document_id, id, location, origin, page, position, section, title, version",
+    "output": "Passage · article, body, document_id, excluded_pages, id, location, origin, page, position, section, title, version",
     "inputs": [
       {
         "name": "org_id",

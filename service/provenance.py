@@ -7,11 +7,12 @@ from collections import Counter
 from typing import Literal
 from uuid import UUID, uuid5
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import diagnostics
+from service import schemas as s
 from service.blocks import BlockType, Cell, Chunk, Location, ReadingMethod, Region
 from service.errors import Problem
 from service.segments import MAX_CHARS, clean
@@ -45,6 +46,9 @@ class SourceBlock(BaseModel):
 
 
 class BlockPage(BaseModel):
+    excluded_pages: s.ExcludedPages = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     legacy: bool
     total: int
     items: list[SourceBlock]
@@ -178,7 +182,12 @@ def inspect(
         COALESCE((SELECT jsonb_agg(selection ORDER BY position) FROM selection),'[]') AS items"""),
         params,
     ).one()
-    result = BlockPage(legacy=not row.total, total=row.total, items=row.items)
+    result = BlockPage(
+        excluded_pages=status.excluded_pages,
+        legacy=not row.total,
+        total=row.total,
+        items=row.items,
+    )
     # A content deadline can pass while materializing a long block.
     diagnostics.diagnose(db, rights, doc, version)
     return result

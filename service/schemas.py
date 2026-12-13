@@ -414,7 +414,19 @@ def can_retry(state: str, error: str | None) -> bool:
     return state == "failed" and error in RECOVERABLE
 
 
+ExcludedPages = Annotated[
+    list[Annotated[int, Field(ge=1, le=300, strict=True)]],
+    Field(
+        max_length=299,
+        description="Physical pages omitted from the searchable transcription. The original still includes these pages.",
+    ),
+]
+
+
 class Version(BaseModel):
+    excluded_pages: ExcludedPages = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     retryable: bool = False
     number: int
     created: datetime
@@ -451,6 +463,12 @@ class VersionDifference(BaseModel):
 
 
 class VersionComparison(BaseModel):
+    excluded_pages: ExcludedPages = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
+    against_excluded_pages: ExcludedPages = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     version: int
     against: int
     added: int
@@ -464,6 +482,9 @@ class VersionComparison(BaseModel):
 # The V1 Document and Conversation schemas forbid unknown properties. Emit
 # extended metadata only when it carries information, never omit a scope.
 class Document(Destination, Title):
+    published_excluded_pages: ExcludedPages = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     folder_name: Name | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -502,6 +523,9 @@ class PassageOrigin(BaseModel):
 
 
 class Passage(BaseModel):
+    excluded_pages: ExcludedPages = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     origin: PassageOrigin | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -589,7 +613,17 @@ class Ask(Search):
     conversation_id: UUID | None = None
 
 
+class PartialSource(BaseModel):
+    document_id: UUID
+    version: int
+    title: str
+    excluded_pages: ExcludedPages
+
+
 class Turn(BaseModel):
+    partial_sources: list[PartialSource] = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     id: UUID
     question: str
     answer: str
@@ -633,6 +667,9 @@ CorrectionReason = Literal["number", "reference", "wording", "spacing"]
 
 
 class ReviewPage(BaseModel):
+    excluded_pages: ExcludedPages = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     has_corrections: bool
     priorities: list[ReviewFocus]
     revision: int
@@ -641,6 +678,10 @@ class ReviewPage(BaseModel):
 
 
 class ReviewAction(Payload):
+    excluded_pages: ExcludedPages | None = Field(
+        default=None,
+        description="For approval only. Repeat the exact ordered list returned by the review.",
+    )
     reason: CorrectionReason | None = None
     revision: int = Field(strict=True, ge=1, le=2147483647)
     action: Literal["correct", "approve", "reject"]
@@ -653,6 +694,8 @@ class ReviewAction(Payload):
     )
 
     def model_post_init(self, context: object) -> None:
+        if self.action != "approve" and self.excluded_pages is not None:
+            raise ValueError("Confirm exclusions only on approval")
         if self.action == "correct":
             if self.position is None or not self.body or not self.body.strip():
                 raise ValueError("Choose a passage and enter text")

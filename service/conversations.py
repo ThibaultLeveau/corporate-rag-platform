@@ -44,7 +44,13 @@ def transcript(
         s.Turn.model_validate(item)
         for item in db.execute(
             text(
-                "SELECT id,question,answer,abstained,citations"
+                """SELECT id,question,answer,abstained,citations,
+                    ARRAY(SELECT json_build_object('document_id',dep.document_id,'title',d.title,
+                                      'version',dep.version,'excluded_pages',v.excluded_pages)
+                    FROM dependencies dep JOIN documents d ON (d.org_id,d.id)=(dep.org_id,dep.document_id)
+                    JOIN versions v ON (v.org_id,v.document_id,v.number)=(dep.org_id,dep.document_id,dep.version)
+                    WHERE dep.org_id=t.org_id AND dep.turn_id=t.id AND cardinality(v.excluded_pages)>0
+                    ORDER BY d.title,d.id) AS partial_sources"""
                 + READABLE_TURNS
                 + " ORDER BY created DESC,id DESC LIMIT :amount"
             ),

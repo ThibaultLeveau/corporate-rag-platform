@@ -4,15 +4,17 @@ import hashlib
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import checkpoints, diagnostics, originals, parsers
+from service import schemas as s
 from service.blocks import (
     IMAGE_TYPES,
     LARGE_FORMATS,
     CaptureSettings,
+    Chunk,
     ExtractedPage,
     LayerWarning,
     PageStatus,
@@ -141,6 +143,37 @@ def save(
         raise Problem()
 
 
+def copy_report(db: Session, job: Job, source: int) -> None:
+    # A restored transcription is a new revision. Copy its measurements,
+    # never the old worker payload or authorization.
+    db.execute(
+        text("""INSERT INTO extraction_pages (org_id,document_id,version,number,total,status,
+        layer_warning,scanned,languages,reading_rotation,passages,characters,confidence_min,
+        low_confidence,elapsed_ms,profile,reused)
+        SELECT p.org_id,p.document_id,:number,p.number,p.total,p.status,p.layer_warning,p.scanned,
+        p.languages,p.reading_rotation,p.passages,p.characters,p.confidence_min,p.low_confidence,0,p.profile,true
+        FROM extraction_pages p JOIN versions v ON (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,:number)
+        WHERE p.org_id=:org AND p.document_id=:doc AND p.version=:source AND v.restored_from=:source
+          AND v.lease=:lease AND v.available>clock_timestamp() ON CONFLICT DO NOTHING"""),
+        {**job.model_dump(), "source": source},
+    )
+
+
+def verify_coverage(
+    db: Session, job: Job, chunks: list[Chunk], excluded: list[int]
+) -> None:
+    if not chunks or any(chunk.page in excluded for chunk in chunks):
+        raise Problem("integrity_failed", 503)
+    row = db.execute(
+        text("""SELECT count(*) AS measured,max(total) AS expected,
+        coalesce(array_agg(number ORDER BY number) FILTER (WHERE status IN ('failed','unreadable','disabled')),'{}') AS missing
+        FROM extraction_pages WHERE org_id=:org AND document_id=:doc AND version=:number"""),
+        job.model_dump(),
+    ).one()
+    if row.missing != excluded or (excluded and row.measured != row.expected):
+        raise Problem("integrity_failed", 503)
+
+
 def pause(db: Session, job: Job) -> None:
     # Yield after durable progress. A voluntary pause is not a failed attempt.
     if not db.scalar(
@@ -168,6 +201,9 @@ class PageResult(BaseModel):
 
 
 class Coverage(BaseModel):
+    excluded_pages: s.ExcludedPages = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     total: int | None
     processed: int
     attention: int
@@ -201,5 +237,7 @@ def report(
         .one()
     )
     coverage = Coverage.model_validate(result)
-    diagnostics.diagnose(db, rights, doc, version)
+    coverage.excluded_pages = diagnostics.diagnose(
+        db, rights, doc, version
+    ).excluded_pages
     return coverage

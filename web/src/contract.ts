@@ -1820,6 +1820,11 @@ export interface components {
     };
     /** BlockPage */
     BlockPage: {
+      /**
+       * Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      excluded_pages?: number[];
       /** Items */
       items: components["schemas"]["SourceBlock"][];
       /** Legacy */
@@ -2062,6 +2067,11 @@ export interface components {
     };
     /** CorrectionPage */
     CorrectionPage: {
+      /**
+       * Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      excluded_pages?: number[];
       /** Items */
       items: components["schemas"]["Correction"][];
       /** Total */
@@ -2071,6 +2081,11 @@ export interface components {
     Coverage: {
       /** Attention */
       attention: number;
+      /**
+       * Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      excluded_pages?: number[];
       /** Items */
       items: components["schemas"]["PageResult"][];
       /** Processed */
@@ -2110,6 +2125,11 @@ export interface components {
       embedding: components["schemas"]["EmbeddingProgress"] | null;
       /** Error */
       error: string | null;
+      /**
+       * Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      excluded_pages: number[];
       /** Extraction Reused */
       extraction_reused: boolean;
       /** Extraction Saved */
@@ -2242,6 +2262,11 @@ export interface components {
       latest: components["schemas"]["Version"];
       /** Published */
       published: number | null;
+      /**
+       * Published Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      published_excluded_pages?: number[];
       /** Tags */
       tags?: string[];
       /** Team Id */
@@ -3052,6 +3077,23 @@ export interface components {
       /** Windows */
       windows: number;
     };
+    /** PartialSource */
+    PartialSource: {
+      /**
+       * Document Id
+       * Format: uuid
+       */
+      document_id: string;
+      /**
+       * Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      excluded_pages: number[];
+      /** Title */
+      title: string;
+      /** Version */
+      version: number;
+    };
     /** Passage */
     Passage: {
       /**
@@ -3066,6 +3108,11 @@ export interface components {
        * Format: uuid
        */
       document_id: string;
+      /**
+       * Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      excluded_pages?: number[];
       /**
        * Id
        * Format: uuid
@@ -3569,6 +3616,11 @@ export interface components {
       action: "correct" | "approve" | "reject";
       /** Body */
       body?: string | null;
+      /**
+       * Excluded Pages
+       * @description For approval only. Repeat the exact ordered list returned by the review.
+       */
+      excluded_pages?: number[] | null;
       /** Position */
       position?: number | null;
       /** Reason */
@@ -3590,6 +3642,11 @@ export interface components {
     };
     /** ReviewPage */
     ReviewPage: {
+      /**
+       * Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      excluded_pages?: number[];
       /** Has Corrections */
       has_corrections: boolean;
       /** Items */
@@ -3830,6 +3887,8 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Partial Sources */
+      partial_sources?: components["schemas"]["PartialSource"][];
       /** Question */
       question: string;
     };
@@ -3948,6 +4007,11 @@ export interface components {
       /** Error */
       error: string | null;
       /**
+       * Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      excluded_pages?: number[];
+      /**
        * Format
        * @enum {string}
        */
@@ -4036,8 +4100,18 @@ export interface components {
       added: number;
       /** Against */
       against: number;
+      /**
+       * Against Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      against_excluded_pages?: number[];
       /** Changed */
       changed: number;
+      /**
+       * Excluded Pages
+       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       */
+      excluded_pages?: number[];
       /** Items */
       items: components["schemas"]["VersionDifference"][];
       /** Removed */
@@ -9936,6 +10010,8 @@ export interface operations {
       /** @description Successful Response */
       200: {
         headers: {
+          /** @description Comma-separated physical pages excluded from the transcription, if partial. The original still includes them. */
+          "X-Excluded-Pages"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -10182,6 +10258,8 @@ export interface operations {
       /** @description Successful Response */
       200: {
         headers: {
+          /** @description Comma-separated physical pages excluded from the transcription, if partial. The original still includes them. */
+          "X-Excluded-Pages"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -10432,6 +10510,8 @@ export interface operations {
       /** @description Successful Response */
       200: {
         headers: {
+          /** @description Comma-separated physical pages excluded from the transcription, if partial. The original still includes them. */
+          "X-Excluded-Pages"?: string;
           [name: string]: unknown;
         };
         content: {

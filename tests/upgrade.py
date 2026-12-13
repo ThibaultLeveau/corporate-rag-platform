@@ -663,6 +663,35 @@ def upgrade_originals(org: UUID) -> None:
             keys,
         )
     command.upgrade(config, "0032")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0033")
+    with engine.begin() as conn:
+        assert conn.scalar(text("SELECT bool_and(excluded_pages='{}') FROM versions"))
+        for pages in ([2, 1], [0], [1, 1], [301], [None]):
+            with pytest.raises(DBAPIError), conn.begin_nested():
+                conn.execute(
+                    text(
+                        "UPDATE versions SET excluded_pages=:pages WHERE document_id=:doc AND number=3"
+                    ),
+                    {**keys, "pages": pages},
+                )
+        conn.execute(
+            text(
+                "UPDATE versions SET excluded_pages='{1}' WHERE document_id=:doc AND number=3"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="excluded pages"):
+        command.downgrade(config, "0032")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE versions SET excluded_pages='{}' WHERE document_id=:doc AND number=3"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0032")
     with engine.begin() as conn:
         assert (
             conn.scalar(
