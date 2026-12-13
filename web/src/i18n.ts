@@ -336,6 +336,14 @@ export const fr = {
   articleContents: "Sommaire",
   articleAnchorMissing:
     "La mise en page ne permet pas de localiser la citation avec certitude. Vérifiez le Markdown de la source.",
+  markdownImport: "Importer un .md",
+  markdownFile: "Choisir un fichier Markdown",
+  markdownHelp:
+    "Fichier .md ou .markdown en UTF-8, jusqu’à 8 Mio. Utilisez des images PNG intégrées avec un texte alternatif.",
+  markdownInvalid:
+    "Choisissez un fichier .md ou .markdown non vide de 8 Mio maximum.",
+  markdownStart: "Créer le brouillon",
+  markdownExport: "Exporter en Markdown",
   articleBlank: "Page vierge",
   articleUntitled: "Sans titre",
   articleTemplate: "Modèle",
@@ -1366,6 +1374,13 @@ export const en: typeof fr = {
   articleContents: "Contents",
   articleAnchorMissing:
     "The layout prevents an exact match for this citation. Check the source Markdown.",
+  markdownImport: "Import .md",
+  markdownFile: "Choose Markdown file",
+  markdownHelp:
+    "UTF-8 .md or .markdown file, up to 8 MiB. Use embedded PNG images with alt text.",
+  markdownInvalid: "Choose a non-empty .md or .markdown file up to 8 MiB.",
+  markdownStart: "Create draft",
+  markdownExport: "Export Markdown",
   articleBlank: "Blank page",
   articleUntitled: "Untitled",
   articleTemplate: "Template",

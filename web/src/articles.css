@@ -424,6 +424,32 @@ dialog:has(
 .articleProse .selectedCell {
   background: var(--faint);
 }
+.articleCode {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.articleCode small {
+  flex: 1 1 270px;
+}
+.draftEditor .markdownAction {
+  font-size: 13px;
+  padding: 6px 9px;
+  gap: 6px;
+  min-height: 34px;
+  color: var(--accent);
+}
+.draftEditor .markdownAction svg {
+  width: 16px;
+  height: 16px;
+}
+.draftEditor .markdownAction:disabled {
+  color: var(--muted);
+}
+.articlePick > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .articleCode textarea {
   width: 100%;
   min-height: min(44dvh, 468px);

@@ -764,6 +764,31 @@ def upgrade_originals(org: UUID) -> None:
         AND p.document_id=:doc"""),
             keys,
         )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0042")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO draft_creations(org_id,user_id,operation,request_id)
+            VALUES(:org,:user,'markdown',:receipt)"""),
+            keys,
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text("""INSERT INTO draft_creations(org_id,user_id,operation,request_id)
+            VALUES(:org,:user,'other',:receipt)"""),
+                keys,
+            )
+    with pytest.raises(DBAPIError, match="Markdown import receipts"):
+        command.downgrade(config, "0041")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "DELETE FROM draft_creations WHERE org_id=:org AND operation='markdown'"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0041")
     with pytest.raises(DBAPIError, match="article citation targets"):
         command.downgrade(config, "0040")
     with engine.begin() as conn:

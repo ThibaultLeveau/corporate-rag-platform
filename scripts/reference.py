@@ -633,6 +633,18 @@ operations = {
         "Create a private draft with the initial text",
         '{title:"Support",team_id:env.TEAM_ID,markdown:(env.ARTICLE_TEXT // "")}',
     ),
+    "import_markdown": (
+        "contributor",
+        "Créer un brouillon depuis un fichier Markdown autonome",
+        "Start a draft from a standalone Markdown file",
+        '{title:"Support",team_id:env.TEAM_ID,format:"md",sha256:env.MARKDOWN_SHA256,content:.}',
+    ),
+    "export_markdown": (
+        "contributor",
+        "Exporter la révision sauvegardée et ses illustrations dans OUT",
+        "Export the saved revision and its illustrations to OUT",
+        "",
+    ),
     "read_draft": (
         "contributor",
         "Relire son brouillon et sa révision",
@@ -858,6 +870,8 @@ def generate() -> None:
         content = op["responses"][status]["content"]
         if "image/png" in content:
             output = "image/png"
+        elif "text/markdown" in content:
+            output = "text/markdown"
         elif "text/csv" in content:
             output = "text/csv"
         elif "application/octet-stream" in content:
@@ -889,7 +903,7 @@ def generate() -> None:
             url += "?language=$LANGUAGE"
         if action == "list_drafts":
             url += "?offset=0&limit=20"
-        if action == "discard_draft":
+        if action in ("discard_draft", "export_markdown"):
             url += "?revision=$REVISION"
         if action == "list_import_items":
             url += "?view=ready&offset=0&limit=25"
@@ -929,11 +943,19 @@ def generate() -> None:
             "decide_recognition",
             "open_review_copy",
             "create_draft",
+            "import_markdown",
             "copy_draft",
         ):
             command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
         if body == "application/octet-stream":
             command += ' -H "Content-Type: application/octet-stream" -H "X-Part-SHA256: $PART_SHA256" --data-binary "@$PART_FILE"'
+        elif action == "import_markdown":
+            command = (
+                'openssl base64 -A -in "$MARKDOWN_FILE" | '
+                + f"jq -Rsc '{body}' | "
+                + command
+                + " --json @-"
+            )
         elif body:
             command = f"jq -nc '{body}' | " + command + " --json @-"
         reference.append(

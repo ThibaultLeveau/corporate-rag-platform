@@ -5066,6 +5066,128 @@
     "curl": "jq -nc '{title:\"Support\",team_id:env.TEAM_ID,markdown:(env.ARTICLE_TEXT // \"\")}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
+    "id": "import_markdown",
+    "role": "contributor",
+    "fr": "Créer un brouillon depuis un fichier Markdown autonome",
+    "en": "Start a draft from a standalone Markdown file",
+    "route": "POST /api/v1/organizations/{org_id}/article-drafts/markdown",
+    "status": "201",
+    "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, structure, team_id, title, updated",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "content",
+        "source": "body",
+        "type": "byte",
+        "required": true
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "format",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sha256",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "title",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "openssl base64 -A -in \"$MARKDOWN_FILE\" | jq -Rsc '{title:\"Support\",team_id:env.TEAM_ID,format:\"md\",sha256:env.MARKDOWN_SHA256,content:.}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/markdown\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+  },
+  {
+    "id": "export_markdown",
+    "role": "contributor",
+    "fr": "Exporter la révision sauvegardée et ses illustrations dans OUT",
+    "en": "Export the saved revision and its illustrations to OUT",
+    "route": "GET /api/v1/organizations/{org_id}/article-drafts/{draft_id}/markdown",
+    "status": "200",
+    "output": "text/markdown",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "query",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/markdown?revision=$REVISION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "read_draft",
     "role": "contributor",
     "fr": "Relire son brouillon et sa révision",
