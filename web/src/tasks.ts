@@ -1418,6 +1418,34 @@ export const fr: Task[] = [
     fix: "Terminez l’indexation et désarchivez les éléments déjà archivés dans le dossier avant de l’archiver. Si le modèle a changé, choisissez Désarchiver et réindexer après vérification.",
   },
   {
+    id: "version-note",
+    role: "contributor",
+    title: "Expliquer le changement d’une version",
+    first:
+      "Dans Documents, ouvrez le titre du fichier ou de l’article, puis Versions. Sur la ligne v1, choisissez Ajouter une note. Pour corriger une note, choisissez Note de version.",
+    second:
+      "Dans Motif du changement, indiquez ce qui a changé et pourquoi. Vérifiez le numéro de version puis choisissez Enregistrer.",
+    caption:
+      "La note d’Astreinte API précise que le délai inclut les week-ends.",
+    result:
+      "Les contributeurs de l’audience peuvent relire cette note. Elle n’est pas utilisée pour répondre aux questions. Pour l’effacer, ouvrez Note de version puis Retirer la note et confirmez. Changer d’audience supprime les notes annoncées avant le transfert.",
+    fix: "Si la note est indisponible, vérifiez l’audience et vos droits de contribution. Après une coupure, gardez la fenêtre ouverte et relisez la note avant de réessayer.",
+  },
+  {
+    id: "version-note-conflict",
+    role: "contributor",
+    title: "Conserver une saisie après une modification concurrente",
+    first:
+      "Si la note a changé, comparez votre texte avec Note enregistrée. Vérifiez que vous êtes sur la bonne version.",
+    second:
+      "Choisissez Reprendre ma saisie puis intégrez les informations à conserver dans Motif du changement.",
+    caption:
+      "La saisie sur les jours fériés est conservée pendant la comparaison.",
+    result:
+      "Choisissez Enregistrer après vérification. Pour garder la note de votre collègue, annulez et confirmez Fermer quand même.",
+    fix: "Si la note change à nouveau, refaites la comparaison. Une restauration crée une version sans note et laisse l’explication sur la version d’origine.",
+  },
+  {
     id: "compare",
     role: "contributor",
     title: "Comparer deux versions",
@@ -3029,6 +3057,34 @@ export const en: Task[] = [
     result:
       "Sources, dependent answers and direct links become unavailable. In Archived, choose the folder or the document’s Unarchive action, then confirm to restore access.",
     fix: "Wait for indexing and unarchive any previously archived items in the folder before archiving it. If the model has changed, review and choose Unarchive and reindex.",
+  },
+  {
+    id: "version-note",
+    role: "contributor",
+    title: "Explain a version change",
+    first:
+      "In Documents, open the file or article by title, then choose Versions. In row v1, select Add note. To edit an existing note, choose Version note.",
+    second:
+      "Under Reason for the change, explain what changed and why. Check the version number and choose Save.",
+    caption:
+      "The API on-call note clarifies that the response time includes weekends.",
+    result:
+      "Contributors in the audience can read this note. Answers never use it. To remove it, choose Version note, then Clear note and confirm. Changing the audience deletes the notes listed in the transfer impact.",
+    fix: "If the note is unavailable, check your audience and contribution rights. After a connection loss, keep the window open and read the note again before retrying.",
+  },
+  {
+    id: "version-note-conflict",
+    role: "contributor",
+    title: "Keep your edits after a concurrent change",
+    first:
+      "If the note changed, compare your text with Saved note. Check that you are on the correct version.",
+    second:
+      "Choose Resume my edits and combine the information to keep in Reason for the change.",
+    caption:
+      "The local edit about public holidays is preserved while comparing the two notes.",
+    result:
+      "After checking, choose Save. To keep your colleague’s note, cancel and confirm Close anyway.",
+    fix: "If the note changes again, repeat the comparison. Restoring a version creates one without a note and keeps the explanation on the original version.",
   },
   {
     id: "compare",

@@ -383,6 +383,11 @@ function Transfer({
                 <dd>{number(preview.lost)}</dd>
               </div>
             </dl>
+            {!!preview.removed_notes && (
+              <p className="error">
+                {t.noteChanges} · {number(preview.removed_notes)}
+              </p>
+            )}
             {!!preview.attachments && (
               <p>
                 {t.attachmentsTitle} · {number(preview.attachments)}　

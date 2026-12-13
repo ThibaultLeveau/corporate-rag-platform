@@ -134,3 +134,58 @@ dialog:has(.versionComparison) {
     max-height: clamp(150px, calc(100dvh - 416px), 50dvh);
   }
 }
+
+.versionNote form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.versionNote p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.versionNote textarea {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #cdd7de;
+  border-radius: 7px;
+  padding: 10px 12px;
+  resize: vertical;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 425;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.currentNote {
+  display: grid;
+  gap: 8px;
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+  font-size: 13px;
+}
+.currentNote p {
+  white-space: pre-wrap;
+  max-height: 18dvh;
+  overflow-y: auto;
+  color: var(--ink);
+}
+.currentNote button {
+  justify-self: start;
+}
+.noteActions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.noteActions .actions {
+  margin: 0 0 0 auto;
+}
+@media (max-width: 640px) {
+  .versionNote textarea {
+    font-size: 16px;
+  }
+}
