@@ -1608,6 +1608,147 @@
     "curl": "jq -nc '{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/zip\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "list_import_items",
+    "role": "contributor",
+    "fr": "Consulter ses éléments par état, avec taille, temps et avertissements",
+    "en": "Read your items by state, with size, timing and warnings",
+    "route": "GET /api/v1/organizations/{org_id}/imports/{batch_id}/items",
+    "status": "200",
+    "output": "ImportReport · items, outcome, size, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "view",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/items?view=ready&offset=0&limit=25\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "import_report_json",
+    "role": "contributor",
+    "fr": "Exporter tout le filtre du lot en JSON selon ses droits actuels",
+    "en": "Export all matching items as JSON under current permissions",
+    "route": "GET /api/v1/organizations/{org_id}/imports/{batch_id}/report.json",
+    "status": "200",
+    "output": "ImportReport · items, outcome, size, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "view",
+        "source": "query",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/report.json?view=ready\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "import_report_csv",
+    "role": "contributor",
+    "fr": "Exporter le même filtre en CSV avec chemins protégés pour le tableur",
+    "en": "Export the same selection as CSV with spreadsheet-safe paths",
+    "route": "GET /api/v1/organizations/{org_id}/imports/{batch_id}/report.csv",
+    "status": "200",
+    "output": "text/csv",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "view",
+        "source": "query",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/report.csv?view=ready\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "get_import",
     "role": "contributor",
     "fr": "Relire les fichiers, conflits et statuts du lot",

@@ -257,6 +257,24 @@ operations = {
         "Check and reserve the contents of a ZIP archive",
         "{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}",
     ),
+    "list_import_items": (
+        "contributor",
+        "Consulter ses éléments par état, avec taille, temps et avertissements",
+        "Read your items by state, with size, timing and warnings",
+        "",
+    ),
+    "import_report_json": (
+        "contributor",
+        "Exporter tout le filtre du lot en JSON selon ses droits actuels",
+        "Export all matching items as JSON under current permissions",
+        "",
+    ),
+    "import_report_csv": (
+        "contributor",
+        "Exporter le même filtre en CSV avec chemins protégés pour le tableur",
+        "Export the same selection as CSV with spreadsheet-safe paths",
+        "",
+    ),
     "get_import": (
         "contributor",
         "Relire les fichiers, conflits et statuts du lot",
@@ -700,6 +718,8 @@ def generate() -> None:
         content = op["responses"][status]["content"]
         if "image/png" in content:
             output = "image/png"
+        elif "text/csv" in content:
+            output = "text/csv"
         elif "application/octet-stream" in content:
             output = "application/octet-stream"
         else:
@@ -727,6 +747,10 @@ def generate() -> None:
             url += "?offset=0&limit=20"
         if action == "discard_draft":
             url += "?revision=$REVISION"
+        if action == "list_import_items":
+            url += "?view=ready&offset=0&limit=25"
+        if action in ("import_report_csv", "import_report_json"):
+            url += "?view=ready"
         if action == "list_imports":
             url += "?status=receiving&limit=20&offset=0"
         if action == "list_documents":

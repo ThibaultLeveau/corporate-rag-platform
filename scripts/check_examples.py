@@ -134,6 +134,10 @@ def exercise(folder: Path) -> None:
             assert "15 minutes" in out.read_text()
             ran.add(name)
             return None
+        if name == "import_report_csv" and not expected:
+            assert '"./Equipe/Guide.txt"' in out.read_text(encoding="utf-8-sig")
+            ran.add(name)
+            return None
         response = json.loads(out.read_text())
         if name in {"login", "password", "accept"}:
             env["CSRF"] = response["csrf"]
@@ -364,6 +368,10 @@ def exercise(folder: Path) -> None:
     assert run("submit_item")["document_id"] == env["DOCUMENT_ID"]
     ready()
     assert run("get_import")["ready"] == 1
+    report = run("list_import_items")
+    assert report["total"] == 1 and report["items"][0]["path"] == "Equipe/Guide.txt"
+    assert run("import_report_json") == report
+    run("import_report_csv")
     run("forget_import")
     run("delete_document")
     import hashlib

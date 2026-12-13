@@ -18,6 +18,7 @@ from service import (
     folders,
     generation,
     identity,
+    import_reports,
     import_views,
     imports,
     index_changes,
@@ -232,6 +233,65 @@ def get_import(
     org_id: UUID, batch_id: UUID, db: Db, user: User
 ) -> manifest.BatchDetails:
     return import_views.details(db, visibility(db, org_id, user, lock=True), batch_id)
+
+
+@router.get(batch + "/items")
+def list_import_items(
+    org_id: UUID,
+    batch_id: UUID,
+    db: Db,
+    user: User,
+    view: import_reports.ReportView = "all",
+    offset: Offset = 0,
+    limit: Limit = 25,
+) -> import_reports.ImportReport:
+    return import_reports.report(
+        db, visibility(db, org_id, user, lock=True), batch_id, view, offset, limit
+    )
+
+
+@router.get(batch + "/report.json")
+def import_report_json(
+    org_id: UUID,
+    batch_id: UUID,
+    db: Db,
+    user: User,
+    response: Response,
+    view: import_reports.ReportView = "all",
+) -> import_reports.ImportReport:
+    identity.limit("report:" + str(user.id), 30)
+    result = import_reports.report(
+        db, visibility(db, org_id, user, lock=True), batch_id, view
+    )
+    response.headers["Content-Disposition"] = "attachment; filename=import.json"
+    return result
+
+
+@router.get(
+    batch + "/report.csv",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {"text/csv": {"schema": {"type": "string", "format": "binary"}}}
+        }
+    },
+)
+def import_report_csv(
+    org_id: UUID,
+    batch_id: UUID,
+    db: Db,
+    user: User,
+    view: import_reports.ReportView = "all",
+) -> Response:
+    identity.limit("report:" + str(user.id), 30)
+    result = import_reports.report(
+        db, visibility(db, org_id, user, lock=True), batch_id, view
+    )
+    return Response(
+        content=import_reports.as_csv(result),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=import.csv"},
+    )
 
 
 @router.put(batch + "/items/{position}")
