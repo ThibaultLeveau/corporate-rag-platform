@@ -10,12 +10,21 @@ from threading import BoundedSemaphore
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from service import (
+    article_paste,
+    edition,
+    folders,
+    ingestion,
+    library,
+    originals,
+    parsers,
+    quotas,
+)
 from service import article_structure as structure
-from service import edition, folders, ingestion, library, originals, parsers, quotas
 from service import schemas as s
 from service.blocks import CaptureSettings
 from service.errors import Problem
@@ -144,6 +153,20 @@ def read(
     if revision is not None and revision != draft.revision:
         raise Problem("draft_conflict", 409)
     return draft
+
+
+def convert_clipboard(data: article_paste.Clipboard) -> article_paste.PasteResult:
+    if not PARSERS.acquire(blocking=False):
+        raise Problem("busy", 503)
+    try:
+        return parsers.run(
+            "article-paste",
+            data.html.encode(),
+            CaptureSettings(),
+            TypeAdapter(article_paste.PasteResult),
+        )
+    finally:
+        PARSERS.release()
 
 
 def layout(

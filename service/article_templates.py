@@ -13,10 +13,14 @@ class ArticleTemplate(s.Payload):
     markdown: str
 
 
-def templates(rights: Visibility, language: s.Language) -> list[ArticleTemplate]:
+def require_contributor(rights: Visibility) -> None:
     grants = rights.access.grants
     if not (grants.common or grants.teams or grants.branches):
         raise Problem("forbidden", 403)
+
+
+def templates(rights: Visibility, language: s.Language) -> list[ArticleTemplate]:
+    require_contributor(rights)
     fr = language == "fr"
     return [
         ArticleTemplate(

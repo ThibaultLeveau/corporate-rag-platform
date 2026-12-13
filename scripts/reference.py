@@ -615,6 +615,12 @@ operations = {
         "Restore a previous original as a new version",
         "{expected_latest:(env.LATEST_VERSION|tonumber)}",
     ),
+    "parse_article_paste": (
+        "contributor",
+        "Nettoyer le HTML du presse-papiers sans créer de brouillon",
+        "Clean clipboard HTML without creating a draft",
+        '{html:"<h2>Support</h2><p><strong>P1</strong> · 15 minutes</p><img src=outside>"}',
+    ),
     "list_article_templates": (
         "contributor",
         "Consulter les quatre modèles de départ dans la langue souhaitée",
