@@ -375,7 +375,7 @@ def test_quota_lock_and_limits(operator: TestClient) -> None:
     policy = {"storage_mib": 1, "batch_files": 2, "batch_mib": 1, "file_mib": 1}
     assert admin.get(url).status_code == 403
     assert admin.put(url, json=policy).status_code == 403
-    assert owner.put(url, json={**policy, "file_mib": 9}).status_code == 422
+    assert owner.put(url, json={**policy, "file_mib": 65}).status_code == 422
     assert owner.put(url, json=policy).json()["limits"] == policy
     assert other.get(outside + "/import-limits").json()["limits"] != policy
     page = admin.get(path).json()

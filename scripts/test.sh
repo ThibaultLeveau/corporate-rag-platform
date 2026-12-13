@@ -5,6 +5,9 @@ export EMBEDDING_MODELS='["fixture","alternate"]' EMBEDDING_MODEL=fixture EMBEDD
 export FILES_DIR=$(mktemp -d)
 export DB_PASSWORD=$(openssl rand -hex 32)
 export DB_PORT=55483 DB_HOST=127.0.0.1 APP_PORT=18417
+if [[ "${1:-}" == measure-imports ]]; then
+  export DB_PORT=55484 APP_PORT=18521
+fi
 export BASE_URL="http://127.0.0.1:$APP_PORT"
 export PUBLIC_ORIGIN="$BASE_URL" ENVIRONMENT=local
 export GENERATION_PROVIDERS='{"Alpha":{"endpoint":"https://alpha.example.com/v1/chat/completions","models":["alpha","alpha-mini"]},"Beta":{"endpoint":"https://beta.example.com/v1/chat/completions","models":["beta"]}}'
@@ -22,6 +25,19 @@ recovery() {
 trap 'recovery down --volumes; stack down --volumes; rm -rf "$FILES_DIR"' EXIT
 stack up --wait db
 alembic upgrade head
+if [[ "${1:-}" == measure-imports ]]; then
+  stack up --build --wait
+  python -m tests.corpus
+  python -m tests.seed
+  python -m tests.measure_imports
+  for service in app worker db; do
+    printf '%s ' "$service"
+    stack exec -T "$service" sh -ec '
+      cat /sys/fs/cgroup/memory.peak
+      grep ^usage_usec /sys/fs/cgroup/cpu.stat'
+  done
+  exit 0
+fi
 alembic downgrade base
 alembic upgrade 0001
 alembic upgrade 0002
@@ -78,7 +94,7 @@ recovery build app worker
 recovery run --rm --no-deps -T app tar -xzf - -C /private-files < "$FILES_DIR/files.tgz"
 recovery run --rm --no-deps -T app sh -c 'cd /private-files && sha256sum --quiet -c -' < "$FILES_DIR/documents.sha256"
 recovery exec -T db psql -U corporate -d corporate -Atc \
-  "SELECT storage::text, size FROM versions WHERE state='ready'
+  "SELECT storage::text, size FROM versions WHERE state='ready' OR disk_original
    UNION ALL SELECT u.storage::text, max((p.part-1)*1048576+p.size)
    FROM upload_sessions u JOIN upload_parts p ON (u.org_id,u.id)=(p.org_id,p.upload_id)
    GROUP BY u.storage ORDER BY 1" > "$FILES_DIR/expected"
@@ -86,7 +102,7 @@ recovery run --rm --no-deps -T app sh -c \
   'cd /private-files && for file in *; do stat -c "%n|%s" "$file"; done' | LC_ALL=C sort > "$FILES_DIR/actual"
 diff -u "$FILES_DIR/expected" "$FILES_DIR/actual"
 recovery exec -T db psql -U corporate -d corporate -Atc \
-  "SELECT encode(sha256,'hex') || '  ./' || storage FROM versions WHERE state='ready'" > "$FILES_DIR/received.sha256"
+  "SELECT encode(sha256,'hex') || '  ./' || storage FROM versions WHERE state='ready' OR disk_original" > "$FILES_DIR/received.sha256"
 if test -s "$FILES_DIR/received.sha256"; then
   recovery run --rm --no-deps -T app sh -c 'cd /private-files && sha256sum --quiet -c -' < "$FILES_DIR/received.sha256"
 fi

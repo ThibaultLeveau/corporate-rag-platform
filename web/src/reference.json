@@ -1437,7 +1437,7 @@
     "en": "Track your own accessible batches",
     "route": "GET /api/v1/organizations/{org_id}/imports",
     "status": "200",
-    "output": "ImportPage · items, limits, total",
+    "output": "ImportPage · inline_mib, items, large_formats, limits, total",
     "inputs": [
       {
         "name": "org_id",

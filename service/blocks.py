@@ -70,6 +70,9 @@ IMAGE_TYPES = {
     "tiff": "TIFF",
     "bmp": "BMP",
 }
+MAX_BINARY_SIZE = 64 * 1024**2
+INLINE_SIZE = 8 * 1024**2
+LARGE_FORMATS = frozenset({"pdf", *IMAGE_TYPES})
 COMPOUND = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 COMPOUND_TYPES = {"xls", "msg"}
 PACKAGES = {"docx", "xlsx", "pptx", "odt", "ods", "odp", "epub"}

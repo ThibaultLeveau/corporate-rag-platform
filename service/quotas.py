@@ -13,7 +13,7 @@ MIB = 1024**2
 
 
 class BatchLimits(Payload):
-    file_mib: int = Field(default=8, ge=1, le=8, strict=True)
+    file_mib: int = Field(default=8, ge=1, le=64, strict=True)
     batch_mib: int = Field(default=256, ge=1, le=1024, strict=True)
     batch_files: int = Field(default=250, ge=1, le=500, strict=True)
 
@@ -62,10 +62,21 @@ def configure(db: Session, org: UUID, data: ImportLimits) -> Storage:
     return usage(db, org)
 
 
-def reserve(db: Session, org: UUID, sizes: list[int]) -> None:
+def reserve(
+    db: Session, org: UUID, sizes: list[int], *, transfer: UUID | None = None
+) -> None:
     if sizes:
         policy = usage(db, org)
         if max(sizes) > policy.limits.file_mib * MIB:
             raise Problem("file_limit", 413)
-        if sum(sizes) + policy.used_bytes > policy.limits.storage_mib * MIB:
+        credit = 0
+        if transfer is not None:
+            # Release follows the version insert under the same org lock.
+            credit = db.execute(
+                text("""SELECT i.size FROM upload_sessions u
+                JOIN import_items i USING(org_id,batch_id,position)
+                WHERE u.storage=:key AND u.org_id=:org AND u.verified AND i.state='waiting'"""),
+                {"org": org, "key": transfer},
+            ).scalar_one()
+        if sum(sizes) + policy.used_bytes - credit > policy.limits.storage_mib * MIB:
             raise Problem("storage_limit", 409)

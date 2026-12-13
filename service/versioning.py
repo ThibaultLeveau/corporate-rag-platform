@@ -93,14 +93,19 @@ def restore(
     if previous.latest.state in ("pending", "indexing", "review"):
         raise Problem("index_busy", 409)
     row = db.execute(
-        text("""SELECT storage,format,size,sha256 FROM versions v JOIN documents d ON
+        text("""SELECT storage,format,size,sha256,disk_original FROM versions v JOIN documents d ON
        (d.org_id,d.id)=(v.org_id,v.document_id)
        WHERE v.org_id=:org AND number>=first_visible AND document_id=:doc AND number=:number AND state='ready'"""),
         {"org": rights.org, "doc": doc, "number": version},
     ).one_or_none()
     if not row:
         raise Problem()
-    raw = originals.read(library.FILES / str(row.storage), row.size, row.sha256)
+    raw: originals.Original
+    if row.disk_original:
+        raw = originals.Stored(library.FILES / str(row.storage), row.size, row.sha256)
+        raw.check()
+    else:
+        raw = originals.read(library.FILES / str(row.storage), row.size, row.sha256)
     return library.append_version(
         db, rights, previous, row.format, raw, row.sha256, restored_from=version
     )

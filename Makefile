@@ -30,6 +30,10 @@ test:
 	bash scripts/test.sh
 check: lint audit test
 
+.PHONY: measure-imports
+measure-imports:
+	bash scripts/test.sh measure-imports
+
 LOCAL_COMPOSE := docker compose -f compose.yaml -f compose.local-model.yaml
 .PHONY: local-model
 local-model:

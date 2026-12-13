@@ -145,11 +145,7 @@ def write(slot: Slot, number: int, content: bytes) -> None:
             output.write(content)
             output.flush()
             os.fsync(output.fileno())
-        directory = os.open(slot.file.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
+        originals.sync_directory(slot.file.parent)
     except OSError:
         raise Problem("unavailable", 503) from None
 
@@ -251,16 +247,16 @@ def abandon(db: Session, rights: Visibility, ident: UUID) -> None:
     )
 
 
-def take(db: Session, rights: Visibility, item: manifest.ImportItem) -> bytes:
+def take(
+    db: Session, rights: Visibility, item: manifest.ImportItem
+) -> originals.Stored:
     if not item.upload_id:
         raise Problem("upload_incomplete", 409)
     slot = load(db, rights, item.upload_id)
     if not slot.verified:
         raise Problem("upload_incomplete", 409)
-    raw = originals.read(slot.file, slot.size, slot.digest)
-    # Release the reservation in the same transaction as the version insert.
-    db.execute(
-        text("DELETE FROM upload_sessions WHERE org_id=:org AND id=:id"),
-        {"org": rights.org, "id": slot.id},
-    )
+    raw = originals.Stored(slot.file, slot.size, slot.digest)
+    raw.check()
+    # The waiting-to-sent transition releases the reservation only after
+    # the version has taken ownership. Failure rolls back both operations.
     return raw
