@@ -574,6 +574,20 @@ export const fr: Task[] = [
     fix: "Pour une ancienne version sans mesures, comparez les extraits disponibles. Si le texte est illisible, vérifiez l’encodage puis remplacez le fichier.",
   },
   {
+    id: "diagnostic-pages",
+    role: "contributor",
+    title: "Repérer les pages manquantes d’un PDF",
+    first:
+      "Dans Documents, ouvrez le Centre d’import, puis Suivi de l’indexation. Sélectionnez le PDF pour afficher son Diagnostic.",
+    second:
+      "Choisissez Rapport par page. Comparez Pages analysées au nombre de pages de l’original. Vérifiez le mode de lecture et les pages signalées en premier.",
+    caption:
+      "Quatre pages avec du texte natif, un scan, une page blanche et une dernière page qui combine texte et OCR.",
+    result:
+      "Une page blanche compte dans la progression sans produire de passage. La confiance affichée vient de l’OCR. Lecture réutilisée identifie une page récupérée après une interruption.",
+    fix: "Si une zone est illisible, comparez-la à l’original et remplacez le fichier par une copie nette. Si l’OCR est désactivé, demandez son activation au responsable avant de cliquer sur Réessayer.",
+  },
+  {
     id: "source-blocks",
     role: "contributor",
     title: "Relier un passage à son bloc source",
@@ -1730,6 +1744,20 @@ export const en: Task[] = [
     result:
       "Times are shown in milliseconds. A dash means no measurement is available. One long passage can produce several vectors.",
     fix: "For an older version without measurements, compare available excerpts. If text is unreadable, check its encoding and replace the file.",
+  },
+  {
+    id: "diagnostic-pages",
+    role: "contributor",
+    title: "Identify missing PDF pages",
+    first:
+      "In Documents, open Import center, then Indexing activity. Select the PDF to open Diagnostics.",
+    second:
+      "Choose Page report. Compare Pages processed with the original page count. Check the reading method and inspect flagged pages first.",
+    caption:
+      "Four pages with native text, a scan, a blank page and a final page combining native text and OCR.",
+    result:
+      "A blank page counts towards progress without adding a passage. Confidence comes from the OCR engine. Previous reading reused identifies a page recovered after interruption.",
+    fix: "For an unreadable region, check the original and replace the file with a clear copy. If OCR is disabled, ask the owner to enable it before clicking Retry.",
   },
   {
     id: "source-blocks",

@@ -67,6 +67,12 @@ La transaction insère `source_blocks` avec les passages. La clé étrangère co
 
 Avant 0028, arrêter les écritures et le worker, sauvegarder les volumes ensemble et lancer `alembic upgrade head`. Redémarrer les services de la même version. Vérifier la santé, une ancienne citation et l’ouverture du bloc d’une nouvelle publication. `alembic downgrade 0027` refuse de perdre des blocs existants. Restaurer alors la sauvegarde appariée. Le profil de reprise de l’extraction change pour éviter la réutilisation d’anciens résultats sans provenance.
 
+Depuis 0029, le worker traite chaque page PDF dans un processus isolé avec les limites habituelles de 42 secondes de CPU, 55 secondes écoulées et 768 Mio d’espace d’adressage sous Linux. Il vérifie le bail avant le lancement et l’écriture. Il libère la base pendant la lecture. Après 12 nouvelles pages ou 20 secondes, il termine la page en cours et rend la main si une autre page reste à lire. Une pause augmente le nombre de prises, sans consommer une tentative d’échec. La durée d’extraction du diagnostic mesure la dernière prise. Pour un PDF repris, additionner les durées des pages pour la seule lecture utile.
+
+La table privée `pdf_pages` conserve le rapport initial et jusqu’à 4 Mio de données de reprise par version pendant 24 h. Le profil lie organisation, document, version, original et règles OCR. La somme de contrôle lie aussi le numéro de page. Une somme invalide bloque la publication. Un profil différent ou une page expirée exige une nouvelle lecture. Une approbation en attente, une publication, une annulation ou un refus de droits libère les données de reprise. Le rapport sans texte subsiste jusqu’à la suppression de la version. Vérifier 300 pages maximum, le plafond OCR, 160 000 caractères et 1 200 passages. Une page blanche est admise. Une page avec de l’encre sans lecture exploitable, une erreur OCR ou une version entièrement vide bloque l’indexation. Vérifier le moteur et les langues puis corriger la cause avant la relance.
+
+Avant 0029, arrêter les écritures et le worker, sauvegarder ensemble base et fichiers et appliquer `alembic upgrade head`. Redémarrer les services correspondants. Contrôler la santé et les quatre pages du PDF de test. Aucune conversion des publications antérieures. Le retour à 0028 refuse de perdre un rapport. S’il en existe, restaurer les deux sauvegardes et la version précédente. Vérifier la concordance des comptes de pages et de données temporaires lors de la restauration isolée.
+
 <!-- imports -->
 ## Centre d’import, sécurité des archives et quotas
 

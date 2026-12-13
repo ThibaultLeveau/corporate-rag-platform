@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from "react";
+import { api, read, useLoad, type Model } from "./client";
+import { useText, type Messages } from "./i18n";
+import { Pager, useRefresh } from "./knowledge";
+import { Loading, Modal, type Close } from "./shared";
+
+const statuses = {
+  native: "nativeText",
+  mixed: "pageMixed",
+  ocr: "ocrText",
+  blank: "pageBlank",
+  disabled: "pageSkipped",
+  unreadable: "pageUnreadable",
+  failed: "pageFailed",
+} as const satisfies Record<Model["PageResult"]["status"], keyof Messages>;
+
+const limit = 10;
+
+function Result({ item }: { item: Model["PageResult"] }) {
+  const { t, number } = useText();
+  const warning =
+    item.low_confidence ||
+    ["disabled", "unreadable", "failed"].includes(item.status);
+  const values = [
+    t.diagPassages + " " + number(item.passages),
+    t.diagChars + " " + number(item.characters),
+    number(item.elapsed_ms) + " ms",
+  ];
+  return (
+    <li>
+      <strong>
+        {t.page} {number(item.number)}
+      </strong>
+      <span className={warning ? "pageWarning" : undefined}>
+        {t[statuses[item.status]]}
+      </span>
+      <small>{values.join(" · ")}</small>
+      {item.languages && (
+        <small>
+          {[
+            item.languages.toUpperCase(),
+            item.confidence_min !== null
+              ? t.diagMin + " " + number(item.confidence_min) + " / 100"
+              : null,
+            item.low_confidence ? t.captureLow : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </small>
+      )}
+      {item.reused && <small>{t.pageResumed}</small>}
+    </li>
+  );
+}
+
+export function PageReport({
+  org,
+  doc,
+  version,
+  title,
+  active,
+  close,
+}: {
+  org: string;
+  doc: string;
+  version: number;
+  title: string;
+  active: boolean;
+  close: Close;
+}) {
+  const { t, number } = useText();
+  const [page, go] = useState(0);
+  const moved = useRef(false);
+  const heading = useRef<HTMLDivElement>(null);
+  const state = useLoad(
+    () =>
+      read(
+        api.GET(
+          "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/pages",
+          {
+            params: {
+              path: { org_id: org, document_id: doc, version },
+              query: { offset: page * limit, limit },
+            },
+          },
+        ),
+      ),
+    JSON.stringify([org, doc, version, page]),
+  );
+  useRefresh(state.reload, active ? 2000 : 8000);
+  const data = state.value;
+  useEffect(() => {
+    if (!data || !moved.current) return;
+    heading.current?.focus();
+    moved.current = false;
+  }, [data]);
+  return (
+    <Modal title={t.pageReport} close={close} panel>
+      <div className="pageCoverage">
+        <strong>
+          {title} · v{number(version)}
+        </strong>
+        {!data ? (
+          <Loading state={state} />
+        ) : data.total === null ? (
+          <p className="monitorHint">{active ? t.diagWaiting : t.pageNoData}</p>
+        ) : (
+          <>
+            <div
+              ref={heading}
+              tabIndex={-1}
+              className="pageCounts"
+              aria-live="polite"
+            >
+              <span>{t.pageProgress}</span>
+              <strong>
+                {number(data.processed)} / {number(data.total)}
+              </strong>
+            </div>
+            {data.attention > 0 && (
+              <p className="monitorHint">
+                {t.pageNeedsReview} · {number(data.attention)}
+              </p>
+            )}
+            <ol>
+              {data.items.map((item) => (
+                <Result key={item.number} item={item} />
+              ))}
+            </ol>
+            <Pager
+              page={page}
+              move={(p) => {
+                moved.current = true;
+                go(p);
+              }}
+              more={(page + 1) * limit < data.processed}
+            />
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
