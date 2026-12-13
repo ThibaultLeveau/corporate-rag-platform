@@ -369,8 +369,8 @@ operations = {
     ),
     "read_review": (
         "contributor",
-        "Examiner les passages en attente et obtenir la révision",
-        "Inspect pending passages and get the revision",
+        "Examiner les passages prioritaires et obtenir la révision",
+        "Inspect priority passages and get the revision",
         "",
     ),
     "submit_review": (
@@ -503,8 +503,8 @@ operations = {
     ),
     "version_pages": (
         "contributor",
-        "Consulter la couverture et les avertissements par page PDF",
-        "Inspect PDF coverage and warnings by page",
+        "Vérifier la couverture et les couches de texte écartées par page PDF",
+        "Inspect PDF coverage and discarded text layers by page",
         "",
     ),
     "version_blocks": (

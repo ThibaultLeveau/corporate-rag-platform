@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import checkpoints, diagnostics, originals, parsers
-from service.blocks import CaptureSettings, PageStatus, PdfPage
+from service.blocks import CaptureSettings, LayerWarning, PageStatus, PdfPage
 from service.checkpoints import Job
 from service.errors import Problem
 from service.visibility import Visibility
@@ -87,6 +87,7 @@ def save(
         "page": page.number,
         "total": page.total,
         "status": page.status,
+        "warning": page.layer_warning,
         "scanned": page.scanned,
         "languages": policy.languages if page.scanned else None,
         "passages": metrics.passages,
@@ -105,9 +106,9 @@ def save(
     ):
         raise Problem("parser_limit", 422)
     if not db.scalar(
-        text("""INSERT INTO pdf_pages(org_id,document_id,version,number,total,status,
+        text("""INSERT INTO pdf_pages(org_id,document_id,version,number,total,status,layer_warning,
         scanned,languages,passages,characters,confidence_min,low_confidence,elapsed_ms,profile,payload,checksum)
-        SELECT org_id,document_id,number,:page,:total,:status,:scanned,:languages,:passages,
+        SELECT org_id,document_id,number,:page,:total,:status,:warning,:scanned,:languages,:passages,
             :characters,:confidence,:low,:elapsed,:profile,:payload,:checksum
         FROM versions WHERE org_id=:org AND document_id=:doc AND number=:number
           AND lease=:lease AND available>clock_timestamp() AND state='indexing'
@@ -131,6 +132,7 @@ def pause(db: Session, job: Job) -> None:
 class PageResult(BaseModel):
     number: int
     status: PageStatus
+    layer_warning: LayerWarning | None
     scanned: bool
     languages: Literal["fr", "en", "fr+en"] | None
     passages: int
@@ -156,12 +158,12 @@ def report(
     result = (
         db.execute(
             text("""WITH summary AS (
-        SELECT number,total,status,scanned,languages,passages,characters,confidence_min,low_confidence,elapsed_ms,reused
+        SELECT number,total,status,layer_warning,scanned,languages,passages,characters,confidence_min,low_confidence,elapsed_ms,reused
         FROM pdf_pages WHERE org_id=:org AND document_id=:doc AND version=:version
     ) SELECT max(total) AS total,count(*) AS processed,
-       count(*) FILTER(WHERE low_confidence OR status IN ('disabled','unreadable','failed')) AS attention,
+       count(*) FILTER(WHERE layer_warning IS NOT NULL OR low_confidence OR status IN ('disabled','unreadable','failed')) AS attention,
        ARRAY(SELECT to_json(item) FROM (SELECT * FROM summary ORDER BY
-          (low_confidence OR status IN ('disabled','unreadable','failed')) DESC,number LIMIT :limit OFFSET :offset) item) AS items
+          (layer_warning IS NOT NULL OR low_confidence OR status IN ('disabled','unreadable','failed')) DESC,number LIMIT :limit OFFSET :offset) item) AS items
      FROM summary"""),
             {
                 "org": rights.org,

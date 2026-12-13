@@ -154,7 +154,11 @@ PageStatus = Literal[
 ]
 
 
+LayerWarning = Literal["hidden", "incoherent"]
+
+
 class PdfPage(Source):
+    layer_warning: LayerWarning | None = None
     number: int = Field(ge=1, le=300)
     total: int = Field(ge=1, le=300)
     status: PageStatus

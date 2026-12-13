@@ -12,7 +12,14 @@ from pydantic import (
     field_validator,
 )
 
-from service.blocks import BlockType, Chunk, FileType, Location, ReadingMethod
+from service.blocks import (
+    BlockType,
+    Chunk,
+    FileType,
+    LayerWarning,
+    Location,
+    ReadingMethod,
+)
 
 Language = Literal["fr", "en"]
 Role = Literal["owner", "admin", "member"]
@@ -616,7 +623,14 @@ class ReviewPassage(BaseModel):
     chunk: Chunk
 
 
+class ReviewFocus(BaseModel):
+    page: int
+    position: int
+    reason: LayerWarning
+
+
 class ReviewPage(BaseModel):
+    priorities: list[ReviewFocus]
     revision: int
     total: int
     items: list[ReviewPassage]

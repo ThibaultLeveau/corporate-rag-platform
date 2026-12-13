@@ -2934,6 +2934,8 @@ export interface components {
       elapsed_ms: number;
       /** Languages */
       languages: ("fr" | "en" | "fr+en") | null;
+      /** Layer Warning */
+      layer_warning: ("hidden" | "incoherent") | null;
       /** Low Confidence */
       low_confidence: boolean;
       /** Number */
@@ -3499,10 +3501,24 @@ export interface components {
       /** Revision */
       revision: number;
     };
+    /** ReviewFocus */
+    ReviewFocus: {
+      /** Page */
+      page: number;
+      /** Position */
+      position: number;
+      /**
+       * Reason
+       * @enum {string}
+       */
+      reason: "hidden" | "incoherent";
+    };
     /** ReviewPage */
     ReviewPage: {
       /** Items */
       items: components["schemas"]["ReviewPassage"][];
+      /** Priorities */
+      priorities: components["schemas"]["ReviewFocus"][];
       /** Revision */
       revision: number;
       /** Total */

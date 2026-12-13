@@ -1,6 +1,8 @@
 """Exercise the actual isolated parser and both OCR languages inside the worker."""
 
+import re
 from io import BytesIO
+from time import monotonic
 
 from PIL import Image, ImageDraw, ImageFont
 from pypdf import PageObject, PdfReader, PdfWriter, Transformation
@@ -9,6 +11,7 @@ from pypdf.generic import ContentStream, DictionaryObject, NameObject
 from service.blocks import IMAGE_TYPES, CaptureSettings, Region
 from service.errors import Problem
 from service.ingestion import extract
+from service.pdf_jobs import parse_page
 
 
 def page(text: str, angle: int = 0) -> Image.Image:
@@ -81,19 +84,82 @@ def mixed_pdf() -> bytes:
     return buffer.getvalue()
 
 
-def coverage_pdf() -> bytes:
+def acceptance_pdf(english: bool = False) -> bytes:
     writer = PdfWriter()
     add_heading(writer.add_blank_page(595, 842), writer, 780)
-    mixed = PdfReader(BytesIO(mixed_pdf()))
-    writer.add_page(mixed.pages[1])
+    line = page("P1 within 15 minutes" if english else "P1 sous 15 minutes", 90)
+    writer.add_page(PdfReader(BytesIO(encode(line, "PDF"))).pages[0])
     writer.add_blank_page(595, 842)
-    writer.add_page(mixed.pages[0])
+    # An obsolete invisible overlay, placed over the actual raster numbers.
+    last = writer.add_blank_page(595, 842)
+    add_heading(last, writer, 780)
+    stream = ContentStream(None, writer)
+    stream.set_data(
+        b"BT /F1 14 Tf 50 780 Td (Atlas) Tj ET BT /F1 20 Tf 3 Tr 62 435 Td (Support 99 h) Tj ET"
+    )
+    last.replace_contents(stream)
+    raster = PdfReader(BytesIO(encode(page("Support 24 h"), "PDF"))).pages[0]
+    last.merge_transformed_page(raster, Transformation().translate(50, 350))
     buffer = BytesIO()
     writer.write(buffer)
     return buffer.getvalue()
 
 
+def errors(expected: str, actual: str) -> int:
+    previous = list(range(len(actual) + 1))
+    for i, c in enumerate(expected, 1):
+        values = [i]
+        for j, d in enumerate(actual, 1):
+            values.append(
+                min(previous[j] + 1, values[j - 1] + 1, previous[j - 1] + (c != d))
+            )
+        previous = values
+    return previous[-1]
+
+
+def verify_layers() -> None:
+    valid = True
+    for language in ("fr", "en"):
+        raw = acceptance_pdf(language == "en")
+        policy = CaptureSettings(languages="fr+en")
+        expected = [
+            "P1 sous 15 minutes" if language == "fr" else "P1 within 15 minutes",
+            "Atlas Support 24 h",
+        ]
+        for number, truth in zip((2, 4), expected, strict=True):
+            start = monotonic()
+            result = parse_page(raw, policy, number, number // 2 - 1)
+            duration = round((monotonic() - start) * 1000)
+            actual = " ".join(c.body for c in result.chunks)
+            digits = re.findall(r"\d+", actual) == re.findall(r"\d+", truth)
+            print(
+                "Annotated",
+                language,
+                number,
+                errors(truth, actual),
+                len(truth),
+                digits,
+                duration,
+                result.status,
+                actual.replace(" ", "") == truth.replace(" ", ""),
+                flush=True,
+            )
+            valid &= (
+                digits
+                and (truth == actual or (number == 4 and actual == "Atlas Support 24h"))
+                and result.status == ("ocr" if number == 2 else "mixed")
+            )
+            region = result.chunks[-1].location if result.chunks else None
+            valid &= isinstance(region, Region) and region.confidence is not None
+            if number == 4:
+                valid &= result.layer_warning == "hidden"
+            if number == 2 and isinstance(region, Region):
+                valid &= round(region.rotation) % 360 == 270 and region.bottom > 0.8
+    assert valid, "Unexpected transcription or source region"
+
+
 def verify() -> None:
+    verify_layers()
     for fmt, codec in IMAGE_TYPES.items():
         data = encode(page("Incident P1 : 15 minutes"), codec)
         passage = extract(fmt, data, CaptureSettings(languages="fr"))[0]

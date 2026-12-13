@@ -86,7 +86,25 @@ def inspect(
     db: Session, rights: Visibility, doc: UUID, number: int, offset: int, limit: int
 ) -> s.ReviewPage:
     revision, chunks = draft(db, rights, doc, number)
+    warnings = dict(
+        db.execute(
+            text("""SELECT number,layer_warning FROM pdf_pages
+            WHERE org_id=:org AND document_id=:doc AND version=:version AND layer_warning IS NOT NULL"""),
+            {"org": rights.org, "doc": doc, "version": number},
+        )
+        .tuples()
+        .all()
+    )
+    priorities = [
+        s.ReviewFocus(page=item.page, position=position, reason=warnings[item.page])
+        for position, item in enumerate(chunks, 1)
+        if item.page in warnings
+        and item.page is not None
+        and isinstance(item.location, Region)
+        and item.location.confidence is not None
+    ]
     return s.ReviewPage(
+        priorities=priorities,
         revision=revision,
         total=len(chunks),
         items=[
