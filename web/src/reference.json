@@ -7,7 +7,7 @@
     "route": "GET /api/v1/health",
     "status": "200",
     "output": "Health · status",
-    "arguments": [],
+    "inputs": [],
     "errors": ["503"],
     "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/health\" -o \"$OUT\""
   },
@@ -19,7 +19,20 @@
     "route": "POST /api/v1/session",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
-    "arguments": ["email", "password"],
+    "inputs": [
+      {
+        "name": "email",
+        "source": "body",
+        "type": "email",
+        "required": true
+      },
+      {
+        "name": "password",
+        "source": "body",
+        "type": "password",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -43,7 +56,7 @@
     "route": "GET /api/v1/session",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
-    "arguments": [],
+    "inputs": [],
     "errors": [
       "400",
       "401",
@@ -67,7 +80,7 @@
     "route": "DELETE /api/v1/session",
     "status": "200",
     "output": "Done · ok",
-    "arguments": [],
+    "inputs": [],
     "errors": [
       "400",
       "401",
@@ -91,7 +104,20 @@
     "route": "PUT /api/v1/password",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
-    "arguments": ["current", "password"],
+    "inputs": [
+      {
+        "name": "current",
+        "source": "body",
+        "type": "password",
+        "required": true
+      },
+      {
+        "name": "password",
+        "source": "body",
+        "type": "password",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -115,7 +141,7 @@
     "route": "GET /api/v1/organizations",
     "status": "200",
     "output": "PlatformOrg[] · email, id, name, pending",
-    "arguments": [],
+    "inputs": [],
     "errors": [
       "400",
       "401",
@@ -139,7 +165,20 @@
     "route": "POST /api/v1/organizations",
     "status": "201",
     "output": "Link · expires, org_id, token",
-    "arguments": ["email", "name"],
+    "inputs": [
+      {
+        "name": "email",
+        "source": "body",
+        "type": "email",
+        "required": true
+      },
+      {
+        "name": "name",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -163,7 +202,14 @@
     "route": "POST /api/v1/organizations/{org_id}/owner-invitation",
     "status": "200",
     "output": "Link · expires, org_id, token",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -187,7 +233,14 @@
     "route": "POST /api/v1/invitations/preview",
     "status": "200",
     "output": "Organization · email, name",
-    "arguments": ["token"],
+    "inputs": [
+      {
+        "name": "token",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -211,7 +264,26 @@
     "route": "POST /api/v1/invitations/accept",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
-    "arguments": ["name", "password", "token"],
+    "inputs": [
+      {
+        "name": "name",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "password",
+        "source": "body",
+        "type": "password",
+        "required": true
+      },
+      {
+        "name": "token",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -235,7 +307,14 @@
     "route": "POST /api/v1/organizations/{org_id}/select",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -259,7 +338,20 @@
     "route": "PUT /api/v1/organizations/{org_id}/preference",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
-    "arguments": ["language"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "language",
+        "source": "body",
+        "type": "string | null",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -283,7 +375,14 @@
     "route": "GET /api/v1/organizations/{org_id}/access",
     "status": "200",
     "output": "Access · branches, grants, teams",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -307,7 +406,14 @@
     "route": "GET /api/v1/organizations/{org_id}/directory",
     "status": "200",
     "output": "Directory · branches, invitations, members, teams",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -331,7 +437,32 @@
     "route": "POST /api/v1/organizations/{org_id}/structure/{kind}",
     "status": "201",
     "output": "NodeInfo · id, name, parent_id",
-    "arguments": ["name", "parent_id"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "kind",
+        "source": "path",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "name",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "parent_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -355,7 +486,38 @@
     "route": "POST /api/v1/organizations/{org_id}/structure/{kind}/{node_id}/preview",
     "status": "200",
     "output": "Preview · changes, confirmation",
-    "arguments": ["name", "parent_id"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "kind",
+        "source": "path",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "node_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "name",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "parent_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -379,7 +541,44 @@
     "route": "PUT /api/v1/organizations/{org_id}/structure/{kind}/{node_id}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": ["confirmation", "name", "parent_id"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "kind",
+        "source": "path",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "node_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "confirmation",
+        "source": "body",
+        "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "name",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "parent_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -403,7 +602,26 @@
     "route": "DELETE /api/v1/organizations/{org_id}/structure/{kind}/{node_id}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "kind",
+        "source": "path",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "node_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -427,7 +645,26 @@
     "route": "POST /api/v1/organizations/{org_id}/invitations",
     "status": "201",
     "output": "Link · expires, org_id, token",
-    "arguments": ["email", "role"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "email",
+        "source": "body",
+        "type": "email",
+        "required": true
+      },
+      {
+        "name": "role",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -451,7 +688,20 @@
     "route": "DELETE /api/v1/organizations/{org_id}/invitations/{invitation_id}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "invitation_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -475,7 +725,44 @@
     "route": "PUT /api/v1/organizations/{org_id}/members/{user_id}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": ["active", "grants", "role", "teams"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "user_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "active",
+        "source": "body",
+        "type": "boolean",
+        "required": true
+      },
+      {
+        "name": "grants",
+        "source": "body",
+        "type": "Grants",
+        "required": true
+      },
+      {
+        "name": "role",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "teams",
+        "source": "body",
+        "type": "uuid[]",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -499,7 +786,26 @@
     "route": "PUT /api/v1/organizations/{org_id}/defaults",
     "status": "200",
     "output": "Profile · csrf, email, id, name, operator, organizations, selected",
-    "arguments": ["language", "name"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "language",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "name",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -523,7 +829,14 @@
     "route": "GET /api/v1/organizations/{org_id}/generation",
     "status": "200",
     "output": "Settings · configured, connected, model, provider, providers",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -547,7 +860,32 @@
     "route": "PUT /api/v1/organizations/{org_id}/generation",
     "status": "200",
     "output": "Settings · configured, connected, model, provider, providers",
-    "arguments": ["key", "model", "provider"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "key",
+        "source": "body",
+        "type": "password | null",
+        "required": false
+      },
+      {
+        "name": "model",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "provider",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -571,7 +909,14 @@
     "route": "POST /api/v1/organizations/{org_id}/generation/models",
     "status": "200",
     "output": "AvailableModels · models, provider",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -595,7 +940,14 @@
     "route": "POST /api/v1/organizations/{org_id}/generation/test",
     "status": "200",
     "output": "Done · ok",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -619,7 +971,14 @@
     "route": "DELETE /api/v1/organizations/{org_id}/generation/key",
     "status": "200",
     "output": "Settings · configured, connected, model, provider, providers",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -643,7 +1002,32 @@
     "route": "PUT /api/v1/organizations/{org_id}/providers/{purpose}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": ["key", "provider"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "purpose",
+        "source": "path",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "key",
+        "source": "body",
+        "type": "password",
+        "required": true
+      },
+      {
+        "name": "provider",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -667,7 +1051,26 @@
     "route": "POST /api/v1/organizations/{org_id}/providers/{purpose}/models",
     "status": "200",
     "output": "AvailableModels · models, provider",
-    "arguments": ["provider"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "purpose",
+        "source": "path",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "provider",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -691,7 +1094,32 @@
     "route": "POST /api/v1/organizations/{org_id}/providers/{purpose}/test",
     "status": "200",
     "output": "Done · ok",
-    "arguments": ["model", "provider"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "purpose",
+        "source": "path",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "model",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "provider",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -715,7 +1143,26 @@
     "route": "DELETE /api/v1/organizations/{org_id}/providers/{purpose}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": ["provider"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "purpose",
+        "source": "path",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "provider",
+        "source": "query",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -739,7 +1186,14 @@
     "route": "GET /api/v1/organizations/{org_id}/embeddings",
     "status": "200",
     "output": "OrganizationIndex · connected, default_model, indexed, job, model, provider, providers",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -763,7 +1217,32 @@
     "route": "PUT /api/v1/organizations/{org_id}/embeddings",
     "status": "200",
     "output": "OrganizationIndex · connected, default_model, indexed, job, model, provider, providers",
-    "arguments": ["model", "provider", "reindex"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "model",
+        "source": "body",
+        "type": "string | null",
+        "required": true
+      },
+      {
+        "name": "provider",
+        "source": "body",
+        "type": "string | null",
+        "required": true
+      },
+      {
+        "name": "reindex",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -787,7 +1266,14 @@
     "route": "DELETE /api/v1/organizations/{org_id}/embeddings/job",
     "status": "200",
     "output": "OrganizationIndex · connected, default_model, indexed, job, model, provider, providers",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -811,7 +1297,7 @@
     "route": "GET /api/v1/embeddings",
     "status": "200",
     "output": "EmbeddingOptions · indexed, model, models",
-    "arguments": [],
+    "inputs": [],
     "errors": [
       "400",
       "401",
@@ -835,7 +1321,14 @@
     "route": "PUT /api/v1/embeddings",
     "status": "200",
     "output": "EmbeddingOptions · indexed, model, models",
-    "arguments": ["model"],
+    "inputs": [
+      {
+        "name": "model",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -859,7 +1352,14 @@
     "route": "GET /api/v1/organizations/{org_id}/import-limits",
     "status": "200",
     "output": "Storage · limits, staged_bytes, used_bytes",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -883,7 +1383,38 @@
     "route": "PUT /api/v1/organizations/{org_id}/import-limits",
     "status": "200",
     "output": "Storage · limits, staged_bytes, used_bytes",
-    "arguments": ["batch_files", "batch_mib", "file_mib", "storage_mib"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_files",
+        "source": "body",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "batch_mib",
+        "source": "body",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "file_mib",
+        "source": "body",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "storage_mib",
+        "source": "body",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -907,7 +1438,32 @@
     "route": "GET /api/v1/organizations/{org_id}/imports",
     "status": "200",
     "output": "ImportPage · items, limits, total",
-    "arguments": ["offset", "limit", "status"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "status",
+        "source": "query",
+        "type": "string | null",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -931,7 +1487,44 @@
     "route": "POST /api/v1/organizations/{org_id}/imports",
     "status": "201",
     "output": "BatchDetails · branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
-    "arguments": ["branch_id", "files", "folder_id", "request_id", "team_id"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "files",
+        "source": "body",
+        "type": "Entry[]",
+        "required": true
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "request_id",
+        "source": "body",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -955,13 +1548,49 @@
     "route": "POST /api/v1/organizations/{org_id}/imports/zip",
     "status": "201",
     "output": "BatchDetails · branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
-    "arguments": [
-      "branch_id",
-      "content",
-      "folder_id",
-      "request_id",
-      "sha256",
-      "team_id"
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "content",
+        "source": "body",
+        "type": "byte",
+        "required": true
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "request_id",
+        "source": "body",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "sha256",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      }
     ],
     "errors": [
       "400",
@@ -986,7 +1615,20 @@
     "route": "GET /api/v1/organizations/{org_id}/imports/{batch_id}",
     "status": "200",
     "output": "BatchDetails · branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1010,7 +1652,50 @@
     "route": "PUT /api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}",
     "status": "200",
     "output": "ImportItem · collision, document_id, error, existing_document, existing_title, existing_version, path, position, related_path, replaceable, sha256, size, state, title, version",
-    "arguments": ["action", "content", "expected_document", "expected_latest"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "position",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "action",
+        "source": "body",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "content",
+        "source": "body",
+        "type": "byte | null",
+        "required": false
+      },
+      {
+        "name": "expected_document",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "expected_latest",
+        "source": "body",
+        "type": "integer | null",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1034,7 +1719,20 @@
     "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/cancel",
     "status": "200",
     "output": "BatchDetails · branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1058,7 +1756,20 @@
     "route": "DELETE /api/v1/organizations/{org_id}/imports/{batch_id}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1082,7 +1793,14 @@
     "route": "GET /api/v1/organizations/{org_id}/capture",
     "status": "200",
     "output": "CaptureSettings · enabled, languages, page_limit, threshold, validation",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1106,12 +1824,43 @@
     "route": "PUT /api/v1/organizations/{org_id}/capture",
     "status": "200",
     "output": "CaptureSettings · enabled, languages, page_limit, threshold, validation",
-    "arguments": [
-      "enabled",
-      "languages",
-      "page_limit",
-      "threshold",
-      "validation"
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "enabled",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "languages",
+        "source": "body",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "page_limit",
+        "source": "body",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "threshold",
+        "source": "body",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "validation",
+        "source": "body",
+        "type": "string",
+        "required": false
+      }
     ],
     "errors": [
       "400",
@@ -1136,7 +1885,38 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
     "output": "ReviewPage · items, revision, total",
-    "arguments": ["offset", "limit"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1160,7 +1940,50 @@
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
     "output": "Document · archived, article, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
-    "arguments": ["action", "body", "position", "revision"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "action",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "body",
+        "source": "body",
+        "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "position",
+        "source": "body",
+        "type": "integer | null",
+        "required": false
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1184,7 +2007,32 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/regions/{position}",
     "status": "200",
     "output": "image/png",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "position",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1208,7 +2056,44 @@
     "route": "GET /api/v1/organizations/{org_id}/folders",
     "status": "200",
     "output": "FolderPage · items, total",
-    "arguments": ["branch_id", "team_id", "archived", "offset", "limit"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "archived",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1232,7 +2117,38 @@
     "route": "POST /api/v1/organizations/{org_id}/folders",
     "status": "201",
     "output": "Folder · archived, branch_id, editable, id, name, parent_id, team_id",
-    "arguments": ["branch_id", "name", "parent_id", "team_id"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "name",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "parent_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1256,7 +2172,26 @@
     "route": "PUT /api/v1/organizations/{org_id}/folders/{folder_id}",
     "status": "200",
     "output": "Folder · archived, branch_id, editable, id, name, parent_id, team_id",
-    "arguments": ["name"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "folder_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "name",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1280,7 +2215,20 @@
     "route": "DELETE /api/v1/organizations/{org_id}/folders/{folder_id}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "folder_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1304,13 +2252,49 @@
     "route": "GET /api/v1/organizations/{org_id}/library/tags",
     "status": "200",
     "output": "TagPage · items, total",
-    "arguments": [
-      "branch_id",
-      "team_id",
-      "folder_id",
-      "include_subfolders",
-      "offset",
-      "limit"
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "include_subfolders",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
     ],
     "errors": [
       "400",
@@ -1335,7 +2319,32 @@
     "route": "PUT /api/v1/organizations/{org_id}/library/tags",
     "status": "200",
     "output": "Done · ok",
-    "arguments": ["add", "document_ids", "remove"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "add",
+        "source": "body",
+        "type": "string[]",
+        "required": false
+      },
+      {
+        "name": "document_ids",
+        "source": "body",
+        "type": "uuid[]",
+        "required": true
+      },
+      {
+        "name": "remove",
+        "source": "body",
+        "type": "string[]",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1359,7 +2368,26 @@
     "route": "POST /api/v1/organizations/{org_id}/library/moves/preview",
     "status": "200",
     "output": "MoveImpact · changes_audience, confirmation, documents, folders, gained, lost",
-    "arguments": ["destination", "source"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "destination",
+        "source": "body",
+        "type": "MoveTarget",
+        "required": true
+      },
+      {
+        "name": "source",
+        "source": "body",
+        "type": "ResourceBatch",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1383,7 +2411,32 @@
     "route": "POST /api/v1/organizations/{org_id}/library/moves",
     "status": "200",
     "output": "MoveImpact · changes_audience, confirmation, documents, folders, gained, lost",
-    "arguments": ["confirmation", "destination", "source"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "confirmation",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "destination",
+        "source": "body",
+        "type": "MoveTarget",
+        "required": true
+      },
+      {
+        "name": "source",
+        "source": "body",
+        "type": "ResourceBatch",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1407,7 +2460,38 @@
     "route": "PUT /api/v1/organizations/{org_id}/library/archive",
     "status": "200",
     "output": "Done · ok",
-    "arguments": ["archived", "document_ids", "folder_id", "reindex"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "archived",
+        "source": "body",
+        "type": "boolean",
+        "required": true
+      },
+      {
+        "name": "document_ids",
+        "source": "body",
+        "type": "uuid[]",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "reindex",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1431,19 +2515,85 @@
     "route": "GET /api/v1/organizations/{org_id}/documents",
     "status": "200",
     "output": "Library · items, total",
-    "arguments": [
-      "title",
-      "branch_id",
-      "team_id",
-      "document_ids",
-      "published_only",
-      "folder_id",
-      "include_subfolders",
-      "archived",
-      "tag",
-      "state",
-      "offset",
-      "limit"
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "title",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "branch_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "document_ids",
+        "source": "query",
+        "type": "uuid[] | null",
+        "required": false
+      },
+      {
+        "name": "published_only",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "include_subfolders",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "archived",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "tag",
+        "source": "query",
+        "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "state",
+        "source": "query",
+        "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
     ],
     "errors": [
       "400",
@@ -1468,14 +2618,55 @@
     "route": "POST /api/v1/organizations/{org_id}/documents",
     "status": "202",
     "output": "Document · archived, article, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
-    "arguments": [
-      "branch_id",
-      "content",
-      "folder_id",
-      "format",
-      "sha256",
-      "team_id",
-      "title"
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "content",
+        "source": "body",
+        "type": "byte",
+        "required": true
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "format",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sha256",
+        "source": "body",
+        "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "title",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
     ],
     "errors": [
       "400",
@@ -1500,7 +2691,20 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}",
     "status": "200",
     "output": "Document · archived, article, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1524,7 +2728,26 @@
     "route": "PUT /api/v1/organizations/{org_id}/documents/{document_id}",
     "status": "200",
     "output": "Document · archived, article, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
-    "arguments": ["title"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "title",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1541,6 +2764,49 @@
     "curl": "jq -nc '{title:\"Support P1 · REF-4260\"}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "delete_document",
+    "role": "contributor",
+    "fr": "Supprimer le document, les versions et les réponses dépendantes",
+    "en": "Delete document, versions and dependent answers",
+    "route": "DELETE /api/v1/organizations/{org_id}/documents/{document_id}",
+    "status": "200",
+    "output": "Done · ok",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "expired_revision",
+        "source": "query",
+        "type": "integer | null",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
     "id": "ingestion_queue",
     "role": "contributor",
     "fr": "Suivre l’indexation des versions les plus récentes dans un périmètre",
@@ -1548,15 +2814,61 @@
     "route": "GET /api/v1/organizations/{org_id}/ingestion",
     "status": "200",
     "output": "Queue · delayed, failed, items, processing, ready, review, total",
-    "arguments": [
-      "view",
-      "title",
-      "branch_id",
-      "team_id",
-      "folder_id",
-      "include_subfolders",
-      "offset",
-      "limit"
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "view",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "title",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "branch_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "include_subfolders",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
     ],
     "errors": [
       "400",
@@ -1581,7 +2893,26 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic",
     "status": "200",
     "output": "Diagnostic · article, branch_id, created, delayed, document_id, error, format, latest, number, phase, published, quality, reused_count, runs, state, team_id, timings_ms, title, window_count",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1605,7 +2936,38 @@
     "route": "GET /api/v1/organizations/{org_id}/maintenance",
     "status": "200",
     "output": "PolicyPage · items, total",
-    "arguments": ["view", "title", "offset", "limit"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "view",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "title",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1629,7 +2991,20 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/maintenance",
     "status": "200",
     "output": "Policy · archived, article, branch_id, can_confirm, due, expired, expires_at, folder_id, id, latest, published, reassignment_needed, review_at, reviewed_at, reviewed_by, reviewed_version, revision, steward, team_id, title",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1653,7 +3028,38 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/maintenance/contributors",
     "status": "200",
     "output": "Candidates · items, total",
-    "arguments": ["name", "offset", "limit"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "name",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1677,7 +3083,50 @@
     "route": "PUT /api/v1/organizations/{org_id}/documents/{document_id}/maintenance",
     "status": "200",
     "output": "Done · ok",
-    "arguments": ["expires_at", "renew", "review_at", "revision", "steward_id"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "expires_at",
+        "source": "body",
+        "type": "date-time | null",
+        "required": true
+      },
+      {
+        "name": "renew",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "review_at",
+        "source": "body",
+        "type": "date-time | null",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "steward_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1701,7 +3150,38 @@
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/maintenance/confirm",
     "status": "200",
     "output": "Policy · archived, article, branch_id, can_confirm, due, expired, expires_at, folder_id, id, latest, published, reassignment_needed, review_at, reviewed_at, reviewed_by, reviewed_version, revision, steward, team_id, title",
-    "arguments": ["expected_version", "review_at", "revision"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "expected_version",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "review_at",
+        "source": "body",
+        "type": "date-time | null",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1725,7 +3205,26 @@
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/maintenance/expire",
     "status": "200",
     "output": "Policy · archived, article, branch_id, can_confirm, due, expired, expires_at, folder_id, id, latest, published, reassignment_needed, review_at, reviewed_at, reviewed_by, reviewed_version, revision, steward, team_id, title",
-    "arguments": ["revision"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1749,7 +3248,32 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "200",
     "output": "Version[] · corrected_count, created, error, format, number, ocr_count, passage_count, restored_from, reused_count, size, state",
-    "arguments": ["offset", "limit"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1773,7 +3297,50 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/compare",
     "status": "200",
     "output": "VersionComparison · added, against, changed, items, removed, total, unchanged, version",
-    "arguments": ["against", "changes_only", "offset", "limit"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "against",
+        "source": "query",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "changes_only",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1797,7 +3364,32 @@
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/restore",
     "status": "202",
     "output": "Document · archived, article, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
-    "arguments": ["expected_latest"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "expected_latest",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1821,7 +3413,26 @@
     "route": "GET /api/v1/organizations/{org_id}/article-drafts",
     "status": "200",
     "output": "DraftPage · items, total",
-    "arguments": ["offset", "limit"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1845,7 +3456,38 @@
     "route": "POST /api/v1/organizations/{org_id}/article-drafts",
     "status": "201",
     "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, team_id, title, updated",
-    "arguments": ["branch_id", "folder_id", "team_id", "title"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "title",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1869,7 +3511,20 @@
     "route": "GET /api/v1/organizations/{org_id}/article-drafts/{draft_id}",
     "status": "200",
     "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, team_id, title, updated",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1893,7 +3548,38 @@
     "route": "POST /api/v1/organizations/{org_id}/article-drafts/{draft_id}/images",
     "status": "201",
     "output": "ImageReference · sha256",
-    "arguments": ["content", "format", "sha256"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "content",
+        "source": "body",
+        "type": "byte",
+        "required": true
+      },
+      {
+        "name": "format",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sha256",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1917,7 +3603,26 @@
     "route": "GET /api/v1/organizations/{org_id}/article-drafts/{draft_id}/images/{digest}",
     "status": "200",
     "output": "image/png",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "digest",
+        "source": "path",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1941,7 +3646,38 @@
     "route": "PUT /api/v1/organizations/{org_id}/article-drafts/{draft_id}",
     "status": "200",
     "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, team_id, title, updated",
-    "arguments": ["markdown", "revision", "title"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "markdown",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "title",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1965,7 +3701,26 @@
     "route": "POST /api/v1/organizations/{org_id}/article-drafts/{draft_id}/publish",
     "status": "202",
     "output": "Document · archived, article, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
-    "arguments": ["revision"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -1989,7 +3744,26 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/article",
     "status": "200",
     "output": "ArticleSource · markdown, title, version",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2013,7 +3787,32 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/article/images/{digest}",
     "status": "200",
     "output": "image/png",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "digest",
+        "source": "path",
+        "type": "string",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2037,7 +3836,26 @@
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/draft",
     "status": "200",
     "output": "ArticleDraft · base_version, branch_id, document_id, folder_id, id, markdown, outdated, revision, team_id, title, updated",
-    "arguments": ["expected_latest"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "expected_latest",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2061,7 +3879,26 @@
     "route": "DELETE /api/v1/organizations/{org_id}/article-drafts/{draft_id}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": ["revision"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "query",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2085,7 +3922,38 @@
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "202",
     "output": "Document · archived, article, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
-    "arguments": ["content", "format", "sha256"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "content",
+        "source": "body",
+        "type": "byte",
+        "required": true
+      },
+      {
+        "name": "format",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sha256",
+        "source": "body",
+        "type": "string | null",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2109,7 +3977,26 @@
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/retry",
     "status": "202",
     "output": "Document · archived, article, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
-    "arguments": ["expected_latest"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "expected_latest",
+        "source": "query",
+        "type": "integer | null",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2133,7 +4020,26 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/passages",
     "status": "200",
     "output": "Passage[] · article, body, document_id, id, location, page, position, section, title, version",
-    "arguments": ["offset"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2157,7 +4063,26 @@
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/file",
     "status": "200",
     "output": "application/octet-stream",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2181,13 +4106,49 @@
     "route": "POST /api/v1/organizations/{org_id}/search",
     "status": "200",
     "output": "Passage[] · article, body, document_id, id, location, page, position, section, title, version",
-    "arguments": [
-      "branch_id",
-      "document_ids",
-      "folder_id",
-      "include_subfolders",
-      "question",
-      "team_id"
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "document_ids",
+        "source": "body",
+        "type": "uuid[] | null",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "include_subfolders",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "question",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      }
     ],
     "errors": [
       "400",
@@ -2212,14 +4173,55 @@
     "route": "POST /api/v1/organizations/{org_id}/search-checks",
     "status": "202",
     "output": "SearchCheck · branch_id, checked, document_id, document_ids, folder_id, id, include_subfolders, passage_id, position, question, rank, state, team_id, title, version",
-    "arguments": [
-      "branch_id",
-      "document_ids",
-      "folder_id",
-      "include_subfolders",
-      "passage_id",
-      "question",
-      "team_id"
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "document_ids",
+        "source": "body",
+        "type": "uuid[] | null",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "include_subfolders",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "passage_id",
+        "source": "body",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "question",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      }
     ],
     "errors": [
       "400",
@@ -2244,7 +4246,32 @@
     "route": "GET /api/v1/organizations/{org_id}/search-checks",
     "status": "200",
     "output": "CheckPage · items, total",
-    "arguments": ["document_id", "offset", "limit"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2268,7 +4295,20 @@
     "route": "POST /api/v1/organizations/{org_id}/search-checks/{check_id}/runs",
     "status": "202",
     "output": "SearchCheck · branch_id, checked, document_id, document_ids, folder_id, id, include_subfolders, passage_id, position, question, rank, state, team_id, title, version",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "check_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2292,7 +4332,20 @@
     "route": "DELETE /api/v1/organizations/{org_id}/search-checks/{check_id}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "check_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2316,14 +4369,55 @@
     "route": "POST /api/v1/organizations/{org_id}/answers",
     "status": "200",
     "output": "Transcript · branch_id, document_ids, folder_id, id, include_subfolders, preview, team_id, turns, updated",
-    "arguments": [
-      "branch_id",
-      "conversation_id",
-      "document_ids",
-      "folder_id",
-      "include_subfolders",
-      "question",
-      "team_id"
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "conversation_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "document_ids",
+        "source": "body",
+        "type": "uuid[] | null",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "include_subfolders",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "question",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      }
     ],
     "errors": [
       "400",
@@ -2348,7 +4442,20 @@
     "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}",
     "status": "200",
     "output": "Passage · article, body, document_id, id, location, page, position, section, title, version",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "passage_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2372,7 +4479,26 @@
     "route": "GET /api/v1/organizations/{org_id}/conversations",
     "status": "200",
     "output": "Conversation[] · branch_id, document_ids, folder_id, id, include_subfolders, preview, team_id, updated",
-    "arguments": ["offset", "limit"],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2396,7 +4522,20 @@
     "route": "GET /api/v1/organizations/{org_id}/conversations/{conversation_id}",
     "status": "200",
     "output": "Transcript · branch_id, document_ids, folder_id, id, include_subfolders, preview, team_id, turns, updated",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "conversation_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2420,7 +4559,20 @@
     "route": "DELETE /api/v1/organizations/{org_id}/conversations/{conversation_id}",
     "status": "200",
     "output": "Done · ok",
-    "arguments": [],
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "conversation_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
     "errors": [
       "400",
       "401",
@@ -2435,29 +4587,5 @@
       "503"
     ],
     "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/conversations/$CONVERSATION_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
-  },
-  {
-    "id": "delete_document",
-    "role": "contributor",
-    "fr": "Supprimer le document, les versions et les réponses dépendantes",
-    "en": "Delete document, versions and dependent answers",
-    "route": "DELETE /api/v1/organizations/{org_id}/documents/{document_id}",
-    "status": "200",
-    "output": "Done · ok",
-    "arguments": ["expired_revision"],
-    "errors": [
-      "400",
-      "401",
-      "403",
-      "404",
-      "409",
-      "413",
-      "422",
-      "424",
-      "429",
-      "502",
-      "503"
-    ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   }
 ]

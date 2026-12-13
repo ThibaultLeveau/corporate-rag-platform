@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 
 def example_file(fmt: str, content: str) -> str:
@@ -390,6 +391,12 @@ operations = {
         "Rename the document without changing its audience",
         '{title:"Support P1 · REF-4260"}',
     ),
+    "delete_document": (
+        "contributor",
+        "Supprimer le document, les versions et les réponses dépendantes",
+        "Delete document, versions and dependent answers",
+        "",
+    ),
     "ingestion_queue": (
         "contributor",
         "Suivre l’indexation des versions les plus récentes dans un périmètre",
@@ -608,13 +615,49 @@ operations = {
         "Delete your conversation and answers",
         "",
     ),
-    "delete_document": (
-        "contributor",
-        "Supprimer le document, les versions et les réponses dépendantes",
-        "Delete document, versions and dependent answers",
-        "",
-    ),
 }
+
+
+def input_type(schema: dict[str, Any], schemas: dict[str, Any]) -> str:
+    """Render the OpenAPI types used by the API without losing nullability."""
+    if "anyOf" in schema:
+        return " | ".join(input_type(item, schemas) for item in schema["anyOf"])
+    if "$ref" in schema:
+        # A named scalar may conceal a nullable type, such as Deadline.
+        name = str(schema["$ref"]).rsplit("/", 1)[1]
+        target = schemas[name]
+        return name if target.get("type") == "object" else input_type(target, schemas)
+    if schema["type"] == "array":
+        return input_type(schema["items"], schemas) + "[]"
+    return str(schema.get("format", schema["type"]))
+
+
+def inputs(op: dict[str, Any], schemas: dict[str, Any]) -> list[dict[str, object]]:
+    parameters = []
+    for field in op.get("parameters", []):
+        assert field["in"] in {"path", "query"}
+        parameters.append(
+            {
+                "name": field["name"],
+                "source": field["in"],
+                "type": input_type(field["schema"], schemas),
+                "required": field.get("required", False),
+            }
+        )
+    if "requestBody" in op:
+        body = op["requestBody"]["content"]["application/json"]["schema"]
+        shape = schemas[body["$ref"].rsplit("/", 1)[1]]
+        required = set(shape.get("required", []))
+        for name, schema in shape["properties"].items():
+            parameters.append(
+                {
+                    "name": name,
+                    "source": "body",
+                    "type": input_type(schema, schemas),
+                    "required": name in required,
+                }
+            )
+    return parameters
 
 
 def generate() -> None:
@@ -645,12 +688,6 @@ def generate() -> None:
                 + " · "
                 + ", ".join(fields)
             )
-        arguments = [p["name"] for p in op.get("parameters", []) if p["in"] == "query"]
-        if body:
-            request = op["requestBody"]["content"]["application/json"]["schema"][
-                "$ref"
-            ].split("/")[-1]
-            arguments.extend(spec["components"]["schemas"][request]["properties"])
         url = re.sub(r"{(\w+)}", lambda m: "$" + str(m.group(1)).upper(), str(path))
         if action == "disconnect_provider":
             url += "?provider=$PROVIDER"
@@ -692,7 +729,7 @@ def generate() -> None:
                 "route": verb + " " + path,
                 "status": status,
                 "output": output,
-                "arguments": arguments,
+                "inputs": inputs(op, spec["components"]["schemas"]),
                 "errors": [key for key in op["responses"] if key != status],
                 "curl": command,
             }

@@ -72,8 +72,9 @@ test("bilingual guides, links, screenshots and operator isolation", async ({
   );
   await page.goto("/docs/api");
   await expect(page.locator('a[href="/api/v1/openapi.json"]')).toBeVisible();
+  await expect(page.locator("article")).toContainText("X-CSRF-Token");
+  await page.locator('aside nav a[href="#guide-errors"]').click();
   for (const text of [
-    "X-CSRF-Token",
     "401 unauthorized",
     "403 csrf",
     "403 forbidden",
@@ -84,6 +85,17 @@ test("bilingual guides, links, screenshots and operator isolation", async ({
     await page.locator("aside nav a[href='#" + op.id + "']").click();
     await expect(page.locator("article h1")).toContainText(op[lang]);
     await expect(page.locator("article pre")).toHaveText(op.curl);
+    await expect(page.locator("article [data-field]")).toHaveCount(
+      op.inputs.length,
+    );
+    await expect(page.locator("article .guideLinks a").first()).toBeVisible();
+    await expect(page.locator('article a[href="#guide-errors"]')).toBeVisible();
+    expect(
+      await page
+        .locator("article")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      op.id,
+    ).toBe(true);
   }
   expect(
     await page.evaluate(

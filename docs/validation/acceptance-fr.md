@@ -6,6 +6,8 @@ Les chemins d’aide et d’API ci-dessous sont relatifs à l’origine de votre
 
 Pour toute nouvelle opération, vérifiez [la politique d’accès](../../tests/test_api_policy.py) et [le parcours cURL](../../scripts/check_examples.py). Une requête privée rejouée sans session ou avec une session révoquée doit renvoyer 401. Attendez 403 pour une écriture sans jeton CSRF et 404 pour l’accès aux ressources d’une autre organisation. Vérifiez le code d’erreur et l’identifiant de requête sans conserver le corps des requêtes.
 
+Dans `/docs/api?lang=fr`, recherchez `document_ids /answers` et appuyez sur Tab puis Entrée. Le titre reçoit le focus. Vérifiez le chemin `org_id`, le champ obligatoire `question` et la sélection facultative `document_ids`. Basculez en anglais et vérifiez que l’opération reste sélectionnée. Consultez le [scénario](../../web/tests/api-guide.spec.ts), la [vue ordinateur](api-fr-desktop.png) et la [vue mobile](api-fr-mobile.png).
+
 ## 1. Rejouer les requêtes de la version 1.2
 
 Connectez-vous, publiez un TXT sans métadonnées et posez une question P1. Retrouvez le fil et ouvrez sa source. Un client strict accepte le document sans champ de classement vide. Une session fermée ne peut plus le lire.

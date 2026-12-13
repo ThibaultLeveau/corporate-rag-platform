@@ -4,6 +4,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { fr, en, Language } from "./i18n";
 import { fr as tasks, en as english } from "./tasks";
 import operations from "./reference.json";
+import { topics } from "./guides";
+import { referenceText } from "./guide-reference";
 import { MemberEditor } from "./editors";
 import { Avatar } from "./shared";
 
@@ -103,4 +105,28 @@ test("each acceptance workflow refers to matching live guides and test files", (
     });
   }
   expect(links("en")).toEqual(links("fr"));
+});
+
+test("API topics use stable anchors and link to documented operations in both languages", () => {
+  const keys = (lang: "fr" | "en") =>
+    topics(lang).map(({ id, sections, links }) => [id, sections.length, links]);
+  expect(keys("fr")).toEqual(keys("en"));
+  expect(Object.keys(referenceText.fr)).toEqual(Object.keys(referenceText.en));
+  const groups = Object.keys(referenceText.fr.operationGroups);
+  expect(groups).toEqual(Object.keys(referenceText.en.operationGroups));
+  const ids = new Set(operations.map((item) => item.id));
+  for (const id of groups) expect(ids.has(id)).toBe(true);
+  const languages: ("fr" | "en")[] = ["fr", "en"];
+  for (const lang of languages) {
+    const anchors = new Set(ids);
+    expect(new Set(topics(lang).flatMap((topic) => topic.links))).toEqual(ids);
+    for (const topic of topics(lang)) {
+      expect(anchors.has(topic.id)).toBe(false);
+      anchors.add(topic.id);
+      expect(topic.title).toBeTruthy();
+      for (const to of topic.links) expect(ids.has(to)).toBe(true);
+      for (const section of topic.sections)
+        expect(section.text.every(Boolean)).toBe(true);
+    }
+  }
 });

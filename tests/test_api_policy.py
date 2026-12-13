@@ -43,6 +43,43 @@ def verify_policy(spec: dict[str, Any], entries: list[dict[str, Any]]) -> None:
         assert {"401", "403", "404"} <= set(row["errors"]), route
 
 
+def test_reference_distinguishes_inputs_and_required_fields() -> None:
+    spec = json.loads(Path("openapi.json").read_text())
+    for entry in reference():
+        method, path = entry["route"].split()
+        op = spec["paths"][path][method.lower()]
+        expected = {
+            (field["in"], field["name"]): field.get("required", False)
+            for field in op.get("parameters", [])
+        }
+        if "requestBody" in op:
+            body = op["requestBody"]["content"]["application/json"]["schema"]
+            model = spec["components"]["schemas"][body["$ref"].split("/")[-1]]
+            for name in model["properties"]:
+                expected[("body", name)] = name in model.get("required", [])
+        fields = entry["inputs"]
+        assert len(fields) == len(expected), entry["id"]
+        assert {
+            (field["source"], field["name"]): field["required"] for field in fields
+        } == expected, entry["id"]
+        assert all(field["type"] for field in fields)
+
+    types = {
+        (item["id"], field["name"]): field["type"]
+        for item in reference()
+        for field in item["inputs"]
+    }
+    assert types["ask", "question"] == "string"
+    assert types["ask", "org_id"] == "uuid"
+    assert types["ask", "document_ids"] == "uuid[] | null"
+    assert types["list_documents", "include_subfolders"] == "boolean"
+    assert types["list_documents", "limit"] == "integer"
+    assert types["create_import", "files"] == "Entry[]"
+    assert types["preview_transfer", "destination"] == "MoveTarget"
+    assert types["schedule_maintenance", "revision"] == "integer"
+    assert types["schedule_maintenance", "expires_at"] == "date-time | null"
+
+
 def test_served_policy_matches_documentation() -> None:
     spec = client().get("/api/v1/openapi.json").raise_for_status().json()
     assert spec == json.loads(Path("openapi.json").read_text())
