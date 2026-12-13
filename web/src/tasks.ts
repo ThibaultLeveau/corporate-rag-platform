@@ -833,7 +833,7 @@ export const fr: Task[] = [
     caption:
       "La page vierge est destinée à l’équipe API. Ouvrir l’éditeur ne crée aucun brouillon.",
     result:
-      "Saisissez le Titre de l’article et le texte. Attendez Brouillon enregistré. Seul votre compte voit ce contenu. Vous pouvez l’ouvrir dans Mes brouillons même sans fournisseur de génération.",
+      "Saisissez le Titre de l’article et le texte. Attendez Brouillon enregistré. La révision reste privée tant que vous ne demandez pas de relecture. Vous pouvez l’ouvrir dans Mes brouillons même sans fournisseur de génération.",
     fix: "Si le dossier est absent, contrôlez son audience et vos droits de publication dans Mes accès. En cas de coupure, gardez l’éditeur ouvert et choisissez Enregistrer au retour du réseau.",
   },
   {
@@ -997,6 +997,34 @@ export const fr: Task[] = [
     result:
       "Vous retrouvez le dernier texte enregistré. L’abandon supprime le brouillon et ses images, sans modifier la publication.",
     fix: "Si un autre onglet a enregistré une modification, cliquez sur Comparer avant de fermer. La fermeture forcée peut perdre la saisie locale.",
+  },
+  {
+    id: "article-review",
+    role: "contributor",
+    title: "Demander une relecture privée",
+    first:
+      "Dans Documents, ouvrez Mes brouillons, puis Demander une relecture sous le titre. Dans l’éditeur, la même commande est disponible dans Aperçu après enregistrement.",
+    second:
+      "Vérifiez le titre et la révision. Recherchez un contributeur de la même audience, puis sélectionnez son nom. En cas d’homonymie, vérifiez l’identifiant avec la personne avant d’envoyer.",
+    caption:
+      "Camille Durand est sélectionnée pour relire la révision 1 du brouillon Astreinte API.",
+    result:
+      "Choisissez Demander une relecture. L’échange privé s’ouvre. Chaque personne invitée voit uniquement sa discussion et la révision choisie. Elle ne peut ni modifier ni publier votre brouillon.",
+    fix: "Si le nom manque, consultez Relectures puis Envoyées ou vérifiez les délégations avec un administrateur. Après une coupure, réessayez avec la même personne.",
+  },
+  {
+    id: "article-comment",
+    role: "contributor",
+    title: "Commenter un passage et fermer une relecture",
+    first:
+      "Dans Documents, ouvrez Mes brouillons puis Relectures. Choisissez Reçues si vous avez été invité ou Envoyées si vous êtes l’auteur. Ouvrez la demande.",
+    second:
+      "Vérifiez le passage dans l’aperçu. Sélectionnez Passage concerné ou laissez Ensemble de l’article. Saisissez Votre commentaire, puis choisissez Ajouter le commentaire.",
+    caption:
+      "Le commentaire de Camille sur le délai de 15 minutes reste entre Léa et Camille.",
+    result:
+      "L’auteur peut répondre ou choisir Retirer la demande et confirmer. Conservez les décisions utiles avant de modifier, publier ou abandonner le brouillon. Ces actions suppriment la discussion. Les commentaires ne sont jamais publiés.",
+    fix: "Après une coupure, réessayez sans modifier le texte. Si l’échange disparaît, vérifiez la révision et vos droits auprès de l’auteur. Toute nouvelle révision exige une nouvelle demande.",
   },
   {
     id: "article-conflict",
@@ -2359,7 +2387,7 @@ export const en: Task[] = [
     caption:
       "This blank page targets the API team. Opening the editor does not create a draft.",
     result:
-      "Enter the Article title and body. Wait for Draft saved. Only your account can see this content. You can open it in My drafts even without a generation provider.",
+      "Enter the Article title and body. Wait for Draft saved. This revision stays private until you request a review. You can open it in My drafts even without a generation provider.",
     fix: "If a folder is missing, check its audience and your publishing rights in My access. During an outage, keep the editor open and choose Save when the network returns.",
   },
   {
@@ -2521,6 +2549,34 @@ export const en: Task[] = [
     result:
       "You recover the last saved text. Discarding deletes the draft and its images while keeping any published version.",
     fix: "If another tab saved a change, choose Compare before closing. Forcing the window to close can lose local edits.",
+  },
+  {
+    id: "article-review",
+    role: "contributor",
+    title: "Request a private review",
+    first:
+      "In Documents, open My drafts and choose Request review under the title. In the editor, the same action is available in Preview after saving.",
+    second:
+      "Check the title and revision. Search for a contributor to the same audience and select their name. If names match, confirm the identifier with the person before sending.",
+    caption:
+      "Camille Durand is selected to review revision 1 of the API on-call draft.",
+    result:
+      "Choose Request review. A private discussion opens. Each invited person sees only their own discussion and the selected revision. They cannot edit or publish your draft.",
+    fix: "If a name is missing, check Peer reviews then Sent or confirm contributor permissions with an administrator. After a connection issue, try again with the same person.",
+  },
+  {
+    id: "article-comment",
+    role: "contributor",
+    title: "Comment on a passage and close a review",
+    first:
+      "In Documents, open My drafts then Peer reviews. Choose Received if you were invited or Sent if you are the author. Open the request.",
+    second:
+      "Check the passage in the preview. Select Related passage or leave Entire article selected. Enter Your comment, then choose Add comment.",
+    caption:
+      "Camille’s comment about the 15-minute limit stays between Léa and Camille.",
+    result:
+      "The author can reply or choose Withdraw request and confirm. Record any useful decisions before editing, publishing or discarding the draft. These actions delete the discussion. Comments are never published.",
+    fix: "After a connection issue, try again without changing the text. If the discussion disappears, check the revision and your access with the author. Each new revision requires another request.",
   },
   {
     id: "article-conflict",

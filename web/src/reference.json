@@ -5458,6 +5458,367 @@
     "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/images/$DIGEST\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
+    "id": "list_reviewers",
+    "role": "contributor",
+    "fr": "Trouver les contributeurs disponibles pour relire cette révision",
+    "en": "Find eligible peers to review the saved revision",
+    "route": "GET /api/v1/organizations/{org_id}/article-drafts/{draft_id}/reviewers",
+    "status": "200",
+    "output": "Candidates · items, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "query",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "name",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/reviewers?revision=$REVISION&offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "request_review",
+    "role": "contributor",
+    "fr": "Demander à un contributeur de relire une révision",
+    "en": "Invite a contributor to review one revision",
+    "route": "POST /api/v1/organizations/{org_id}/article-drafts/{draft_id}/reviews",
+    "status": "201",
+    "output": "ReviewSummary · author, created, draft_id, id, reviewer, revision, title",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "reviewer_id",
+        "source": "body",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{revision:(env.REVISION|tonumber),reviewer_id:env.REVIEWER_ID}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/reviews\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+  },
+  {
+    "id": "list_reviews",
+    "role": "contributor",
+    "fr": "Lister les relectures reçues ou envoyées",
+    "en": "List received or sent review requests",
+    "route": "GET /api/v1/organizations/{org_id}/article-reviews",
+    "status": "200",
+    "output": "ReviewInbox · items, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "view",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/article-reviews?view=${REVIEW_VIEW:-received}&offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "read_article_review",
+    "role": "contributor",
+    "fr": "Lire la révision partagée et ses commentaires privés",
+    "en": "Read the shared revision and its private comments",
+    "route": "GET /api/v1/organizations/{org_id}/article-reviews/{review_id}",
+    "status": "200",
+    "output": "ReviewThread · author, comments, created, draft_id, id, markdown, reviewer, revision, structure, title, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "review_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/article-reviews/$REVIEW_ID?offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "review_illustration",
+    "role": "contributor",
+    "fr": "Télécharger une illustration de cette révision dans OUT",
+    "en": "Download an illustration of this revision into OUT",
+    "route": "GET /api/v1/organizations/{org_id}/article-reviews/{review_id}/images/{digest}",
+    "status": "200",
+    "output": "image/png",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "review_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "digest",
+        "source": "path",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/article-reviews/$REVIEW_ID/images/$DIGEST\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "comment_article",
+    "role": "contributor",
+    "fr": "Commenter la révision ou un bloc précis",
+    "en": "Comment on the revision or a specific block",
+    "route": "POST /api/v1/organizations/{org_id}/article-reviews/{review_id}/comments",
+    "status": "201",
+    "output": "ReviewComment · block_id, by_author, created, position, text",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "review_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "block_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "text",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{revision:(env.REVISION|tonumber),text:\"Atlas P1 OK\",block_id:env.BLOCK_ID}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-reviews/$REVIEW_ID/comments\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+  },
+  {
+    "id": "close_article_review",
+    "role": "contributor",
+    "fr": "Retirer sa demande et supprimer les commentaires",
+    "en": "Withdraw your request and delete its comments",
+    "route": "DELETE /api/v1/organizations/{org_id}/article-reviews/{review_id}",
+    "status": "200",
+    "output": "Done · ok",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "review_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "query",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/article-reviews/$REVIEW_ID?revision=$REVISION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
     "id": "save_draft",
     "role": "contributor",
     "fr": "Enregistrer le texte et vérifier la révision",

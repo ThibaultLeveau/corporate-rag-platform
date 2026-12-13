@@ -14,6 +14,7 @@ from service import (
     article_links,
     article_paste,
     article_publication,
+    article_reviews,
     article_templates,
     articles,
     assistant,
@@ -1353,6 +1354,117 @@ def copy_draft(
             key,
             blocks,
         )
+
+
+reviews = org + "/article-reviews"
+review_path = reviews + "/{review_id}"
+
+
+@router.get(draft + "/reviewers")
+def list_reviewers(
+    org_id: UUID,
+    draft_id: UUID,
+    revision: DraftNumber,
+    db: Db,
+    user: User,
+    name: Annotated[str, Query(max_length=96)] = "",
+    offset: Offset = 0,
+    limit: Limit = 20,
+) -> maintenance.Candidates:
+    return article_reviews.candidates(
+        db,
+        visibility(db, org_id, user, lock=True),
+        draft_id,
+        revision,
+        name,
+        offset,
+        limit,
+    )
+
+
+@router.post(draft + "/reviews", status_code=201)
+def request_review(
+    org_id: UUID,
+    draft_id: UUID,
+    data: article_reviews.ReviewRequest,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    db: Db,
+    user: User,
+) -> article_reviews.ReviewSummary:
+    identity.limit("invite-review:" + str(user.id), 30)
+    rights = visibility(db, org_id, user, lock=True)
+    prior = article_reviews.replay(db, rights, draft_id, data, key)
+    if prior:
+        return prior
+    article_reviews.eligible(db, rights, draft_id, data)
+    snapshot, _, _ = articles.prepare(db, rights, draft_id, data.revision)
+    with Session(engine) as write, write.begin():
+        return article_reviews.invite(
+            write, visibility(write, org_id, user, lock=True), snapshot, data, key
+        )
+
+
+@router.get(reviews)
+def list_reviews(
+    org_id: UUID,
+    db: Db,
+    user: User,
+    view: article_reviews.View = "received",
+    offset: Offset = 0,
+    limit: Limit = 20,
+) -> article_reviews.ReviewInbox:
+    return article_reviews.listing(
+        db, visibility(db, org_id, user, lock=True), view, offset, limit
+    )
+
+
+@router.get(review_path)
+def read_article_review(
+    org_id: UUID,
+    review_id: UUID,
+    db: Db,
+    user: User,
+    offset: Offset = 0,
+    limit: Limit = 20,
+) -> article_reviews.ReviewThread:
+    return article_reviews.thread(
+        db, visibility(db, org_id, user, lock=True), review_id, offset, limit
+    )
+
+
+@router.delete(review_path)
+def close_article_review(
+    org_id: UUID, review_id: UUID, revision: DraftNumber, db: Db, user: User
+) -> s.Done:
+    return article_reviews.close(
+        db, visibility(db, org_id, user, lock=True), review_id, revision
+    )
+
+
+@router.get(review_path + "/images/{digest}", response_class=Response, responses=PNG)
+def review_illustration(
+    org_id: UUID, review_id: UUID, digest: ImageDigest, db: Db, user: User
+) -> Response:
+    identity.limit("illustration:" + str(user.id), 180)
+    raw = article_reviews.image(
+        db, visibility(db, org_id, user, lock=True), review_id, digest
+    )
+    return Response(content=raw, media_type="image/png")
+
+
+@router.post(review_path + "/comments", status_code=201)
+def comment_article(
+    org_id: UUID,
+    review_id: UUID,
+    data: article_reviews.NewComment,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    db: Db,
+    user: User,
+) -> article_reviews.ReviewComment:
+    identity.limit("article-comment:" + str(user.id), 40)
+    return article_reviews.comment(
+        db, visibility(db, org_id, user, lock=True), review_id, data, key
+    )
 
 
 @router.delete(draft)

@@ -117,12 +117,12 @@ class ImageReference(s.Payload):
 
 FIELDS = """d.id,d.revision,d.updated,d.document_id,d.branch_id,d.team_id,CASE WHEN f.root THEN NULL ELSE d.folder_id END AS folder_id,
     d.base_version,coalesce(a.title,d.title) AS title,(d.base_version IS DISTINCT FROM a.latest) AS outdated"""
-SOURCE = (
-    """ FROM article_drafts d
+DRAFT_SOURCE = """ FROM article_drafts d
     LEFT JOIN documents a ON (d.org_id,d.document_id,d.audience)=(a.org_id,a.id,a.audience)
     LEFT JOIN folders f ON (d.org_id,d.folder_id,d.audience)=(f.org_id,f.id,f.audience)
-    WHERE d.user_id=:user AND """
-    + AUDIENCE
+    """
+ELIGIBLE = (
+    AUDIENCE
     + " AND "
     + EDITABLE
     + """
@@ -132,6 +132,9 @@ SOURCE = (
     + """ AND d.base_version>=a.first_visible
        AND d.folder_id IS NOT DISTINCT FROM a.folder_id))"""
 )
+
+
+SOURCE = DRAFT_SOURCE + " WHERE d.user_id=:user AND " + ELIGIBLE
 
 
 def listing(db: Session, rights: Visibility, offset: int, limit: int) -> DraftPage:
@@ -427,6 +430,11 @@ def store(
 
 def image(db: Session, rights: Visibility, ident: UUID, digest: str) -> bytes:
     read(db, rights, ident)
+    return image_bytes(db, rights, ident, digest)
+
+
+def image_bytes(db: Session, rights: Visibility, ident: UUID, digest: str) -> bytes:
+    """The caller must first authorize the draft or its exact review revision."""
     raw = db.scalar(
         text(
             "SELECT content FROM draft_images WHERE org_id=:org AND draft_id=:id AND digest=:digest"
