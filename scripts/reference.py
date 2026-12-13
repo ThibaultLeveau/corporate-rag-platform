@@ -603,6 +603,12 @@ operations = {
         "Compare passages in two ready versions",
         "",
     ),
+    "open_review_copy": (
+        "contributor",
+        "Préparer une revue depuis la transcription publiée",
+        "Start a review from the published transcript",
+        "{expected_latest:(env.LATEST_VERSION|tonumber)}",
+    ),
     "restore_version": (
         "contributor",
         "Restaurer un original dans une nouvelle version",
@@ -899,6 +905,7 @@ def generate() -> None:
             "add_import_items",
             "start_recognition",
             "decide_recognition",
+            "open_review_copy",
         ):
             command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
         if body == "application/octet-stream":

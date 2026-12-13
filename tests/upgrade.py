@@ -672,6 +672,35 @@ def upgrade_originals(org: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0035")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0036")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text("SELECT 1 FROM versions WHERE review_copy_id IS NOT NULL")
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text("""UPDATE versions SET review_copy_id=gen_random_uuid()
+                WHERE document_id=:doc AND number=3"""),
+                keys,
+            )
+        conn.execute(
+            text("""UPDATE versions SET review_copy_id=gen_random_uuid(),copy_actor=author,
+            copy_request=gen_random_uuid(),copy_audience='scope',format='pdf',restored_from=2
+            WHERE document_id=:doc AND number=3"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="transcription reviews"):
+        command.downgrade(config, "0035")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""UPDATE versions SET review_copy_id=NULL,copy_actor=NULL,
+            copy_request=NULL,copy_audience=NULL,format='txt',restored_from=NULL
+            WHERE document_id=:doc AND number=3"""),
+            keys,
+        )
+    command.downgrade(config, "0035")
     with engine.begin() as conn:
         assert not conn.scalar(text("SELECT 1 FROM ocr_runs"))
         conn.execute(

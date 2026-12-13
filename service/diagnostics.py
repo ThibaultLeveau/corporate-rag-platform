@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import schemas as s
-from service.blocks import Cell, Chunk, FileType, Region, Slide
+from service.blocks import LARGE_FORMATS, Cell, Chunk, FileType, Region, Slide
 from service.errors import Problem
 from service.visibility import EDITABLE, VISIBLE, Visibility
 
@@ -127,6 +127,7 @@ class EmbeddingProgress(BaseModel):
 
 
 class Diagnostic(QueueEntry):
+    can_open_review: bool
     excluded_pages: s.ExcludedPages
     has_corrections: bool
     has_blocks: bool
@@ -225,6 +226,10 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
         EXISTS(SELECT FROM ocr_corrections c WHERE (c.org_id,c.document_id,c.version,c.digest,c.audience)=
             (v.org_id,v.document_id,v.number,v.sha256,d.audience)
             AND (v.state='ready' OR (d.latest=v.number AND v.state='review'))) AS has_corrections,
+        COALESCE(d.latest=v.number AND d.published=v.number AND v.state='ready' AND
+            v.format=ANY(CAST(:visual_formats AS text[])) AND v.passage_count>0 AND
+            (SELECT count(*)=min(p.total) AND min(p.total)=max(p.total) FROM extraction_pages p
+             WHERE (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)),false) AS can_open_review,
         v.extraction_reused,EXISTS(SELECT FROM extraction_checkpoints c
             WHERE (c.org_id,c.document_id,c.version)=(v.org_id,v.document_id,v.number)
             AND c.created>clock_timestamp()-interval '24 hours') AS extraction_saved,
@@ -234,7 +239,12 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
         WHERE d.id=:doc AND v.number=:version AND v.number>=d.first_visible AND """
                 + ALLOWED
             ),
-            {**rights.filter(db, s.Scope()), "doc": doc, "version": version},
+            {
+                **rights.filter(db, s.Scope()),
+                "doc": doc,
+                "version": version,
+                "visual_formats": list(LARGE_FORMATS),
+            },
         )
         .mappings()
         .one_or_none()

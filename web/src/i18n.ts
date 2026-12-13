@@ -609,6 +609,10 @@ export const fr = {
     "Comparaison expirée. Réessayez pour rouvrir le texte précédent.",
   recognition_limit:
     "Limite de lecture atteinte. Réessayez pour revenir au texte précédent.",
+  editPublished: "Corriger la transcription",
+  startCopy: "Préparer la revue",
+  copyHint:
+    "La nouvelle version reprendra le fichier et sa transcription, corrections et pages exclues comprises. La version actuelle restera publiée jusqu’à la validation de la nouvelle.",
   readAgain: "Relire des pages",
   readSelection: "Pages à relire",
   readRule: "Mode de lecture",
@@ -1590,6 +1594,10 @@ export const en: typeof fr = {
     "The comparison expired. Retry to reopen the previous draft.",
   recognition_limit:
     "Reading limit reached. Retry to reopen the previous draft.",
+  editPublished: "Correct transcript",
+  startCopy: "Prepare review",
+  copyHint:
+    "The new version will use this file and transcript, including corrections and excluded pages. The current version will stay published until the new one is approved.",
   readAgain: "Reread pages",
   readSelection: "Pages to reread",
   readRule: "Reading mode",

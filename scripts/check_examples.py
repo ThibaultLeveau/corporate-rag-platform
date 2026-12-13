@@ -461,6 +461,19 @@ def exercise(folder: Path) -> None:
     del env["EXCLUDED_PAGES"]
     ready()
     assert run("preview_document")[0]["excluded_pages"] == [3]
+    env.update(LATEST_VERSION="1", IDEMPOTENCY_KEY=str(uuid4()))
+    copy = run("open_review_copy")
+    with (folder / "response.headers").open("rb") as headers_file:
+        headers_file.readline()
+        assert parse_headers(headers_file)["Location"].endswith(
+            "/versions/2/diagnostic"
+        )
+    assert run("open_review_copy")["id"] == copy["id"]
+    ready("review")
+    env["VERSION"] = "2"
+    assert run("read_review")["excluded_pages"] == [3]
+    env["VERSION"] = "1"
+    assert run("preview_document")[0]["excluded_pages"] == [3]
     run("delete_document")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf)
     assert run("set_capture")["enabled"]

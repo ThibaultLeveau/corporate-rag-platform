@@ -20,6 +20,7 @@ import {
 } from "./client";
 import {
   Header,
+  Confirm,
   Modal,
   Loading,
   Feedback,
@@ -390,6 +391,7 @@ export function Diagnostic({
   const { t, number, date } = useText();
   const [review, edit] = useState<Model["Document"]>();
   const [coverage, showCoverage] = useState(false);
+  const [copyKey, prepare] = useState<string>();
   const [inspect, showBlocks] = useState(false);
   const work = useWork();
   const path = { org_id: org.id, document_id: doc };
@@ -563,6 +565,47 @@ export function Diagnostic({
             />
           )}
           <Feedback work={work} />
+          {data.can_open_review && (
+            <button
+              type="button"
+              className="inspectBlocks"
+              onClick={() => prepare(crypto.randomUUID())}
+            >
+              <FilePenLine size={16} /> {t.editPublished}
+            </button>
+          )}
+          {copyKey && (
+            <Confirm
+              title={t.editPublished}
+              label={t.startCopy}
+              danger={false}
+              close={() => prepare(undefined)}
+              description={
+                <>
+                  <strong>
+                    {data.title} · v{number(version)}
+                  </strong>
+                  <br />
+                  {t.copyHint}
+                </>
+              }
+              submit={async () => {
+                await read(
+                  api.POST(
+                    "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review-copy",
+                    {
+                      params: {
+                        path: { ...path, version },
+                        header: { "Idempotency-Key": copyKey },
+                      },
+                      body: { expected_latest: version },
+                    },
+                  ),
+                );
+                finish();
+              }}
+            />
+          )}
           {current && data.state === "review" && (
             <button
               className="primary"

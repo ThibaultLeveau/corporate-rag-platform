@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import library, originals
+from service import diagnostics, library, originals
 from service import schemas as s
 from service.errors import Problem
 from service.visibility import Visibility
@@ -104,6 +104,13 @@ def restore(
         raise Problem("version_conflict", 409)
     if previous.latest.state in ("pending", "indexing", "review"):
         raise Problem("index_busy", 409)
+    return copy_original(db, rights, previous, version)
+
+
+def copy_original(
+    db: Session, rights: Visibility, previous: s.Document, version: int
+) -> s.Document:
+    doc = previous.id
     row = db.execute(
         text("""SELECT storage,format,size,sha256,disk_original FROM versions v JOIN documents d ON
        (d.org_id,d.id)=(v.org_id,v.document_id)
@@ -120,4 +127,70 @@ def restore(
         raw = originals.read(library.FILES / str(row.storage), row.size, row.sha256)
     return library.append_version(
         db, rights, previous, row.format, raw, row.sha256, restored_from=version
+    )
+
+
+def open_review(
+    db: Session,
+    rights: Visibility,
+    doc: UUID,
+    version: int,
+    expected_latest: int,
+    key: UUID,
+) -> s.ReviewCopy:
+    previous = library.document(db, rights, doc, edit=True)
+    params = {
+        "org": rights.org,
+        "doc": doc,
+        "source": version,
+        "actor": rights.user,
+        "key": key,
+    }
+    # The receipt stays with the new edition, including across author changes on retry.
+    previous_job = db.execute(
+        text("""SELECT v.review_copy_id,v.document_id,v.restored_from,v.number,
+        (v.copy_audience=d.audience AND v.restored_from>=d.first_visible) AS visible
+        FROM versions v JOIN documents d ON (d.org_id,d.id)=(v.org_id,v.document_id)
+        WHERE v.org_id=:org AND v.copy_actor=:actor AND v.copy_request=:key"""),
+        params,
+    ).one_or_none()
+    if previous_job:
+        if (
+            previous_job.document_id != doc
+            or previous_job.restored_from != version
+            or version != expected_latest
+        ):
+            raise Problem("version_conflict", 409)
+        if not previous_job.visible:
+            raise Problem()
+        identifier = previous_job.review_copy_id
+        number = previous_job.number
+    else:
+        if (
+            version != expected_latest
+            or previous.latest.number != expected_latest
+            or previous.published != version
+        ):
+            raise Problem("version_conflict", 409)
+        if not diagnostics.diagnose(db, rights, doc, version).can_open_review:
+            raise Problem("invalid", 422)
+        target = copy_original(db, rights, previous, version)
+        number = target.latest.number
+        identifier = db.scalar(
+            text("""UPDATE versions v SET review_copy_id=gen_random_uuid(),copy_actor=:actor,
+            copy_request=:key,copy_audience=d.audience FROM documents d WHERE d.org_id=:org AND d.id=:doc
+            AND d.published=:source AND d.latest=:number AND v.state='pending' AND v.restored_from=:source
+            AND (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
+            RETURNING review_copy_id"""),
+            {**params, "number": number},
+        )
+        if not identifier:
+            raise Problem("version_conflict", 409)
+    current = diagnostics.diagnose(db, rights, doc, number)
+    return s.ReviewCopy(
+        id=identifier,
+        document_id=doc,
+        source=version,
+        version=number,
+        state=current.state,
     )

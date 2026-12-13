@@ -263,6 +263,20 @@ export const fr: Task[] = [
     fix: "Si le résultat est moins fiable, choisissez Garder le texte actuel puis Confirmer le choix. Une lecture sans aucun passage utilisable est refusée. Après expiration ou modification concurrente, rouvrez la revue.",
   },
   {
+    id: "review-copy",
+    role: "contributor",
+    title: "Corriger un document déjà publié",
+    first:
+      "Dans Documents, ouvrez Permanence API puis Traitement. Choisissez Corriger la transcription en bas du rapport.",
+    second:
+      "Vérifiez le titre et la version qui servira de base. Choisissez Préparer la revue.",
+    caption:
+      "La version 1 reste publiée pendant la préparation de la version 2.",
+    result:
+      "Ouvrez À vérifier. Comparez le texte avec l’original, corrigez les passages OCR ou choisissez Relire des pages. Validez la nouvelle version séparément. La publication change après indexation.",
+    fix: "Si la commande manque, contrôlez votre droit de contribution et la dernière version. Terminez une revue déjà ouverte. Pour un fichier ancien sans rapport complet, importez une nouvelle version.",
+  },
+  {
     id: "partial-review",
     role: "contributor",
     title: "Valider une lecture partielle",
@@ -1561,6 +1575,18 @@ export const en: Task[] = [
     result:
       "Choose Apply reading then Confirm choice to replace the text of the selected pages, including their corrections. Other pages and history are retained. In passage 2, change À to A, choose a reason and select Save correction before approving the version.",
     fix: "For a less reliable result, choose Keep current text then Confirm choice. A reading leaving no usable passages is refused. Reopen the review after expiry or a concurrent change.",
+  },
+  {
+    id: "review-copy",
+    role: "contributor",
+    title: "Correct a published document",
+    first:
+      "In Documents, open API on-call and choose Processing. Select Correct transcript at the bottom of the report.",
+    second: "Check the title and source version. Choose Prepare review.",
+    caption: "Version 1 remains published while the system prepares version 2.",
+    result:
+      "Open In review. Check the text against the original and correct OCR passages or choose Reread pages. Approve the new version separately. The publication changes after indexing.",
+    fix: "If the action is missing, check your contributor access and latest version. Complete any open review. For a legacy file without a complete report, upload a new version.",
   },
   {
     id: "partial-review",
