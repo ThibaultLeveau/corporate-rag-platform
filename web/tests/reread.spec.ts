@@ -157,4 +157,47 @@ test("Compare a selected page with its original and apply it before a separate a
   const row = page.locator(".docRow").filter({ hasText: title });
   await expect(row.locator(".green")).toBeVisible({ timeout: 20000 });
   await expect(row).not.toContainText(omitted);
+
+  await button(title).press("Enter");
+  await button(t.catalogueProcessing).press("Enter");
+  await button(t.editPublished).press("Enter");
+  await expect(dialog.last()).toContainText(t.copyHint);
+  await page.keyboard.press("Escape");
+  await expect(button(t.editPublished)).toBeFocused();
+  await button(t.editPublished).press("Enter");
+  await expect(dialog.last()).toContainText(title + " · v1");
+  await screen("review-copy");
+  const copy = page.waitForResponse(
+    (r) => r.url().endsWith("/review-copy") && r.request().method() === "POST",
+  );
+  await button(t.startCopy).press("Enter");
+  const queued = await copy;
+  expect(queued.status()).toBe(202);
+  const diagnostic = queued.headers()["location"];
+  if (!diagnostic) throw new Error("Missing status URL");
+  expect(diagnostic).toMatch(/\/versions\/2\/diagnostic$/);
+  expect((await request.get(diagnostic)).status()).toBe(404);
+  await expect(open).toBeVisible({ timeout: 20000 });
+  await open.press("Enter");
+  await expect(dialog.locator(".coverageNotice")).toHaveCount(0);
+  await expect(dialog.locator(".reviewExcerpt")).toHaveText(
+    "Incident P1 - 15 minutes",
+  );
+  await combo(t.reviewJump).selectOption("2");
+  await expect(label(t.reviewText)).toHaveValue("Annexe A");
+  if (mobile) await button(t.reviewOriginal).press("Enter");
+  await visual();
+  if (mobile) await button(t.reviewTranscript).press("Enter");
+  await expect(button(t.readAgain)).toBeVisible();
+  await button(t.reviewApprove).press("Enter");
+  await expect(dialog).toContainText(t.reviewQuestion);
+  await button(t.reviewApprove).press("Enter");
+  await expect(row.locator(".green")).toBeVisible({ timeout: 20000 });
+  await button(title).press("Enter");
+  await button(t.catalogueProcessing).press("Enter");
+  await expect(dialog.locator(".versionReport")).toContainText(
+    title + " · v2",
+    { timeout: 20000 },
+  );
+  await expect(button(t.editPublished)).toBeVisible();
 });
