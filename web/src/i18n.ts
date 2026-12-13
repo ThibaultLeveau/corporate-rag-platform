@@ -406,6 +406,9 @@ export const fr = {
   articleUrl: "Adresse HTTPS",
   articleTable: "Insérer un tableau",
   articlePicture: "Insérer une image",
+  articlePastedImage: "Image collée",
+  articleImageDestination:
+    "Fermez ce dialogue et choisissez une audience avant de coller l’image.",
   articleAlt: "Texte alternatif",
   articleAltHelp:
     "Décrivez l’information utile de l’image pour les lecteurs et la recherche.",
@@ -423,7 +426,7 @@ export const fr = {
     "Écrivez en Markdown. Pour ajouter une image locale, utilisez l’éditeur.",
   articleLinkInvalid: "Saisissez un lien HTTPS sans identifiants.",
   articleImageInvalid:
-    "Vérifiez le format, la taille et la description de l’image. Retirez les crochets et les barres obliques inverses de la description.",
+    "Vérifiez le format, la taille et la description de l’image. Retirez les crochets, les chevrons et les barres obliques inverses de la description.",
   articleLong:
     "Limite de 120 000 caractères atteinte. Raccourcissez l’article.",
   article_required: "Pour réviser cette source, choisissez Modifier l’article.",
@@ -1453,6 +1456,9 @@ export const en: typeof fr = {
   articleUrl: "HTTPS address",
   articleTable: "Insert table",
   articlePicture: "Insert image",
+  articlePastedImage: "Pasted image",
+  articleImageDestination:
+    "Close this dialog and choose an audience before pasting the image.",
   articleAlt: "Alternative text",
   articleAltHelp:
     "Describe the information readers and search need from this image.",
@@ -1469,7 +1475,7 @@ export const en: typeof fr = {
   articleFormatHint: "Write in Markdown. Use the editor to add a local image.",
   articleLinkInvalid: "Enter an HTTPS link without credentials.",
   articleImageInvalid:
-    "Check the image format, size and description. Remove square brackets and backslashes from the description.",
+    "Check the image format, size and description. Remove square brackets, angle brackets and backslashes from the description.",
   articleLong:
     "The 120,000 character limit has been reached. Shorten this article.",
   article_required: "To revise this source, choose Edit article.",

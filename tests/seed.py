@@ -92,6 +92,8 @@ def seed() -> None:
                 "mobile.markdown",
                 "desktop.paste",
                 "mobile.paste",
+                "desktop.clipboard",
+                "mobile.clipboard",
                 "desktop.articles",
                 "mobile.articles",
                 "desktop.maintenance",

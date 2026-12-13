@@ -932,6 +932,19 @@ export const fr: Task[] = [
     fix: "Si la commande reste indisponible, corrigez l’erreur de sauvegarde ou comparez les saisies. Pour un article publié, ouvrez la source puis Télécharger le fichier.",
   },
   {
+    id: "article-clipboard",
+    role: "contributor",
+    title: "Coller une capture dans un article",
+    first:
+      "Dans Créer un article, choisissez l’audience. En mode Éditeur, placez le curseur et collez une image PNG, JPEG ou WebP de 2 Mio au maximum avec Ctrl+V ou ⌘V.",
+    second:
+      "Vérifiez le format et la taille. Dans Texte alternatif, expliquez l’information utile en 160 caractères maximum. Cliquez sur Insérer, puis vérifiez la capture dans Aperçu.",
+    caption: "Le format, la taille et la description de la capture avant envoi",
+    result:
+      "Échap annule le collage. Sur une page vierge, Insérer crée un brouillon privé. Après publication, la recherche utilise la description de l’image.",
+    fix: "Après une coupure, réessayez Insérer dans le même dialogue. En cas de conflit, comparez les textes avant de recoller. Si le presse-papiers contient plusieurs images, copiez-les une par une.",
+  },
+  {
     id: "article-image",
     role: "contributor",
     title: "Décrire une image pour les lecteurs et la recherche",
@@ -942,7 +955,7 @@ export const fr: Task[] = [
     caption: "Image locale et description avant insertion",
     result:
       "L’image est conservée avec le brouillon. La recherche utilise sa description. Pour une reconnaissance automatique du texte d’un scan, importez le fichier séparément.",
-    fix: "En cas de refus, réduisez les dimensions ou la taille de l’image. Retirez les crochets et les barres obliques inverses de la description. Chaque brouillon accepte douze images.",
+    fix: "En cas de refus, réduisez les dimensions ou la taille de l’image. Retirez les crochets, les chevrons et les barres obliques inverses de la description. Chaque brouillon accepte douze images.",
   },
   {
     id: "article-markdown",
@@ -2402,6 +2415,19 @@ export const en: Task[] = [
     fix: "If the action stays unavailable, resolve the save error or compare edits. For a published article, open the source and choose Download file.",
   },
   {
+    id: "article-clipboard",
+    role: "contributor",
+    title: "Paste a screenshot into an article",
+    first:
+      "In Create article, choose the audience. In Editor, place the cursor and press Ctrl+V or ⌘V to paste one PNG, JPEG or WebP image up to 2 MiB.",
+    second:
+      "Check the format and size. Enter Alternative text describing the key information in up to 160 characters. Select Insert, then check the screenshot in Preview.",
+    caption: "Screenshot format, size and description before upload",
+    result:
+      "Escape cancels the paste. On a blank page, Insert creates a private draft. After publication, search uses the image description.",
+    fix: "If disconnected, try Insert again in the same dialog. In a conflict, compare both texts before pasting again. Copy multiple images one at a time.",
+  },
+  {
     id: "article-image",
     role: "contributor",
     title: "Describe an image for readers and search",
@@ -2412,7 +2438,7 @@ export const en: Task[] = [
     caption: "Local image and description before insertion",
     result:
       "The draft stores the image. Search uses its description. Upload a scan separately if you need automatic text recognition.",
-    fix: "If rejected, reduce the image dimensions or file size. Remove square brackets and backslashes from the description. Each draft can hold twelve images.",
+    fix: "If rejected, reduce the image dimensions or file size. Remove square brackets, angle brackets and backslashes from the description. Each draft can hold twelve images.",
   },
   {
     id: "article-markdown",

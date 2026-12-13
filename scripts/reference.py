@@ -659,9 +659,9 @@ operations = {
     ),
     "upload_illustration": (
         "contributor",
-        "Nettoyer et joindre une image au brouillon",
-        "Normalize and attach an image to a draft",
-        '{format:"png",content:env.IMAGE_BASE64,sha256:env.IMAGE_SHA256}',
+        "Nettoyer une image et obtenir sa référence Markdown pour cette révision",
+        "Normalize an image and obtain its Markdown reference for this revision",
+        '{format:"png",content:env.IMAGE_BASE64,sha256:env.IMAGE_SHA256,revision:(env.REVISION|tonumber),alternative:"Atlas"}',
     ),
     "draft_illustration": (
         "contributor",

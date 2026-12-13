@@ -219,6 +219,10 @@ Le collage Word ou HTML passe par **Vérifier le collage** avant insertion. Les 
 
 Word or HTML paste opens **Review pasted content** before insertion. The editor includes **Callout** and **Code block**. Exercise `tests/test_article_paste.py` and `web/tests/article-paste.spec.ts` with `make check`. No additional migration.
 
+Dans **Éditeur**, collez une image, décrivez-la et confirmez avec **Insérer**. `make check` couvre la perte de réponse dans `web/tests/article-clipboard.spec.ts` et la révocation pendant la conversion dans `tests/test_article_clipboard.py`. Pas de migration supplémentaire.
+
+In **Editor**, paste an image, describe it and confirm with **Insert**. `make check` covers lost responses in `web/tests/article-clipboard.spec.ts` and revocation during conversion in `tests/test_article_clipboard.py`. No additional migration.
+
 ### Suivi des contenus / Content reviews
 
 La migration 0014 ajoute aux documents et articles une attribution facultative, une échéance de révision et une expiration à la seconde. Dans **Documents → Révisions**, les contributeurs peuvent filtrer par responsable, vérifier une version précise puis fixer une autre date en UTC. Une échéance de révision laisse le contenu disponible. L’expiration coupe l’accès aux sources et aux réponses dépendantes, même si le worker est arrêté. Un renouvellement explicite peut rétablir les liens de la même version. Une archive reste archivée. Sauvegardez ensemble la base et les fichiers, appliquez la migration et actualisez API et worker ensemble. `make check` couvre les conflits, les transferts, l’expiration pendant la génération et le refus après restauration.

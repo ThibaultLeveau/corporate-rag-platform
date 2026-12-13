@@ -30,9 +30,14 @@ import {
 import { useText } from "./i18n";
 import { ArticleContents, type Layout } from "./article-contents";
 import { Actions, Modal, Feedback } from "./shared";
-import { api, read, useWork, Failure, type Model } from "./client";
+import { useWork, Failure, type Model } from "./client";
 import { ArticleTarget } from "./article-target";
-import { payload } from "./import-files";
+import {
+  imageFormat,
+  insertImage,
+  type ImageTarget,
+  type PastedImage,
+} from "./article-image";
 import { safeHref, mediaURL, safeMarkdown } from "./article-content";
 
 type Props = {
@@ -43,7 +48,8 @@ type Props = {
   focusStart?: boolean;
   media: string;
   change?: (text: string) => void;
-  draft?: { org_id: string; draft_id: string };
+  imageTarget?: ImageTarget;
+  saving?: boolean;
 };
 
 export default function RichArticle({
@@ -53,7 +59,8 @@ export default function RichArticle({
   citation,
   media,
   change,
-  draft,
+  imageTarget,
+  saving,
   focusStart,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
@@ -64,6 +71,8 @@ export default function RichArticle({
   const [, refresh] = useState(0);
   const [failed, fail] = useState(false);
   const [paste, setPaste] = useState<Paste>();
+  const [picture, receive] = useState<PastedImage>();
+  const [imageError, rejectFile] = useState("");
   const [limit, tooLong] = useState(false);
   const editable = !!change;
   useEffect(() => {
@@ -124,7 +133,18 @@ export default function RichArticle({
               const html = event.clipboardData?.getData("text/html") ?? "";
               const plain = event.clipboardData?.getData("text/plain") ?? "";
               tooLong(false);
-              if (html && !view.state.selection.$from.parent.type.spec.code) {
+              rejectFile("");
+              const files = event.clipboardData?.files;
+              const code = view.state.selection.$from.parent.type.spec.code;
+              // A word processor can include a thumbnail alongside the full text.
+              // Never upload that thumbnail instead of reviewing the pasted text.
+              if (files?.length && !(html && plain.trim())) {
+                const file = files.item(0);
+                if (files.length !== 1 || !file) rejectFile(t.paste_image);
+                else if (code || !file.type || !imageFormat(file))
+                  rejectFile(t.articleImageInvalid);
+                else receive({ file, state: view.state });
+              } else if (html && !code) {
                 setPaste({ state: view.state, html, plain });
               } else if (plain) {
                 if (plain.length > 240000 || Array.from(plain).length > 120000)
@@ -143,6 +163,7 @@ export default function RichArticle({
         },
         onUpdate({ editor }) {
           tooLong(false);
+          rejectFile("");
           props.current.change?.(editor.getMarkdown());
         },
         onTransaction: () => refresh((n) => n + 1),
@@ -173,7 +194,21 @@ export default function RichArticle({
       {editor && !editable && (
         <ArticleContents editor={editor} layout={layout} />
       )}
-      {editor && editable && <Tools editor={editor} draft={draft} />}
+      {editor && editable && imageTarget && (
+        <Tools
+          editor={editor}
+          imageTarget={imageTarget}
+          saved={!!media}
+          picture={picture}
+          saving={saving}
+          clear={() => receive(undefined)}
+        />
+      )}
+      {imageError && (
+        <p className="error" role="alert">
+          {imageError}
+        </p>
+      )}
       {limit && (
         <p role="alert" className="error">
           {t.articleLong}
@@ -200,20 +235,38 @@ export default function RichArticle({
 
 function Tools({
   editor: e,
-  draft,
+  imageTarget,
+  saved,
+  picture,
+  clear,
+  saving,
 }: {
   editor: Editor;
-  draft: Props["draft"];
+  imageTarget: ImageTarget;
+  saved: boolean;
+  picture?: PastedImage;
+  clear: () => void;
+  saving?: boolean;
 }) {
-  const { t } = useText();
+  const { t, fileSize } = useText();
+  const [description, describe] = useState("");
+  const altField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (picture) altField.current?.focus();
+  }, [picture]);
   const [fileName, chooseFile] = useState("");
-  const [tool, show] = useState<"image" | "link">();
+  const [picked, show] = useState<"image" | "link">();
+  const tool = picture ? "image" : picked;
   const work = useWork();
   const close = () => {
     show(undefined);
     chooseFile("");
+    clear();
+    describe("");
     work.clear();
-    e.commands.focus();
+    // The dialog synchronously restores focus to the paste origin. A queued
+    // editor focus would steal it back from the next keyboard action.
+    if (!picture) e.commands.focus();
   };
   const activeLink = e.getAttributes("link").href;
   function command(
@@ -312,7 +365,7 @@ function Tools({
           command(Unlink, t.articleRemoveLink, () =>
             e.chain().focus().extendMarkRange("link").unsetLink().run(),
           )}
-        {draft && command(ImagePlus, t.articlePicture, () => show("image"))}
+        {saved && command(ImagePlus, t.articlePicture, () => show("image"))}
         {command(
           Table2,
           t.articleTable,
@@ -377,39 +430,7 @@ function Tools({
                       .run();
                   }
                 } else {
-                  if (!draft) throw new Failure("not_found");
-                  const file = data.get("image"),
-                    alt = String(data.get("alt")).trim();
-                  const format =
-                    file instanceof File
-                      ? file.name.split(".").pop()?.toLowerCase()
-                      : undefined;
-                  if (
-                    !(file instanceof File) ||
-                    file.size > 2097152 ||
-                    !alt ||
-                    /[\[\]\\]/.test(alt) ||
-                    !(
-                      format === "jpg" ||
-                      format === "jpeg" ||
-                      format === "png" ||
-                      format === "webp"
-                    )
-                  )
-                    throw new Failure("articleImageInvalid");
-                  const result = await read(
-                    api.POST(
-                      "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/images",
-                      {
-                        params: { path: draft },
-                        body: { format, ...(await payload(file)) },
-                      },
-                    ),
-                  );
-                  e.chain()
-                    .focus()
-                    .setImage({ src: "media/" + result.sha256, alt })
-                    .run();
+                  await insertImage(e, imageTarget, data, picture);
                 }
                 close();
               });
@@ -430,28 +451,54 @@ function Tools({
               </label>
             ) : (
               <>
-                <label>
-                  <span className="articlePick">
-                    <ImagePlus size={16} /> {fileName || t.articlePicture}
-                    <input
-                      type="file"
-                      onChange={(event) =>
-                        chooseFile(event.target.files?.[0]?.name ?? "")
-                      }
-                      name="image"
-                      aria-label={t.articlePicture}
-                      aria-describedby="article-image-limit"
-                      required
-                      accept=".png,.jpeg,.jpg,.webp"
-                    />
-                  </span>
-                  <small id="article-image-limit">{t.articleImageHelp}</small>
-                </label>
+                {picture ? (
+                  <div className="articlePick pasted">
+                    <ImagePlus size={16} />
+                    <span>{t.articlePastedImage}</span>
+                    <small>
+                      {imageFormat(picture.file)?.toUpperCase()} ·{" "}
+                      {fileSize(picture.file.size)}
+                    </small>
+                  </div>
+                ) : (
+                  <label>
+                    <span className="articlePick">
+                      <ImagePlus size={16} /> {fileName || t.articlePicture}
+                      <input
+                        type="file"
+                        onChange={(event) =>
+                          chooseFile(event.target.files?.[0]?.name ?? "")
+                        }
+                        name="image"
+                        aria-label={t.articlePicture}
+                        aria-describedby="article-image-limit"
+                        required
+                        accept=".png,.jpeg,.jpg,.webp"
+                      />
+                    </span>
+                    <small id="article-image-limit">{t.articleImageHelp}</small>
+                  </label>
+                )}
                 <label>
                   {t.articleAlt}
-                  <input
-                    type="text"
+                  <textarea
+                    className="imageDescription"
+                    ref={altField}
+                    rows={2}
                     name="alt"
+                    value={description}
+                    onChange={(event) =>
+                      describe(event.target.value.replace(/[\r\n]+/g, " "))
+                    }
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "Enter" &&
+                        !event.nativeEvent.isComposing
+                      ) {
+                        event.preventDefault();
+                        event.currentTarget.form?.requestSubmit();
+                      }
+                    }}
                     aria-label={t.articleAlt}
                     aria-describedby="article-alt-help"
                     required
@@ -462,7 +509,14 @@ function Tools({
               </>
             )}
             <Feedback work={work} />
-            <Actions busy={work.busy} close={close}>
+            <Actions
+              busy={work.busy}
+              close={close}
+              disabled={
+                tool === "image" &&
+                (!description.trim() || (!picture && !fileName) || saving)
+              }
+            >
               {t.articleInsert}
             </Actions>
           </form>

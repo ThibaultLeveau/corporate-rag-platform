@@ -1,16 +1,17 @@
 """Private drafts and atomic publication through the standard ingestion queue."""
 
 import hashlib
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from threading import BoundedSemaphore
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID, uuid4
 
-from pydantic import AfterValidator, Field, TypeAdapter
+from pydantic import AfterValidator, Field, TypeAdapter, model_validator
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -86,10 +87,32 @@ class ArticleImage(s.Upload):
     content: str = Field(
         min_length=4, max_length=2796204, json_schema_extra={"format": "byte"}
     )
+    revision: int | None = Field(default=None, ge=1, le=2147483647, strict=True)
+    alternative: str | None = Field(default=None, min_length=1, max_length=160)
+
+    @model_validator(mode="after")
+    def check_reference(self) -> Self:
+        # Legacy file pickers only request a digest. A ready-to-insert reference
+        # binds both the description and its destination to one draft revision.
+        alt = self.alternative
+        if (self.revision is None) != (alt is None):
+            raise ValueError("invalid_reference")
+        if alt is not None and (
+            not clean(alt).strip()
+            or alt != alt.strip()
+            or re.search(
+                r"[\[\]<>\\\t\r\n\u2028-\u202e\u2066-\u2069]|data\s*:\s*image",
+                alt,
+                re.IGNORECASE,
+            )
+        ):
+            raise ValueError("invalid_reference")
+        return self
 
 
 class ImageReference(s.Payload):
     sha256: str
+    markdown: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 FIELDS = """d.id,d.revision,d.updated,d.document_id,d.branch_id,d.team_id,CASE WHEN f.root THEN NULL ELSE d.folder_id END AS folder_id,
@@ -372,7 +395,13 @@ def normalized(data: ArticleImage) -> bytes:
     return proc.stdout
 
 
-def store(db: Session, rights: Visibility, ident: UUID, raw: bytes) -> ImageReference:
+def store(
+    db: Session,
+    rights: Visibility,
+    ident: UUID,
+    raw: bytes,
+    alternative: str | None = None,
+) -> ImageReference:
     digest = hashlib.sha256(raw).digest()
     params = {"org": rights.org, "id": ident, "digest": digest}
     count, exists = db.execute(
@@ -390,7 +419,10 @@ def store(db: Session, rights: Visibility, ident: UUID, raw: bytes) -> ImageRefe
             ),
             {**params, "raw": raw},
         )
-    return ImageReference(sha256=digest.hex())
+    return ImageReference(
+        sha256=digest.hex(),
+        markdown=f"![{alternative}](media/{digest.hex()})" if alternative else None,
+    )
 
 
 def image(db: Session, rights: Visibility, ident: UUID, digest: str) -> bytes:

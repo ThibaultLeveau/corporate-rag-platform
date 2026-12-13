@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  Failure,
   read,
   useLoad,
   useWork,
@@ -325,16 +326,17 @@ function DraftEditor({
           deny(true);
       });
   });
-  async function save() {
+  async function save(forImage = false) {
     if (
       lock.current ||
-      !dirty ||
+      (!dirty && !forImage) ||
       !valid ||
       conflict ||
       denied ||
       finished.current
     )
       return;
+    if (stored && !dirty) return stored;
     lock.current = true;
     setSaving(true);
     try {
@@ -370,7 +372,13 @@ function DraftEditor({
       }
       current.current = data;
       remember(data);
-      warn(!stored && data.revision !== 1 ? "draft_conflict" : "");
+      const collision = !stored && data.revision !== 1;
+      warn(collision ? "draft_conflict" : "");
+      if (collision) {
+        if (forImage) throw new Failure("draft_conflict");
+        return;
+      }
+      return data;
     } catch (e) {
       const code = reason(e);
       if (["unauthorized", "not_found", "forbidden"].includes(code)) deny(true);
@@ -388,6 +396,7 @@ function DraftEditor({
           creation.current = undefined;
         warn(code);
       }
+      if (forImage) throw e;
     } finally {
       lock.current = false;
       setSaving(false);
@@ -420,6 +429,17 @@ function DraftEditor({
     target,
     parent,
   ]);
+  async function imageTarget() {
+    if (denied || finished.current) throw new Failure("not_found");
+    if (conflict) throw new Failure("draft_conflict");
+    if (stale) throw new Failure("draft_outdated");
+    if (!stored && !destination) throw new Failure("articleImageDestination");
+    if (!valid) throw new Failure("articleLong");
+    const data = await save(true);
+    if (!data) throw new Failure("busy");
+    if (data.outdated) throw new Failure("draft_outdated");
+    return { path: draftParams(org, data).path, revision: data.revision };
+  }
   function change(text: string) {
     if (error && !conflict && !stale) warn("");
     write(text);
@@ -590,7 +610,8 @@ function DraftEditor({
                     stored.id
                   : ""
               }
-              draft={stored ? draftParams(org, stored).path : undefined}
+              imageTarget={imageTarget}
+              saving={saving}
               change={mode === "rich" ? change : undefined}
             />
           </Suspense>
