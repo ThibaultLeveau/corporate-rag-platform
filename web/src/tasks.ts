@@ -736,13 +736,13 @@ export const fr: Task[] = [
     role: "member",
     title: "Retrouver une procédure par son étiquette",
     first:
-      "Dans Documents, vérifiez que la procédure P1 porte l’étiquette support. Dans Assistant, ouvrez le dossier Opérations avec ses sous-dossiers.",
+      "Dans Documents, vérifiez que le PDF Procédure P1 porte l’étiquette support. Dans Assistant, ouvrez le dossier Opérations avec ses sous-dossiers.",
     second:
-      "Saisissez « Quel délai annonce le support ? » puis appuyez sur Entrée. Comparez avec la question qui utilise le code P1.",
+      "Saisissez « Quel délai annonce le support ? » puis appuyez sur Entrée. Ouvrez la citation [1] sous la réponse.",
     caption:
-      "L’assistant retrouve les 15 minutes du document P1 à partir du terme support.",
+      "La source de la réponse indique 15 minutes à la page 2 de Procédure P1.",
     result:
-      "Une étiquette complète aide à classer un passage par publication autorisée. Ouvrez [1] pour vérifier le délai dans la procédure elle-même.",
+      "Une étiquette complète aide à classer un passage par publication autorisée. Vérifiez le délai dans le texte du PDF. Une recherche sur le titre de la couverture permet aussi de retrouver la première page.",
     fix: "Pour une étiquette composée, gardez tous les mots dans l’ordre. Si une autre procédure est mieux classée, cochez le bon fichier dans Documents puis choisissez Interroger la sélection.",
   },
   {
@@ -1713,13 +1713,12 @@ export const en: Task[] = [
     role: "member",
     title: "Find a procedure by its tag",
     first:
-      "In Documents, check that the P1 procedure has the support tag. In Assistant, open the Opérations folder including its subfolders.",
+      "In Documents, check that the Procédure P1 PDF has the support tag. In Assistant, open the Opérations folder including its subfolders.",
     second:
-      "Enter “What delay does support specify?” and press Enter. Compare with the question using the P1 code.",
-    caption:
-      "The assistant finds 15 minutes in the P1 document using the term support.",
+      "Enter “What delay does support specify?” and press Enter. Open citation [1] below the answer.",
+    caption: "The cited source shows 15 minutes on page 2 of Procédure P1.",
     result:
-      "A complete tag helps rank one passage per authorized publication. Open [1] to check the response time in the procedure itself.",
+      "A complete tag helps rank one passage per authorized publication. Verify the response time in the PDF text. You can also search for the cover title to find the first page.",
     fix: "For a multiword tag, keep all words in order. If another procedure ranks higher, check the right file in Documents and choose Ask about selection.",
   },
   {
