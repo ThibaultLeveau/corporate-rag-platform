@@ -30,6 +30,10 @@ test:
 	bash scripts/test.sh
 check: lint audit test
 
+.PHONY: measure-ocr
+measure-ocr:
+	bash scripts/test.sh measure-ocr
+
 .PHONY: measure-imports
 measure-imports:
 	bash scripts/test.sh measure-imports

@@ -5,7 +5,7 @@ export EMBEDDING_MODELS='["fixture","alternate"]' EMBEDDING_MODEL=fixture EMBEDD
 export FILES_DIR=$(mktemp -d)
 export DB_PASSWORD=$(openssl rand -hex 32)
 export DB_PORT=55483 DB_HOST=127.0.0.1 APP_PORT=18417
-if [[ "${1:-}" == measure-imports ]]; then
+if [[ "${1:-}" == measure-imports || "${1:-}" == measure-ocr ]]; then
   export DB_PORT=55484 APP_PORT=18521
 fi
 export BASE_URL="http://127.0.0.1:$APP_PORT"
@@ -25,6 +25,15 @@ recovery() {
 trap 'recovery down --volumes; stack down --volumes; rm -rf "$FILES_DIR"' EXIT
 stack up --wait db
 alembic upgrade head
+if [[ "${1:-}" == measure-ocr ]]; then
+  stack up --build --wait
+  python -m tests.seed
+  python -m tests.ocr_duration "$(stack ps -q worker)" "rag-check-$$"
+  stack exec -T worker sh -ec '
+    cat /sys/fs/cgroup/memory.peak
+    grep ^usage_usec /sys/fs/cgroup/cpu.stat'
+  exit 0
+fi
 if [[ "${1:-}" == measure-imports ]]; then
   stack up --build --wait
   python -m tests.corpus
@@ -57,6 +66,7 @@ EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python examples/administrat
 python -m tests.seed
 # Interrupt only the worker of this disposable Compose project.
 python -m tests.import_drill "$(stack ps -q worker)" "rag-check-$$"
+python -m tests.ocr_drill "$(stack ps -q worker)" "rag-check-$$"
 npm --prefix web run e2e
 python -m tests.recovery prepare
 # Stop both writers before capturing the database and matching private volume.
