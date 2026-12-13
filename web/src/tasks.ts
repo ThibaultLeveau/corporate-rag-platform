@@ -81,12 +81,12 @@ export const fr: Task[] = [
     first:
       "Dans Assistant, choisissez le périmètre de la fiche Atlas. Saisissez « Quel délai pour REF-4260 ? » dans Votre question et appuyez sur Entrée.",
     second:
-      "Ouvrez [1]. Comparez la référence complète du titre au code demandé, puis vérifiez le chiffre et son unité dans le passage.",
+      "Ouvrez [1]. Comparez la référence complète du titre au code demandé, puis vérifiez le chiffre, son signe et son unité dans le passage. Pour un prix, vérifiez aussi la devise.",
     caption:
       "Le titre identifie la fiche REF-4260. Le passage indique 20 minutes pour un incident P1.",
     result:
-      "Le code peut figurer uniquement dans le titre ou la section. La réponse doit s’appuyer sur le texte cité.",
-    fix: "Sans source pour REF-42600, l’assistant s’abstient. Vérifiez le dernier chiffre ainsi que les tirets, le périmètre et la version publiée.",
+      "Le titre ou la section peut porter le code. Dans le passage, vérifiez que le délai correspond à la bonne priorité. Si P1 et P2 partagent une ligne, utilisez la valeur associée à P1.",
+    fix: "Après une abstention, vérifiez le code complet, le périmètre et la version. Demandez une seule priorité. Si la ligne reste ambiguë, ouvrez le fichier original dans Documents.",
   },
   {
     id: "source",
@@ -1029,12 +1029,12 @@ export const en: Task[] = [
     first:
       "In Assistant, choose the scope containing the Atlas record. Enter “What is the P1 delay for REF-4260?” in Your question and press Enter.",
     second:
-      "Open [1]. Compare the full reference in the title with the code you requested, then check the figure and its unit in the passage.",
+      "Open [1]. Compare the full reference in the title with the code you requested, then check the figure, its sign and its unit in the passage. For a price, check the currency too.",
     caption:
       "The title identifies record REF-4260. The passage gives 20 minutes for a P1 incident.",
     result:
-      "A code may appear only in the title or section. The answer must be supported by the quoted text.",
-    fix: "Without a source for REF-42600 the assistant abstains. Check the last digit, hyphens, scope and published version.",
+      "The title or section may contain the code. Check that the response time in the passage matches the right priority. If P1 and P2 share a line, use the value associated with P1.",
+    fix: "After an abstention, check the full code, scope and version. Ask about one priority at a time. If the line is still ambiguous, open the original file in Documents.",
   },
   {
     id: "source",
