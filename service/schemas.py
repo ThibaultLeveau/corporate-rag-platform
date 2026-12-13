@@ -629,7 +629,11 @@ class ReviewFocus(BaseModel):
     reason: LayerWarning
 
 
+CorrectionReason = Literal["number", "reference", "wording", "spacing"]
+
+
 class ReviewPage(BaseModel):
+    has_corrections: bool
     priorities: list[ReviewFocus]
     revision: int
     total: int
@@ -637,6 +641,7 @@ class ReviewPage(BaseModel):
 
 
 class ReviewAction(Payload):
+    reason: CorrectionReason | None = None
     revision: int = Field(strict=True, ge=1, le=2147483647)
     action: Literal["correct", "approve", "reject"]
     position: int | None = Field(default=None, ge=1, le=1200, strict=True)
@@ -651,5 +656,9 @@ class ReviewAction(Payload):
         if self.action == "correct":
             if self.position is None or not self.body or not self.body.strip():
                 raise ValueError("Choose a passage and enter text")
-        elif self.position is not None or self.body is not None:
+        elif (
+            self.position is not None
+            or self.body is not None
+            or self.reason is not None
+        ):
             raise ValueError("Save the correction before deciding")

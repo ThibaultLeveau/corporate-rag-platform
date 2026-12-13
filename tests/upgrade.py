@@ -634,6 +634,24 @@ def upgrade_originals(org: UUID) -> None:
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM pdf_pages WHERE document_id=:doc"), keys)
     command.downgrade(config, "0029")
+    command.upgrade(config, "0030")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0031")
+    with engine.begin() as conn:
+        assert not conn.scalar(text("SELECT 1 FROM ocr_corrections"))
+        conn.execute(
+            text("""INSERT INTO ocr_corrections(org_id,document_id,version,revision,audience,
+            digest,position,page,location,previous_text,revised_text,reason,author_id,author_name)
+            SELECT :org,:doc,3,2,'o',sha256,1,1,jsonb_build_object('kind','region'),
+            'I5','15','number',:user,'Atlas' FROM versions WHERE document_id=:doc AND number=3"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="OCR correction history"):
+        command.downgrade(config, "0030")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM ocr_corrections WHERE document_id=:doc"), keys)
+    command.downgrade(config, "0030")
     command.upgrade(config, "head")
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200

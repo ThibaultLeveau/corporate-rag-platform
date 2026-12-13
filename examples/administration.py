@@ -276,17 +276,27 @@ def main() -> None:
         region = versions + "/4/regions/2"
         assert member.get(region).raise_for_status().content.startswith(b"\x89PNG")
         assert owner.get(region).status_code == 404
+        before = checked["items"][1]["chunk"]["body"]
+        assert "15 minutes" in before
+        # The isolated demonstration standardizes punctuation on the scan.
+        revised_text = "Incident P1 : 15 minutes."
         member.post(
             review,
             json={
                 "action": "correct",
                 "position": 2,
-                "body": "Incident P1 : 15 minutes",
+                "body": revised_text,
+                "reason": "wording",
                 "revision": checked["revision"],
             },
         ).raise_for_status()
         revised = member.get(review).raise_for_status().json()
         assert revised["items"][1]["chunk"]["location"]["corrected"]
+        corrections = versions + "/4/corrections?position=2"
+        edit = member.get(corrections).raise_for_status().json()["items"][0]
+        assert edit["before"] == before and edit["after"] == revised_text
+        assert edit["reason"] == "wording" and edit["revision"] == revised["revision"]
+        assert owner.get(corrections).status_code == 404
         member.post(
             review, json={"action": "approve", "revision": revised["revision"]}
         ).raise_for_status()

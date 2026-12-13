@@ -125,7 +125,13 @@ def exercise(folder: Path) -> None:
         except AssertionError as error:
             raise AssertionError(name) from error
         if (
-            name in {"show_region", "draft_illustration", "article_illustration"}
+            name
+            in {
+                "correction_region",
+                "show_region",
+                "draft_illustration",
+                "article_illustration",
+            }
             and not expected
         ):
             assert out.read_bytes().startswith(b"\x89PNG")
@@ -370,10 +376,34 @@ def exercise(folder: Path) -> None:
         env["REVIEW_REVISION"] = str(pending["revision"])
         env["POSITION"] = str(line["position"])
         run("show_region")
+        expected = line["chunk"]["body"]
+        if source == "png":
+            expected = expected.replace("15 minutes", "15 min")
+            env.update(
+                REVIEW_ACTION="correct",
+                CORRECTION_TEXT=expected,
+                CORRECTION_REASON="wording",
+            )
+            assert run("submit_review")["latest"]["state"] == "review"
+            assert run("submit_review", 409)["code"] == "review_conflict"
+            del env["CORRECTION_TEXT"], env["CORRECTION_REASON"]
+            entry = run("list_corrections")["items"][0]
+            assert (
+                entry["before"] == line["chunk"]["body"] and entry["after"] == expected
+            )
+            env.update(
+                CORRECTION_REVISION=str(entry["revision"]),
+                REVIEW_REVISION=str(run("read_review")["revision"]),
+            )
+            run("correction_region")
+        env["REVIEW_ACTION"] = "approve"
         assert run("submit_review")["latest"]["state"] == "pending"
         ready()
         run("show_region")
-        assert run("preview_document")[1]["body"] == line["chunk"]["body"]
+        assert run("preview_document")[1]["body"] == expected
+        if source == "png":
+            assert run("list_corrections")["items"][0] == entry
+            run("correction_region")
         run("delete_document")
         run("show_region", 404)
     env.update(REQUEST_ID=str(uuid4()), POSITION="1")

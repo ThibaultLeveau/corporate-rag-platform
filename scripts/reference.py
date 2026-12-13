@@ -375,9 +375,21 @@ operations = {
     ),
     "submit_review": (
         "contributor",
-        "Valider tous les passages de la révision relue",
-        "Approve every passage in the reviewed revision",
-        '{revision:(env.REVIEW_REVISION|tonumber),action:"approve"}',
+        "Corriger un passage ou valider la révision relue",
+        "Correct a passage or approve the reviewed revision",
+        '{revision:(env.REVIEW_REVISION|tonumber)} + (if env.REVIEW_ACTION=="correct" then {action:"correct",position:(env.POSITION|tonumber),body:env.CORRECTION_TEXT,reason:env.CORRECTION_REASON} elif env.REVIEW_ACTION=="approve" and (env.CORRECTION_TEXT|not) then {action:"approve"} else error("REVIEW_ACTION") end)',
+    ),
+    "list_corrections": (
+        "contributor",
+        "Comparer les corrections d’un passage dans son audience d’origine",
+        "Compare revisions of a passage in its original audience",
+        "",
+    ),
+    "correction_region": (
+        "contributor",
+        "Ouvrir la zone d’origine associée à une correction",
+        "Open the original region for a correction",
+        "",
     ),
     "show_region": (
         "member",
@@ -841,6 +853,10 @@ def generate() -> None:
             url += "?facet=author&folder_id=$FOLDER_ID&query=minutes&file_type=txt&language=fr&limit=20"
         if action == "list_search_checks":
             url += "?document_id=$DOCUMENT_ID&offset=0&limit=20"
+        if action == "list_corrections":
+            url += "?position=$POSITION&offset=0&limit=20"
+        if action == "correction_region":
+            url = url.replace("$REVISION", "$CORRECTION_REVISION")
         if action == "read_review":
             url += "?offset=0&limit=20"
         if action == "compare_versions":

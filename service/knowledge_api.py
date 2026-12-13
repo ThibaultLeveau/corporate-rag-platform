@@ -13,6 +13,7 @@ from service import (
     assistant,
     catalogue,
     conversations,
+    corrections,
     diagnostics,
     embeddings,
     filing,
@@ -887,6 +888,28 @@ def set_capture(
     return review.configure(db, org_id, data)
 
 
+@router.get(doc + "/versions/{version}/corrections")
+def list_corrections(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    db: Db,
+    user: User,
+    position: Annotated[int | None, Query(ge=1, le=1200)] = None,
+    offset: Offset = 0,
+    limit: Annotated[int, Query(ge=1, le=20)] = 20,
+) -> corrections.CorrectionPage:
+    return corrections.history(
+        db,
+        visibility(db, org_id, user, lock=True),
+        document_id,
+        version,
+        position,
+        offset,
+        limit,
+    )
+
+
 @router.get(doc + "/versions/{version}/review")
 def read_review(
     org_id: UUID,
@@ -917,14 +940,33 @@ def submit_review(
     )
 
 
+PNG: dict[int | str, dict[str, object]] = {
+    200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}
+}
+
+
+@router.get(
+    doc + "/versions/{version}/corrections/{revision}/region",
+    response_class=Response,
+    responses=PNG,
+)
+def correction_region(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    revision: Annotated[int, Path(ge=2, le=2147483647)],
+    db: Db,
+    user: User,
+) -> Response:
+    identity.limit("region:" + str(user.id), 60)
+    data = corrections.region(db, user, org_id, document_id, version, revision)
+    return Response(content=data, media_type="image/png")
+
+
 @router.get(
     doc + "/versions/{version}/regions/{position}",
     response_class=Response,
-    responses={
-        200: {
-            "content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}
-        }
-    },
+    responses=PNG,
 )
 def show_region(
     org_id: UUID,
@@ -935,10 +977,7 @@ def show_region(
     user: User,
 ) -> Response:
     identity.limit("region:" + str(user.id), 60)
-    data = review.preview(
-        db, visibility(db, org_id, user, lock=True), document_id, version, position
-    )
-    library.document(db, visibility(db, org_id, user), document_id)
+    data = review.preview(db, user, org_id, document_id, version, position)
     return Response(content=data, media_type="image/png")
 
 
@@ -947,9 +986,6 @@ draft = drafts + "/{draft_id}"
 article = doc + "/versions/{version}/article"
 ImageDigest = Annotated[str, Path(pattern=r"^[a-f0-9]{64}$")]
 DraftNumber = Annotated[int, Query(ge=1, le=2147483647)]
-PNG: dict[int | str, dict[str, object]] = {
-    200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}
-}
 
 
 @router.get(drafts)
