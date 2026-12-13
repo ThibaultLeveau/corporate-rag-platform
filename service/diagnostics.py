@@ -127,6 +127,7 @@ class EmbeddingProgress(BaseModel):
 
 
 class Diagnostic(QueueEntry):
+    has_blocks: bool
     embedding: EmbeddingProgress | None
     extraction_saved: bool
     extraction_reused: bool
@@ -217,6 +218,8 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
         v.embedding_progress || jsonb_build_object('saved',(SELECT coalesce(sum(b.entries),0)
             FROM embedding_batches b WHERE (b.org_id,b.document_id,b.version)=(v.org_id,v.document_id,v.number)
             AND b.created>clock_timestamp()-interval '24 hours')) AS embedding,
+        EXISTS(SELECT FROM source_blocks b WHERE (b.org_id,b.document_id,b.version)=
+            (v.org_id,v.document_id,v.number)) AS has_blocks,
         v.extraction_reused,EXISTS(SELECT FROM extraction_checkpoints c
             WHERE (c.org_id,c.document_id,c.version)=(v.org_id,v.document_id,v.number)
             AND c.created>clock_timestamp()-interval '24 hours') AS extraction_saved,

@@ -582,6 +582,25 @@ def upgrade_originals(org: UUID) -> None:
             )
             == queued
         )
+    command.upgrade(config, "0027")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0028")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text("SELECT 1 FROM passages WHERE block_id IS NOT NULL")
+        )
+        conn.execute(
+            text("""INSERT INTO source_blocks(org_id,document_id,version,id,position,kind,method,
+            source_text,normalized,transformations)
+            VALUES(:org,:doc,1,gen_random_uuid(),1,'paragraph','native','Source','Source','{}')"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="source blocks"):
+        command.downgrade(config, "0027")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM source_blocks WHERE document_id=:doc"), keys)
+    command.downgrade(config, "0027")
     command.upgrade(config, "head")
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200

@@ -28,7 +28,10 @@ SOURCE = (
  WHERE """
     + VISIBLE
 )
-PASSAGE = """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body"""
+PASSAGE = """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body,
+    (SELECT jsonb_build_object('block_id',b.id,'kind',b.kind,'method',b.method,'start',p.source_start,'end',p.source_end)
+        FROM source_blocks b WHERE (b.org_id,b.document_id,b.version,b.id)=
+        (p.org_id,p.document_id,p.version,p.block_id)) AS origin"""
 ACTIVE_FROM = """ FROM documents d JOIN passages p ON
     (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)"""
 ACTIVE = ACTIVE_FROM + " WHERE " + VISIBLE

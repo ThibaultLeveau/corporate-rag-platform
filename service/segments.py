@@ -5,7 +5,7 @@ import unicodedata
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
-from service.blocks import Cell, Chunk, Lines, Slide
+from service.blocks import Cell, Chunk, Fragment, Lines, Slide
 
 MAX_CHARS = 160000
 MAX_PASSAGES = 1200
@@ -30,7 +30,9 @@ class Block:
     line: int | None = None
 
 
-def windows(text: str, limit: int) -> Iterator[tuple[int, str]]:
+def windows(
+    text: str, limit: int, *, allow_overlap: bool = True
+) -> Iterator[tuple[int, str]]:
     # Preserve complete paragraphs and sentences. On forced cuts, repeat the
     # last few words without allowing overlap to cross a structural boundary.
     start = 0
@@ -51,7 +53,7 @@ def windows(text: str, limit: int) -> Iterator[tuple[int, str]]:
             yield start + len(piece) - len(piece.lstrip()), piece.strip()
         if end >= len(text):
             break
-        start = end - overlap
+        start = end - overlap if allow_overlap else end
         while start < len(text) and text[start].isspace():
             start += 1
 
@@ -61,14 +63,23 @@ def split(block: Block) -> Iterator[Chunk]:
     text = clean(block.text)
     if len(text) > MAX_CHARS:
         raise ValueError("parser_limit")
-    for start, body in windows(text, 550):
+    offset = len(text) - len(text.lstrip())
+    for i, (start, body) in enumerate(windows(text, 550)):
         location: Slide | Lines | None = None
         if block.slide is not None:
             location = Slide(number=block.slide)
         if block.line is not None:
             line = block.line + text.count("\n", 0, start)
             location = Lines(start=line, end=line + body.count("\n"))
-        yield Chunk(page=block.page, section=section, body=body, location=location)
+        yield Chunk(
+            page=block.page,
+            section=section,
+            body=body,
+            location=location,
+            fragment=Fragment(
+                text=block.text if i == 0 else None, start=start - offset
+            ),
+        )
 
 
 def column_name(index: int) -> str:
@@ -103,7 +114,7 @@ def cells(rows: Iterable[Row], sheet: str | None = None) -> Iterator[Chunk]:
             prefix = context + "\n" if context else ""
             if len(prefix) > 370:
                 raise ValueError("parser_limit")
-            for _, part in windows(value, 550 - len(prefix)):
+            for i, (start, part) in enumerate(windows(value, 550 - len(prefix))):
                 cell = Cell(
                     sheet=sheet,
                     address=address,
@@ -111,7 +122,14 @@ def cells(rows: Iterable[Row], sheet: str | None = None) -> Iterator[Chunk]:
                     heading=heading,
                     value=part,
                 )
-                yield Chunk(body=prefix + part, section=sheet, location=cell)
+                yield Chunk(
+                    body=prefix + part,
+                    section=sheet,
+                    location=cell,
+                    fragment=Fragment(
+                        text=raw[column] if i == 0 else None, start=start
+                    ),
+                )
         if first and len(values) > 1:
             headings = {i: value[:96] for i, value in values.items()}
         first = False

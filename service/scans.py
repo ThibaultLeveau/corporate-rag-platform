@@ -12,7 +12,7 @@ from typing import BinaryIO
 from PIL import Image, ImageDraw, ImageOps
 
 from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk, Region
-from service.segments import Block, split
+from service.segments import MAX_CHARS, clean, windows
 
 BINARY = "/usr/bin/tesseract"
 LANGUAGES = {"fr": "fra", "en": "eng", "fr+en": "fra+eng"}
@@ -218,8 +218,13 @@ def scan(
     lines, angle, size = orient(crop, settings)
     for line in lines:
         region = page_region(line, angle, size, zone, image.size)
-        for chunk in split(Block(line.content, page=number)):
-            yield Chunk(page=number, body=chunk.body, location=region)
+        # A reviewer can replace one OCR passage. Keep editable pieces
+        # independent so a neighbor cannot repeat the superseded text.
+        text = clean(line.content)
+        if len(text) > MAX_CHARS:
+            raise ValueError("parser_limit")
+        for _, piece in windows(text, 550, allow_overlap=False):
+            yield Chunk(page=number, body=piece, location=region)
 
 
 def highlight(image: Image.Image, region: Region) -> bytes:

@@ -16,11 +16,13 @@ BOMS = (
 )
 
 
-def decode(data: bytes) -> str:
+def decode(data: bytes, *, preserve: bool = False) -> str:
     charset = next(
         (codec for marker, codec in BOMS if data.startswith(marker)), "utf-8-sig"
     )
-    return clean(data.decode(charset))
+    value = data.decode(charset)
+    checked = clean(value)
+    return value if preserve else checked
 
 
 # Remove only an inert public declaration at the beginning of a document.
