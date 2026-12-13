@@ -615,10 +615,18 @@ def exercise(folder: Path) -> None:
     assert run("get_import")["items"][0]["state"] == "staged"
     assert run("cancel_import")["skipped"] == 1
     run("forget_import")
+    env.update(LANGUAGE="fr", IDEMPOTENCY_KEY=str(uuid4()))
+    templates = run("list_article_templates")
+    assert templates[1]["id"] == "procedure" and templates[1]["title"] == "Procédure"
+    env.update(ARTICLE_TEXT=templates[1]["markdown"])
     env.update(
         DRAFT_ID=run("create_draft")["id"],
         IMAGE_SHA256=hashlib.sha256(base64.b64decode(env["IMAGE_BASE64"])).hexdigest(),
     )
+    assert run("create_draft")["id"] == env["DRAFT_ID"]
+    assert run("read_draft")["markdown"] == env["ARTICLE_TEXT"]
+    del env["ARTICLE_TEXT"]
+    run("create_draft", 409)
     assert run("list_drafts")["total"] == 1
     env["REVISION"] = str(run("read_draft")["revision"])
     env["DIGEST"] = run("upload_illustration")["sha256"]

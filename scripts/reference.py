@@ -615,6 +615,12 @@ operations = {
         "Restore a previous original as a new version",
         "{expected_latest:(env.LATEST_VERSION|tonumber)}",
     ),
+    "list_article_templates": (
+        "contributor",
+        "Consulter les quatre modèles de départ dans la langue souhaitée",
+        "Read the four starting templates in the requested language",
+        "",
+    ),
     "list_drafts": (
         "contributor",
         "Lister ses brouillons accessibles",
@@ -623,9 +629,9 @@ operations = {
     ),
     "create_draft": (
         "contributor",
-        "Créer un brouillon privé dans une audience",
-        "Create a private draft for an audience",
-        '{title:"Support",team_id:env.TEAM_ID}',
+        "Créer un brouillon privé avec une première saisie",
+        "Create a private draft with the initial text",
+        '{title:"Support",team_id:env.TEAM_ID,markdown:(env.ARTICLE_TEXT // "")}',
     ),
     "read_draft": (
         "contributor",
@@ -867,6 +873,8 @@ def generate() -> None:
             url += "?view=mine&offset=0&limit=20"
         if action == "list_contributors":
             url += "?offset=0&limit=20"
+        if action == "list_article_templates":
+            url += "?language=$LANGUAGE"
         if action == "list_drafts":
             url += "?offset=0&limit=20"
         if action == "discard_draft":
@@ -908,6 +916,7 @@ def generate() -> None:
             "start_recognition",
             "decide_recognition",
             "open_review_copy",
+            "create_draft",
         ):
             command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
         if body == "application/octet-stream":

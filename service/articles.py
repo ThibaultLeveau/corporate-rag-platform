@@ -6,10 +6,10 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from threading import BoundedSemaphore
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from pydantic import Field, field_validator
+from pydantic import AfterValidator, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -22,8 +22,18 @@ from service.visibility import AUDIENCE, CURRENT, EDITABLE, Visibility
 PARSERS = BoundedSemaphore(2)
 
 
+def safe_text(value: str) -> str:
+    clean(value)
+    return value
+
+
+DraftText = Annotated[
+    str, Field(max_length=edition.MAX_SOURCE), AfterValidator(safe_text)
+]
+
+
 class ArticleStart(s.Destination, s.Title):
-    pass
+    markdown: DraftText = ""
 
 
 class DraftRevision(s.Payload):
@@ -31,16 +41,10 @@ class DraftRevision(s.Payload):
 
 
 class DraftUpdate(DraftRevision, s.Title):
-    markdown: str = Field(max_length=edition.MAX_SOURCE)
-
-    @field_validator("markdown")
-    @classmethod
-    def safe_text(cls, value: str) -> str:
-        clean(value)
-        return value
+    markdown: DraftText
 
 
-class DraftSummary(ArticleStart, DraftRevision):
+class DraftSummary(s.Destination, s.Title, DraftRevision):
     id: UUID
     updated: datetime
     document_id: UUID | None
@@ -133,9 +137,26 @@ def start(
     data: ArticleStart,
     *,
     previous: s.Document | None = None,
-    markdown: str = "",
+    key: UUID | None = None,
 ) -> ArticleDraft:
     folders.destination(db, rights, data, data.folder_id)
+    fingerprint = (
+        hashlib.sha256(data.model_dump_json().encode()).digest() if key else None
+    )
+    if key:
+        receipt = db.execute(
+            text("""SELECT r.draft_id,d.creation_hash FROM draft_creations r
+              LEFT JOIN article_drafts d ON (d.org_id,d.user_id,d.id)=(r.org_id,r.user_id,r.draft_id)
+              WHERE r.org_id=:org AND r.user_id=:user AND r.request_id=:key"""),
+            {"org": rights.org, "user": rights.user, "key": key},
+        ).one_or_none()
+        if receipt:
+            if receipt.draft_id is None:
+                raise Problem()
+            existing = read(db, rights, receipt.draft_id)
+            if receipt.creation_hash != fingerprint:
+                raise Problem("conflict", 409)
+            return existing
     ident = uuid4()
     params = {
         "org": rights.org,
@@ -144,7 +165,8 @@ def start(
         "id": ident,
         "doc": previous.id if previous else None,
         "base": previous.latest.number if previous else None,
-        "markdown": markdown,
+        "digest": fingerprint,
+        "key": key,
     }
     if db.scalar(
         text(
@@ -153,12 +175,18 @@ def start(
         params,
     ):
         raise Problem("draft_limit", 409)
-    quotas.reserve(db, rights.org, [len(markdown.encode())])
+    quotas.reserve(db, rights.org, [len(data.markdown.encode())])
     db.execute(
-        text("""INSERT INTO article_drafts(org_id,id,user_id,title,branch_id,team_id,folder_id,document_id,base_version,markdown)
-       VALUES(:org,:id,:user,:title,:branch_id,:team_id,:folder_id,:doc,:base,:markdown)"""),
+        text("""INSERT INTO article_drafts(org_id,id,user_id,title,branch_id,team_id,folder_id,document_id,base_version,markdown,creation_hash)
+       VALUES(:org,:id,:user,:title,:branch_id,:team_id,:folder_id,:doc,:base,:markdown,:digest)"""),
         params,
     )
+    if key:
+        db.execute(
+            text("""INSERT INTO draft_creations(org_id,user_id,request_id,draft_id)
+            VALUES(:org,:user,:key,:id)"""),
+            params,
+        )
     return read(db, rights, ident)
 
 
@@ -329,9 +357,9 @@ def edit(db: Session, rights: Visibility, doc: UUID, expected: int) -> ArticleDr
             team_id=previous.team_id,
             branch_id=previous.branch_id,
             folder_id=previous.folder_id,
+            markdown=markdown,
         ),
         previous=previous,
-        markdown=markdown,
     )
     for data in images.values():
         store(db, rights, draft.id, data)

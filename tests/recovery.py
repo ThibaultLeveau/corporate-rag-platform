@@ -68,7 +68,17 @@ def verify_article(
     if stage == "prepare":
         author.post(path + "/draft", json={"expected_latest": 2}).raise_for_status()
     drafts = org + "/article-drafts"
-    (entry,) = author.get(drafts).raise_for_status().json()["items"]
+    entries = author.get(drafts).raise_for_status().json()["items"]
+    (entry,) = [item for item in entries if item["document_id"] == str(document.id)]
+    independent = [item for item in entries if item["document_id"] is None]
+    (incident,) = independent
+    incident_path = drafts + "/" + incident["id"]
+    assert (
+        incident["folder_id"]
+        and "Symptômes"
+        in author.get(incident_path).raise_for_status().json()["markdown"]
+    )
+    assert outsider.get(incident_path).status_code == 404
     draft = drafts + "/" + entry["id"]
     assert author.get(draft).raise_for_status().json()["markdown"] == markdown
     for target in [draft, article]:
