@@ -383,7 +383,13 @@ def exercise(folder: Path) -> None:
     assert run("complete_upload")["verified"]
     assert run("complete_upload")["verified"]
     assert run("get_import")["items"][0]["state"] == "staged"
-    env["DOCUMENT_ID"] = run("submit_item")["document_id"]
+    plan = run("preview_import")
+    assert plan["created"] == 1 and plan["size"] == 5
+    env.update(IMPORT_CONFIRMATION=plan["confirmation"], IDEMPOTENCY_KEY=str(uuid4()))
+    accepted = run("commit_import")
+    assert accepted["id"] == env["BATCH_ID"] and accepted["processing"] == 1
+    env["DOCUMENT_ID"] = accepted["items"][0]["document_id"]
+    assert run("commit_import")["items"][0]["document_id"] == env["DOCUMENT_ID"]
     assert run("submit_item")["document_id"] == env["DOCUMENT_ID"]
     ready()
     assert run("get_import")["ready"] == 1

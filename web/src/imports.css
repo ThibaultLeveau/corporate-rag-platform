@@ -289,6 +289,124 @@
 .batchAdvice {
   font-size: 13px;
 }
+.batchAdvice {
+  display: grid;
+  gap: 7px;
+  margin-block: 12px;
+}
+.batchAdvice .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.batchAdvice strong {
+  margin-right: 6px;
+}
+.batchAdvice button {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: inherit;
+}
+.batchAdvice small,
+.importPlan small,
+.planLimits,
+.planNote {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+dialog:has(.importPlan) {
+  max-width: min(680px, calc(100vw - 28px));
+}
+.importPlan {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.planDestination {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+}
+.planDestination svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.planCounts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.planCounts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.planCounts dd {
+  font-weight: 620;
+  font-size: 19px;
+  margin: 5px 0 0;
+}
+.importPlan .planLimits {
+  margin: 0;
+}
+.planItems {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  max-height: min(320px, 34dvh);
+  overflow: auto;
+  border-block: 1px solid var(--line);
+}
+.planItems li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 12px;
+  font-size: 14px;
+}
+.planItems li + li {
+  border-top: 1px solid var(--line);
+}
+.planItems li > div:last-child {
+  text-align: right;
+}
+.planItems small {
+  display: block;
+  margin-top: 3px;
+}
+.planItems strong {
+  font-weight: 550;
+}
+@media (max-width: 620px) {
+  .planCounts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .planCounts dd {
+    margin-top: 0;
+    font-size: 17px;
+  }
+  .importPlan {
+    gap: 11px;
+  }
+  .planItems li {
+    font-size: 13px;
+  }
+  .planItems small {
+    font-size: 12px;
+  }
+  .importPlan .actions {
+    flex-wrap: wrap;
+  }
+  .importPlan .actions button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
 .entryStatus {
   font-size: 13px;
   display: flex;

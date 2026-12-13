@@ -10,11 +10,12 @@ from math import ceil
 from pathlib import Path
 from statistics import median
 from threading import Event
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx2
 
 from service import schemas as s
+from service.import_preview import ImportPreview
 from service.import_reports import ImportReport
 from service.manifest import BatchDetails
 from service.uploads import UploadStatus
@@ -161,23 +162,41 @@ def run(client: httpx2.Client, org: str, files: dict[str, Path]) -> dict[str, ob
             assert checked.verified and checked.received_bytes == entry.size
     staged = time.monotonic()
     assert client.get(org + "/documents").raise_for_status().json()["total"] == 0
-    published = set()
-    for entry in batch.items:
-        path = f"{root}/items/{entry.position}"
-        # The image and message share a display title. Never overwrite by stem.
-        decision = {}
-        if entry.path.endswith("/notice.msg"):
-            assert client.put(path, json={}).json() == {"code": "import_changed"}
-            decision = {"action": "copy"}
-        row = client.put(path, json=decision).raise_for_status().json()
-        assert row["document_id"] and row["version"] == 1
-        published.add(row["document_id"])
-        if entry.position in (1, 100):
-            assert (
-                client.put(path, json={}).raise_for_status().json()["document_id"]
-                == row["document_id"]
-            )
-    assert len(published) == 100 and len(batch.items) == 100
+    decisions = [
+        {
+            "position": entry.position,
+            "action": "copy" if entry.path.endswith("/notice.msg") else "publish",
+        }
+        for entry in batch.items
+    ]
+    assert (
+        batch.items[8].collision == "batch"
+        and batch.items[8].related_path == "Support/Sources/notice.png"
+    )
+    preview = ImportPreview.model_validate(
+        client.post(root + "/preview", json={"decisions": decisions})
+        .raise_for_status()
+        .json()
+    )
+    assert (
+        preview.created == 100
+        and preview.versions == preview.rejected == preview.waiting == 0
+    )
+    assert preview.items[8].title == "notice (2)"
+    headers = {"Idempotency-Key": str(uuid4())}
+    decision = {"decisions": decisions, "confirmation": str(preview.confirmation)}
+    confirmed_ids: set[UUID | None] = set()
+    for _ in range(2):
+        receipt = client.post(root + "/commit", json=decision, headers=headers)
+        receipt.raise_for_status()
+        assert receipt.status_code == 202 and receipt.headers["Location"].endswith(root)
+        accepted = BatchDetails.model_validate(receipt.json())
+        published = {i.document_id for i in accepted.items}
+        assert len(published) == 100 and None not in published
+        assert all(i.version == 1 for i in accepted.items)
+        if confirmed_ids:
+            assert confirmed_ids == published
+        confirmed_ids = published
     confirmed = time.monotonic()
     while time.monotonic() - start < 270:
         summary = BatchDetails.model_validate(

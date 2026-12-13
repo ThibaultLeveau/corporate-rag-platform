@@ -27,7 +27,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     ).toBe(true);
     for (const node of await page
       .locator(
-        ".batchRows,.batchSummary,.transferNote,.entryActions,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows",
+        ".batchRows,.batchSummary,.transferNote,.entryActions,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows,.importPlan,.planItems,.planCounts",
       )
       .all())
       expect(await node.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
@@ -161,30 +161,45 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   expect(
     (await (await page.request.get(org + "/documents")).json()).total,
   ).toBe(0);
-  await button(t.sendBatch + " (3)").focus();
+  const preview = button(t.previewBatch + " (3)");
+  await preview.focus();
   await capture("import-stage");
-  // Commit the first item, lose its response, then open a fresh page.
+  const modal = page.getByRole("dialog", { name: t.planTitle });
+  const commits: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === url + "/commit")
+      commits.push(r.headers()["idempotency-key"] ?? "");
+  });
+  // The response gets lost after the whole transaction has committed.
   await page.route(
-    "**/imports/*/items/1",
+    "**/imports/*/commit",
     async (route) => {
       const result = await route.fetch();
-      expect(result.ok()).toBe(true);
+      expect(result.status()).toBe(202);
+      expect(result.headers()["location"]).toBe(url);
       await route.abort("failed");
     },
     { times: 1 },
   );
-  await button(t.sendBatch + " (3)").click();
-  await expect(page.getByRole("alert")).toHaveText(t.unavailable);
-  expect((await (await page.request.get(url)).json()).remaining).toBe(2);
+  await preview.press("Enter");
+  await expect(modal.getByRole("listitem")).toHaveCount(3);
+  await expect(modal.getByText(t.planNew)).toBeVisible();
+  expect(
+    (await (await page.request.get(org + "/documents")).json()).total,
+  ).toBe(0);
+  await button(t.sendBatch).press("Enter");
+  await expect(modal.getByRole("alert")).toHaveText(t.unavailable);
+  expect((await (await page.request.get(url)).json()).remaining).toBe(0);
+  await modal
+    .getByRole("button", { name: t.retry, exact: true })
+    .press("Enter");
+  await expect(modal).toHaveCount(0);
+  expect(commits[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(commits).toEqual([commits[0], commits[0]]);
   await page.reload();
   await nav(t.documents);
   await button(t.importCenter).press("Enter");
   await page.locator(".batchLine").first().click();
-  await expect(page.locator(".entryStatus.ready")).toHaveCount(1, {
-    timeout: 13000,
-  });
-  await expect(page.locator(".entryStatus.staged")).toHaveCount(2);
-  await button(t.sendBatch + " (2)").press("Enter");
   await expect(page.locator(".entryStatus.ready")).toHaveCount(3, {
     timeout: 15000,
   });
@@ -208,15 +223,39 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   const duplicate = label(t.batchAction + " · Support/Copie.txt");
   await expect(replace).toHaveValue("skip");
   await expect(duplicate).toHaveValue("skip");
+  await button(t.bulkCopy).press("Enter");
+  await expect(replace).toHaveValue("copy");
+  await expect(duplicate).toHaveValue("copy");
+  await button(t.bulkSkip).press("Enter");
+  await button(t.bulkVersions + " (1)").press("Enter");
+  await expect(replace).toHaveValue("replace");
+  await expect(duplicate).toHaveValue("skip");
+  await expect(duplicate.locator('option[value="replace"]')).toBeDisabled();
+  await expect(
+    page.getByText(t.versionReserved + " · Support/Agents.txt", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await replace.selectOption("skip");
+  await duplicate.selectOption("replace");
+  await expect(replace.locator('option[value="replace"]')).toBeDisabled();
+  await duplicate.selectOption("skip");
   await replace.selectOption("replace");
-  await button(t.sendBatch + " (2)").focus();
+  await preview.focus();
   await capture("import-conflicts");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog")).toContainText("Agents.txt (v1)");
+  await expect(modal).toContainText("Agents · v2");
+  await expect(modal).toContainText(t.planPdf);
+  await expect(modal).toContainText(t.sameContent);
+  await expect(modal.getByRole("listitem")).toHaveCount(3);
+  await button(t.sendBatch).focus();
+  await capture("import-preview");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await button(t.sendBatch + " (2)").click();
-  await button(t.batchReplace).click();
+  await expect(modal).toHaveCount(0);
+  await expect(preview).toBeFocused();
+  await expect(duplicate).toHaveValue("skip");
+  await preview.press("Enter");
+  await button(t.sendBatch).click();
   await expect(page.locator(".entryStatus.ready")).toHaveCount(1, {
     timeout: 14000,
   });

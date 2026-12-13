@@ -20,6 +20,7 @@ function waiting(path: string, sha256: string): Model["ImportItem"] {
     existing_version: null,
     existing_title: null,
     replaceable: false,
+    identical: false,
     related_path: null,
     error: null,
     document_id: null,

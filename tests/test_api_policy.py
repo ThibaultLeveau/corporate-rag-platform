@@ -80,6 +80,8 @@ def test_reference_distinguishes_inputs_and_required_fields() -> None:
     assert types["list_documents", "include_subfolders"] == "boolean"
     assert types["list_documents", "limit"] == "integer"
     assert types["create_import", "files"] == "Entry[]"
+    assert types["preview_import", "decisions"] == "ImportDecision[]"
+    assert types["commit_import", "Idempotency-Key"] == "uuid"
     assert types["preview_transfer", "destination"] == "MoveTarget"
     assert types["schedule_maintenance", "revision"] == "integer"
     assert types["schedule_maintenance", "expires_at"] == "date-time | null"

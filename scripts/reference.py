@@ -311,6 +311,18 @@ operations = {
         "Abandon this temporary upload and release its reservation",
         "",
     ),
+    "preview_import": (
+        "contributor",
+        "Simuler les décisions du lot privé sans publier",
+        "Preview private batch decisions before publishing",
+        '{decisions:[{position:(env.POSITION|tonumber),action:"publish"}]}',
+    ),
+    "commit_import": (
+        "contributor",
+        "Confirmer la simulation et suivre le lot dans Location",
+        "Confirm the preview and track the batch using Location",
+        '{confirmation:env.IMPORT_CONFIRMATION,decisions:[{position:(env.POSITION|tonumber),action:"publish"}]}',
+    ),
     "submit_item": (
         "contributor",
         "Envoyer un fichier manquant ou décider d’une action",
@@ -810,6 +822,8 @@ def generate() -> None:
             command += ' -b "$JAR" -c "$JAR"'
         if role != "public" and verb != "GET":
             command += ' -H "X-CSRF-Token: $CSRF"'
+        if action == "commit_import":
+            command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
         if body == "application/octet-stream":
             command += ' -H "Content-Type: application/octet-stream" -H "X-Part-SHA256: $PART_SHA256" --data-binary "@$PART_FILE"'
         elif body:

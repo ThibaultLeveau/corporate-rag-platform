@@ -116,6 +116,9 @@ class ImportItem(s.Payload):
     existing_title: str | None
     replaceable: bool
     related_path: str | None
+    identical: bool = False
+    target_folder: UUID | None = None
+    target_revision: int | None = None
 
 
 class BatchInfo(s.Destination):

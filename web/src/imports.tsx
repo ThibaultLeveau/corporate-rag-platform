@@ -63,9 +63,11 @@ import {
 import { Processing } from "./diagnostics";
 import { Activity } from "lucide-react";
 
+import { ImportPreview, type Simulation } from "./import-preview";
+
 type Info = Model["BatchInfo"];
 type Item = Model["ImportItem"];
-type Choice = Model["Choice"];
+type Choice = Omit<Model["ImportDecision"], "position">;
 type State = Info["status"];
 const statuses = ["receiving", "processing", "attention", "completed"] as const;
 const stateNames = {
@@ -517,6 +519,17 @@ function waiting(item: Item) {
 function problem(item: Item) {
   return ["rejected", "failed", "review"].includes(item.state);
 }
+function decision(item: Item, action: string): Choice {
+  if (action === "replace" && item.replaceable)
+    return {
+      action,
+      expected_document: item.existing_document,
+      expected_latest: item.existing_version,
+    };
+  if (action === "copy" || action === "skip") return { action };
+  return defaultChoice(item);
+}
+
 function defaultChoice(item: Item): Choice {
   return { action: item.collision ? "skip" : "publish" };
 }
@@ -585,7 +598,10 @@ function BatchPage({
   );
   const [actions, set] = useState(new Map<number, Choice>());
   const [filter, choose] = useState<(typeof filters)[number]>("allStages");
-  const [confirm, ask] = useState<"cancel" | "forget" | "replace">();
+  const [confirm, ask] = useState<"cancel" | "forget">();
+  const [simulation, showPlan] = useState<Simulation>();
+  const previewButton = useRef<HTMLButtonElement>(null);
+  useReturnFocus(!!simulation, () => previewButton.current);
   const [discard, remove] = useState<Item>();
   const [current, processing] = useState<number>();
   const [review, edit] = useState<Model["Document"]>();
@@ -608,6 +624,23 @@ function BatchPage({
     org.id + id,
   );
   const data = batch.value;
+  useEffect(() => {
+    if (
+      simulation &&
+      (batch.error ||
+        simulation.decisions.some((d) => {
+          const item = data?.items.find((i) => i.position === d.position);
+          return (
+            !item ||
+            !waiting(item) ||
+            (d.action === "replace" &&
+              (item.existing_document !== d.expected_document ||
+                item.existing_version !== d.expected_latest))
+          );
+        }))
+    )
+      showPlan(undefined);
+  }, [batch.error, data, simulation]);
   useRefresh(
     () => {
       if (!work.busy && !confirm && !discard && !review) batch.reload();
@@ -642,8 +675,37 @@ function BatchPage({
   const deposits = targets.filter(
     (i) => i.state === "waiting" && choice(i).action !== "skip",
   );
-  const sendCount = targets.filter((i) => choice(i).action !== "skip").length;
-  const replace = targets.filter((i) => choice(i).action === "replace");
+  const conflicts = items.filter((i) => waiting(i) && i.collision);
+  const assigned = new Map(
+    conflicts.flatMap((item) => {
+      const action = choice(item);
+      return action.action === "replace" && action.expected_document
+        ? [[action.expected_document, item] as const]
+        : [];
+    }),
+  );
+  function reservedBy(item: Item) {
+    const row = item.existing_document && assigned.get(item.existing_document);
+    return row && row.position !== item.position ? row : undefined;
+  }
+  // Prefer changed content at the original path to an additional copy of
+  // the old bytes. One confirmation can only append once per target.
+  const available = new Map<string, Item>();
+  for (const row of conflicts) {
+    if (!row.replaceable || !row.existing_document || reservedBy(row)) continue;
+    if (!available.has(row.existing_document) || row.collision === "title")
+      available.set(row.existing_document, row);
+  }
+  const versions = [...available.values()];
+  function apply(action: "replace" | "copy" | "skip") {
+    const rows = action === "replace" ? versions : conflicts;
+    set((prior) => {
+      const next = new Map(prior);
+      for (const row of rows) next.set(row.position, decision(row, action));
+      return next;
+    });
+    work.clear();
+  }
   const matched = items.filter(
     (i) =>
       filter === "allStages" ||
@@ -658,44 +720,34 @@ function BatchPage({
     Math.max(0, Math.ceil(matched.length / 20) - 1),
   );
   const area = useRef<HTMLDivElement>(null);
-  async function send() {
+  async function deposit() {
     pause.current = false;
     lock(true);
     const issues = new Map<number, string>();
     report(issues);
     let completed = 0;
     try {
-      for (const item of deposits.length ? deposits : targets) {
+      for (const item of deposits) {
         if (pause.current || !mounted.current) break;
         const position = item.position;
         processing(position);
-        const body = { ...choice(item) };
         try {
-          if (deposits.length) {
-            const file = files.get(item.path);
-            if (!file) throw new Failure("resume_mismatch");
-            await uploadFile(
-              path,
-              item,
-              file,
-              () => pause.current || !mounted.current,
-              (receipt) => {
-                if (mounted.current)
-                  batch.setValue((prior) => prior && received(prior, receipt));
-              },
-            );
-            completed++;
-            continue;
-          }
-          if (pause.current || !mounted.current) break;
-          const update = await read(
-            api.PUT(submit, { params: { path: { ...path, position } }, body }),
+          const file = files.get(item.path);
+          if (!file) throw new Failure("resume_mismatch");
+          await uploadFile(
+            path,
+            item,
+            file,
+            () => pause.current || !mounted.current,
+            (receipt) => {
+              if (mounted.current)
+                batch.setValue((prior) => prior && received(prior, receipt));
+            },
           );
           completed++;
-          batch.setValue((prior) => prior && received(prior, update));
         } catch (e) {
           const code = reason(e);
-          if (deposits.length && code === "checksum_mismatch")
+          if (code === "checksum_mismatch")
             attach((prior) => {
               const next = new Map(prior);
               next.delete(item.path);
@@ -716,17 +768,30 @@ function BatchPage({
       }
       if (pause.current) work.setNotice("batchPaused");
       else if (issues.size) throw new Failure("batchPartial");
-      else if (completed)
-        work.setNotice(deposits.length ? "depositReady" : "batchSent");
+      else if (completed) work.setNotice("depositReady");
     } finally {
       processing(undefined);
       lock(false);
       if (mounted.current) batch.reload();
     }
   }
-  function submitBatch() {
-    if (!deposits.length && replace.length) ask("replace");
-    else void work.run(send);
+  async function simulate() {
+    const decisions = targets.map((item) => ({
+      position: item.position,
+      ...choice(item),
+    }));
+    try {
+      const plan = await read(
+        api.POST("/api/v1/organizations/{org_id}/imports/{batch_id}/preview", {
+          params: { path },
+          body: { decisions },
+        }),
+      );
+      showPlan({ plan, decisions, request: crypto.randomUUID() });
+    } catch (e) {
+      batch.reload();
+      throw e;
+    }
   }
   async function reviewFile(item: Item) {
     if (!item.document_id) return;
@@ -889,15 +954,14 @@ function BatchPage({
                     <button
                       disabled={work.busy}
                       className="primary"
-                      onClick={submitBatch}
+                      ref={previewButton}
+                      onClick={() =>
+                        void work.run(deposits.length ? deposit : simulate)
+                      }
                     >
-                      <Upload />
-                      {deposits.length
-                        ? t.depositBatch
-                        : sendCount
-                          ? t.sendBatch
-                          : t.skipBatch}{" "}
-                      ({number(deposits.length || sendCount || targets.length)})
+                      {deposits.length ? <Upload /> : <Files />}
+                      {deposits.length ? t.depositBatch : t.previewBatch} (
+                      {number(deposits.length || targets.length)})
                     </button>
                   )}
                 </>
@@ -916,8 +980,26 @@ function BatchPage({
           )}
         </div>
       </div>
-      {data.remaining > 0 && items.some((i) => i.collision) && (
-        <p className="batchAdvice">{t.batchConflictHint}</p>
+      {conflicts.length > 0 && (
+        <div className="batchAdvice">
+          <div className="row">
+            <strong>
+              {t.batchConflicts} · {number(conflicts.length)}
+            </strong>
+            <button disabled={work.busy} onClick={() => apply("skip")}>
+              {t.bulkSkip}
+            </button>
+            <button disabled={work.busy} onClick={() => apply("copy")}>
+              {t.bulkCopy}
+            </button>
+            {versions.length > 0 && (
+              <button disabled={work.busy} onClick={() => apply("replace")}>
+                {t.bulkVersions} ({number(versions.length)})
+              </button>
+            )}
+          </div>
+          <small>{t.batchConflictHint}</small>
+        </div>
       )}
       <Feedback work={work} />
       <div className="box batchRows">
@@ -927,13 +1009,19 @@ function BatchPage({
           const error = errors.get(position);
           const detailText = item.error ?? error;
           const value = choice(item);
+          const reserved = reservedBy(item);
           return (
             <div key={position} className="importEntry">
               <div className="batchName">
                 <strong id={"entry-" + position}>{item.path}</strong>
                 {item.collision ? (
                   <small className="collision">
-                    {t[collisionNames[item.collision]]}
+                    {item.identical
+                      ? t.sameContent
+                      : t[collisionNames[item.collision]]}
+                    {item.collision === "title" &&
+                      item.replaceable &&
+                      " · " + t.suggestVersion}
                     {item.existing_title
                       ? " · " +
                         item.existing_title +
@@ -949,6 +1037,11 @@ function BatchPage({
                       ? transferred(item.received_bytes, item.size)
                       : fileSize(item.size)}
                     {item.version ? " · v" + number(item.version) : ""}
+                  </small>
+                )}
+                {reserved && (
+                  <small>
+                    {t.versionReserved} · {reserved.path}
                   </small>
                 )}
                 {detailText && (
@@ -976,21 +1069,8 @@ function BatchPage({
                     value={value.action}
                     disabled={work.busy}
                     onChange={(event) => {
-                      const action = event.target.value;
-                      const decision: Choice =
-                        action === "replace"
-                          ? {
-                              action,
-                              expected_document: item.existing_document,
-                              expected_latest: item.existing_version,
-                            }
-                          : {
-                              action:
-                                action === "skip" || action === "copy"
-                                  ? action
-                                  : "publish",
-                            };
-                      set((prior) => new Map(prior).set(position, decision));
+                      const next = decision(item, event.target.value);
+                      set((prior) => new Map(prior).set(position, next));
                       work.clear();
                     }}
                   >
@@ -1000,7 +1080,9 @@ function BatchPage({
                       <option value="publish">{t.import}</option>
                     )}
                     {item.replaceable && (
-                      <option value="replace">{t.batchReplace}</option>
+                      <option value="replace" disabled={!!reserved}>
+                        {t.batchReplace}
+                      </option>
                     )}
                     <option value="skip">{t.skipBatch}</option>
                   </select>
@@ -1060,36 +1142,29 @@ function BatchPage({
         }}
         more={matched.length > (activePage + 1) * 20}
       />
+      {simulation && (
+        <ImportPreview
+          path={path}
+          simulation={simulation}
+          close={() => {
+            showPlan(undefined);
+            batch.reload();
+          }}
+          complete={(receipt) => {
+            batch.setValue(receipt);
+            showPlan(undefined);
+            work.setNotice("batchSent");
+            batch.reload();
+          }}
+        />
+      )}
       {confirm && (
         <Confirm
-          title={
-            confirm === "cancel"
-              ? t.cancelBatch
-              : confirm === "forget"
-                ? t.forgetBatch
-                : t.batchReplace
-          }
-          label={
-            confirm === "cancel"
-              ? t.confirmBatchCancel
-              : confirm === "forget"
-                ? t.forgetBatch
-                : t.batchReplace
-          }
+          title={confirm === "cancel" ? t.cancelBatch : t.forgetBatch}
+          label={confirm === "cancel" ? t.confirmBatchCancel : t.forgetBatch}
           close={() => ask(undefined)}
           description={
-            confirm === "cancel"
-              ? t.cancelBatchHint
-              : confirm === "forget"
-                ? t.forgetBatchHint
-                : t.confirmReplace +
-                  " " +
-                  replace
-                    .map(
-                      (i) =>
-                        i.path + " (v" + number(i.existing_version ?? 0) + ")",
-                    )
-                    .join(", ")
+            confirm === "cancel" ? t.cancelBatchHint : t.forgetBatchHint
           }
           submit={async () => {
             if (confirm === "cancel") {
@@ -1103,12 +1178,9 @@ function BatchPage({
               );
               work.clear();
               ask(undefined);
-            } else if (confirm === "forget") {
+            } else {
               await read(api.DELETE(detail, { params: { path } }));
               close();
-            } else {
-              ask(undefined);
-              void work.run(send);
             }
           }}
         />
