@@ -365,6 +365,12 @@ def exercise(folder: Path) -> None:
     assert run("create_import")["id"] == env["BATCH_ID"]
     assert run("get_import")["remaining"] == 1
     assert run("list_imports")["total"] >= 1
+    env.update(IDEMPOTENCY_KEY=str(uuid4()), POSITION="2")
+    assert run("add_import_items")["remaining"] == 2
+    assert run("add_import_items")["remaining"] == 2
+    assert run("remove_import_item")["total"] == 1
+    assert run("add_import_items")["remaining"] == 1
+    env["POSITION"] = "1"
     env["UPLOAD_ID"] = run("start_upload")["id"]
     assert run("start_upload")["id"] == env["UPLOAD_ID"]
     assert run("read_upload")["missing"] == [1]

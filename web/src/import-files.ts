@@ -4,6 +4,101 @@ export type LocalFile = { file: File; path: string };
 export type LocalSet = { files: LocalFile[]; zip: boolean };
 export const maximumSize = 8388608;
 const binaryCap = 64 * 1024 ** 2;
+export type SelectionPolicy = Pick<
+  Model["ImportPage"],
+  "formats" | "large_formats" | "limits" | "inline_mib"
+>;
+
+function safe(path: string) {
+  const parts = path.split("/");
+  return (
+    path.length <= 1400 &&
+    parts.length <= 13 &&
+    !/[\\:\p{Cc}\p{Cf}\p{Cs}]/u.test(path) &&
+    parts.every(
+      (name, index) =>
+        name.length > 0 &&
+        name.length <= (index === parts.length - 1 ? 255 : 96) &&
+        name === name.trim() &&
+        !name.endsWith("."),
+    )
+  );
+}
+
+function hidden(path: string) {
+  return path
+    .split("/")
+    .some((part) =>
+      /^(?:\.|~\$|__macosx$|thumbs\.db$|desktop\.ini$)|(?:~|\.tmp|\.swp|\.part|\.crdownload)$/i.test(
+        part,
+      ),
+    );
+}
+
+export function pastedImage(files: File[], paths: string[]): LocalSet {
+  const pictures = files.filter((f) => f.type.startsWith("image/"));
+  const file = pictures[0];
+  const type = file?.type.split("/")[1];
+  if (!file || pictures.length !== 1 || !type || !/^[a-z0-9]+$/i.test(type))
+    throw new Failure("paste_image");
+  const taken = new Set(paths.map((p) => p.toLowerCase()));
+  for (let n = 1; n <= 501; n++) {
+    const path = "Capture-" + n + "." + type.toLowerCase();
+    if (!taken.has(path.toLowerCase()))
+      return { files: [{ path, file }], zip: false };
+  }
+  throw new Failure("import_limit");
+}
+
+export function evaluateFiles(selection: LocalSet, policy: SelectionPolicy) {
+  const rows = [];
+  const files: LocalFile[] = [];
+  const names = new Set<string>();
+  let omitted = 0,
+    invalid = 0,
+    size = 0;
+  for (const [index, item] of selection.files.entries()) {
+    if (!safe(item.path)) {
+      invalid++;
+      continue;
+    }
+    if (hidden(item.path)) {
+      omitted++;
+      continue;
+    }
+    const name = item.path.toLowerCase();
+    const extension = name.includes(".") ? name.split(".").pop() : "";
+    const allowed = selection.zip ? ["zip"] : policy.formats;
+    const maximum = selection.zip
+      ? maximumSize
+      : (extension && policy.large_formats.includes(extension)
+          ? policy.limits.file_mib
+          : policy.inline_mib) *
+        1024 ** 2;
+    const issue = names.has(name)
+      ? "path_conflict"
+      : !extension || !allowed.includes(extension)
+        ? "unsupported_format"
+        : !item.file.size
+          ? "invalid_file"
+          : item.file.size > maximum
+            ? "file_limit"
+            : undefined;
+    rows.push({ index, item, issue, extension });
+    if (!issue) {
+      names.add(name);
+      size += item.file.size;
+      files.push(item);
+    }
+  }
+  return {
+    rows,
+    hidden: omitted,
+    invalid,
+    size,
+    accepted: { files, zip: selection.zip },
+  };
+}
 
 async function fingerprint(file: File) {
   // SubtleCrypto has no incremental digest. Never materialize the whole
@@ -111,6 +206,8 @@ export async function manifest(
       limits.batch_mib * 1024 ** 2
   )
     throw new Failure("import_limit");
+  if (files.some((item) => !safe(item.path) || hidden(item.path)))
+    throw new Failure("path_conflict");
   const items: Model["Entry"][] = [];
   for (const { file, path } of files) {
     if (file.size > binaryCap) throw new Failure("binary_limit");
@@ -132,7 +229,7 @@ export async function reconnect(
   const waiting = items.filter((i) => i.state === "waiting");
   const matches = new Map<string, File>();
   for (const { file, path } of files) {
-    if (file.size > binaryCap) continue;
+    if (!safe(path) || hidden(path) || file.size > binaryCap) continue;
     const same = waiting.filter(
       (i) =>
         i.size === file.size &&

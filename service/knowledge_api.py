@@ -21,6 +21,7 @@ from service import (
     identity,
     import_preview,
     import_reports,
+    import_selection,
     import_views,
     imports,
     index_changes,
@@ -215,20 +216,30 @@ def list_imports(
 
 @router.post(batches, status_code=201)
 def create_import(
-    org_id: UUID, data: manifest.Manifest, db: Db, user: User
+    org_id: UUID,
+    data: manifest.Manifest,
+    db: Db,
+    user: User,
+    key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> manifest.BatchDetails:
     identity.limit("import:" + str(user.id), 20)
-    return imports.prepare(db, visibility(db, org_id, user, lock=True), data)
+    return imports.prepare(db, visibility(db, org_id, user, lock=True), data, key=key)
 
 
 @router.post(batches + "/zip", status_code=201)
 def import_zip(
-    org_id: UUID, data: manifest.ZipImport, db: Db, user: User
+    org_id: UUID,
+    data: manifest.ZipImport,
+    db: Db,
+    user: User,
+    key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> manifest.BatchDetails:
     identity.limit("unpack:" + str(user.id), 6)
     folders.destination(db, visibility(db, org_id, user), data, data.folder_id)
     members = manifest.unpack(data)
-    return imports.prepare(db, visibility(db, org_id, user, lock=True), data, members)
+    return imports.prepare(
+        db, visibility(db, org_id, user, lock=True), data, members, key=key
+    )
 
 
 @router.get(batch)
@@ -281,6 +292,35 @@ def commit_import(
     )
     response.headers["Location"] = f"/api/v1/organizations/{org_id}/imports/{batch_id}"
     return result
+
+
+@router.post(batch + "/items", status_code=201)
+def add_import_items(
+    org_id: UUID,
+    batch_id: UUID,
+    data: manifest.AddItems,
+    db: Db,
+    user: User,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+) -> manifest.BatchDetails:
+    identity.limit("add-import-items:" + str(user.id), 60)
+    return import_selection.append(
+        db, visibility(db, org_id, user, lock=True), batch_id, data, key
+    )
+
+
+@router.delete(batch + "/items/{position}")
+def remove_import_item(
+    org_id: UUID,
+    batch_id: UUID,
+    position: Annotated[int, Path(ge=1, le=500)],
+    db: Db,
+    user: User,
+) -> manifest.BatchDetails:
+    identity.limit("remove-import-item:" + str(user.id), 600)
+    return import_selection.remove(
+        db, visibility(db, org_id, user, lock=True), batch_id, position
+    )
 
 
 @router.get(batch + "/items")

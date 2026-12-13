@@ -370,6 +370,33 @@ export const fr: Task[] = [
     fix: "Si la préparation refuse un chemin, retirez les caractères ambigus, les chemins absolus ou les doublons de nom. Limitez l’arborescence à douze niveaux, destination comprise.",
   },
   {
+    id: "import-selection",
+    role: "contributor",
+    title: "Réunir des fichiers et coller une image",
+    first:
+      "Dans Documents, ouvrez Centre d’import, puis Nouveau lot. Utilisez Sélectionner les fichiers plusieurs fois ou déposez une sélection. Pour ajouter une image, placez le focus dans la Zone de dépôt et collez avec Ctrl + V ou ⌘ + V.",
+    second:
+      "Vérifiez le nom Capture-1.png, les formats, les tailles et le nombre d’éléments ignorés. Utilisez Retirer de la sélection pour enlever une ligne ou Vider la sélection pour repartir de zéro.",
+    caption:
+      "Deux fichiers retenus, dont une image collée, et deux fichiers ignorés avant envoi",
+    result:
+      "Seuls les fichiers retenus sont proposés à la préparation. Les fichiers masqués ou temporaires sont écartés localement. Choisissez l’audience et le dossier avant Préparer le lot.",
+    fix: "Si le collage échoue, enregistrez l’image et choisissez le fichier. Si Choisir un dossier manque, créez un ZIP du répertoire et utilisez Choisir un ZIP dans un lot distinct.",
+  },
+  {
+    id: "import-add",
+    role: "contributor",
+    title: "Ajouter ou retirer un fichier avant confirmation",
+    first:
+      "Dans Centre d’import, ouvrez votre lot de fichiers à terminer. Cliquez sur Ajouter des fichiers puis sélectionnez ou collez les éléments supplémentaires.",
+    second:
+      "Vérifiez la liste et choisissez Ajouter au lot. Pour corriger une ligne en attente, choisissez Retirer du lot et confirmez. Conservez au moins une ligne.",
+    caption: "Ajout d’une image au lot, avec un fichier temporaire écarté",
+    result:
+      "Les ajouts reprennent la destination du lot. Un retrait efface aussi le dépôt privé de cette ligne. Déposez les fichiers manquants et simulez à nouveau avant de confirmer.",
+    fix: "Si l’ajout est indisponible, créez un autre lot. Les ZIP, les anciens lots, les lots terminés et ceux ayant utilisé 500 positions ne peuvent plus recevoir de fichier.",
+  },
+  {
     id: "import-resume",
     role: "contributor",
     title: "Reprendre un lot après une interruption",
@@ -1444,6 +1471,33 @@ export const en: Task[] = [
     result:
       "The center shows received bytes and verified files. The upload stays private until you decide. If the browser cannot select a folder, prepare a ZIP.",
     fix: "For an invalid path, remove ambiguous characters, absolute paths and duplicate names. Limit the tree to twelve levels including the destination.",
+  },
+  {
+    id: "import-selection",
+    role: "contributor",
+    title: "Combine files and paste an image",
+    first:
+      "In Documents, open Import center and select New batch. Use Choose files several times or drop a selection. To add an image, focus the File drop area and paste with Ctrl + V or ⌘ + V.",
+    second:
+      "Check Capture-1.png, the formats, sizes and skipped count. Use Remove from selection for a single row or Clear selection to start over.",
+    caption:
+      "Two selected files including a pasted image and two files skipped before transfer",
+    result:
+      "Only accepted files are prepared. The browser skips hidden and temporary files locally. Select the audience and folder before choosing Prepare batch.",
+    fix: "If pasting fails, save the image and choose the file. If Choose folder is missing, create a ZIP of the directory and use Choose ZIP in a separate batch.",
+  },
+  {
+    id: "import-add",
+    role: "contributor",
+    title: "Add or remove a file before confirmation",
+    first:
+      "In Import center, open your incomplete file batch. Click Add files and select or paste more items.",
+    second:
+      "Check the list and choose Add to batch. To correct a pending entry, choose Remove from batch and confirm. Keep at least one entry.",
+    caption: "Adding an image to a batch with a temporary file skipped",
+    result:
+      "Additional files inherit the destination. Removing a row also clears its private upload. Transfer missing files and preview again before confirming.",
+    fix: "If adding files is unavailable, create another batch. ZIP, legacy and completed batches and those that used all 500 positions cannot accept more files.",
   },
   {
     id: "import-resume",

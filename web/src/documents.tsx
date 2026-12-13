@@ -1,5 +1,12 @@
 import { acceptFiles, extension, FormatList } from "./formats";
-import { useEffect, useState, useRef, type DragEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useRef,
+  type DragEvent,
+} from "react";
 import {
   Inbox,
   CalendarClock,
@@ -68,7 +75,7 @@ import {
   type Focus,
 } from "./folders";
 import { FilingDialog, type Batch, type Filing } from "./filing";
-import { ImportCenter, type Initial } from "./imports";
+import type { Initial } from "./imports";
 import { Diagnostic } from "./diagnostics";
 import { dropped as dropFiles, payload } from "./import-files";
 import { SearchChecks } from "./probes";
@@ -77,6 +84,10 @@ import { Review } from "./review";
 import { Maintenance, PolicyDialog } from "./maintenance";
 import { AccessPanel, Filters, type Criteria, type View } from "./catalogue";
 import { Comparison } from "./versions";
+
+const ImportCenter = lazy(async () => ({
+  default: (await import("./imports")).ImportCenter,
+}));
 
 type Doc = Model["Document"];
 type Stage = Model["Version"]["state"];
@@ -268,19 +279,21 @@ export function Documents({
     );
   if (center && editors.length)
     return (
-      <ImportCenter
-        key={org.id}
-        org={org}
-        editors={editors}
-        options={options}
-        initial={center}
-        scope={scope}
-        close={() => {
-          showCenter(undefined);
-          folders.reload();
-          finish();
-        }}
-      />
+      <Suspense fallback={<p role="status">{t.loading}</p>}>
+        <ImportCenter
+          key={org.id}
+          org={org}
+          editors={editors}
+          options={options}
+          initial={center}
+          scope={scope}
+          close={() => {
+            showCenter(undefined);
+            folders.reload();
+            finish();
+          }}
+        />
+      </Suspense>
     );
   return (
     <>

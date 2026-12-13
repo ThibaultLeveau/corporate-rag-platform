@@ -71,10 +71,14 @@ class Entry(s.Payload):
 
 
 class Target(s.Destination):
-    request_id: UUID
+    request_id: UUID | None = None
 
 
 class Manifest(Target):
+    files: list[Entry] = Field(min_length=1, max_length=500)
+
+
+class AddItems(s.Payload):
     files: list[Entry] = Field(min_length=1, max_length=500)
 
 
@@ -116,6 +120,7 @@ class ImportItem(s.Payload):
     existing_title: str | None
     replaceable: bool
     related_path: str | None
+    excluded: bool = False
     identical: bool = False
     target_folder: UUID | None = None
     target_revision: int | None = None
@@ -138,12 +143,14 @@ class BatchInfo(s.Destination):
 
 class BatchDetails(BatchInfo):
     items: list[ImportItem]
+    appendable: bool = False
 
 
 class ImportPage(s.Payload):
     items: list[BatchInfo]
     total: int
     limits: BatchLimits
+    formats: list[str]
     large_formats: list[str]
     inline_mib: int
 
@@ -222,6 +229,15 @@ def upload(entry: Entry, content: str) -> s.Upload:
     return file
 
 
+def excluded(path: str) -> bool:
+    return any(
+        piece.startswith((".", "~$"))
+        or piece in {"__macosx", "thumbs.db", "desktop.ini"}
+        or piece.endswith(("~", ".tmp", ".swp", ".part", ".crdownload"))
+        for piece in path.casefold().split("/")
+    )
+
+
 def prepare(
     files: list[Member], depth: int, limits: BatchLimits
 ) -> list[dict[str, object]]:
@@ -249,6 +265,7 @@ def prepare(
             raise Problem("folder_depth", 409)
         title, _, ext = pieces[-1].rpartition(".")
         error = None
+        ignored = excluded(entry.path)
         try:
             if entry.size > limits.file_mib * 1024**2:
                 raise Problem("file_limit", 413)
@@ -263,11 +280,13 @@ def prepare(
                 raise Problem("unsupported_format", 422)
             if entry.size > INLINE_SIZE and ext.lower() not in LARGE_FORMATS:
                 raise Problem("file_limit", 413)
-            if member.data is not None:
+            if member.data is not None and not ignored:
                 upload(entry, base64.b64encode(member.data).decode())
         except Problem as exc:
             error = exc.code
-        staged = member.data if not error else None
+        if ignored:
+            error = None
+        staged = member.data if not error and not ignored else None
         rows.append(
             {
                 "position": position,
@@ -277,7 +296,13 @@ def prepare(
                 "digest": bytes.fromhex(entry.sha256),
                 "error": error,
                 "staged": staged,
-                "state": "rejected" if error else "staged" if staged else "waiting",
+                "state": "skipped"
+                if ignored
+                else "rejected"
+                if error
+                else "staged"
+                if staged
+                else "waiting",
             }
         )
     return rows

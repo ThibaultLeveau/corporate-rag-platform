@@ -11,7 +11,6 @@ import {
   Trash2,
   Upload,
   X,
-  CloudUpload,
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
@@ -48,12 +47,13 @@ import { Review } from "./review";
 import {
   manifest,
   payload,
-  dropped,
+  type SelectionPolicy,
   reconnect,
   type LocalSet,
 } from "./import-files";
 import { uploadFile, discardTransfer } from "./transfer";
 import { PickFiles } from "./import-controls";
+import { useSelection, Selection, AddFiles } from "./import-selection";
 import {
   batchLabel,
   ImportReport,
@@ -215,6 +215,7 @@ export function ImportCenter({
         <BatchPage
           key={id}
           id={id}
+          policy={rows}
           org={org}
           editors={editors}
           folders={scopes.value ?? []}
@@ -231,9 +232,7 @@ export function ImportCenter({
           scope={scope}
           folder={initial.folder}
           initial={selection}
-          limits={rows.limits}
-          largeFormats={rows.large_formats}
-          inline={rows.inline_mib}
+          policy={rows}
           lock={lock}
           done={(batch, files) => {
             select(files);
@@ -329,20 +328,16 @@ function CreateBatch({
   folder,
   editors,
   initial,
-  limits,
-  largeFormats,
-  inline,
+  policy,
   lock,
   done,
 }: Target & {
   initial?: LocalSet;
-  limits: Model["BatchLimits"];
-  largeFormats: string[];
-  inline: number;
+  policy: SelectionPolicy;
   lock: (busy: boolean) => void;
   done: (id: string, files?: LocalSet) => void;
 }) {
-  const { t, number, fileSize } = useText();
+  const { t } = useText();
   const [audience, choose] = useState(
     folder
       ? scopeKey(folder)
@@ -351,48 +346,49 @@ function CreateBatch({
         : "-",
   );
   const [parent, select] = useState(folder?.root ? "" : (folder?.id ?? ""));
-  const [chosen, pick] = useState(initial);
-  const [dragging, drag] = useState(false);
+  const input = useSelection(policy, initial);
+  const chosen = input.review.accepted;
   const work = useWork();
   const folders = useFolders(org);
   const list = folders.value?.filter(
     (f) => f.editable && scopeKey(f) === audience,
   );
-  const [requestId, renew] = useState(() => crypto.randomUUID());
   function reset() {
-    renew(crypto.randomUUID());
+    input.reset();
     work.clear();
-  }
-  function picked(value: LocalSet) {
-    pick(value);
-    reset();
   }
   const usable =
     editors.some((e) => e.key === audience) &&
     (!parent || list?.some((f) => f.id === parent));
-  const size = chosen?.files.reduce((total, x) => total + x.file.size, 0) ?? 0;
   async function prepare() {
-    if (!chosen || !usable) return;
+    if (!chosen.files.length || !usable) return;
     lock(true);
     try {
       const body = {
-        request_id: requestId,
+        request_id: input.id,
         ...scopeOf(audience),
         folder_id: parent || undefined,
+      };
+      const selected = {
+        ...params(org.id),
+        header: { "Idempotency-Key": input.id },
       };
       const first = chosen.files[0];
       const batch =
         chosen.zip && first
           ? await read(
               api.POST("/api/v1/organizations/{org_id}/imports/zip", {
-                params: params(org.id),
+                params: selected,
                 body: { ...body, ...(await payload(first.file)) },
               }),
             )
           : await read(
               api.POST(endpoint, {
-                params: params(org.id),
-                body: { ...body, files: await manifest(chosen.files, limits) },
+                params: selected,
+                body: {
+                  ...body,
+                  files: await manifest(chosen.files, policy.limits),
+                },
               }),
             );
       done(batch.id, chosen.zip ? undefined : chosen);
@@ -445,59 +441,12 @@ function CreateBatch({
           </label>
         </div>
         {folders.error && <Loading state={folders} />}
-        <div
-          className={"batchDrop" + (dragging ? " selected" : "")}
-          onDragOver={(e) => {
-            e.preventDefault();
-            drag(true);
-          }}
-          onDragLeave={() => drag(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            drag(false);
-            if (!work.busy)
-              void work.run(async () => picked(await dropped(e.dataTransfer)));
-          }}
-        >
-          <CloudUpload size={30} />
-          <strong>{t.batchDrop}</strong>
-          <PickFiles onPick={picked} disabled={work.busy} />
-          <small>
-            {number(limits.batch_files)}{" "}
-            {limits.batch_files === 1 ? t.batchFile : t.batchFiles} ·{" "}
-            {number(limits.batch_mib)} {t.mib} {t.perBatch} ·{" "}
-            {number(limits.file_mib)} {t.mib} {t.perFile}
-            {limits.file_mib > inline && (
-              <>
-                {" "}
-                ({largeFormats.join(", ").toUpperCase()})<br />
-                {t.otherFileLimit} · {number(inline)} {t.mib}
-              </>
-            )}
-          </small>
-          <small>{t.zipHint}</small>
-        </div>
-        {chosen && (
-          <div className="batchSelection">
-            <div className="row split">
-              <strong>
-                {number(chosen.files.length)}{" "}
-                {chosen.files.length === 1 ? t.batchFile : t.batchFiles}
-              </strong>
-              <span>{fileSize(size)}</span>
-            </div>
-            <ul>
-              {chosen.files.map(({ path }, index) => (
-                <li key={index}>{path}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <Selection input={input} work={work} />
         <p>{t.batchNotice}</p>
         <div className="row split batchActions">
           <Feedback work={work} />
           <div className="end">
-            <Submit disabled={!chosen || !usable} busy={work.busy}>
+            <Submit disabled={!chosen.files.length || !usable} busy={work.busy}>
               {t.prepareBatch}
             </Submit>
           </div>
@@ -576,6 +525,7 @@ function received(
 }
 
 function BatchPage({
+  policy,
   org,
   id,
   editors,
@@ -589,6 +539,7 @@ function BatchPage({
   editors: Option[];
   folders: Directory[];
   selection?: LocalSet;
+  policy?: SelectionPolicy;
   lock: (value: boolean) => void;
   close: Close;
 }) {
@@ -603,6 +554,8 @@ function BatchPage({
   const previewButton = useRef<HTMLButtonElement>(null);
   useReturnFocus(!!simulation, () => previewButton.current);
   const [discard, remove] = useState<Item>();
+  const [added, addMore] = useState(false);
+  const [withdraw, askRemove] = useState<Item>();
   const [current, processing] = useState<number>();
   const [review, edit] = useState<Model["Document"]>();
   const [showReport, toggleReport] = useState(false);
@@ -835,6 +788,12 @@ function BatchPage({
             <span className={"batchBadge " + data.status}>
               {batchLabel(data, t)}
             </span>
+            {data.appendable && policy && (
+              <button disabled={work.busy} onClick={() => addMore(true)}>
+                <Plus />
+                {t.addSelection}
+              </button>
+            )}
             <button disabled={work.busy} onClick={() => toggleReport(true)}>
               <FileDown />
               {t.reportOpen}
@@ -1039,6 +998,7 @@ function BatchPage({
                     {item.version ? " · v" + number(item.version) : ""}
                   </small>
                 )}
+                {item.excluded && <small>{t.excludedEntry}</small>}
                 {reserved && (
                   <small>
                     {t.versionReserved} · {reserved.path}
@@ -1062,30 +1022,47 @@ function BatchPage({
                     ? t.batchAttached
                     : t[stageNames[state]]}
               </span>
-              {waiting(item) ? (
+              {waiting(item) ||
+              (state === "rejected" &&
+                data.source === "files" &&
+                data.total > 1 &&
+                data.remaining > 0) ? (
                 <div className="entryActions">
-                  <select
-                    aria-label={t.batchAction + " · " + item.path}
-                    value={value.action}
-                    disabled={work.busy}
-                    onChange={(event) => {
-                      const next = decision(item, event.target.value);
-                      set((prior) => new Map(prior).set(position, next));
-                      work.clear();
-                    }}
-                  >
-                    {item.collision ? (
-                      <option value="copy">{t.batchCopy}</option>
-                    ) : (
-                      <option value="publish">{t.import}</option>
-                    )}
-                    {item.replaceable && (
-                      <option value="replace" disabled={!!reserved}>
-                        {t.batchReplace}
-                      </option>
-                    )}
-                    <option value="skip">{t.skipBatch}</option>
-                  </select>
+                  {waiting(item) && (
+                    <select
+                      aria-label={t.batchAction + " · " + item.path}
+                      value={value.action}
+                      disabled={work.busy}
+                      onChange={(event) => {
+                        const next = decision(item, event.target.value);
+                        set((prior) => new Map(prior).set(position, next));
+                        work.clear();
+                      }}
+                    >
+                      {item.collision ? (
+                        <option value="copy">{t.batchCopy}</option>
+                      ) : (
+                        <option value="publish">{t.import}</option>
+                      )}
+                      {item.replaceable && (
+                        <option value="replace" disabled={!!reserved}>
+                          {t.batchReplace}
+                        </option>
+                      )}
+                      <option value="skip">{t.skipBatch}</option>
+                    </select>
+                  )}
+                  {data.source === "files" && data.total > 1 && (
+                    <button
+                      className="icon"
+                      disabled={work.busy}
+                      onClick={() => askRemove(item)}
+                      aria-label={t.removeEntry + " · " + item.path}
+                      title={t.removeEntry}
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
                   {item.upload_id && (
                     <button
                       className="icon"
@@ -1182,6 +1159,49 @@ function BatchPage({
               await read(api.DELETE(detail, { params: { path } }));
               close();
             }
+          }}
+        />
+      )}
+      {added && policy && (
+        <AddFiles
+          path={path}
+          batch={data}
+          policy={policy}
+          close={() => addMore(false)}
+          complete={(updated, local) => {
+            const entries = local.files.map((i) => [i.path, i.file] as const);
+            attach((prior) => new Map([...prior, ...entries]));
+            batch.setValue(updated);
+            addMore(false);
+            choose("allStages");
+            move(Math.floor((updated.total - 1) / 20));
+            work.clear();
+            batch.reload();
+          }}
+        />
+      )}
+      {withdraw && (
+        <Confirm
+          title={t.removeEntry}
+          label={t.removeEntry}
+          description={withdraw.path + " · " + t.removeEntryHint}
+          close={() => askRemove(undefined)}
+          submit={async () => {
+            const updated = await read(
+              api.DELETE(
+                "/api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}",
+                { params: { path: { ...path, position: withdraw.position } } },
+              ),
+            );
+            batch.setValue(updated);
+            attach((prior) => {
+              const next = new Map(prior);
+              next.delete(withdraw.path);
+              return next;
+            });
+            askRemove(undefined);
+            work.clear();
+            batch.reload();
           }}
         />
       )}
