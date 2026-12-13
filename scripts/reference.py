@@ -365,7 +365,7 @@ operations = {
         "owner",
         "Définir l’OCR local et le contrôle avant publication",
         "Set local OCR and pre-publication review",
-        '{enabled:true,languages:"fr+en",threshold:80,page_limit:30,validation:"scans"}',
+        '{enabled:(env.OCR_DISABLED!="1"),languages:"fr+en",threshold:80,page_limit:30,validation:"scans"}',
     ),
     "read_review": (
         "contributor",
@@ -377,7 +377,7 @@ operations = {
         "contributor",
         "Corriger un passage ou valider la révision relue",
         "Correct a passage or approve the reviewed revision",
-        '{revision:(env.REVIEW_REVISION|tonumber)} + (if env.REVIEW_ACTION=="correct" then {action:"correct",position:(env.POSITION|tonumber),body:env.CORRECTION_TEXT,reason:env.CORRECTION_REASON} elif env.REVIEW_ACTION=="approve" and (env.CORRECTION_TEXT|not) then {action:"approve"} else error("REVIEW_ACTION") end)',
+        '{revision:(env.REVIEW_REVISION|tonumber)} + (if env.REVIEW_ACTION=="correct" then {action:"correct",position:(env.POSITION|tonumber),body:env.CORRECTION_TEXT,reason:env.CORRECTION_REASON} elif env.REVIEW_ACTION=="approve" and (env.CORRECTION_TEXT|not) then {action:"approve"} + (if env.EXCLUDED_PAGES then {excluded_pages:(env.EXCLUDED_PAGES|fromjson)} else {} end) else error("REVIEW_ACTION") end)',
     ),
     "list_corrections": (
         "contributor",

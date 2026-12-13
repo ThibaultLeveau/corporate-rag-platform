@@ -1,3 +1,4 @@
+import { CoverageNotice } from "./coverage";
 import { acceptFiles, extension, FormatList } from "./formats";
 import {
   lazy,
@@ -632,6 +633,10 @@ export function Documents({
                                 ? " · " + location
                                 : ""}
                             </small>
+                            <CoverageNotice
+                              compact
+                              pages={d.published_excluded_pages}
+                            />
                             {!!d.tags?.length && (
                               <div className="fileTags">
                                 {d.tags.map((label) => (
@@ -1041,6 +1046,7 @@ function Details({
         <>
           {!browsing && (
             <>
+              <CoverageNotice pages={doc.published_excluded_pages} />
               <div className="row">
                 {doc.published && (
                   <FileLink org={org} id={doc.id} version={doc.published} />
@@ -1157,6 +1163,7 @@ function Details({
                     </strong>
                     {v.number === doc.published ? " · " + t.activeVersion : ""}
                     <small>{date(v.created)}</small>
+                    <CoverageNotice compact pages={v.excluded_pages} />
                     {!!v.ocr_count && (
                       <small>
                         {t.reviewCount} · {number(v.ocr_count)} ·{" "}
@@ -1285,6 +1292,7 @@ function Preview({
             </span>
             <FileLink org={org} id={doc.id} version={doc.published} />
           </div>
+          <CoverageNotice pages={doc.published_excluded_pages} />
           {doc.article && (
             <ArticleLink org={org} id={doc.id} version={doc.published} />
           )}

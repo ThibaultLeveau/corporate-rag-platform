@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Request } from "@playwright/test";
 import { fr, en } from "../src/i18n";
 
 test("Track a private question through index cutover, inspect its passage and delete the check", async ({
@@ -71,6 +71,14 @@ test("Track a private question through index cutover, inspect its passage and de
       { timeout: 15000 },
     )
     .toBe(1);
+  const url = org + "/search-checks";
+  const isSave = (request: Request) =>
+    request.method() === "POST" && new URL(request.url()).pathname === url;
+  await page.route(url, (route) =>
+    isSave(route.request())
+      ? route.fulfill({ status: 503, json: { code: "unavailable" } })
+      : route.continue(),
+  );
   await nav(t.documents);
   await button(title).click();
   await button(t.testSearch).press("Enter");
@@ -85,12 +93,12 @@ test("Track a private question through index cutover, inspect its passage and de
   await page.keyboard.press("Tab");
   await expect(button(t.probeSave)).toBeFocused();
   await capture("probe-create");
-  await page.route(
-    "**/search-checks",
-    (route) => route.fulfill({ status: 503, json: { code: "unavailable" } }),
-    { times: 1 },
-  );
-  await page.keyboard.press("Enter");
+  const [rejected] = await Promise.all([
+    page.waitForResponse((response) => isSave(response.request())),
+    button(t.probeSave).press("Enter"),
+  ]);
+  expect(rejected.status()).toBe(503);
+  await page.unroute(url);
   await expect(modal.getByRole("alert")).toHaveText(t.unavailable);
   await expect(
     modal.getByRole("textbox", { name: t.probeQuestion, exact: true }),
@@ -104,7 +112,6 @@ test("Track a private question through index cutover, inspect its passage and de
   await expect(button(t.probeDelete)).toBeInViewport({ ratio: 1 });
   await expect(button(t.probeInspect)).toBeInViewport({ ratio: 1 });
   await capture("probe-result");
-  const url = org + "/search-checks";
   const first = (await (await page.request.get(url)).json()).items[0];
   expect(first.question).toBe(question);
   const other = await (

@@ -1,0 +1,28 @@
+.coverageNotice,
+.coverageShort {
+  color: #77450b;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.coverageNotice {
+  background: #fff8eb;
+  border: 1px solid #efd9b7;
+  border-radius: 7px;
+  display: grid;
+  gap: 2px;
+  padding: 11px 14px;
+}
+.coverageNotice span:first-child,
+.coverageNotice b,
+.coverageShort {
+  font-weight: 600;
+}
+.coverageShort {
+  display: block;
+}
+.reply .coverageNotice,
+.dialogBody p .coverageNotice {
+  margin-top: 10px;
+}

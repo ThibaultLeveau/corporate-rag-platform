@@ -1,3 +1,4 @@
+import { CoverageNotice } from "./coverage";
 import { useState } from "react";
 import {
   Check,
@@ -163,7 +164,11 @@ export function CapturePolicy({ org }: { org: Org }) {
   );
 }
 
-type Decision = { action: "approve" | "reject"; revision: number };
+type Decision = {
+  action: "approve" | "reject";
+  revision: number;
+  excluded_pages?: number[];
+};
 type Edit = { text: string; revision: number; reason?: Reason };
 const reasonOptions = ["number", "reference", "wording", "spacing"] as const;
 export function Review({
@@ -256,19 +261,35 @@ export function Review({
     );
   if (decision) {
     const approve = decision.action === "approve";
+    const partial = !!decision.excluded_pages?.length;
     return (
       <Confirm
-        title={approve ? t.reviewQuestion : t.reviewRejectQuestion}
+        title={
+          partial
+            ? t.partialApproval
+            : approve
+              ? t.reviewQuestion
+              : t.reviewRejectQuestion
+        }
+        acknowledgement={partial ? t.partialConsent : undefined}
         danger={!approve}
         close={() => decide(undefined)}
-        label={approve ? t.reviewApprove : t.reviewReject}
+        label={
+          partial ? t.partialSubmit : approve ? t.reviewApprove : t.reviewReject
+        }
         description={
           <>
             <strong>
               {doc.title} · v{number(doc.latest.number)}
             </strong>
             <br />
-            {approve ? t.reviewInfo : t.reviewRejectInfo}
+            {partial ? (
+              <CoverageNotice pages={decision.excluded_pages} />
+            ) : approve ? (
+              t.reviewInfo
+            ) : (
+              t.reviewRejectInfo
+            )}
           </>
         }
         submit={async () => {
@@ -331,6 +352,7 @@ export function Review({
         </div>
         {result && passage ? (
           <>
+            <CoverageNotice pages={result.excluded_pages} />
             {result.priorities.length > 0 && (
               <div className="reviewFocus">
                 <div>
@@ -527,7 +549,11 @@ export function Review({
                 className={dirty ? "" : "primary"}
                 disabled={locked}
                 onClick={() =>
-                  decide({ action: "approve", revision: result.revision })
+                  decide({
+                    action: "approve",
+                    revision: result.revision,
+                    excluded_pages: result.excluded_pages,
+                  })
                 }
               >
                 <Check />

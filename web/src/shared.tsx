@@ -3,6 +3,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useState,
   type ReactNode,
 } from "react";
 import {
@@ -310,7 +311,9 @@ export function Confirm({
   submit,
   label,
   danger = true,
+  acknowledgement,
 }: {
+  acknowledgement?: string;
   title: string;
   description: ReactNode;
   close: Close;
@@ -319,12 +322,35 @@ export function Confirm({
   danger?: boolean;
 }) {
   const work = useWork();
+  const [accepted, setAccepted] = useState(false);
+  const blocked = !!acknowledgement && !accepted;
   return (
     <Modal title={title} close={close} busy={work.busy}>
-      <Form submit={() => work.run(submit)}>
+      <Form
+        submit={() => {
+          if (!blocked) void work.run(submit);
+        }}
+      >
         <p>{description}</p>
+        {acknowledgement && (
+          <label className="check">
+            <input
+              type="checkbox"
+              required
+              disabled={work.busy}
+              checked={accepted}
+              onChange={(event) => setAccepted(event.target.checked)}
+            />
+            {acknowledgement}
+          </label>
+        )}
         <Feedback work={work} />
-        <Actions busy={work.busy} close={close} danger={danger}>
+        <Actions
+          busy={work.busy}
+          close={close}
+          danger={danger}
+          disabled={blocked}
+        >
           {label}
         </Actions>
       </Form>

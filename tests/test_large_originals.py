@@ -166,7 +166,7 @@ def test_large_document_lifecycle(
             actor = identity.identify(
                 session, reader.cookies.get(api.cookie_name) or ""
             )
-            _, _, download = library.stream(
+            _, _, download, _ = library.stream(
                 session, actor, UUID(org.rsplit("/", 1)[1]), UUID(key), 1
             )
         assert next(download) == received.content[:PART]

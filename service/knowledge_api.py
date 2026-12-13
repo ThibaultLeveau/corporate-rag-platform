@@ -588,7 +588,7 @@ def list_versions(
 ) -> list[s.Version]:
     item = library.document(db, visibility(db, org_id, user, lock=True), document_id)
     rows = db.execute(
-        text("""SELECT number,created,format,size,state,error,
+        text("""SELECT number,created,format,size,state,error,excluded_pages,
             CASE WHEN restored_from>=first_visible THEN restored_from END AS restored_from,
             passage_count,reused_count,ocr_count,corrected_count FROM versions v JOIN documents d ON
             (d.org_id,d.id)=(v.org_id,v.document_id)
@@ -672,16 +672,29 @@ def retry_index(
     )
 
 
+COVERAGE_HEADER = {
+    "X-Excluded-Pages": {
+        "description": "Comma-separated physical pages excluded from the transcription, if partial. The original still includes them.",
+        "schema": {"type": "string"},
+    }
+}
+
+
+def coverage_headers(excluded: list[int]) -> dict[str, str]:
+    return {"X-Excluded-Pages": ",".join(map(str, excluded))} if excluded else {}
+
+
 @router.get(
     doc + "/versions/{version}/file",
     response_class=Response,
     responses={
         200: {
+            "headers": COVERAGE_HEADER,
             "content": {
                 "application/octet-stream": {
                     "schema": {"type": "string", "format": "binary"}
                 }
-            }
+            },
         }
     },
 )
@@ -689,11 +702,14 @@ def download(
     org_id: UUID, document_id: UUID, version: int, db: Db, user: User
 ) -> Response:
     identity.limit("download:" + str(user.id), 60)
-    filename, size, blocks = library.stream(db, user, org_id, document_id, version)
+    filename, size, blocks, excluded = library.stream(
+        db, user, org_id, document_id, version
+    )
     return StreamingResponse(
         content=blocks,
         media_type="application/octet-stream",
         headers={
+            **coverage_headers(excluded),
             "Content-Length": str(size),
             "Content-Disposition": "attachment; filename*=UTF-8''"
             + quote(filename, safe=""),
@@ -943,12 +959,15 @@ def submit_review(
 PNG: dict[int | str, dict[str, object]] = {
     200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}
 }
+REGION_PNG: dict[int | str, dict[str, object]] = {
+    200: {**PNG[200], "headers": COVERAGE_HEADER}
+}
 
 
 @router.get(
     doc + "/versions/{version}/corrections/{revision}/region",
     response_class=Response,
-    responses=PNG,
+    responses=REGION_PNG,
 )
 def correction_region(
     org_id: UUID,
@@ -959,14 +978,18 @@ def correction_region(
     user: User,
 ) -> Response:
     identity.limit("region:" + str(user.id), 60)
-    data = corrections.region(db, user, org_id, document_id, version, revision)
-    return Response(content=data, media_type="image/png")
+    data, excluded = corrections.region(
+        db, user, org_id, document_id, version, revision
+    )
+    return Response(
+        content=data, media_type="image/png", headers=coverage_headers(excluded)
+    )
 
 
 @router.get(
     doc + "/versions/{version}/regions/{position}",
     response_class=Response,
-    responses=PNG,
+    responses=REGION_PNG,
 )
 def show_region(
     org_id: UUID,
@@ -977,8 +1000,10 @@ def show_region(
     user: User,
 ) -> Response:
     identity.limit("region:" + str(user.id), 60)
-    data = review.preview(db, user, org_id, document_id, version, position)
-    return Response(content=data, media_type="image/png")
+    data, excluded = review.preview(db, user, org_id, document_id, version, position)
+    return Response(
+        content=data, media_type="image/png", headers=coverage_headers(excluded)
+    )
 
 
 drafts = org + "/article-drafts"

@@ -1,3 +1,4 @@
+import { CoverageNotice } from "./coverage";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { api, read, useLoad, type Org, type Model } from "./client";
@@ -122,6 +123,7 @@ export function Comparison({
           <>
             <strong>{doc.title}</strong>
             <br />
+            <CoverageNotice pages={result?.excluded_pages} />
             {t.restoreHint} v{number(expected + 1)}. {t.keepPublished}
           </>
         }
@@ -158,6 +160,11 @@ export function Comparison({
         </div>
         {result ? (
           <>
+            <CoverageNotice title={source} pages={result.excluded_pages} />
+            <CoverageNotice
+              title={target}
+              pages={result.against_excluded_pages}
+            />
             <div className="diffSummary">
               {(["added", "removed", "changed", "unchanged"] as const).map(
                 (kind) => (

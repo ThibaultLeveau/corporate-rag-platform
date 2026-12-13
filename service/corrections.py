@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -29,6 +29,9 @@ class Correction(BaseModel):
 
 
 class CorrectionPage(BaseModel):
+    excluded_pages: s.ExcludedPages = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     total: int
     items: list[Correction]
 
@@ -45,12 +48,13 @@ ELIGIBLE = """
 """
 
 
-def authorize(db: Session, rights: Visibility, doc: UUID, version: int) -> None:
+def authorize(db: Session, rights: Visibility, doc: UUID, version: int) -> list[int]:
     info = diagnostics.diagnose(db, rights, doc, version)
     if info.state != "ready" and not (
         info.number == info.latest and info.state == "review"
     ):
         raise Problem()
+    return info.excluded_pages
 
 
 def history(
@@ -86,7 +90,7 @@ def history(
         },
     ).one()
     result = CorrectionPage(total=row.total, items=row.items)
-    authorize(db, rights, doc, version)
+    result.excluded_pages = authorize(db, rights, doc, version)
     return result
 
 
@@ -97,7 +101,7 @@ def region(
     doc: UUID,
     version: int,
     revision: int,
-) -> bytes:
+) -> tuple[bytes, list[int]]:
     params = {"org": org, "doc": doc, "version": version, "revision": revision}
     authorize(db, visibility(db, org, actor, lock=True), doc, version)
     row = db.execute(
@@ -123,9 +127,11 @@ def region(
         raise Problem()
     png = review.render(row.format, data, row.page, Region.model_validate(row.location))
     with Session(engine) as check, check.begin():
-        authorize(check, visibility(check, org, actor, lock=True), doc, version)
+        excluded = authorize(
+            check, visibility(check, org, actor, lock=True), doc, version
+        )
         if not check.scalar(
             text("SELECT 1 " + ELIGIBLE + " AND c.revision=:revision"), params
         ):
             raise Problem()
-        return png
+        return png, excluded

@@ -18,10 +18,12 @@ from service.visibility import VISIBLE, Visibility, visibility
 
 FILES = Path(os.getenv("FILES_DIR", "/private-files"))
 FIELDS = """d.id,d.title,d.article,d.branch_id,d.team_id,d.published,
+    coalesce((SELECT pub.excluded_pages FROM versions pub
+       WHERE (pub.org_id,pub.document_id,pub.number)=(d.org_id,d.id,d.published)),'{}') AS published_excluded_pages,
     (SELECT f.id FROM folders f WHERE f.org_id=d.org_id AND f.id=d.folder_id AND NOT f.root) AS folder_id,
     (SELECT f.name FROM folders f WHERE f.org_id=d.org_id AND f.id=d.folder_id AND NOT f.root) AS folder_name,d.tags,d.archived,
  json_build_object('number',v.number,'created',v.created,'format',v.format,'size',v.size,
- 'state',v.state,'error',v.error,'restored_from',CASE WHEN v.restored_from>=d.first_visible THEN v.restored_from END,
+ 'state',v.state,'error',v.error,'excluded_pages',v.excluded_pages,'restored_from',CASE WHEN v.restored_from>=d.first_visible THEN v.restored_from END,
  'passage_count',v.passage_count,'reused_count',v.reused_count,'ocr_count',v.ocr_count,'corrected_count',v.corrected_count) AS latest"""
 SOURCE = (
     """ FROM documents d JOIN versions v ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
@@ -29,6 +31,8 @@ SOURCE = (
     + VISIBLE
 )
 PASSAGE = """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body,
+    (SELECT pub.excluded_pages FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=
+        (p.org_id,p.document_id,p.version)) AS excluded_pages,
     (SELECT jsonb_build_object('block_id',b.id,'kind',b.kind,'method',b.method,'start',p.source_start,'end',p.source_end)
         FROM source_blocks b WHERE (b.org_id,b.document_id,b.version,b.id)=
         (p.org_id,p.document_id,p.version,p.block_id)) AS origin"""
@@ -53,9 +57,20 @@ def version_for(doc: s.Document, version: s.Version) -> s.Version:
         )
     # Keep the V1 fields and state while hiding processing internals.
     return version.model_copy(
-        update=dict.fromkeys(
-            ("error", "passage_count", "reused_count", "ocr_count", "corrected_count")
-        )
+        update={
+            "excluded_pages": version.excluded_pages
+            if version.state == "ready"
+            else [],
+            **dict.fromkeys(
+                (
+                    "error",
+                    "passage_count",
+                    "reused_count",
+                    "ocr_count",
+                    "corrected_count",
+                )
+            ),
+        }
     )
 
 
@@ -216,7 +231,7 @@ def append_version(
     )
     # Superseded, unfinished versions must not be retried by an expired lease.
     db.execute(
-        text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL,working_copy=NULL,reviewer=NULL,
+        text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL,working_copy=NULL,reviewer=NULL,excluded_pages='{}',
                     storage=CASE WHEN disk_original THEN gen_random_uuid() ELSE storage END,disk_original=false
                     WHERE org_id=:org AND document_id=:doc AND state<>'ready'"""),
         {"org": rights.org, "doc": doc},
@@ -289,7 +304,7 @@ def retry(
 
 def original(
     db: Session, rights: Visibility, doc: UUID, number: int
-) -> tuple[str, originals.Stored]:
+) -> tuple[str, originals.Stored, list[int]]:
     item = document(db, rights, doc)
     if item.published != number:
         raise Problem()
@@ -298,22 +313,26 @@ def original(
         org_id=:org AND document_id=:doc AND number=:number AND state='ready'"""),
         {"org": rights.org, "doc": doc, "number": number},
     ).one()
-    return f"{item.title}.{row.format}", originals.Stored(
-        FILES / str(row.storage), row.size, row.sha256
+    return (
+        f"{item.title}.{row.format}",
+        originals.Stored(FILES / str(row.storage), row.size, row.sha256),
+        item.published_excluded_pages,
     )
 
 
 def stream(
     db: Session, actor: identity.Actor, org: UUID, doc: UUID, version: int
-) -> tuple[str, int, Iterator[bytes]]:
-    name, source = original(db, visibility(db, org, actor, lock=True), doc, version)
+) -> tuple[str, int, Iterator[bytes], list[int]]:
+    name, source, excluded = original(
+        db, visibility(db, org, actor, lock=True), doc, version
+    )
     hashes = source.check()
 
     def authorize(session: Session) -> None:
         current = original(
             session, visibility(session, org, actor, lock=True), doc, version
         )
-        if current != (name, source):
+        if current != (name, source, excluded):
             raise Problem()
 
     # Integrity checks may cross a deadline. Refuse before disclosing the
@@ -327,13 +346,13 @@ def stream(
                 authorize(session)
             yield block
 
-    return name, source.size, chunks()
+    return name, source.size, chunks(), excluded
 
 
 def download(
     db: Session, rights: Visibility, doc: UUID, number: int
 ) -> tuple[str, bytes]:
-    name, source = original(db, rights, doc, number)
+    name, source, _ = original(db, rights, doc, number)
     raw = originals.read(source.path, source.size, source.digest)
     if document(db, rights, doc).published != number:
         raise Problem()
