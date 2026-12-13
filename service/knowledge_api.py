@@ -65,6 +65,8 @@ def list_folders(
     user: User,
     branch_id: UUID | None = None,
     team_id: UUID | None = None,
+    roots: bool = False,
+    parent_id: UUID | None = None,
     archived: bool = False,
     offset: Offset = 0,
     limit: Limit = 25,
@@ -78,6 +80,26 @@ def list_folders(
         archived,
         offset,
         limit,
+        roots=roots,
+        parent_id=parent_id,
+    )
+
+
+@router.get(org + "/folders/{folder_id}")
+def folder_path(
+    org_id: UUID,
+    folder_id: UUID,
+    db: Db,
+    user: User,
+    branch_id: UUID | None = None,
+    team_id: UUID | None = None,
+) -> s.FolderPath:
+    if team_id and branch_id:
+        raise Problem("invalid", 422)
+    return folders.trail(
+        db,
+        visibility(db, org_id, user, lock=True),
+        s.Selection(folder_id=folder_id, team_id=team_id, branch_id=branch_id),
     )
 
 
@@ -253,6 +275,7 @@ def list_documents(
         list[UUID] | None, Query(min_length=1, max_length=s.MAX_SELECTION)
     ] = None,
     published_only: bool = False,
+    common_only: bool = False,
     folder_id: UUID | None = None,
     include_subfolders: bool = False,
     archived: bool = False,
@@ -280,6 +303,7 @@ def list_documents(
         offset,
         limit,
         published_only=published_only,
+        common_only=common_only,
         tag=tag,
         archived=archived,
     )

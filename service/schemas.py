@@ -275,10 +275,19 @@ class FolderInput(FolderName, Scope):
     parent_id: UUID | None = None
 
 
-class Folder(FolderInput):
+class Folder(Scope):
+    name: Name
+    parent_id: UUID | None
+    root: bool
+    has_children: bool
     id: UUID
     editable: bool
     archived: bool
+
+
+class FolderPath(BaseModel):
+    trail: list[Folder]
+    audience_path: list[str]
 
 
 class FolderPage(BaseModel):
@@ -419,6 +428,9 @@ class VersionComparison(BaseModel):
 # The V1 Document and Conversation schemas forbid unknown properties. Emit
 # extended metadata only when it carries information, never omit a scope.
 class Document(Destination, Title):
+    folder_name: Name | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     folder_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
     article: bool = Field(default_factory=bool, exclude_if=lambda value: not value)
     tags: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)

@@ -78,7 +78,7 @@ def drain() -> None:
 
 def test_atlas(operator: TestClient, caplog: pytest.LogCaptureFixture) -> None:
     owner, a = organization(operator)
-    other, b = organization(operator, "Orion")
+    other, b = organization(operator, "Atlas")
     lea = add(owner, a)
     peer = add(owner, a)
     second = add(other, b, address=profile(peer)["email"])
@@ -90,7 +90,9 @@ def test_atlas(operator: TestClient, caplog: pytest.LogCaptureFixture) -> None:
     sales = create(
         owner, a, "teams", "Ventes", create(owner, a, "branches", "Commerce")
     )
-    foreign = create(other, b, "teams", "API", create(other, b, "branches", "Orion"))
+    foreign = create(
+        other, b, "teams", "API", create(other, b, "branches", "Ingénierie")
+    )
     assign(owner, a, lea, [api, sales], [root])
     assign(owner, a, peer, [api])
     assign(other, b, second, [foreign])
@@ -98,7 +100,7 @@ def test_atlas(operator: TestClient, caplog: pytest.LogCaptureFixture) -> None:
     configured(owner, a, "atlas-key")
     configured(other, b, "orion-key")
     assert other.put(
-        b + "/defaults", json={"name": "Orion", "language": "en"}
+        b + "/defaults", json={"name": "Atlas", "language": "en"}
     ).is_success
     assert lea.get("/api/v1/embeddings").status_code == 404
     assert (
