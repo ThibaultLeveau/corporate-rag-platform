@@ -464,6 +464,75 @@ export const fr: Task[] = [
     fix: "Si l’option manque, attendez la fin de l’indexation ou de la validation, puis vérifiez vos droits. Un article se révise dans l’éditeur.",
   },
   {
+    id: "review-plan",
+    role: "contributor",
+    title: "Attribuer un contenu et planifier sa révision",
+    first:
+      "Dans Documents, ouvrez le menu du fichier ou de l’article puis Révision et expiration. Dans Responsable du contenu, choisissez un contributeur de l’audience.",
+    second:
+      "Saisissez Prochaine révision puis Expiration, en UTC. Les deux dates sont facultatives. Enregistrez puis rouvrez la fiche pour contrôler les dates et le responsable.",
+    caption:
+      "Camille Durand doit réviser la procédure d’astreinte avant son expiration",
+    result:
+      "Le responsable peut retrouver ce contenu dans Mes contenus. Lui confier la révision ne modifie aucun droit. La révision signale une vérification à faire, l’expiration coupe l’accès.",
+    fix: "Si la personne manque, vérifiez son appartenance et sa délégation de publication. Si la date est refusée, vérifiez le fuseau et choisissez une expiration future après la révision.",
+  },
+  {
+    id: "review-queue",
+    role: "contributor",
+    title: "Retrouver les révisions dues",
+    first:
+      "Ouvrez Documents puis Révisions dans la liste des dossiers. Sur mobile, dépliez d’abord le nom du dossier ou Tous les documents.",
+    second:
+      "Dans Filtrer les révisions, sélectionnez Mes contenus, À réviser ou Expirés. Recherchez un titre puis ouvrez la ligne concernée.",
+    caption:
+      "Le suivi distingue les contenus à réviser des contenus sans échéance",
+    result:
+      "Vous voyez les échéances des contenus que vous pouvez maintenir. Une mention À réattribuer signale une personne qui ne peut plus publier dans cette audience.",
+    fix: "Si une ligne manque, sélectionnez Tous les contenus et effacez la recherche. Vérifiez ensuite vos droits dans Mes accès. Les archives restent hors du suivi sauf si elles ont expiré.",
+  },
+  {
+    id: "review-confirm",
+    role: "contributor",
+    title: "Confirmer une révision",
+    first:
+      "Dans Révisions, ouvrez le contenu. Vérifiez la version indiquée avec Télécharger le fichier ou Lire l’article. Le responsable désigné confirme la révision. Sans responsable, tout contributeur de l’audience peut le faire.",
+    second:
+      "Sélectionnez Confirmer la révision. Vérifiez le numéro de version, indiquez une prochaine date en UTC si nécessaire, puis confirmez.",
+    caption: "La confirmation concerne uniquement la version 1 de la procédure",
+    result:
+      "La fiche garde la dernière révision, sa date et la version vérifiée. La publication d’une autre version nécessite sa propre vérification. La date d’expiration reste inchangée.",
+    fix: "Si le contenu a changé, utilisez Actualiser la fiche puis relisez la version publiée. Si des modifications sont en cours, enregistrez-les avant de confirmer.",
+  },
+  {
+    id: "review-expire",
+    role: "contributor",
+    title: "Suspendre immédiatement une publication",
+    first:
+      "Dans Révisions, ouvrez le contenu. Pour une fin de validité programmée, renseignez Expiration et enregistrez. Pour le retirer dès maintenant, sélectionnez Faire expirer.",
+    second:
+      "Vérifiez le titre et confirmez avec Faire expirer. Les réponses déjà reçues par un lecteur peuvent avoir été copiées.",
+    caption:
+      "L’expiration retire immédiatement le contenu et les réponses qui en dépendent",
+    result:
+      "Le contenu disparaît de la bibliothèque, de la recherche et des citations. Les réponses et tours qui en dépendent sont masqués. La fiche de suivi reste accessible aux contributeurs.",
+    fix: "Pour retrouver la fiche, filtrez sur Expirés. Si une version a échoué pendant l’expiration, vérifiez son état après renouvellement avant de la relancer.",
+  },
+  {
+    id: "review-renew",
+    role: "contributor",
+    title: "Renouveler ou supprimer un contenu expiré",
+    first:
+      "Dans Documents, ouvrez Révisions et choisissez Expirés. Ouvrez la ligne, vérifiez son audience et définissez les prochaines échéances. Une expiration vide autorise une durée indéterminée.",
+    second:
+      "Sélectionnez Renouveler et confirmez. Pour une suppression définitive, sélectionnez plutôt Supprimer et vérifiez le titre avant de confirmer.",
+    caption:
+      "Le renouvellement exige une décision explicite sur le contenu expiré",
+    result:
+      "Si la version et l’index restent compatibles, les lecteurs autorisés retrouvent la source et les réponses associées. Un contenu archivé reste dans les archives. La suppression retire également les versions et les réponses dépendantes.",
+    fix: "Si le modèle a changé, consultez Documents et attendez la nouvelle indexation ou traitez la version plus récente en attente. En cas de conflit, actualisez la fiche.",
+  },
+  {
     id: "folders",
     role: "contributor",
     title: "Créer et organiser les dossiers",
@@ -1211,6 +1280,73 @@ export const en: Task[] = [
     result:
       "The document keeps its history. Your revision stays private until submission. Rename changes the document title.",
     fix: "If this option is missing, wait for indexing or review to finish and check your rights. Use the editor to revise articles.",
+  },
+  {
+    id: "review-plan",
+    role: "contributor",
+    title: "Assign content and schedule a review",
+    first:
+      "In Documents, open the menu for the file or article and select Review and expiry. Under Content owner, choose a contributor for the audience.",
+    second:
+      "Enter Next review and Expiry in UTC. Both dates are optional. Save and reopen the details to check the dates and owner.",
+    caption:
+      "Camille Durand should review the on-call procedure before it expires",
+    result:
+      "The owner can find the content in My content. Assigning a review leaves access unchanged. A review date flags a check, while expiry cuts off access.",
+    fix: "If a person is missing, check their membership and publishing grant. For an invalid date, check the time zone and use a future expiry after the review.",
+  },
+  {
+    id: "review-queue",
+    role: "contributor",
+    title: "Find reviews that are due",
+    first:
+      "Open Documents and select Reviews in the folder list. On mobile, expand the folder name or All documents first.",
+    second:
+      "In Filter reviews, select My content, Due for review or Expired. Search by title and open the relevant row.",
+    caption:
+      "The list distinguishes upcoming work from content without a deadline",
+    result:
+      "You can see deadlines for content you can maintain. Reassign owner means the person can no longer publish to this audience.",
+    fix: "If a row is missing, select All content and clear the search. Then check My access. Archived items stay out of the list unless they have expired.",
+  },
+  {
+    id: "review-confirm",
+    role: "contributor",
+    title: "Confirm a review",
+    first:
+      "In Reviews, open the content. Check the indicated version with Download file or Read article. The assigned owner confirms the review. When there is no owner, any contributor for that audience may do so.",
+    second:
+      "Select Confirm review. Check the version number, optionally enter the next date in UTC and confirm.",
+    caption: "The confirmation applies only to version 1 of the procedure",
+    result:
+      "Details retain the last review, date and checked version. A different publication needs its own review. The expiry date stays unchanged.",
+    fix: "If the content changed, select Reload details and read the published version again. Save any pending changes before confirming.",
+  },
+  {
+    id: "review-expire",
+    role: "contributor",
+    title: "Withdraw a publication immediately",
+    first:
+      "In Reviews, open the content. For a scheduled cutoff, enter Expiry and save. To withdraw it now, select Expire now.",
+    second:
+      "Check the title and confirm with Expire now. Readers may already have copied answers they received.",
+    caption: "Expiry immediately hides the content and its dependent answers",
+    result:
+      "The content disappears from the library, search and citations. Answers and follow-up turns that depend on it are hidden. Contributors retain access to review details.",
+    fix: "Filter by Expired to find the details again. If a version failed during expiry, check its status after renewal before retrying.",
+  },
+  {
+    id: "review-renew",
+    role: "contributor",
+    title: "Renew or delete expired content",
+    first:
+      "In Documents, select Reviews and choose Expired. Open the row, check its audience and set the next deadlines. Leaving expiry blank allows indefinite availability.",
+    second:
+      "Select Renew and confirm. For permanent removal, select Delete and check the title before confirming.",
+    caption: "Renewal requires an explicit decision about the expired item",
+    result:
+      "With a compatible version and index, authorized readers can reopen the source and associated answers. Archived content remains in the archive. Deletion also removes versions and dependent answers.",
+    fix: "If the model changed, check Documents and wait for reindexing or handle the newer pending version. Reload the details after a conflict.",
   },
   {
     id: "folders",

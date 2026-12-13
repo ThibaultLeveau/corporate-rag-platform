@@ -75,6 +75,41 @@ def verify_article(
         client.delete("session").raise_for_status()
 
 
+def verify_deadlines(
+    stage: Literal["prepare", "verify"], owner: httpx2.Client, reader: httpx2.Client
+) -> None:
+    org = sign_in(owner, "camille", group="maintenance.")
+    assert sign_in(reader, "lea", group="maintenance.") == org
+    queue = org + "/maintenance"
+    (entry,) = (
+        owner.get(queue, params={"view": "mine"}).raise_for_status().json()["items"]
+    )
+    assert entry["steward"]["name"] == "Camille Durand"
+    assert entry["reviewed_at"] == "2026-03-17T09:45:00Z"
+    assert entry["reviewed_version"] == 1 and entry["reviewed_by"] == entry["steward"]
+    path = org + "/documents/" + entry["id"]
+    if stage == "prepare":
+        assert entry["review_at"] == "2033-01-01T10:00:00Z"
+        owner.post(
+            path + "/maintenance/expire", json={"revision": entry["revision"]}
+        ).raise_for_status()
+    (expired,) = (
+        owner.get(queue, params={"view": "expired"}).raise_for_status().json()["items"]
+    )
+    assert expired["id"] == entry["id"] and expired["expired"]
+    assert expired["expires_at"] == "2026-03-17T10:00:00Z"
+    # Immediate expiry cancels a future review. Restoration must not reinstate it.
+    assert expired["review_at"] is None
+    assert reader.get(queue).raise_for_status().json()["total"] == 0
+    for client in (owner, reader):
+        assert (
+            client.get(path).status_code
+            == client.get(path + "/versions/1/file").status_code
+            == 404
+        )
+        client.delete("session").raise_for_status()
+
+
 def exercise(stage: Literal["prepare", "verify"]) -> None:
     base = os.environ["BASE_URL"]
     assert base == "http://127.0.0.1:18417"
@@ -287,8 +322,9 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         for client in (owner, lea):
             client.delete("session").raise_for_status()
         verify_article(stage, lea, owner)
+        verify_deadlines(stage, owner, lea)
     print(
-        f"Recovery {stage}: history, citation, bytes, articles, drafts, search and revocation verified."
+        f"Recovery {stage}: history, citation, bytes, articles, drafts, expiry, search and revocation verified."
     )
 
 

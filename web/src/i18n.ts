@@ -1,6 +1,58 @@
 import { createContext, useContext } from "react";
 export type Lang = "fr" | "en";
 export const fr = {
+  maintenance: "Révisions",
+  policy: "Révision et expiration",
+  policyTitle: "Contenu",
+  policySteward: "Responsable du contenu",
+  policySearch: "Rechercher un contributeur",
+  policyAnyone: "Non attribué",
+  policyReassign: "À réattribuer",
+  policyFilter: "Filtrer les révisions",
+  policyAll: "Tous les contenus",
+  policyMine: "Mes contenus",
+  policyDue: "À réviser",
+  policyOver: "Expiré",
+  policyExpired: "Expirés",
+  policyUnassigned: "Sans responsable",
+  policyEmpty: "Aucun contenu à afficher pour cette sélection.",
+  policyReview: "Prochaine révision",
+  policyEnd: "Expiration",
+  policyLast: "Dernière révision",
+  policyCurrent: "À jour",
+  policyScheduled: "Planifié",
+  policyUnset: "Sans échéance",
+  policyConfirm: "Confirmer la révision",
+  policyConfirmAsk: "Confirmer cette révision ?",
+  policyConfirmInfo:
+    "Je confirme avoir vérifié le contenu de cette version. La date d’expiration reste inchangée.",
+  policyTime:
+    "Dates et heures en UTC. Les champs vides retirent les échéances.",
+  policyNow: "Faire expirer",
+  policyNowAsk: "Faire expirer ce contenu ?",
+  policyNowInfo:
+    "Le contenu, ses liens et les réponses qui en dépendent seront immédiatement masqués. Un contributeur pourra le renouveler depuis Révisions.",
+  policyRestore: "Renouveler",
+  policyRestoreAsk: "Renouveler ce contenu ?",
+  policyRestoreInfo:
+    "La version publiée et ses réponses redeviennent accessibles aux lecteurs autorisés. Un changement de modèle peut nécessiter une nouvelle indexation.",
+  policyArchiveInfo: "Le contenu restera archivé après renouvellement.",
+  policyExpiredInfo:
+    "Seul le suivi reste accessible. Renouvelez le contenu pour autoriser sa consultation.",
+  policyReviewed: "Révision confirmée",
+  policySaved: "Échéances enregistrées",
+  policyRetired: "Contenu expiré",
+  policyRestored: "Contenu renouvelé",
+  policyDeleted: "Contenu supprimé",
+  policyReload: "Actualiser la fiche",
+  policy_conflict:
+    "Le contenu ou ses échéances ont changé. Actualisez la fiche avant de continuer.",
+  invalid_deadline:
+    "Placez l’expiration dans le futur et la révision avant l’expiration. Après confirmation, choisissez une prochaine révision future.",
+  steward_required:
+    "Seul le responsable désigné peut confirmer cette révision. Vérifiez son accès.",
+  content_expired:
+    "Le contenu a expiré pendant l’indexation. Après renouvellement, relancez le traitement.",
   importCenter: "Centre d’import",
   bulkImport: "Importer un dossier ou un ZIP",
   batchNew: "Nouveau lot",
@@ -683,6 +735,56 @@ export const fr = {
   unavailable: "Service indisponible. Réessayez dans un instant.",
 };
 export const en: typeof fr = {
+  maintenance: "Reviews",
+  policy: "Review and expiry",
+  policyTitle: "Content",
+  policySteward: "Content owner",
+  policySearch: "Search contributors",
+  policyAnyone: "Unassigned",
+  policyReassign: "Reassign owner",
+  policyFilter: "Filter reviews",
+  policyAll: "All content",
+  policyMine: "My content",
+  policyDue: "Due for review",
+  policyOver: "Expired",
+  policyExpired: "Expired",
+  policyUnassigned: "Unassigned",
+  policyEmpty: "No content matches this selection.",
+  policyReview: "Next review",
+  policyEnd: "Expiry",
+  policyLast: "Last review",
+  policyCurrent: "Up to date",
+  policyScheduled: "Scheduled",
+  policyUnset: "No deadline",
+  policyConfirm: "Confirm review",
+  policyConfirmAsk: "Confirm this review?",
+  policyConfirmInfo:
+    "I have checked the content of this version. Its expiry date stays unchanged.",
+  policyTime: "Dates and times are in UTC. Empty fields remove deadlines.",
+  policyNow: "Expire now",
+  policyNowAsk: "Expire this content?",
+  policyNowInfo:
+    "This immediately hides the content, its links and dependent answers. A contributor can renew it from Reviews.",
+  policyRestore: "Renew",
+  policyRestoreAsk: "Renew this content?",
+  policyRestoreInfo:
+    "Authorized readers regain access to the published version and its answers. A model change may require reindexing.",
+  policyArchiveInfo: "The content will stay archived after renewal.",
+  policyExpiredInfo:
+    "Only review details are accessible. Renew the content to make it available again.",
+  policyReviewed: "Review confirmed",
+  policySaved: "Schedule saved",
+  policyRetired: "Content expired",
+  policyRestored: "Content renewed",
+  policyDeleted: "Content deleted",
+  policyReload: "Reload details",
+  policy_conflict:
+    "The content or schedule changed. Reload the details before continuing.",
+  invalid_deadline:
+    "Set expiry in the future and review before expiry. After confirming, choose a future date for the next review.",
+  steward_required:
+    "Only the assigned owner can confirm this review. Check their access.",
+  content_expired: "This content expired during indexing. Retry after renewal.",
   importCenter: "Import center",
   bulkImport: "Import a folder or ZIP",
   batchNew: "New batch",
@@ -1362,6 +1464,12 @@ export function useText() {
         label
       );
     },
+    utc: (v: string) =>
+      new Intl.DateTimeFormat(lang, {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "UTC",
+      }).format(new Date(v)) + " UTC",
     date: (v: string) =>
       new Intl.DateTimeFormat(lang, {
         dateStyle: "medium",
