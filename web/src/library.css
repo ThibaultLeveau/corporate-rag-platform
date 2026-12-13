@@ -139,14 +139,8 @@
   align-content: start;
 }
 .libraryContent .docFilters {
-  grid-template-columns: minmax(180px, 1fr) minmax(0, 28%) minmax(0, 20%);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27%) minmax(0, 22%) auto;
   gap: 10px;
-}
-.libraryContent .docFilters.hasTags {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 24%) minmax(0, 19%) minmax(
-      0,
-      22%
-    );
 }
 .docRow.selectedRow {
   background: #f2faf8;
@@ -360,14 +354,8 @@
     font-size: 13px;
     padding-inline: 11px;
   }
-  .libraryContent .docFilters,
-  .libraryContent .docFilters.hasTags {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  }
-  .libraryContent
-    .docFilters.hasTags
-    select:last-child:not(.scopeSelect select) {
-    grid-column: span 2;
+  .libraryContent .docFilters {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
   .libraryContent .docRow {
     padding: 14px 12px;

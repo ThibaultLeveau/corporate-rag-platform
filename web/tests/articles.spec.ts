@@ -55,9 +55,12 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   await label(t.password).fill(password ?? "");
   await button(t.connect).click();
   await nav(t.documents);
-  await button(t.articles).press("Enter");
+  if (mobile) await button(t.browseFolders).click();
+  await button(t.drafts).press("Enter");
   await expect(page.getByText(t.draftEmpty)).toBeVisible();
-  await button(t.articleNew).press("Enter");
+  await page.keyboard.press("Escape");
+  if (mobile) await button(t.browseFolders).click();
+  await button(t.catalogueNew).press("Enter");
   await label(t.draftTitle).fill(title);
   await label(t.audience).selectOption({ label: t.team + " · API" });
   await expect(label(t.chooseFolder)).toBeEnabled();
@@ -145,7 +148,8 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   await expect(page.locator(".draftResume")).toContainText(title);
   await page.reload();
   await nav(t.documents);
-  await button(t.articles).click();
+  if (mobile) await button(t.browseFolders).click();
+  await button(t.drafts).click();
   await page.locator(".draftResume").focus();
   await capture("article-resume");
   await page.keyboard.press("Enter");

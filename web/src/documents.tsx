@@ -64,7 +64,6 @@ import {
   FolderRail,
   Recursive,
   useFolderPath,
-  useTags,
   type Directory,
   type Focus,
 } from "./folders";
@@ -76,6 +75,7 @@ import { SearchChecks } from "./probes";
 import { Articles, ArticleLink } from "./articles";
 import { Review } from "./review";
 import { Maintenance, PolicyDialog } from "./maintenance";
+import { AccessPanel, Filters, type Criteria, type View } from "./catalogue";
 import { Comparison } from "./versions";
 
 type Doc = Model["Document"];
@@ -115,6 +115,7 @@ export function Documents({
   const [dialog, open] = useState<{
     mode: Mode;
     draft?: Model["ArticleDraft"];
+    startNew?: boolean;
     id?: string;
     version?: number;
     files?: File[];
@@ -123,7 +124,8 @@ export function Documents({
   const [action, file] = useState<Filing>();
   const [folder, selectFolder] = useState("");
   const [recursive, include] = useState(false);
-  const [tag, filterTag] = useState("");
+  const [criteria, refine] = useState<Criteria>({});
+  const [view, setView] = useState<View>("all");
   const [archived, archive] = useState(false);
   const [reviews, showReviews] = useState(false);
   const [center, showCenter] = useState<Initial>();
@@ -141,7 +143,6 @@ export function Documents({
   const dragging = useRef<Batch | undefined>(undefined);
   const [dropping, showDrop] = useState(false);
   const folders = useFolderPath(org, scope, folder);
-  const tags = useTags(org, scope, folder, recursive, archived);
   const current = folders.value?.trail.at(-1);
   const canEdit = folder ? current?.editable : editors.length > 0;
   const work = useWork();
@@ -157,8 +158,11 @@ export function Documents({
     ...scopeOf(scope),
     folder_id: folder || undefined,
     include_subfolders: !!folder && recursive,
-    title,
-    tag: tag || undefined,
+    query: title,
+    ...criteria,
+    recent: view === "recent",
+    attention: view === "attention",
+    due: view === "due" || !!criteria.due,
     archived,
     state: status,
     offset: page * 20,
@@ -182,12 +186,12 @@ export function Documents({
     close();
     pick([]);
     listing.reload();
-    tags.reload();
   };
-  function navigate(id: string, showArchive = false) {
+  function navigate(id: string, showArchive = false, nextView: View = "all") {
+    setView(nextView);
     selectFolder(id);
     archive(showArchive);
-    filterTag("");
+    refine({});
     setStatus(undefined);
     include(!!id);
     search("");
@@ -302,9 +306,14 @@ export function Documents({
               <FolderPlus />
               <span>{t.newFolder}</span>
             </button>
-            <button onClick={() => open({ mode: "articles" })}>
+            <button
+              className="createArticle"
+              aria-label={t.catalogueNew}
+              title={t.catalogueNew}
+              onClick={() => open({ mode: "articles", startNew: true })}
+            >
               <FilePenLine />
-              {t.articles}
+              <span>{t.catalogueNew}</span>
             </button>
             <button
               className="primary"
@@ -331,6 +340,9 @@ export function Documents({
           folder={folder}
           archived={archived}
           editing={!!editors.length}
+          view={view}
+          switchView={(next) => navigate("", false, next)}
+          drafts={() => open({ mode: "articles" })}
           reviews={() => showReviews(true)}
           choose={navigate}
           actions={(node) =>
@@ -390,7 +402,7 @@ export function Documents({
                 change={(v) => {
                   include(v);
                   pick([]);
-                  filterTag("");
+                  refine({});
                   move(0);
                 }}
               />
@@ -405,15 +417,25 @@ export function Documents({
                 )}
             </div>
           )}
-          <div
-            className={
-              "docFilters" + (tags.value?.length || tag ? " hasTags" : "")
-            }
-          >
+          {view !== "all" && (
+            <div className="viewNote">
+              <strong>
+                {view === "recent"
+                  ? t.catalogueRecent
+                  : view === "due"
+                    ? t.catalogueReview
+                    : t.catalogueAttention}
+              </strong>
+              <span>
+                {view === "recent" ? t.catalogueMonth : t.catalogueEditing}
+              </span>
+            </div>
+          )}
+          <div className="docFilters">
             <SearchBox
               value={filter}
               change={search}
-              label={t.searchDocs}
+              label={t.catalogueSearch}
               maxLength={96}
             />
             <ScopeSelect
@@ -421,7 +443,7 @@ export function Documents({
               value={scope}
               change={(key) => {
                 choose(key);
-                navigate("", archived);
+                navigate("", archived, view);
               }}
             />
             <select
@@ -440,31 +462,20 @@ export function Documents({
                 </option>
               ))}
             </select>
-            {(!!tags.value?.length || !!tag) && (
-              <select
-                aria-label={t.tags}
-                value={tag}
-                onChange={(e) => {
-                  filterTag(e.target.value);
-                  pick([]);
-                  move(0);
-                }}
-              >
-                <option value="">{t.allTags}</option>
-                {tags.value?.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-                {!!tag && !tags.value?.includes(tag) && (
-                  <option disabled value={tag}>
-                    {t.not_found}
-                  </option>
-                )}
-              </select>
-            )}
+            <Filters
+              org={org}
+              scope={scope}
+              query={query}
+              options={options}
+              criteria={criteria}
+              canReview={!!editors.length && !archived && view !== "due"}
+              change={(next) => {
+                refine(next);
+                move(0);
+                pick([]);
+              }}
+            />
           </div>
-          {tags.error && <Loading state={tags} />}
           <Feedback work={work} />
           {!!picked.length && (
             <div className="selectionBar" role="group" aria-label={t.selection}>
@@ -553,6 +564,8 @@ export function Documents({
                         : Building2;
                     const checked = picked.includes(d.id);
                     const location = d.folder_name;
+                    const edition =
+                      listing.value?.published_editions?.[d.id] ?? d.latest;
                     const draggable =
                       d.editable && !archived && (!checked || editable);
                     return (
@@ -600,8 +613,8 @@ export function Documents({
                             <small>
                               {d.article
                                 ? t.article
-                                : d.latest.format.toUpperCase()}{" "}
-                              · {date(d.latest.created)}
+                                : edition.format.toUpperCase()}{" "}
+                              · {date(edition.created)}
                               {location && d.folder_id !== folder
                                 ? " · " + location
                                 : ""}
@@ -676,7 +689,10 @@ export function Documents({
               ) : (
                 <div className="empty">
                   <FolderOpen />
-                  {title || status || tag
+                  {title ||
+                  status ||
+                  Object.values(criteria).some(Boolean) ||
+                  view !== "all"
                     ? t.noMatch
                     : archived
                       ? t.emptyArchive
@@ -727,10 +743,11 @@ export function Documents({
           scope={scope}
           folder={current}
           initial={dialog.draft}
+          startNew={dialog.startNew}
           close={close}
           finish={() => {
             search("");
-            filterTag("");
+            refine({});
             setStatus(undefined);
             move(0);
             finish();
@@ -752,7 +769,7 @@ export function Documents({
           close={close}
           finish={() => {
             search("");
-            filterTag("");
+            refine({});
             setStatus(undefined);
             move(0);
             finish();
@@ -782,8 +799,18 @@ export function Documents({
           }}
         />
       )}
-      {doc && dialog?.mode === "more" && (
+      {doc && (dialog?.mode === "more" || dialog?.mode === "preview") && (
         <Details
+          key={doc.id}
+          options={options}
+          initial={dialog.mode === "more" ? "versions" : "preview"}
+          focus={{
+            scope,
+            folder,
+            recursive: !!folder && recursive,
+            selected: picked,
+          }}
+          reload={listing.reload}
           editArticle={(draft) => open({ mode: "articles", draft })}
           org={org}
           doc={doc}
@@ -808,19 +835,6 @@ export function Documents({
             }}
           />
         )}
-      {doc && dialog?.mode === "preview" && (
-        <Preview
-          org={org}
-          doc={doc}
-          close={close}
-          focus={{
-            scope,
-            folder,
-            recursive: !!folder && recursive,
-            selected: picked,
-          }}
-        />
-      )}
       {doc && dialog?.mode === "rename" && (
         <Rename doc={doc} org={org} close={close} finish={finish} />
       )}
@@ -869,7 +883,13 @@ function StageLabel({ version }: { version: Model["Version"] }) {
   );
 }
 
+type Section = "preview" | "body" | "versions" | "access" | "processing";
+
 function Details({
+  focus,
+  initial,
+  options,
+  reload,
   editArticle,
   org,
   doc,
@@ -877,6 +897,10 @@ function Details({
   change,
   finish,
 }: Props & {
+  focus: Focus;
+  initial: Section;
+  options: ReturnType<typeof useScopes>["options"];
+  reload: Close;
   editArticle: (entry: Model["ArticleDraft"]) => void;
   close: Close;
   change: (mode: Mode) => void;
@@ -885,6 +909,21 @@ function Details({
   const { t, date, number } = useText();
   const work = useWork();
   const [page, move] = useState(0);
+  const [section, browse] = useState(initial);
+  const items: Record<Section, string> = {
+    preview: t.articlePreview,
+    body: t.catalogueBody,
+    versions: t.versions,
+    access: t.catalogueAccess,
+    processing: t.catalogueProcessing,
+  };
+  const sections: Section[] = [
+    "preview",
+    "body",
+    "versions",
+    "access",
+    ...(doc.editable ? ["processing" as const] : []),
+  ];
   const [report, diagnose] = useState<number>();
   const [comparison, compare] = useState<{
     version: number;
@@ -892,18 +931,22 @@ function Details({
   }>();
   const versions = useLoad(
     () =>
-      read(
-        api.GET(
-          "/api/v1/organizations/{org_id}/documents/{document_id}/versions",
-          {
-            params: {
-              ...path(org, doc),
-              query: { offset: page * 10, limit: 11 },
-            },
-          },
-        ),
-      ),
-    [page, doc.latest.number, doc.latest.state].join("-"),
+      section !== "versions"
+        ? Promise.resolve([])
+        : read(
+            api.GET(
+              "/api/v1/organizations/{org_id}/documents/{document_id}/versions",
+              {
+                params: {
+                  ...path(org, doc),
+                  query: { offset: page * 10, limit: 11 },
+                },
+              },
+            ),
+          ),
+    [section, page, doc.latest.number, doc.latest.state, doc.editable].join(
+      "-",
+    ),
   );
   const browsing = doc.editable && comparison && !comparison.against;
   if (doc.editable && comparison?.against) {
@@ -925,189 +968,259 @@ function Details({
   }
   return (
     <Modal
+      panel
       title={browsing ? t.chooseTarget : doc.title}
       close={browsing ? () => compare(undefined) : close}
       busy={work.busy}
     >
       {!browsing && (
+        <div
+          className="detailSections"
+          role="group"
+          aria-label={t.catalogueTabs}
+        >
+          {sections.map((name) => (
+            <button
+              type="button"
+              aria-pressed={section === name}
+              key={name}
+              onClick={() => {
+                browse(name);
+                move(0);
+                work.clear();
+              }}
+            >
+              {items[name]}
+            </button>
+          ))}
+        </div>
+      )}
+      {section === "access" && (
+        <AccessPanel org={org} doc={doc} options={options} reload={reload} />
+      )}
+      {section === "processing" &&
+        (doc.editable ? (
+          <Diagnostic
+            org={org}
+            doc={doc.id}
+            version={doc.latest.number}
+            embedded
+            close={close}
+            finish={finish}
+          />
+        ) : (
+          <p role="alert">{t.not_found}</p>
+        ))}
+      {(section === "preview" || section === "body") &&
+        (doc.published ? (
+          <Preview
+            key={section}
+            org={org}
+            doc={doc}
+            focus={focus}
+            overview={section === "preview"}
+            all={() => browse("body")}
+          />
+        ) : (
+          <p>{t.catalogueNoText}</p>
+        ))}
+      {section === "versions" && (
         <>
-          <div className="row">
-            {doc.published && (
-              <FileLink org={org} id={doc.id} version={doc.published} />
-            )}
-            {!doc.editable && <span className="pill">{t.readOnly}</span>}
-          </div>
-          {doc.latest.error && (
-            <p className="error">{message(t, doc.latest.error)}</p>
-          )}
-          {doc.editable && (
-            <div className="docActions">
-              {doc.latest.state === "review" && (
-                <button className="primary" onClick={() => change("review")}>
-                  <ScanText />
-                  {t.reviewOpen}
-                </button>
-              )}
-              {doc.latest.state === "failed" &&
-                doc.latest.error !== "integrity_failed" && (
-                  <button
-                    disabled={work.busy}
-                    className="primary"
-                    onClick={() =>
-                      work.run(async () => {
-                        await read(
-                          api.POST(
-                            "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
-                            {
-                              params: {
-                                ...path(org, doc),
-                                query: { expected_latest: doc.latest.number },
-                              },
-                            },
-                          ),
-                        );
-                        finish();
-                      })
-                    }
-                  >
-                    <RotateCcw />
-                    {t.retry}
-                  </button>
+          {!browsing && (
+            <>
+              <div className="row">
+                {doc.published && (
+                  <FileLink org={org} id={doc.id} version={doc.published} />
                 )}
-              <button onClick={() => change("maintenance")}>
-                <CalendarClock />
-                {t.policy}
-              </button>
-              <button onClick={() => change("rename")}>
-                <PenLine />
-                {t.rename}
-              </button>
-              {doc.article ? (
-                (doc.latest.state === "ready" ||
-                  doc.latest.state === "failed") && (
-                  <button
-                    disabled={work.busy}
-                    onClick={() =>
-                      void work.run(async () =>
-                        editArticle(
-                          await read(
-                            api.POST(
-                              "/api/v1/organizations/{org_id}/documents/{document_id}/draft",
-                              {
-                                params: path(org, doc),
-                                body: { expected_latest: doc.latest.number },
-                              },
-                            ),
-                          ),
-                        ),
-                      )
-                    }
-                  >
-                    <FilePenLine />
-                    {t.articleEdit}
-                  </button>
-                )
-              ) : (
-                <button onClick={() => change("replaceFile")}>
-                  <Replace />
-                  {t.replaceFile}
-                </button>
+                {!doc.editable && <span className="pill">{t.readOnly}</span>}
+              </div>
+              {doc.latest.error && (
+                <p className="error">{message(t, doc.latest.error)}</p>
               )}
-              <button className="textDanger" onClick={() => change("delete")}>
-                <Trash2 />
-                {t.delete}
-              </button>
-            </div>
+              {doc.editable && (
+                <div className="docActions">
+                  {doc.latest.state === "review" && (
+                    <button
+                      className="primary"
+                      onClick={() => change("review")}
+                    >
+                      <ScanText />
+                      {t.reviewOpen}
+                    </button>
+                  )}
+                  {doc.latest.state === "failed" &&
+                    doc.latest.error !== "integrity_failed" && (
+                      <button
+                        disabled={work.busy}
+                        className="primary"
+                        onClick={() =>
+                          work.run(async () => {
+                            await read(
+                              api.POST(
+                                "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
+                                {
+                                  params: {
+                                    ...path(org, doc),
+                                    query: {
+                                      expected_latest: doc.latest.number,
+                                    },
+                                  },
+                                },
+                              ),
+                            );
+                            finish();
+                          })
+                        }
+                      >
+                        <RotateCcw />
+                        {t.retry}
+                      </button>
+                    )}
+                  <button onClick={() => change("maintenance")}>
+                    <CalendarClock />
+                    {t.policy}
+                  </button>
+                  <button onClick={() => change("rename")}>
+                    <PenLine />
+                    {t.rename}
+                  </button>
+                  {doc.article ? (
+                    (doc.latest.state === "ready" ||
+                      doc.latest.state === "failed") && (
+                      <button
+                        disabled={work.busy}
+                        onClick={() =>
+                          void work.run(async () =>
+                            editArticle(
+                              await read(
+                                api.POST(
+                                  "/api/v1/organizations/{org_id}/documents/{document_id}/draft",
+                                  {
+                                    params: path(org, doc),
+                                    body: {
+                                      expected_latest: doc.latest.number,
+                                    },
+                                  },
+                                ),
+                              ),
+                            ),
+                          )
+                        }
+                      >
+                        <FilePenLine />
+                        {t.articleEdit}
+                      </button>
+                    )
+                  ) : (
+                    <button onClick={() => change("replaceFile")}>
+                      <Replace />
+                      {t.replaceFile}
+                    </button>
+                  )}
+                  <button
+                    className="textDanger"
+                    onClick={() => change("delete")}
+                  >
+                    <Trash2 />
+                    {t.delete}
+                  </button>
+                </div>
+              )}
+              <Feedback work={work} />
+              <h3>{t.versions}</h3>
+            </>
           )}
-          <Feedback work={work} />
-          <h3>{t.versions}</h3>
+          {browsing && (
+            <p>
+              {doc.title} · v{number(comparison.version)}
+            </p>
+          )}
+          {versions.value ? (
+            <div>
+              {versions.value.slice(0, 10).map((v) => (
+                <div key={v.number} className="versionLine">
+                  <div>
+                    <strong>
+                      v{number(v.number)} · {v.format.toUpperCase()}
+                    </strong>
+                    {v.number === doc.published ? " · " + t.activeVersion : ""}
+                    <small>{date(v.created)}</small>
+                    {!!v.ocr_count && (
+                      <small>
+                        {t.reviewCount} · {number(v.ocr_count)} ·{" "}
+                        {t.correctionCount} · {number(v.corrected_count ?? 0)}
+                      </small>
+                    )}
+                    {v.restored_from && (
+                      <small>
+                        {t.restoredFrom} v{number(v.restored_from)}
+                      </small>
+                    )}
+                    {v.passage_count != null && v.reused_count != null && (
+                      <small>
+                        {t.reused} {number(v.reused_count)} /{" "}
+                        {number(v.passage_count)}
+                      </small>
+                    )}
+                  </div>
+                  <div className="versionTools">
+                    <StageLabel version={v} />
+                    {doc.editable && !browsing && (
+                      <button
+                        className="link"
+                        aria-label={t.diagnostic + " · v" + number(v.number)}
+                        onClick={() => diagnose(v.number)}
+                      >
+                        {t.diagnostic}
+                      </button>
+                    )}
+                    {doc.editable &&
+                      v.state === "ready" &&
+                      doc.published &&
+                      (browsing
+                        ? v.number !== comparison.version && (
+                            <button
+                              type="button"
+                              className="link"
+                              onClick={() =>
+                                compare({
+                                  version: comparison.version,
+                                  against: v.number,
+                                })
+                              }
+                            >
+                              {t.chooseVersion} v{number(v.number)}
+                            </button>
+                          )
+                        : v.number !== doc.published && (
+                            <button
+                              type="button"
+                              className="link"
+                              onClick={() =>
+                                compare({
+                                  version: v.number,
+                                  against: doc.published ?? undefined,
+                                })
+                              }
+                            >
+                              {t.compare} v{number(v.number)}
+                            </button>
+                          ))}
+                  </div>
+                </div>
+              ))}
+              <Pager
+                page={page}
+                move={move}
+                more={versions.value.length > 10}
+              />
+            </div>
+          ) : (
+            <Loading state={versions} />
+          )}
         </>
       )}
-      {browsing && (
-        <p>
-          {doc.title} · v{number(comparison.version)}
-        </p>
-      )}
-      {versions.value ? (
-        <div>
-          {versions.value.slice(0, 10).map((v) => (
-            <div key={v.number} className="versionLine">
-              <div>
-                <strong>
-                  v{number(v.number)} · {v.format.toUpperCase()}
-                </strong>
-                {v.number === doc.published ? " · " + t.activeVersion : ""}
-                <small>{date(v.created)}</small>
-                {!!v.ocr_count && (
-                  <small>
-                    {t.reviewCount} · {number(v.ocr_count)} ·{" "}
-                    {t.correctionCount} · {number(v.corrected_count ?? 0)}
-                  </small>
-                )}
-                {v.restored_from && (
-                  <small>
-                    {t.restoredFrom} v{number(v.restored_from)}
-                  </small>
-                )}
-                {v.passage_count != null && v.reused_count != null && (
-                  <small>
-                    {t.reused} {number(v.reused_count)} /{" "}
-                    {number(v.passage_count)}
-                  </small>
-                )}
-              </div>
-              <div className="versionTools">
-                <StageLabel version={v} />
-                {doc.editable && !browsing && (
-                  <button
-                    className="link"
-                    aria-label={t.diagnostic + " · v" + number(v.number)}
-                    onClick={() => diagnose(v.number)}
-                  >
-                    {t.diagnostic}
-                  </button>
-                )}
-                {doc.editable &&
-                  v.state === "ready" &&
-                  doc.published &&
-                  (browsing
-                    ? v.number !== comparison.version && (
-                        <button
-                          type="button"
-                          className="link"
-                          onClick={() =>
-                            compare({
-                              version: comparison.version,
-                              against: v.number,
-                            })
-                          }
-                        >
-                          {t.chooseVersion} v{number(v.number)}
-                        </button>
-                      )
-                    : v.number !== doc.published && (
-                        <button
-                          type="button"
-                          className="link"
-                          onClick={() =>
-                            compare({
-                              version: v.number,
-                              against: doc.published ?? undefined,
-                            })
-                          }
-                        >
-                          {t.compare} v{number(v.number)}
-                        </button>
-                      ))}
-              </div>
-            </div>
-          ))}
-          <Pager page={page} move={move} more={versions.value.length > 10} />
-        </div>
-      ) : (
-        <Loading state={versions} />
-      )}
-      {report != null && (
+      {doc.editable && report != null && (
         <Diagnostic
           org={org}
           doc={doc.id}
@@ -1123,9 +1236,10 @@ function Details({
 function Preview({
   doc,
   org,
-  close,
+  overview,
+  all,
   focus,
-}: Props & { close: Close; focus: Focus }) {
+}: Props & { overview: boolean; all: Close; focus: Focus }) {
   const [checking, show] = useState(false);
   const { t, number } = useText();
   const [page, move] = useState(0);
@@ -1141,7 +1255,7 @@ function Preview({
   );
   useRefresh(state.reload);
   return (
-    <Modal title={doc.title} close={close} panel>
+    <>
       {checking && doc.editable && doc.published != null && (
         <SearchChecks
           org={org}
@@ -1168,15 +1282,28 @@ function Preview({
               {t.testSearch}
             </button>
           )}
-          {state.value.map((value) => (
-            <Passage value={value} key={value.id} orgId={org.id} />
+          {(overview ? state.value.slice(0, 3) : state.value).map((value) => (
+            <Passage
+              value={value}
+              key={value.id}
+              orgId={org.id}
+              illustrated={overview}
+            />
           ))}
-          <Pager page={page} move={move} more={state.value.length === 20} />
+          {overview ? (
+            state.value.length > 3 && (
+              <button className="link" onClick={all}>
+                {t.catalogueAllText}
+              </button>
+            )
+          ) : (
+            <Pager page={page} move={move} more={state.value.length === 20} />
+          )}
         </>
       ) : (
         <Loading state={state} />
       )}
-    </Modal>
+    </>
   );
 }
 
