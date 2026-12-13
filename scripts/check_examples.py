@@ -244,17 +244,35 @@ def exercise(folder: Path) -> None:
         ).decode(),
         VERSION="1",
     )
-    env["DOCUMENT_ID"] = run("upload_document")["id"]
-    ready("review")
-    pending = run("read_review")
-    assert pending["total"] == 2
-    env["REVIEW_REVISION"] = str(pending["revision"])
-    env["POSITION"] = str(pending["items"][1]["position"])
-    run("show_region")
-    assert run("submit_review")["latest"]["state"] == "pending"
-    ready()
-    run("show_region")
-    run("delete_document")
+    for source in ("png", "pdf"):
+        if source == "pdf":
+            env.update(
+                SOURCE_FORMAT=source,
+                SOURCE_BASE64=base64.b64encode(
+                    (Path(os.environ["FILES_DIR"]) / "tiles.pdf").read_bytes()
+                ).decode(),
+            )
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        if source == "pdf":
+            del env["SOURCE_FORMAT"], env["SOURCE_BASE64"]
+        ready("review")
+        pending = run("read_review")
+        assert pending["total"] == 2
+        header, line = pending["items"]
+        if source == "pdf":
+            assert header["chunk"]["body"] == "Atlas"
+            assert header["chunk"]["location"]["confidence"] is None
+        assert line["chunk"]["location"]["confidence"] > 0
+        assert line["chunk"]["page"] == 1 and "15 minutes" in line["chunk"]["body"]
+        env["REVIEW_REVISION"] = str(pending["revision"])
+        env["POSITION"] = str(line["position"])
+        run("show_region")
+        assert run("submit_review")["latest"]["state"] == "pending"
+        ready()
+        run("show_region")
+        assert run("preview_document")[1]["body"] == line["chunk"]["body"]
+        run("delete_document")
+        run("show_region", 404)
     env.update(REQUEST_ID=str(uuid4()), POSITION="1")
     env["BATCH_ID"] = run("create_import")["id"]
     assert run("create_import")["id"] == env["BATCH_ID"]

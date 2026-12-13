@@ -193,4 +193,61 @@ test("Review scans before indexing, compare with the original and open a protect
   expect((await request.get(url ?? "")).status()).toBe(404);
   await page.keyboard.press("Escape");
   await expect(button(t.seeSource + " 1")).toBeFocused();
+
+  await test.step("Check the native heading and a line spanning 80 PDF strips", async () => {
+    const pdf = readFileSync(process.env.FILES_DIR + "/tiles.pdf");
+    const title = "Relevé Atlas";
+    await nav(t.documents);
+    await button(t.import).press("Enter");
+    await label(t.audience).selectOption({ label: t.team + " · API" });
+    await label(t.files).setInputFiles({
+      name: title + ".pdf",
+      mimeType: "application/pdf",
+      buffer: pdf,
+    });
+    await dialog.getByRole("button", { name: t.import, exact: true }).click();
+    const review = button(t.reviewOpen + " · " + title);
+    await expect(review).toBeVisible({ timeout: 20000 });
+    await review.press("Enter");
+    await expect(dialog.locator(".reviewExcerpt")).toHaveText("Atlas");
+    await expect(label(t.reviewJump).locator("option")).toHaveCount(2);
+    await dialog
+      .getByRole("button", { name: t.next, exact: true })
+      .press("Enter");
+    await expect(label(t.reviewText)).toHaveValue(/15 minutes/);
+    const zone = await visual();
+    expect(zone).toMatch(/regions\/2$/);
+    expect((await request.get(zone ?? "")).status()).toBe(404);
+    await button(t.reviewApprove).focus();
+    await screen("mixed-pdf");
+    await button(t.reviewApprove).press("Enter");
+    await expect(dialog).toContainText(t.reviewQuestion);
+    await button(t.reviewApprove).press("Enter");
+    await expect(page.locator(".docRow .green")).toHaveCount(2, {
+      timeout: 15000,
+    });
+    await label(t.pickFile + " · " + title).check();
+    await button(t.askFrom).press("Enter");
+    await expect(button(t.chooseDocuments + " (1)")).toBeVisible();
+    await label(t.question).fill(
+      t === fr ? "Quel délai pour P1 ?" : "Response time for P1?",
+    );
+    await expect(button(t.send)).toBeEnabled();
+    await label(t.question).press("Enter");
+    await expect(page.locator(".answer")).toContainText("15 minutes", {
+      timeout: 15000,
+    });
+    await expect(page.locator(".cite")).toHaveCount(1);
+    await button(t.seeSource + " 1").press("Enter");
+    await expect(dialog).toContainText(title);
+    await expect(dialog.locator("blockquote")).toContainText("15 minutes");
+    expect(await visual()).toBe(zone);
+    expect((await request.get(zone ?? "")).status()).toBe(404);
+    const original = await dialog.getByRole("link").getAttribute("href");
+    expect(original).toBeTruthy();
+    expect(
+      (await (await page.request.get(original ?? "")).body()).equals(pdf),
+    ).toBe(true);
+    expect((await request.get(original ?? "")).status()).toBe(404);
+  });
 });
