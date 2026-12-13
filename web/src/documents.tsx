@@ -85,6 +85,7 @@ import { Review } from "./review";
 import { Maintenance, PolicyDialog } from "./maintenance";
 import { AccessPanel, Filters, type Criteria, type View } from "./catalogue";
 import { Comparison } from "./versions";
+import { VersionNote } from "./version-note";
 
 const ImportCenter = lazy(async () => ({
   default: (await import("./imports")).ImportCenter,
@@ -947,6 +948,7 @@ function Details({
     ...(doc.editable ? ["processing" as const] : []),
   ];
   const [report, diagnose] = useState<number>();
+  const [note, annotate] = useState<number>();
   const [comparison, compare] = useState<{
     version: number;
     against?: number;
@@ -961,7 +963,11 @@ function Details({
               {
                 params: {
                   ...path(org, doc),
-                  query: { offset: page * 10, limit: 11 },
+                  query: {
+                    offset: page * 10,
+                    limit: 11,
+                    include_notes: doc.editable,
+                  },
                 },
               },
             ),
@@ -1191,6 +1197,19 @@ function Details({
                     {doc.editable && !browsing && (
                       <button
                         className="link"
+                        aria-label={
+                          (v.has_note ? t.versionNote : t.noteAdd) +
+                          " · v" +
+                          number(v.number)
+                        }
+                        onClick={() => annotate(v.number)}
+                      >
+                        {v.has_note ? t.versionNote : t.noteAdd}
+                      </button>
+                    )}
+                    {doc.editable && !browsing && (
+                      <button
+                        className="link"
                         aria-label={t.diagnostic + " · v" + number(v.number)}
                         onClick={() => diagnose(v.number)}
                       >
@@ -1242,6 +1261,26 @@ function Details({
             <Loading state={versions} />
           )}
         </>
+      )}
+      {doc.editable && note != null && (
+        <VersionNote
+          org={org}
+          doc={doc}
+          version={note}
+          close={() => {
+            annotate(undefined);
+            versions.reload();
+          }}
+          saved={(present) => {
+            work.setNotice(present ? "noteSaved" : "noteRemoved");
+            versions.setValue((items) =>
+              items?.map((v) =>
+                v.number === note ? { ...v, has_note: present } : v,
+              ),
+            );
+            annotate(undefined);
+          }}
+        />
       )}
       {doc.editable && report != null && (
         <Diagnostic

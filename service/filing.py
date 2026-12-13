@@ -189,6 +189,21 @@ def transfer(db: Session, rights: Visibility, move: s.Move) -> s.MoveImpact:
     for doc in batch.files:
         if doc.article and doc.published:
             article_assets.verify(db, rights.org, doc.id, doc.published)
+    affected = [
+        d.id
+        for d in batch.files
+        if (d.branch_id, d.team_id) != (target.branch_id, target.team_id)
+    ]
+    notes = (
+        db.execute(
+            text("""SELECT document_id,number,note_revision FROM versions
+          WHERE org_id=:org AND document_id=ANY(CAST(:affected AS uuid[])) AND change_note IS NOT NULL
+          ORDER BY document_id,number"""),
+            {"org": rights.org, "affected": affected},
+        )
+        .tuples()
+        .all()
+    )
     signature = identity.digest(
         repr(
             (
@@ -200,11 +215,13 @@ def transfer(db: Session, rights: Visibility, move: s.Move) -> s.MoveImpact:
                 path,
                 changes_by_scope,
                 [tuple(a) for a in assets],
+                [tuple(n) for n in notes],
                 sorted(new),
             )
         )
     )
     result = s.MoveImpact(
+        removed_notes=len(notes),
         documents=len(batch.files),
         attachments=sum(a[2] for a in assets),
         originals=sum(a[3] for a in assets),

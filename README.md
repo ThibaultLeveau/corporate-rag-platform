@@ -66,6 +66,10 @@ In Assistant, choose a scope, then Documents to restrict retrieval to 1–50 acc
 
 ### Versions et restauration / Versions and restoration
 
+Avec 0048, ouvrez **Documents → Versions → Ajouter une note** pour consigner le motif d’un changement de fichier ou d’article. La note est réservée aux contributeurs de l’audience. Un transfert d’audience annonce le nombre de notes qui seront supprimées. `make check` couvre les conflits, les transferts et les refus via `tests/test_version_notes.py` et `web/tests/version-notes.spec.ts`. Sauvegardez la base et les fichiers avant migration. Si une révision de note existe, restaurez ces volumes ensemble pour revenir à 0047.
+
+With 0048, use **Documents → Versions → Add note** to explain a file or article change. Only contributors in the audience can read the note. An audience transfer shows how many notes will be deleted. `make check` covers conflicts, transfers and denials in `tests/test_version_notes.py` and `web/tests/version-notes.spec.ts`. Back up database and files before migrating. If a note revision exists, restore both volumes together to return to 0047.
+
 Dans Documents, ouvrez Actions sur un fichier possédant deux versions prêtes. Un contributeur peut comparer leurs passages, puis restaurer l’original choisi dans une nouvelle version. L’indexation réutilise les vecteurs compatibles des passages identiques. Sauvegardez la base et les originaux avant la migration 0007. Après une restauration, un retour à 0006 nécessite de restaurer la sauvegarde.
 
 In Documents, open Actions for a file with two ready versions. A contributor can compare their passages and restore a selected original as a new version. Indexing reuses compatible vectors for identical passages. Back up the database and originals before migration 0007. Once a document has been restored, returning to 0006 requires a backup restore.
