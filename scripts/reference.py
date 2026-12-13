@@ -373,8 +373,8 @@ operations = {
     ),
     "list_documents": (
         "member",
-        "Filtrer les documents accessibles par titre, périmètre et état",
-        "Filter readable documents by title, scope and status",
+        "Rechercher par titre et texte publié et cumuler les filtres",
+        "Search titles and published text and combine filters",
         "",
     ),
     "upload_document": (
@@ -384,6 +384,24 @@ operations = {
         '{title:"Incident P1",team_id:env.TEAM_ID} + (if env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:env.SOURCE_BASE64} elif env.XLS_BASE64 then {format:"xls",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:"png",content:env.IMAGE_BASE64} else {'
         + example_file("txt", "Incident P1 : 15 minutes.")
         + "} end)",
+    ),
+    "list_facets": (
+        "member",
+        "Compter les valeurs de filtre sur les documents accessibles",
+        "Count filter values across accessible documents",
+        "",
+    ),
+    "document_access": (
+        "member",
+        "Comprendre son accès et lire la langue du document",
+        "Explain your access and read the document language",
+        "",
+    ),
+    "set_document_language": (
+        "contributor",
+        "Déclarer ou effacer la langue du document",
+        "Declare or clear the document language",
+        "{revision:(env.POLICY_REVISION|tonumber),language:(env.DOCUMENT_LANGUAGE // null)}",
     ),
     "get_document": (
         "member",
@@ -713,6 +731,8 @@ def generate() -> None:
             url += "?status=receiving&limit=20&offset=0"
         if action == "list_documents":
             url += "?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&include_subfolders=true&tag=support"
+        if action == "list_facets":
+            url += "?facet=author&folder_id=$FOLDER_ID&query=minutes&file_type=txt&language=fr&limit=20"
         if action == "list_search_checks":
             url += "?document_id=$DOCUMENT_ID&offset=0&limit=20"
         if action == "read_review":

@@ -1723,6 +1723,129 @@
         "title": "Document",
         "type": "object"
       },
+      "DocumentAccess": {
+        "additionalProperties": false,
+        "properties": {
+          "audience_path": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Audience Path",
+            "type": "array"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contributor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "folder_path": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Folder Path",
+            "type": "array"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "read_via": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Read Via",
+            "type": "array"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "steward": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contributor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "write_via": {
+            "anyOf": [
+              {
+                "enum": [
+                  "role",
+                  "grant"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Write Via"
+          }
+        },
+        "required": [
+          "audience_path",
+          "folder_path",
+          "read_via",
+          "write_via",
+          "revision",
+          "language",
+          "author",
+          "steward"
+        ],
+        "title": "DocumentAccess",
+        "type": "object"
+      },
+      "DocumentLanguage": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          }
+        },
+        "required": [
+          "revision",
+          "language"
+        ],
+        "title": "DocumentLanguage",
+        "type": "object"
+      },
       "Done": {
         "properties": {
           "ok": {
@@ -2086,6 +2209,52 @@
           "code"
         ],
         "title": "Error",
+        "type": "object"
+      },
+      "FacetPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FacetValue"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "FacetPage",
+        "type": "object"
+      },
+      "FacetValue": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "count"
+        ],
+        "title": "FacetValue",
         "type": "object"
       },
       "Folder": {
@@ -2779,6 +2948,17 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "published_editions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PublishedEdition"
+            },
+            "description": "Published metadata by document ID when the latest attempt differs.",
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Published Editions",
+            "type": "object"
           },
           "total": {
             "title": "Total",
@@ -3983,6 +4163,87 @@
           "content"
         ],
         "title": "Publication",
+        "type": "object"
+      },
+      "PublishedEdition": {
+        "properties": {
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "pdf",
+              "docx",
+              "xlsx",
+              "xls",
+              "pptx",
+              "odt",
+              "ods",
+              "odp",
+              "md",
+              "txt",
+              "csv",
+              "tsv",
+              "html",
+              "htm",
+              "eml",
+              "msg",
+              "epub",
+              "xhtml",
+              "rtf",
+              "xml",
+              "dita",
+              "ditamap",
+              "json",
+              "jsonl",
+              "yaml",
+              "yml",
+              "toml",
+              "ini",
+              "log",
+              "py",
+              "js",
+              "ts",
+              "tsx",
+              "jsx",
+              "sql",
+              "java",
+              "sh",
+              "css",
+              "go",
+              "rs",
+              "c",
+              "cpp",
+              "h",
+              "cs",
+              "php",
+              "rb",
+              "rst",
+              "adoc",
+              "png",
+              "jpg",
+              "jpeg",
+              "webp",
+              "tif",
+              "tiff",
+              "bmp"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "format",
+          "created"
+        ],
+        "title": "PublishedEdition",
         "type": "object"
       },
       "Quality": {
@@ -9215,17 +9476,6 @@
           },
           {
             "in": "query",
-            "name": "title",
-            "required": false,
-            "schema": {
-              "default": "",
-              "maxLength": 96,
-              "title": "Title",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
             "name": "branch_id",
             "required": false,
             "schema": {
@@ -9260,6 +9510,34 @@
           },
           {
             "in": "query",
+            "name": "folder_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Folder Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_subfolders",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Subfolders",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.",
+            "in": "query",
             "name": "document_ids",
             "required": false,
             "schema": {
@@ -9277,7 +9555,31 @@
                   "type": "null"
                 }
               ],
+              "description": "Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.",
               "title": "Document Ids"
+            }
+          },
+          {
+            "in": "query",
+            "name": "title",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 96,
+              "title": "Title",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 96,
+              "pattern": "^[^\\x00-\\x1f]*$",
+              "title": "Query",
+              "type": "string"
             }
           },
           {
@@ -9302,7 +9604,7 @@
           },
           {
             "in": "query",
-            "name": "folder_id",
+            "name": "audience_root_id",
             "required": false,
             "schema": {
               "anyOf": [
@@ -9314,17 +9616,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Folder Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "include_subfolders",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "Include Subfolders",
-              "type": "boolean"
+              "title": "Audience Root Id"
             }
           },
           {
@@ -9377,6 +9669,198 @@
                 }
               ],
               "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "file_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pdf",
+                    "docx",
+                    "xlsx",
+                    "xls",
+                    "pptx",
+                    "odt",
+                    "ods",
+                    "odp",
+                    "md",
+                    "txt",
+                    "csv",
+                    "tsv",
+                    "html",
+                    "htm",
+                    "eml",
+                    "msg",
+                    "epub",
+                    "xhtml",
+                    "rtf",
+                    "xml",
+                    "dita",
+                    "ditamap",
+                    "json",
+                    "jsonl",
+                    "yaml",
+                    "yml",
+                    "toml",
+                    "ini",
+                    "log",
+                    "py",
+                    "js",
+                    "ts",
+                    "tsx",
+                    "jsx",
+                    "sql",
+                    "java",
+                    "sh",
+                    "css",
+                    "go",
+                    "rs",
+                    "c",
+                    "cpp",
+                    "h",
+                    "cs",
+                    "php",
+                    "rb",
+                    "rst",
+                    "adoc",
+                    "png",
+                    "jpg",
+                    "jpeg",
+                    "webp",
+                    "tif",
+                    "tiff",
+                    "bmp"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": "article",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "File Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "author_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Author Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "steward_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Steward Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "due",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Due",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attention",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Attention",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "recent",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Recent",
+              "type": "boolean"
             }
           },
           {
@@ -10176,6 +10660,161 @@
         "summary": "Rename Document"
       }
     },
+    "/api/v1/organizations/{org_id}/documents/{document_id}/access": {
+      "get": {
+        "operationId": "document_access_api_v1_organizations__org_id__documents__document_id__access_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentAccess"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Document Access"
+      }
+    },
     "/api/v1/organizations/{org_id}/documents/{document_id}/draft": {
       "post": {
         "operationId": "edit_article_api_v1_organizations__org_id__documents__document_id__draft_post",
@@ -10339,6 +10978,171 @@
           }
         ],
         "summary": "Edit Article"
+      }
+    },
+    "/api/v1/organizations/{org_id}/documents/{document_id}/language": {
+      "put": {
+        "operationId": "set_document_language_api_v1_organizations__org_id__documents__document_id__language_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentLanguage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentAccess"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Set Document Language"
       }
     },
     "/api/v1/organizations/{org_id}/documents/{document_id}/maintenance": {
@@ -17704,6 +18508,592 @@
           }
         ],
         "summary": "Update Archive"
+      }
+    },
+    "/api/v1/organizations/{org_id}/library/facets": {
+      "get": {
+        "operationId": "list_facets_api_v1_organizations__org_id__library_facets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "branch_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Branch Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "team_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Team Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "folder_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Folder Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_subfolders",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Subfolders",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.",
+            "in": "query",
+            "name": "document_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.",
+              "title": "Document Ids"
+            }
+          },
+          {
+            "in": "query",
+            "name": "title",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 96,
+              "title": "Title",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 96,
+              "pattern": "^[^\\x00-\\x1f]*$",
+              "title": "Query",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "published_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Published Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "common_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Common Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "audience_root_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Audience Root Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Archived",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "minLength": 1,
+                  "pattern": "^[^,\\x00-\\x1f\\x7f]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tag"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "indexing",
+                    "review",
+                    "ready",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "file_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pdf",
+                    "docx",
+                    "xlsx",
+                    "xls",
+                    "pptx",
+                    "odt",
+                    "ods",
+                    "odp",
+                    "md",
+                    "txt",
+                    "csv",
+                    "tsv",
+                    "html",
+                    "htm",
+                    "eml",
+                    "msg",
+                    "epub",
+                    "xhtml",
+                    "rtf",
+                    "xml",
+                    "dita",
+                    "ditamap",
+                    "json",
+                    "jsonl",
+                    "yaml",
+                    "yml",
+                    "toml",
+                    "ini",
+                    "log",
+                    "py",
+                    "js",
+                    "ts",
+                    "tsx",
+                    "jsx",
+                    "sql",
+                    "java",
+                    "sh",
+                    "css",
+                    "go",
+                    "rs",
+                    "c",
+                    "cpp",
+                    "h",
+                    "cs",
+                    "php",
+                    "rb",
+                    "rst",
+                    "adoc",
+                    "png",
+                    "jpg",
+                    "jpeg",
+                    "webp",
+                    "tif",
+                    "tiff",
+                    "bmp"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": "article",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "File Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "author_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Author Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "steward_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Steward Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "due",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Due",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attention",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Attention",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "recent",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Recent",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "facet",
+            "required": true,
+            "schema": {
+              "enum": [
+                "tag",
+                "language",
+                "author",
+                "steward",
+                "file_type"
+              ],
+              "title": "Facet",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "match",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 96,
+              "pattern": "^[^\\x00-\\x1f]*$",
+              "title": "Match",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacetPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "List Facets"
       }
     },
     "/api/v1/organizations/{org_id}/library/moves": {

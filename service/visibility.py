@@ -72,6 +72,7 @@ class Visibility:
         *,
         archived: bool = False,
         common_only: bool = False,
+        audience_root_id: UUID | None = None,
     ) -> dict[str, object]:
         branches = {b.id for b in self.access.branches}
         teams = {t.id for t in self.access.teams}
@@ -109,6 +110,24 @@ class Visibility:
             "edit_teams": self.access.grants.teams,
             "edit_branches": self.access.grants.branches,
         }
+        # A specific audience further narrows the chosen scope. Check this
+        # before traversing a folder or validating any document identifiers.
+        if audience_root_id is not None:
+            root = db.execute(
+                text(
+                    "SELECT branch_id,team_id FROM folders d WHERE "
+                    + AUDIENCE
+                    + " AND d.id=:root AND d.root AND d.archive_root IS NULL"
+                ),
+                {**params, "root": audience_root_id},
+            ).one_or_none()
+            if root is None:
+                raise Problem()
+            params.update(
+                common=not (root.team_id or root.branch_id),
+                teams=[root.team_id] if root.team_id else [],
+                branches=[root.branch_id] if root.branch_id else [],
+            )
         if archived and isinstance(scope, Selection) and (scope.folder_id or selected):
             raise Problem("invalid", 422)
         if isinstance(scope, Selection) and scope.folder_id:

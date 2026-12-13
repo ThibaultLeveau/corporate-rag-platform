@@ -441,9 +441,20 @@ class Document(Destination, Title):
     editable: bool
 
 
+class PublishedEdition(BaseModel):
+    number: int
+    format: FileType
+    created: datetime
+
+
 class Library(BaseModel):
     items: list[Document]
     total: int
+    published_editions: dict[UUID, PublishedEdition] = Field(
+        default_factory=dict,
+        exclude_if=lambda value: not value,
+        description="Published metadata by document ID when the latest attempt differs.",
+    )
 
 
 class Passage(BaseModel):

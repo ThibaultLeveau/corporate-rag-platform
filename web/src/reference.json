@@ -2571,23 +2571,17 @@
   {
     "id": "list_documents",
     "role": "member",
-    "fr": "Filtrer les documents accessibles par titre, périmètre et état",
-    "en": "Filter readable documents by title, scope and status",
+    "fr": "Rechercher par titre et texte publié et cumuler les filtres",
+    "en": "Search titles and published text and combine filters",
     "route": "GET /api/v1/organizations/{org_id}/documents",
     "status": "200",
-    "output": "Library · items, total",
+    "output": "Library · items, published_editions, total",
     "inputs": [
       {
         "name": "org_id",
         "source": "path",
         "type": "uuid",
         "required": true
-      },
-      {
-        "name": "title",
-        "source": "query",
-        "type": "string",
-        "required": false
       },
       {
         "name": "branch_id",
@@ -2602,9 +2596,33 @@
         "required": false
       },
       {
+        "name": "folder_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "include_subfolders",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
         "name": "document_ids",
         "source": "query",
         "type": "uuid[] | null",
+        "required": false
+      },
+      {
+        "name": "title",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "query",
+        "source": "query",
+        "type": "string",
         "required": false
       },
       {
@@ -2620,15 +2638,9 @@
         "required": false
       },
       {
-        "name": "folder_id",
+        "name": "audience_root_id",
         "source": "query",
         "type": "uuid | null",
-        "required": false
-      },
-      {
-        "name": "include_subfolders",
-        "source": "query",
-        "type": "boolean",
         "required": false
       },
       {
@@ -2647,6 +2659,60 @@
         "name": "state",
         "source": "query",
         "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "file_type",
+        "source": "query",
+        "type": "string | string | null",
+        "required": false
+      },
+      {
+        "name": "author_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "steward_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "language",
+        "source": "query",
+        "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "date_from",
+        "source": "query",
+        "type": "date | null",
+        "required": false
+      },
+      {
+        "name": "date_to",
+        "source": "query",
+        "type": "date | null",
+        "required": false
+      },
+      {
+        "name": "due",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "attention",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "recent",
+        "source": "query",
+        "type": "boolean",
         "required": false
       },
       {
@@ -2749,6 +2815,279 @@
       "503"
     ],
     "curl": "jq -nc '{title:\"Incident P1\",team_id:env.TEAM_ID} + (if env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:env.SOURCE_BASE64} elif env.XLS_BASE64 then {format:\"xls\",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:\"png\",content:env.IMAGE_BASE64} else {format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64),sha256:\"6369b59ab0a44950f0f6eef73fc8bd58efaee1b97541dd4336682b618a84c818\"} end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "list_facets",
+    "role": "member",
+    "fr": "Compter les valeurs de filtre sur les documents accessibles",
+    "en": "Count filter values across accessible documents",
+    "route": "GET /api/v1/organizations/{org_id}/library/facets",
+    "status": "200",
+    "output": "FacetPage · items, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "include_subfolders",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "document_ids",
+        "source": "query",
+        "type": "uuid[] | null",
+        "required": false
+      },
+      {
+        "name": "title",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "query",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "published_only",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "common_only",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "audience_root_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "archived",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "tag",
+        "source": "query",
+        "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "state",
+        "source": "query",
+        "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "file_type",
+        "source": "query",
+        "type": "string | string | null",
+        "required": false
+      },
+      {
+        "name": "author_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "steward_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "language",
+        "source": "query",
+        "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "date_from",
+        "source": "query",
+        "type": "date | null",
+        "required": false
+      },
+      {
+        "name": "date_to",
+        "source": "query",
+        "type": "date | null",
+        "required": false
+      },
+      {
+        "name": "due",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "attention",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "recent",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "facet",
+        "source": "query",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "match",
+        "source": "query",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/library/facets?facet=author&folder_id=$FOLDER_ID&query=minutes&file_type=txt&language=fr&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "document_access",
+    "role": "member",
+    "fr": "Comprendre son accès et lire la langue du document",
+    "en": "Explain your access and read the document language",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/access",
+    "status": "200",
+    "output": "DocumentAccess · audience_path, author, folder_path, language, read_via, revision, steward, write_via",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/access\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "set_document_language",
+    "role": "contributor",
+    "fr": "Déclarer ou effacer la langue du document",
+    "en": "Declare or clear the document language",
+    "route": "PUT /api/v1/organizations/{org_id}/documents/{document_id}/language",
+    "status": "200",
+    "output": "DocumentAccess · audience_path, author, folder_path, language, read_via, revision, steward, write_via",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "language",
+        "source": "body",
+        "type": "string | null",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{revision:(env.POLICY_REVISION|tonumber),language:(env.DOCUMENT_LANGUAGE // null)}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/language\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "get_document",
