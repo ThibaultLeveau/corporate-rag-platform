@@ -182,3 +182,9 @@ Migration 0018 adds EPUB, XHTML, MSG and RTF. DITA topics accept common OASIS pu
 [Douze contrôles de recette](docs/validation/acceptance-fr.md) relient chaque parcours à l’aide, à l’API et aux tests serveur et navigateur. Exécuter `make install` et `make check` sur un clone avec historique. La comparaison lit les contrats JSON à la révision `dd68192247b986197e18221edb157b23ea82455b` avec Git. En cas de clone superficiel, récupérer l’historique avant le contrôle. L’API 1.3 conserve les chemins et les requêtes de la version 1.2. Régénérer les clients stricts avant utilisation des formats, états, classements et restrictions supplémentaires. Ne jamais ignorer une restriction inconnue pour relancer une question.
 
 [Twelve acceptance checks](docs/validation/acceptance-en.md) connect each workflow with help, API, server and browser tests. Run `make install` and `make check` in a clone with history. The check reads JSON contracts at revision `dd68192247b986197e18221edb157b23ea82455b` using Git. Fetch history before running the check on a shallow clone. API 1.3 retains the paths and requests from version 1.2. Regenerate strict clients before using new formats, states, filing metadata or scope restrictions. Never discard unknown restrictions to retry a question.
+
+### Valeurs sur une même ligne · Values on the same line
+
+Si une procédure donne plusieurs délais, demandez la priorité précise et comparez la réponse à l’entrée correspondante dans la citation. Une association ambiguë peut conduire à une abstention. Contrôler les cas français et anglais dans `tests/test_evidence.py`. Seules les nouvelles réponses sont concernées.
+
+When a procedure lists multiple response times, ask for a specific priority and compare the answer with the corresponding entry in the citation. An ambiguous association can result in abstention. Check French and English cases in `tests/test_evidence.py`. Only new answers are affected.
