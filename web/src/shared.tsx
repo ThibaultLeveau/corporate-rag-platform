@@ -1,4 +1,10 @@
-import { useRef, useEffect, useId, type ReactNode } from "react";
+import {
+  useRef,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  type ReactNode,
+} from "react";
 import {
   X,
   Search,
@@ -10,6 +16,20 @@ import {
 import { useText, message } from "./i18n";
 import { type Model, useWork } from "./client";
 export type Close = () => void;
+
+// Restore focus when the parent view is mounted again. A deferred callback
+// could otherwise steal the user's next keystroke from another control.
+export function useReturnFocus(
+  open: boolean,
+  target: () => HTMLElement | null,
+) {
+  const previous = useRef(open);
+  useLayoutEffect(() => {
+    if (previous.current && !open) target()?.focus();
+    previous.current = open;
+  }, [open, target]);
+}
+
 export function Modal({
   title,
   close,

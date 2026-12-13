@@ -108,6 +108,8 @@ Only the active owner configures `organizations.capture_settings`. Defaults are 
 
 For `ocr_missing` or `ocr_failed`, check both languages in the worker image and run `tests/ocr_checks.py` via `make test` on a disposable instance. For `parser_limit`, check dimensions, page counts and timeouts, then split the file. Each OCR call is limited to 10 seconds. Visual parsing allows 42 CPU seconds and 55 seconds overall, previews allow 8 seconds. OCR never changes the original.
 
+If Enter reopens the import center after returning to Documents, check focus restoration in `useReturnFocus`. Navigation restores the button immediately on return. The `web/tests/ocr.spec.ts` test moves focus directly to the document and verifies keyboard access to the intended region. Also check read access to that version and its `review` state.
+
 <!-- versions -->
 ## Comparison and restoration
 

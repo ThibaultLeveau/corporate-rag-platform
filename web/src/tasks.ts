@@ -185,7 +185,7 @@ export const fr: Task[] = [
     role: "contributor",
     title: "Relire et corriger un scan",
     first:
-      "Dans Documents, choisissez l’état À vérifier et ouvrez À vérifier sur la ligne du document. Passez d’une zone à l’autre avec Suivant ou Aller au passage. Comparez les chiffres et les noms avec la Zone d’origine.",
+      "Dans Documents, choisissez l’état À vérifier et ouvrez À vérifier sur la ligne du document. Au clavier, utilisez Tab pour atteindre le bouton, puis Entrée. Passez d’une zone à l’autre avec Suivant ou Aller au passage. Comparez les chiffres et les noms avec la Zone d’origine.",
     second:
       "Modifiez uniquement le Texte reconnu qui diffère du scan, puis cliquez sur Enregistrer la correction. Répétez pour les autres zones et choisissez Valider la version après relecture de tous les passages. Confirmez la décision.",
     caption:
@@ -1091,7 +1091,7 @@ export const en: Task[] = [
     role: "contributor",
     title: "Review and correct a scan",
     first:
-      "In Documents, filter by In review and select In review on the document row. Browse regions using Next or Go to passage. Check numbers and names against the Original region.",
+      "In Documents, filter by In review and select In review on the document row. With a keyboard, use Tab to reach the button and press Enter. Browse regions using Next or Go to passage. Check numbers and names against the Original region.",
     second:
       "Edit only Recognized text that differs from the scan, then select Save correction. Repeat for other regions and choose Approve version after reviewing all passages. Confirm your choice.",
     caption: "Reviewing passage two and saving the correction before approval",

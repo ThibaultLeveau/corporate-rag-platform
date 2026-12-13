@@ -102,8 +102,23 @@ test("Review scans before indexing, compare with the original and open a protect
   await expect(button(t.reviewOpen)).toBeVisible();
   await page.keyboard.press("Escape");
   await button(t.importCenter).click();
-  await page.locator(".importCenter .batchBack").click();
-  await open.press("Enter");
+  await expect(button(t.monitor)).toBeFocused();
+  // Simulate moving directly to the document before the next browser paint.
+  await page.locator(".importCenter .batchBack").evaluate(async (back) => {
+    if (!(back instanceof HTMLButtonElement))
+      throw new Error("Missing back button");
+    back.focus();
+    back.click();
+    await Promise.resolve();
+    if (!document.activeElement?.classList.contains("openImports"))
+      throw new Error("Missing focus on return to Documents");
+    const next = document.querySelector<HTMLButtonElement>(".reviewPrompt");
+    if (!next) throw new Error("Missing review action");
+    next.focus();
+    await new Promise<void>((done) => requestAnimationFrame(() => done()));
+  });
+  await expect(open).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(label(t.reviewText)).toHaveValue("Intervention Atlas");
   await dialog
     .getByRole("button", { name: t.next, exact: true })

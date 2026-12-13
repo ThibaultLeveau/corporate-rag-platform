@@ -108,6 +108,8 @@ Seul le responsable actif configure `organizations.capture_settings`. Par défau
 
 Pour `ocr_missing` ou `ocr_failed`, vérifier les deux langues dans l’image du worker et exécuter `tests/ocr_checks.py` via `make test` sur l’instance jetable. Pour `parser_limit`, vérifier les dimensions, le nombre de pages et les délais, puis fractionner le fichier. Chaque appel OCR est limité à 10 secondes. Le traitement visuel dispose de 42 secondes CPU et 55 secondes au total, un aperçu de 8 secondes. L’OCR ne modifie jamais l’original.
 
+Si la touche Entrée rouvre le centre d’import en revenant aux documents, vérifier la restitution du focus dans `useReturnFocus`. La navigation restaure le bouton dès le retour. Le test `web/tests/ocr.spec.ts` déplace immédiatement le focus vers le document et contrôle l’ouverture de la bonne zone au clavier. Vérifier également l’accès en lecture de la version et l’état `review`.
+
 <!-- versions -->
 ## Comparaison et restauration
 
