@@ -12,7 +12,12 @@ from service.visibility import AUDIENCE, EDITABLE, Visibility
 MAX_DEPTH = 12
 
 FIELDS = (
-    """d.id,d.name,d.parent_id,d.team_id,d.branch_id,d.archive_root IS NOT NULL AS archived, """
+    """d.id,d.root,d.parent_id,d.team_id,d.branch_id,d.archive_root IS NOT NULL AS archived,
+      CASE WHEN NOT d.root THEN d.name
+           WHEN d.team_id IS NOT NULL THEN (SELECT name FROM teams WHERE org_id=d.org_id AND id=d.team_id)
+           WHEN d.branch_id IS NOT NULL THEN (SELECT name FROM branches WHERE org_id=d.org_id AND id=d.branch_id)
+           ELSE (SELECT name FROM organizations WHERE id=d.org_id) END AS name,
+      EXISTS(SELECT FROM folders f WHERE f.org_id=d.org_id AND f.parent_id=d.id AND f.archive_root IS NULL) AS has_children, """
     + EDITABLE
     + " AS editable"
 )
@@ -34,20 +39,33 @@ def folders(
     archived: bool,
     offset: int,
     limit: int,
+    *,
+    roots: bool = False,
+    parent_id: UUID | None = None,
 ) -> s.FolderPage:
+    if (roots and parent_id) or (archived and (parent_id or roots)):
+        raise Problem("invalid", 422)
+    selection = s.Selection(
+        team_id=scope.team_id, branch_id=scope.branch_id, folder_id=parent_id
+    )
+    condition = LIST + " AND d.root=:roots"
+    if parent_id:
+        condition += " AND d.parent_id=:parent"
     params = {
-        **rights.filter(db, scope),
+        **rights.filter(db, selection),
+        "roots": roots,
+        "parent": parent_id,
         "archived": archived,
         "offset": offset,
         "limit": limit,
     }
-    total = db.scalar(text("SELECT count(*)" + LIST), params)
+    total = db.scalar(text("SELECT count(*)" + condition), params)
     rows = db.execute(
         text(
-            "SELECT "
+            "SELECT * FROM (SELECT "
             + FIELDS
-            + LIST
-            + " ORDER BY lower(d.name),d.id LIMIT :limit OFFSET :offset"
+            + condition
+            + ") AS visible ORDER BY (root AND team_id IS NULL AND branch_id IS NULL) DESC,lower(name),id LIMIT :limit OFFSET :offset"
         ),
         params,
     ).mappings()
@@ -61,6 +79,7 @@ def folder(
     *,
     archived: bool = False,
     expected: s.Scope | None = None,
+    read_only: bool = False,
 ) -> s.Folder:
     row = (
         db.execute(
@@ -78,9 +97,41 @@ def folder(
         expected.team_id,
     ):
         raise Problem()
-    if not result.editable:
-        raise Problem("forbidden", 403)
+    if not read_only:
+        if not result.editable:
+            raise Problem("forbidden", 403)
+        if result.root and expected is None:
+            raise Problem("audience_root", 409)
     return result
+
+
+def trail(db: Session, rights: Visibility, selection: s.Selection) -> s.FolderPath:
+    if not selection.folder_id:
+        raise Problem("invalid", 422)
+    rights.filter(db, selection)
+    nodes = [folder(db, rights, selection.folder_id, read_only=True)]
+    while parent := nodes[-1].parent_id:
+        if len(nodes) > MAX_DEPTH:
+            raise Problem("folder_depth", 409)
+        nodes.append(folder(db, rights, parent, read_only=True))
+    root = nodes[-1]
+    hierarchy = {
+        node.id: node for node in [*rights.access.branches, *rights.access.teams]
+    }
+    audience = root.team_id or root.branch_id
+    names: list[str] = []
+    while audience:
+        node = hierarchy.get(audience)
+        if not node or len(names) >= len(hierarchy):
+            raise Problem()
+        names.append(node.name)
+        audience = node.parent_id
+    organization = db.execute(
+        text("SELECT name FROM organizations WHERE id=:org"), {"org": rights.org}
+    ).scalar_one()
+    return s.FolderPath(
+        trail=nodes[::-1], audience_path=[organization, *reversed(names)]
+    )
 
 
 def destination(
@@ -92,6 +143,8 @@ def destination(
     path = []
     while parent is not None:
         node = folder(db, rights, parent, expected=scope)
+        if node.root:
+            break
         path.append(node)
         if len(path) > MAX_DEPTH:
             raise Problem("folder_depth", 409)

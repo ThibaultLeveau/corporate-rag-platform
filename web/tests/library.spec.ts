@@ -1,10 +1,13 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { fr, en } from "../src/i18n";
 
 test("Folder permissions, drag and keyboard moves, archive and assistant", async ({
   page,
+  request,
 }, info) => {
-  test.setTimeout(70000);
+  test.setTimeout(90000);
+  page.setDefaultTimeout(7500);
   const mobile = info.project.name.endsWith("mobile");
   const t = info.project.name.startsWith("fr") ? fr : en;
   const button = (name: string) =>
@@ -19,7 +22,10 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
     await button(name).click();
   }
   async function tree(name: string) {
-    if (mobile && !(await treeButton(name).isVisible()))
+    if (
+      mobile &&
+      (await button(t.browseFolders).getAttribute("aria-expanded")) === "false"
+    )
       await button(t.browseFolders).click();
     await treeButton(name).press("Enter");
   }
@@ -47,13 +53,26 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
   await button(t.connect).click();
   await nav(t.documents);
+  await label(t.scope).selectOption({ label: t.branch + " · Ingénierie" });
+  await button(t.import).press("Enter");
+  await expect(label(t.audience)).toHaveValue("-");
+  await expect(
+    dialog.getByRole("button", { name: t.import, exact: true }),
+  ).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await label(t.scope).selectOption("");
   await button(t.newFolder).press("Enter");
   await expect(label(t.folderName)).toBeFocused();
+  await expect(label(t.audience)).toHaveValue("-");
   await label(t.folderName).fill("Opérations");
+  await expect(button(t.save)).toBeDisabled();
   await label(t.audience).selectOption({ label: t.team + " · API" });
+  await expect(dialog.locator(".audiencePath")).toHaveText(
+    "Atlas / Ingénierie / Plateforme / API",
+  );
   await screen("folders");
   await button(t.save).press("Enter");
-  await expect(page.locator(".pathTrail")).toHaveText("Opérations");
+  await expect(page.locator(".pathTrail")).toHaveText("APIOpérations");
   await button(t.newFolder).click();
   await expect(label(t.audience)).toBeDisabled();
   await label(t.folderName).fill("Astreinte");
@@ -86,6 +105,9 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await button(t.save).click();
   await expect(page.locator(".fileTags")).toHaveCount(2);
   await tree("Opérations");
+  await expect(label(t.subfolders)).toBeChecked();
+  await expect(page.locator(".fileButton")).toHaveCount(2);
+  await label(t.subfolders).uncheck();
   await expect(page.locator(".fileButton")).toHaveCount(0);
   await label(t.subfolders).check();
   await expect(page.locator(".fileButton")).toHaveCount(2);
@@ -101,11 +123,12 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
     await button(t.confirmMove).click();
     await expect(dialog).toHaveCount(0);
     await tree("Opérations");
+    await label(t.subfolders).uncheck();
     await expect(page.locator(".fileButton")).toHaveCount(1);
     await label(t.subfolders).check();
   } else await button(t.clearSelection).click();
   await expect(page.locator(".fileButton")).toHaveCount(2);
-  await button(t.askFrom).click();
+  await button(t.askFolder).click();
   await expect(page.locator(".folderSummary")).toContainText("Opérations");
   await label(t.question).fill(
     t === fr
@@ -144,6 +167,7 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await nav(t.documents);
+  await tree(t.subfolders + " · API");
   await tree(t.folderOptions + " · Opérations");
   await button(t.transfer).press("Enter");
   await label(t.audience).selectOption({ label: t.branch + " · Ingénierie" });
@@ -156,6 +180,7 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
     "Ingénierie",
     "Ingénierie",
   ]);
+  await tree(t.subfolders + " · Ingénierie");
   await tree(t.folderOptions + " · Opérations");
   await button(t.archiveItems).click();
   await screen("archive");
@@ -179,10 +204,61 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await tree(t.subfolders + " · Opérations " + "A".repeat(80));
   await tree(t.folderOptions + " · Astreinte");
   await button(t.delete).click();
   await button(t.delete).click();
   await expect(dialog.getByRole("alert")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+  if (
+    mobile &&
+    (await button(t.browseFolders).getAttribute("aria-expanded")) === "true"
+  )
+    await button(t.browseFolders).click();
+  const owner = await request.post("/api/v1/session", {
+    data: {
+      email: "camille@" + info.project.name + ".library.atlas.example.com",
+      password: process.env.TEST_PASSWORD,
+    },
+  });
+  expect(owner.ok()).toBe(true);
+  const { selected, csrf } = await owner.json();
+  const article = await request.post(
+    "/api/v1/organizations/" + selected + "/documents",
+    {
+      headers: { "X-CSRF-Token": csrf },
+      data: {
+        title: "Accueil Atlas",
+        format: "pdf",
+        content: readFileSync(process.env.FILES_DIR + "/common.pdf").toString(
+          "base64",
+        ),
+      },
+    },
+  );
+  expect(article.ok()).toBe(true);
+  // Keep the overflow fixture out of the help illustration.
+  await tree(t.subfolders + " · Ingénierie");
+  await expect(treeButton(t.folderOptions + " · Astreinte")).toHaveCount(0);
+  await tree(t.commonOnly);
+  await expect(page.locator(".docRow .green")).toHaveCount(1, {
+    timeout: 15000,
+  });
+  await expect(page.locator(".fileButton")).toHaveText(["Accueil Atlas"]);
+  await expect(label(t.subfolders)).toBeChecked();
+  await screen("audience-roots");
+  await button(t.askFolder).press("Enter");
+  await expect(page.locator(".folderSummary")).toContainText(t.commonOnly);
+  await label(t.question).fill(
+    t === fr
+      ? "Quel délai pour un incident P1 ?"
+      : "How long for a P1 incident?",
+  );
+  await label(t.question).press("Enter");
+  await expect(page.locator(".answer")).toContainText("27 minutes");
+  await expect(page.locator(".answer")).not.toContainText("15 minutes");
+  await page.locator(".answer .cite").press("Enter");
+  await expect(dialog).toContainText(t.page + " 2");
+  await expect(dialog).toContainText("Accueil Atlas");
 });

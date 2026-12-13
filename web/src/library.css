@@ -95,6 +95,14 @@
   text-overflow: ellipsis;
   min-width: 0;
 }
+.audiencePath,
+.folderEntry[aria-label] span:has(small) {
+  overflow-wrap: anywhere;
+}
+.folderEntry span:only-of-type:not(:has(small)) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .folderEntry small {
   margin-top: 1px;
   font-size: 11px;

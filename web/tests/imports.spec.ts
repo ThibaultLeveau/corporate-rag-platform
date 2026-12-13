@@ -69,6 +69,9 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(page.locator(".batchSelection")).toContainText(
     "Support/Équipe/Relais.md",
   );
+  await expect(label(t.audience)).toHaveValue("-");
+  await expect(button(t.prepareBatch)).toBeDisabled();
+  await label(t.audience).selectOption({ label: t.common });
   await button(t.prepareBatch).focus();
   await capture("import-start");
   await page.keyboard.press("Enter");
@@ -124,6 +127,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     buffer: readFileSync(process.env.FILES_DIR + "/bundle.zip"),
   };
   await label(t.pickZip).setInputFiles(zipped);
+  await label(t.audience).selectOption({ label: t.common });
   await button(t.prepareBatch).focus();
   await capture("import-zip");
   await page.keyboard.press("Enter");

@@ -66,11 +66,21 @@ class Visibility:
         return grants.common
 
     def filter(
-        self, db: Session, scope: Scope, *, archived: bool = False
+        self,
+        db: Session,
+        scope: Scope,
+        *,
+        archived: bool = False,
+        common_only: bool = False,
     ) -> dict[str, object]:
         branches = {b.id for b in self.access.branches}
         teams = {t.id for t in self.access.teams}
-        if scope.team_id:
+        if common_only:
+            if scope.team_id or scope.branch_id:
+                raise Problem("invalid", 422)
+            branches.clear()
+            teams.clear()
+        elif scope.team_id:
             if scope.team_id not in teams:
                 raise Problem()
             teams = {scope.team_id}

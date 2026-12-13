@@ -15,7 +15,9 @@ from service.text_sources import BOMS
 from service.visibility import VISIBLE, Visibility
 
 FILES = Path(os.getenv("FILES_DIR", "/private-files"))
-FIELDS = """d.id,d.title,d.article,d.branch_id,d.team_id,d.published,d.folder_id,d.tags,d.archived,
+FIELDS = """d.id,d.title,d.article,d.branch_id,d.team_id,d.published,
+    (SELECT f.id FROM folders f WHERE f.org_id=d.org_id AND f.id=d.folder_id AND NOT f.root) AS folder_id,
+    (SELECT f.name FROM folders f WHERE f.org_id=d.org_id AND f.id=d.folder_id AND NOT f.root) AS folder_name,d.tags,d.archived,
  json_build_object('number',v.number,'created',v.created,'format',v.format,'size',v.size,
  'state',v.state,'error',v.error,'restored_from',CASE WHEN v.restored_from>=d.first_visible THEN v.restored_from END,
  'passage_count',v.passage_count,'reused_count',v.reused_count,'ocr_count',v.ocr_count,'corrected_count',v.corrected_count) AS latest"""
@@ -45,11 +47,12 @@ def documents(
     limit: int,
     *,
     published_only: bool = False,
+    common_only: bool = False,
     archived: bool = False,
     tag: str | None = None,
 ) -> s.Library:
     params = {
-        **rights.filter(db, scope, archived=archived),
+        **rights.filter(db, scope, archived=archived, common_only=common_only),
         "tag": tag.lower() if tag else None,
         "published_only": published_only,
         "query": title,

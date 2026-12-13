@@ -199,7 +199,7 @@ export const fr: Task[] = [
     role: "member",
     title: "Vérifier une réponse sur le scan",
     first:
-      "Dans Documents, cochez Intervention Atlas, choisissez Interroger et demandez le délai pour un incident P1. Ouvrez la citation [1].",
+      "Dans Documents, cochez Intervention Atlas, choisissez Interroger la sélection et demandez le délai pour un incident P1. Ouvrez la citation [1].",
     second:
       "Comparez le passage et le texte encadré dans la zone d’origine. Choisissez Agrandir la zone pour vérifier les chiffres.",
     caption: "Citation corrigée, version et repère visuel de la page d’origine",
@@ -217,7 +217,7 @@ export const fr: Task[] = [
       "Choisissez Suivant. Comparez le délai sous Texte reconnu avec la Zone d’origine. Même si le scanner a découpé la page en bandes, vérifiez que le nombre et l’unité sont complets. Après relecture, choisissez Valider la version et confirmez.",
     caption: "Le passage 2 du PDF Relevé Atlas reprend les 15 minutes du scan.",
     result:
-      "Après indexation, cochez Relevé Atlas et choisissez Interroger. La citation du délai ouvre la ligne du scan sur la première page.",
+      "Après indexation, cochez Relevé Atlas et choisissez Interroger la sélection. La citation du délai ouvre la ligne du scan sur la première page.",
     fix: "Si seul l’en-tête apparaît, vérifiez que l’OCR est activé. Si la version est déjà publiée, utilisez Remplacer le fichier pour relire le PDF. Pour des images très petites ou espacées, demandez un export en une seule image par page.",
   },
   {
@@ -238,7 +238,7 @@ export const fr: Task[] = [
     role: "member",
     title: "Vérifier la cellule citée",
     first:
-      "Dans Documents, cochez le classeur Astreinte et choisissez Interroger. Demandez le délai de réponse pour un incident P1.",
+      "Dans Documents, cochez le classeur Astreinte et choisissez Interroger la sélection. Demandez le délai de réponse pour un incident P1.",
     second:
       "Ouvrez la référence [1]. Contrôlez le nom de la feuille, l’adresse, la ligne et l’en-tête avant de reprendre la valeur.",
     caption:
@@ -252,7 +252,7 @@ export const fr: Task[] = [
     role: "member",
     title: "Vérifier un taux dans un classeur Excel",
     first:
-      "Dans Documents, cochez le classeur Tarifs puis choisissez Interroger. Saisissez « Quel taux pour l’incident P1 ? » et envoyez la question.",
+      "Dans Documents, cochez le classeur Tarifs puis choisissez Interroger la sélection. Saisissez « Quel taux pour l’incident P1 ? » et envoyez la question.",
     second:
       "Ouvrez [1]. Contrôlez la feuille Atlas et la cellule B2 à l’intersection de la ligne Incident P1 et de la colonne Taux.",
     caption: "La cellule B2 indique 15 % dans le classeur XLS.",
@@ -265,7 +265,7 @@ export const fr: Task[] = [
     role: "member",
     title: "Vérifier une diapositive",
     first:
-      "Dans Documents, cochez la présentation Consignes, choisissez Interroger et demandez le délai pour un incident P1.",
+      "Dans Documents, cochez la présentation Consignes, choisissez Interroger la sélection et demandez le délai pour un incident P1.",
     second:
       "Ouvrez la référence [1]. Comparez le texte et le numéro avec la présentation originale.",
     caption:
@@ -279,7 +279,7 @@ export const fr: Task[] = [
     role: "member",
     title: "Vérifier les étapes d’une procédure DITA",
     first:
-      "Dans Documents, cochez le sujet Atlas puis choisissez Interroger. Demandez le délai pour un incident P1.",
+      "Dans Documents, cochez le sujet Atlas puis choisissez Interroger la sélection. Demandez le délai pour un incident P1.",
     second:
       "Ouvrez [1]. Vérifiez l’intitulé de section, l’ordre des consignes et le retrait des lignes de code.",
     caption:
@@ -293,7 +293,7 @@ export const fr: Task[] = [
     role: "member",
     title: "Retrouver un passage dans un manuel numérique",
     first:
-      "Dans Documents, sélectionnez Guide, le livre EPUB, puis Interroger. Posez la question sur le délai d’un incident P1.",
+      "Dans Documents, sélectionnez Guide, le livre EPUB, puis Interroger la sélection. Posez la question sur le délai d’un incident P1.",
     second:
       "Ouvrez [1]. Notez le titre Guide et la section Atlas. Utilisez Télécharger le fichier pour retrouver le chapitre.",
     caption: "La section Atlas du livre contient le délai de 15 minutes.",
@@ -306,7 +306,7 @@ export const fr: Task[] = [
     role: "member",
     title: "Vérifier le corps d’un message Outlook",
     first:
-      "Dans Documents, cochez le message Support puis choisissez Interroger et demandez le délai pour un incident P1.",
+      "Dans Documents, cochez le message Support puis choisissez Interroger la sélection et demandez le délai pour un incident P1.",
     second:
       "Ouvrez [1]. Comparez l’objet Atlas · Équipe et le texte cité au message d’origine.",
     caption: "La source Support reprend l’objet du courriel et son corps.",
@@ -666,6 +666,19 @@ export const fr: Task[] = [
     fix: "Si le modèle a changé, consultez Documents et attendez la nouvelle indexation ou traitez la version plus récente en attente. En cas de conflit, actualisez la fiche.",
   },
   {
+    id: "audience-roots",
+    role: "member",
+    title: "Interroger les publications communes",
+    first:
+      "Dans Documents, choisissez Global. Dans Dossiers, ouvrez Publications communes uniquement. Sur mobile, ouvrez d’abord Parcourir les dossiers.",
+    second:
+      "Gardez Inclure les sous-dossiers coché et choisissez Interroger ce dossier. Vérifiez le nom du dossier dans Assistant avant d’envoyer la question.",
+    caption: "Accueil Atlas dans la racine commune, avec ses sous-dossiers",
+    result:
+      "Seules les publications destinées à l’organisation entière peuvent servir de source. Global avec Tous les documents inclut aussi vos branches et équipes.",
+    fix: "Si le dossier est absent, revenez à Global. Si vous ne voyez pas Interroger ce dossier, vérifiez qu’une publication est disponible et que l’assistant est configuré.",
+  },
+  {
     id: "folders",
     role: "contributor",
     title: "Créer et organiser les dossiers",
@@ -696,9 +709,9 @@ export const fr: Task[] = [
     role: "member",
     title: "Retrouver une publication",
     first:
-      "Dans Documents, choisissez Opérations. Sur mobile, ouvrez Parcourir les dossiers. Cochez Inclure les sous-dossiers pour voir aussi Astreinte.",
+      "Dans Documents, choisissez Opérations. Sur mobile, ouvrez Parcourir les dossiers. Laissez Inclure les sous-dossiers coché pour voir aussi Astreinte.",
     second:
-      "Filtrez par l’étiquette support. Cochez Procédure P1. Utilisez Interroger pour ouvrir l’assistant avec la sélection.",
+      "Filtrez par l’étiquette support. Cochez Procédure P1. Utilisez Interroger la sélection pour ouvrir l’assistant avec la sélection.",
     caption:
       "Recherche dans Opérations et ses sous-dossiers avec le filtre support et une ligne cochée",
     result:
@@ -710,7 +723,7 @@ export const fr: Task[] = [
     role: "member",
     title: "Interroger un dossier",
     first:
-      "Dans Assistant, choisissez un périmètre, puis Documents sous la question. Choisissez le dossier Opérations et cochez Inclure les sous-dossiers.",
+      "Dans Assistant, choisissez un périmètre, puis Documents sous la question. Choisissez le dossier Opérations. Laissez Inclure les sous-dossiers coché ou décochez-le pour interroger ce dossier uniquement.",
     second:
       "Vérifiez les fichiers disponibles. Laissez les lignes décochées pour interroger tout le dossier et choisissez Appliquer.",
     caption: "Périmètre du dossier Opérations étendu à Astreinte",
@@ -730,7 +743,7 @@ export const fr: Task[] = [
       "L’assistant retrouve les 15 minutes du document P1 à partir du terme support.",
     result:
       "Une étiquette complète aide à classer un passage par publication autorisée. Ouvrez [1] pour vérifier le délai dans la procédure elle-même.",
-    fix: "Pour une étiquette composée, gardez tous les mots dans l’ordre. Si une autre procédure est mieux classée, cochez le bon fichier dans Documents puis choisissez Interroger.",
+    fix: "Pour une étiquette composée, gardez tous les mots dans l’ordre. Si une autre procédure est mieux classée, cochez le bon fichier dans Documents puis choisissez Interroger la sélection.",
   },
   {
     id: "transfer",
@@ -1171,7 +1184,7 @@ export const en: Task[] = [
     role: "member",
     title: "Check an answer against a scan",
     first:
-      "In Documents, select Intervention Atlas, choose Ask and request the response time for a P1 incident. Open citation [1].",
+      "In Documents, select Intervention Atlas, choose Ask about selection and request the response time for a P1 incident. Open citation [1].",
     second:
       "Compare the passage and the outlined text in the original region. Choose Enlarge region to check the numbers.",
     caption:
@@ -1190,7 +1203,7 @@ export const en: Task[] = [
       "Choose Next. Compare the response time under Recognized text with the Original region. Even if the scanner split the page into strips, check that the number and unit are complete. After reviewing all passages, choose Approve version and confirm.",
     caption: "Passage 2 of Relevé Atlas shows the 15 minutes from the scan.",
     result:
-      "After indexing, select Relevé Atlas and choose Ask. The citation for the response time opens the scanned line on the first page.",
+      "After indexing, select Relevé Atlas and choose Ask about selection. The citation for the response time opens the scanned line on the first page.",
     fix: "If only the heading appears, check that OCR is enabled. If the version is already published, choose Replace file to extract the PDF again. For tiny or widely spaced images, request an export with one image per page.",
   },
   {
@@ -1211,7 +1224,7 @@ export const en: Task[] = [
     role: "member",
     title: "Check a cited cell",
     first:
-      "In Documents, check the Astreinte workbook and choose Ask. Ask for the response time for a P1 incident.",
+      "In Documents, check the Astreinte workbook and choose Ask about selection. Ask for the response time for a P1 incident.",
     second:
       "Open reference [1]. Verify the sheet name, address, row and column heading before using the value.",
     caption:
@@ -1225,7 +1238,7 @@ export const en: Task[] = [
     role: "member",
     title: "Check a rate in an Excel workbook",
     first:
-      "In Documents, check the Tarifs workbook and choose Ask. Enter “What discount rate does the Taux column give for P1?” and submit the question.",
+      "In Documents, check the Tarifs workbook and choose Ask about selection. Enter “What discount rate does the Taux column give for P1?” and submit the question.",
     second:
       "Open [1]. Check the Atlas sheet and cell B2 where the Incident P1 row meets the Taux column.",
     caption: "Cell B2 shows 15 % in the XLS workbook.",
@@ -1238,7 +1251,7 @@ export const en: Task[] = [
     role: "member",
     title: "Check a slide",
     first:
-      "In Documents, check the Consignes presentation, choose Ask and request the response time for a P1 incident.",
+      "In Documents, check the Consignes presentation, choose Ask about selection and request the response time for a P1 incident.",
     second:
       "Open reference [1]. Compare the passage and slide number with the original presentation.",
     caption: "Slide 2 of Consignes and the passage on response time",
@@ -1251,7 +1264,7 @@ export const en: Task[] = [
     role: "member",
     title: "Check the steps of a DITA procedure",
     first:
-      "In Documents, check the Atlas topic, then choose Ask. Ask for the response time for a P1 incident.",
+      "In Documents, check the Atlas topic, then choose Ask about selection. Ask for the response time for a P1 incident.",
     second:
       "Open [1]. Check the section heading, the order of instructions and the indentation in the code sample.",
     caption:
@@ -1265,7 +1278,7 @@ export const en: Task[] = [
     role: "member",
     title: "Find a passage in a digital handbook",
     first:
-      "In Documents, select the Guide EPUB book and choose Ask. Ask for the response time for a P1 incident.",
+      "In Documents, select the Guide EPUB book and choose Ask about selection. Ask for the response time for a P1 incident.",
     second:
       "Open [1]. Note the title Guide and the Atlas section. Choose Download file to find the chapter.",
     caption:
@@ -1279,7 +1292,7 @@ export const en: Task[] = [
     role: "member",
     title: "Check the body of an Outlook message",
     first:
-      "In Documents, check the Support message and choose Ask. Ask for the response time for a P1 incident.",
+      "In Documents, check the Support message and choose Ask about selection. Ask for the response time for a P1 incident.",
     second:
       "Open [1]. Compare the subject Atlas · Équipe and the quoted text with the original message.",
     caption: "The Support source shows the email subject and body.",
@@ -1630,6 +1643,19 @@ export const en: Task[] = [
     fix: "If the model changed, check Documents and wait for reindexing or handle the newer pending version. Reload the details after a conflict.",
   },
   {
+    id: "audience-roots",
+    role: "member",
+    title: "Ask about organization-wide publications",
+    first:
+      "In Documents, choose Global. Under Folders, open Organization-wide publications only. On mobile, open Browse folders first.",
+    second:
+      "Leave Include subfolders checked and choose Ask about this folder. Check the folder name in Assistant before sending your question.",
+    caption: "Accueil Atlas in the organization root including its subfolders",
+    result:
+      "Only publications intended for the whole organization can supply evidence. Global with All documents also includes your branches and teams.",
+    fix: "If the folder is missing, switch back to Global. If Ask about this folder is missing, check that a publication is available and the assistant is configured.",
+  },
+  {
     id: "folders",
     role: "contributor",
     title: "Create and organize folders",
@@ -1660,9 +1686,9 @@ export const en: Task[] = [
     role: "member",
     title: "Find a publication",
     first:
-      "In Documents, choose Opérations. On mobile, open Browse folders. Check Include subfolders to include Astreinte.",
+      "In Documents, choose Opérations. On mobile, open Browse folders. Keep Include subfolders checked to include Astreinte.",
     second:
-      "Filter by the support tag. Check Procédure P1. Choose Ask to open the assistant with the selection.",
+      "Filter by the support tag. Check Procédure P1. Choose Ask about selection to open the assistant with the selection.",
     caption:
       "Opérations and its subfolders filtered by support with one row checked",
     result:
@@ -1674,7 +1700,7 @@ export const en: Task[] = [
     role: "member",
     title: "Ask about a folder",
     first:
-      "In Assistant, choose a scope, then Documents below your question. Choose Opérations and check Include subfolders.",
+      "In Assistant, choose a scope, then Documents below your question. Choose Opérations. Leave Include subfolders checked or clear it to search this folder only.",
     second:
       "Check the available files. Leave rows unchecked to ask about the entire folder and choose Apply.",
     caption: "Opérations scope including the Astreinte subfolder",
@@ -1694,7 +1720,7 @@ export const en: Task[] = [
       "The assistant finds 15 minutes in the P1 document using the term support.",
     result:
       "A complete tag helps rank one passage per authorized publication. Open [1] to check the response time in the procedure itself.",
-    fix: "For a multiword tag, keep all words in order. If another procedure ranks higher, check the right file in Documents and choose Ask.",
+    fix: "For a multiword tag, keep all words in order. If another procedure ranks higher, check the right file in Documents and choose Ask about selection.",
   },
   {
     id: "transfer",

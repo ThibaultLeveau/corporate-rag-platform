@@ -92,7 +92,7 @@ export function SearchChecks({
   const [source, inspect] = useState<string>();
   const [remove, confirm] = useState<Check>();
   const { options } = useScopes(org);
-  const folders = useFolders(org, focus.scope);
+  const folders = useFolders(org, focus.scope, true);
   const work = useWork();
   const path = { org_id: org.id, document_id: doc.id };
   const passages = useLoad(

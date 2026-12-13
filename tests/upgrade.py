@@ -11,12 +11,14 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from service import generation
 from service.db import engine
+from service.main import app
 
 
 def upgrade_originals(org: UUID) -> None:
@@ -380,7 +382,48 @@ def upgrade_originals(org: UUID) -> None:
         assert conn.scalar(text("SELECT tags FROM documents WHERE id=:doc"), keys) == [
             "priority"
         ]
+    command.upgrade(config, "0019")
+    with TestClient(app) as client:
+        response = client.get("/api/v1/health")
+        assert response.status_code == 503 and response.json() == {
+            "status": "unavailable"
+        }
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO folders(org_id,name) VALUES(:org,'Root')"), keys)
+    command.upgrade(config, "0020")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text("""SELECT r.root FROM documents d JOIN folders r
+          ON (d.org_id,d.folder_id)=(r.org_id,r.id)
+          JOIN folders f ON (f.org_id,f.parent_id)=(r.org_id,r.id)
+          WHERE d.id=:doc AND f.name='Root' AND r.audience='o'"""),
+            keys,
+        )
+        conn.execute(
+            text("""UPDATE conversations SET folder_id=(SELECT folder_id FROM documents WHERE id=:doc)
+             WHERE id=:scoped"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="root restrictions"):
+        command.downgrade(config, "0019")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE conversations SET folder_id=NULL WHERE id=:scoped"), keys
+        )
+    command.downgrade(config, "0019")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text("SELECT folder_id IS NULL FROM documents WHERE id=:doc"), keys
+        )
+        assert conn.scalar(
+            text("SELECT parent_id IS NULL FROM folders WHERE org_id=:org"), keys
+        )
+        conn.execute(
+            text("DELETE FROM folders WHERE org_id=:org AND name='Root'"), keys
+        )
     command.upgrade(config, "head")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 200
     with engine.begin() as conn:
         assert conn.scalar(text("SELECT 1 FROM search_checks WHERE org_id=:org"), keys)
         digests = conn.scalars(

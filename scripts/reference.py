@@ -317,6 +317,12 @@ operations = {
         "List readable folders by audience or in the archive",
         "",
     ),
+    "folder_path": (
+        "member",
+        "Lire le fil d’Ariane et le chemin complet de l’audience",
+        "Read the breadcrumb and the full audience path",
+        "",
+    ),
     "create_folder": (
         "contributor",
         "Créer un dossier de la même audience que son parent",

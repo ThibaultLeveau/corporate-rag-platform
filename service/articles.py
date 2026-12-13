@@ -74,7 +74,7 @@ class ImageReference(s.Payload):
     sha256: str
 
 
-FIELDS = """d.id,d.revision,d.updated,d.document_id,d.branch_id,d.team_id,d.folder_id,
+FIELDS = """d.id,d.revision,d.updated,d.document_id,d.branch_id,d.team_id,CASE WHEN f.root THEN NULL ELSE d.folder_id END AS folder_id,
     d.base_version,coalesce(a.title,d.title) AS title,(d.base_version IS DISTINCT FROM a.latest) AS outdated"""
 SOURCE = (
     """ FROM article_drafts d

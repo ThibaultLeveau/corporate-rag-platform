@@ -117,7 +117,7 @@ export function Processing({
   const { filter, type, title, page, move } = useTerm();
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus(), []);
-  const folders = useFolders(org, scope);
+  const folders = useFolders(org, scope, true);
   const query = {
     ...scopeOf(scope),
     folder_id: folder || undefined,
@@ -173,7 +173,7 @@ export function Processing({
           root={t.allFolders}
           change={(id) => {
             select(id);
-            include(false);
+            include(!!id);
             move(0);
           }}
         />

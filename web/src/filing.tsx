@@ -82,10 +82,11 @@ export function FilingDialog({
   const [audience, choose] = useState(
     parent
       ? scopeKey(parent)
-      : editors.some((o) => o.key === scope)
+      : scope.startsWith("t") && editors.some((o) => o.key === scope)
         ? scope
-        : (editors[0]?.key ?? ""),
+        : "-",
   );
+  const writable = editors.some((o) => o.key === audience);
   if (value.action === "move")
     return <Transfer {...props} batch={value.batch} target={value.target} />;
   if (value.action === "release" || value.action === "archive")
@@ -224,6 +225,7 @@ export function FilingDialog({
               );
               finish("folderSaved");
             } else {
+              if (!writable) throw new Failure("invalid");
               const added = await read(
                 api.POST("/api/v1/organizations/{org_id}/folders", {
                   params: params(org.id),
@@ -256,12 +258,17 @@ export function FilingDialog({
             />
             <small>{t.folderHint}</small>
             <p>
-              {t.destination} · {parent?.name ?? t.rootFolder}
+              {t.destination} ·{" "}
+              {parent && !parent.root ? parent.name : t.rootFolder}
             </p>
           </div>
         )}
         <Feedback work={work} />
-        <Actions busy={work.busy} close={close}>
+        <Actions
+          busy={work.busy}
+          close={close}
+          disabled={!editing && !writable}
+        >
           {t.save}
         </Actions>
       </Form>
@@ -282,7 +289,7 @@ function Transfer({
     folders = useFolders(org);
   const from = batch.folder ?? batch.docs?.[0];
   const [audience, choose] = useState(scopeKey(target ?? from ?? {}));
-  const [folder, select] = useState(target?.id ?? "");
+  const [folder, select] = useState(target?.root ? "" : (target?.id ?? ""));
   const [preview, set] = useState<Model["MoveImpact"]>();
   const choices = (folders.value ?? []).filter(
     (f) =>

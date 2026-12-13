@@ -689,7 +689,8 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /** Folder Path */
+    get: operations["folder_path_api_v1_organizations__org_id__folders__folder_id__get"];
     /** Rename Folder */
     put: operations["rename_folder_api_v1_organizations__org_id__folders__folder_id__put"];
     post?: never;
@@ -1876,6 +1877,8 @@ export interface components {
       editable: boolean;
       /** Folder Id */
       folder_id?: string | null;
+      /** Folder Name */
+      folder_name?: string | null;
       /**
        * Id
        * Format: uuid
@@ -2005,6 +2008,8 @@ export interface components {
       branch_id?: string | null;
       /** Editable */
       editable: boolean;
+      /** Has Children */
+      has_children: boolean;
       /**
        * Id
        * Format: uuid
@@ -2013,7 +2018,9 @@ export interface components {
       /** Name */
       name: string;
       /** Parent Id */
-      parent_id?: string | null;
+      parent_id: string | null;
+      /** Root */
+      root: boolean;
       /** Team Id */
       team_id?: string | null;
     };
@@ -2039,6 +2046,13 @@ export interface components {
       items: components["schemas"]["Folder"][];
       /** Total */
       total: number;
+    };
+    /** FolderPath */
+    FolderPath: {
+      /** Audience Path */
+      audience_path: string[];
+      /** Trail */
+      trail: components["schemas"]["Folder"][];
     };
     /** Generation */
     Generation: {
@@ -6205,6 +6219,7 @@ export interface operations {
         team_id?: string | null;
         document_ids?: string[] | null;
         published_only?: boolean;
+        common_only?: boolean;
         folder_id?: string | null;
         include_subfolders?: boolean;
         archived?: boolean;
@@ -9576,6 +9591,8 @@ export interface operations {
       query?: {
         branch_id?: string | null;
         team_id?: string | null;
+        roots?: boolean;
+        parent_id?: string | null;
         archived?: boolean;
         offset?: number;
         limit?: number;
@@ -9720,6 +9737,131 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Folder"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  folder_path_api_v1_organizations__org_id__folders__folder_id__get: {
+    parameters: {
+      query?: {
+        branch_id?: string | null;
+        team_id?: string | null;
+      };
+      header?: never;
+      path: {
+        org_id: string;
+        folder_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FolderPath"];
         };
       };
       /** @description Bad Request */

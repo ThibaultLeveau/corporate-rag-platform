@@ -16,6 +16,8 @@ Sign in, publish a TXT file without metadata and ask about P1. Find the conversa
 
 ## 2. Combine restrictions
 
+In Global, choose Organization-wide publications only. Ask about Accueil Atlas and open the 27-minute citation on page 2. Compare it with the API team’s 15-minute document. After moving a file outside the folder, verify that the previous thread is unavailable. Replay `tests/test_audience_roots.py` to check attempts after revocation. See `/aide?lang=en#audience-roots` and `/docs/api?lang=en#folder_path`.
+
 Select a team, a folder including descendants and a tagged document. Only the 15-minute response time reaches the model. Adding a sibling team's document blocks the whole request before vector computation.
 
 `/aide?lang=en#filter-library` · `/docs/api?lang=en#search` · [Server](../../tests/test_acceptance.py) · [Browser](../../web/tests/library.spec.ts)

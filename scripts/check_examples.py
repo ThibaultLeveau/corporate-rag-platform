@@ -224,6 +224,7 @@ def exercise(folder: Path) -> None:
     env["FOLDER_ID"] = run("create_folder")["id"]
     assert run("rename_folder")["name"] == "Operations"
     assert run("list_folders")["total"] == 1
+    assert run("folder_path")["trail"][-1]["id"] == env["FOLDER_ID"]
     assert run("update_tags")["ok"]
     assert run("list_tags")["items"] == ["support"]
     env["MOVE_CONFIRMATION"] = run("preview_transfer")["confirmation"]

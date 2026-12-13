@@ -37,6 +37,7 @@ export function Modal({
   busy = false,
   drawer = false,
   panel = false,
+  focusSearch = false,
 }: {
   title: string;
   close: Close;
@@ -44,6 +45,7 @@ export function Modal({
   busy?: boolean;
   drawer?: boolean;
   panel?: boolean;
+  focusSearch?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     id = useId();
@@ -52,14 +54,16 @@ export function Modal({
     const previous = document.activeElement;
     dialog?.showModal();
     const first = dialog?.querySelector(
-      "input:not([type=hidden]):not([disabled]),select:not([disabled])",
+      focusSearch
+        ? "input[type=search]:not([disabled])"
+        : "input:not([type=hidden]):not([disabled]),select:not([disabled])",
     );
     if (first instanceof HTMLElement && !drawer) first.focus();
     return () => {
       dialog?.close();
       if (previous instanceof HTMLElement) previous.focus();
     };
-  }, []);
+  }, [focusSearch]);
   return (
     <dialog
       aria-labelledby={id}
@@ -126,7 +130,9 @@ export function Actions({
   busy,
   children,
   danger,
+  disabled,
 }: {
+  disabled?: boolean;
   close: Close;
   busy: boolean;
   children: ReactNode;
@@ -138,7 +144,7 @@ export function Actions({
       <button type="button" onClick={close} disabled={busy}>
         {t.cancel}
       </button>
-      <Submit busy={busy} danger={danger}>
+      <Submit busy={busy} danger={danger} disabled={disabled}>
         {children}
       </Submit>
     </div>
