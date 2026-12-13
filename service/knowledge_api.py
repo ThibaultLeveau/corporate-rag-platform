@@ -47,6 +47,7 @@ from service import (
     retrieval,
     review,
     uploads,
+    version_notes,
     versioning,
 )
 from service import schemas as s
@@ -54,7 +55,7 @@ from service.api import Db, User, org, router
 from service.blocks import CaptureSettings
 from service.db import engine
 from service.errors import Problem
-from service.visibility import visibility
+from service.visibility import CURRENT, visibility
 
 __all__ = ["router"]
 
@@ -596,20 +597,55 @@ def list_versions(
     user: User,
     offset: Offset = 0,
     limit: Limit = 25,
+    include_notes: bool = False,
 ) -> list[s.Version]:
     item = library.document(db, visibility(db, org_id, user, lock=True), document_id)
     rows = db.execute(
-        text("""SELECT number,created,format,size,state,error,excluded_pages,
+        text(
+            """SELECT number,created,format,size,state,error,excluded_pages,
+            (:notes AND change_note IS NOT NULL) AS has_note,
             CASE WHEN restored_from>=first_visible THEN restored_from END AS restored_from,
             passage_count,reused_count,ocr_count,corrected_count FROM versions v JOIN documents d ON
             (d.org_id,d.id)=(v.org_id,v.document_id)
-       WHERE v.org_id=:org AND document_id=:doc AND number>=first_visible ORDER BY number DESC LIMIT :limit OFFSET :offset"""),
-        {"org": org_id, "doc": document_id, "limit": limit, "offset": offset},
+       WHERE v.org_id=:org AND document_id=:doc AND number>=first_visible AND """
+            + CURRENT
+            + " ORDER BY number DESC LIMIT :limit OFFSET :offset"
+        ),
+        {
+            "org": org_id,
+            "doc": document_id,
+            "limit": limit,
+            "offset": offset,
+            "notes": item.editable and include_notes,
+        },
     )
     return [
         library.version_for(item, s.Version.model_validate(row))
         for row in rows.mappings()
     ]
+
+
+@router.get(doc + "/versions/{version}/note")
+def read_version_note(
+    org_id: UUID, document_id: UUID, version: VersionNumber, db: Db, user: User
+) -> version_notes.VersionNote:
+    return version_notes.read(
+        db, visibility(db, org_id, user, lock=True), document_id, version
+    )
+
+
+@router.put(doc + "/versions/{version}/note")
+def update_version_note(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    data: version_notes.VersionNote,
+    db: Db,
+    user: User,
+) -> version_notes.VersionNote:
+    return version_notes.update(
+        db, visibility(db, org_id, user, lock=True), document_id, version, data
+    )
 
 
 @router.get(doc + "/versions/{version}/compare")

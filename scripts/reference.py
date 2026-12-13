@@ -597,6 +597,18 @@ operations = {
         "Read version status and failure details",
         "",
     ),
+    "read_version_note": (
+        "contributor",
+        "Lire la note privée d’une version et sa révision",
+        "Read a private version note and its revision",
+        "",
+    ),
+    "update_version_note": (
+        "contributor",
+        "Enregistrer, corriger ou retirer une note de version",
+        "Save, edit or clear a version note",
+        '{revision:(env.NOTE_REVISION | if . == "null" then null else . end),text:env.VERSION_NOTE}',
+    ),
     "compare_versions": (
         "contributor",
         "Comparer les passages de deux versions prêtes",
@@ -1043,6 +1055,8 @@ def generate() -> None:
             url = url.replace("$REVISION", "$CORRECTION_REVISION")
         if action == "read_review":
             url += "?offset=0&limit=20"
+        if action == "list_versions":
+            url += "?include_notes=true&offset=0&limit=25"
         if action == "compare_versions":
             url += "?against=$AGAINST&changes_only=true&offset=0&limit=10"
         command = f'curl -sS --fail-with-body --max-time 35 -X {verb} "$BASE_URL{url}" -o "$OUT"'

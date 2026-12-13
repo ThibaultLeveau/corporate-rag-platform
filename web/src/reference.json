@@ -3370,7 +3370,7 @@
     "en": "Preview access changes before moving items",
     "route": "POST /api/v1/organizations/{org_id}/library/moves/preview",
     "status": "200",
-    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, folders, gained, lost, originals",
+    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, folders, gained, lost, originals, removed_notes",
     "inputs": [
       {
         "name": "org_id",
@@ -3413,7 +3413,7 @@
     "en": "Move a folder or document selection after preview",
     "route": "POST /api/v1/organizations/{org_id}/library/moves",
     "status": "200",
-    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, folders, gained, lost, originals",
+    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, folders, gained, lost, originals, removed_notes",
     "inputs": [
       {
         "name": "org_id",
@@ -4705,7 +4705,7 @@
     "en": "Read version status and failure details",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "200",
-    "output": "Version[] · corrected_count, created, error, excluded_pages, format, number, ocr_count, passage_count, restored_from, retryable, reused_count, size, state",
+    "output": "Version[] · corrected_count, created, error, excluded_pages, format, has_note, number, ocr_count, passage_count, restored_from, retryable, reused_count, size, state",
     "inputs": [
       {
         "name": "org_id",
@@ -4730,6 +4730,12 @@
         "source": "query",
         "type": "integer",
         "required": false
+      },
+      {
+        "name": "include_notes",
+        "source": "query",
+        "type": "boolean",
+        "required": false
       }
     ],
     "errors": [
@@ -4745,7 +4751,105 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions?include_notes=true&offset=0&limit=25\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "read_version_note",
+    "role": "contributor",
+    "fr": "Lire la note privée d’une version et sa révision",
+    "en": "Read a private version note and its revision",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/note",
+    "status": "200",
+    "output": "VersionNote · revision, text",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/note\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "update_version_note",
+    "role": "contributor",
+    "fr": "Enregistrer, corriger ou retirer une note de version",
+    "en": "Save, edit or clear a version note",
+    "route": "PUT /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/note",
+    "status": "200",
+    "output": "VersionNote · revision, text",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "version",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "uuid | null",
+        "required": true
+      },
+      {
+        "name": "text",
+        "source": "body",
+        "type": "string | null",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{revision:(env.NOTE_REVISION | if . == \"null\" then null else . end),text:env.VERSION_NOTE}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/note\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "compare_versions",

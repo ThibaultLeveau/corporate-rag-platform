@@ -336,6 +336,7 @@ class ConfirmMove(Move):
 
 
 class MoveImpact(BaseModel):
+    removed_notes: int = Field(default_factory=int, exclude_if=lambda n: not n)
     attachments: int = Field(default_factory=int, exclude_if=lambda n: not n)
     originals: int = Field(default_factory=int, exclude_if=lambda n: not n)
     documents: int
@@ -428,6 +429,11 @@ ExcludedPages = Annotated[
 
 
 class Version(BaseModel):
+    has_note: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda value: not value,
+        description="Present only for a contributor requesting note indicators.",
+    )
     excluded_pages: ExcludedPages = Field(
         default_factory=list, exclude_if=lambda value: not value
     )

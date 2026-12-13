@@ -880,6 +880,36 @@ def upgrade_originals(org: UUID) -> None:
             FROM article_attachments a WHERE (p.org_id,p.document_id,p.version)=(a.org_id,a.document_id,a.version) AND p.document_id=:doc"""),
             keys,
         )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0048")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text(
+                "SELECT 1 FROM versions WHERE note_revision IS NOT NULL OR change_note IS NOT NULL"
+            )
+        )
+        with pytest.raises(DBAPIError), conn.begin_nested():
+            conn.execute(
+                text("UPDATE versions SET change_note='Legacy' WHERE document_id=:doc"),
+                keys,
+            )
+        conn.execute(
+            text(
+                "UPDATE versions SET change_note='Legacy',note_revision=gen_random_uuid() WHERE document_id=:doc"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="version notes"):
+        command.downgrade(config, "0047")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE versions SET change_note=NULL,note_revision=NULL WHERE document_id=:doc"
+            ),
+            keys,
+        )
+    command.downgrade(config, "0047")
     with pytest.raises(DBAPIError, match="attachment anchors"):
         command.downgrade(config, "0046")
     with engine.begin() as conn:

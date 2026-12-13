@@ -479,6 +479,13 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         document = f"{org}/documents/{passage.document_id}"
         file = f"{document}/versions/{passage.version}/file"
         assert owner.get(file).raise_for_status().content == SOURCE
+        note = f"{document}/versions/{passage.version}/note"
+        if stage == "prepare":
+            owner.put(
+                note, json={"revision": None, "text": "Deadline approved"}
+            ).raise_for_status()
+        assert owner.get(note).raise_for_status().json()["text"] == "Deadline approved"
+        assert lea.get(note).status_code == 404
         (result,) = owner.post(org + "/search", json=scope).raise_for_status().json()
         assert result["id"] == str(reference)
         for url in (thread, citation, document, file, document + "/passages"):

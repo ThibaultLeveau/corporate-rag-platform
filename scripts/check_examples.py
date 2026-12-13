@@ -273,6 +273,16 @@ def exercise(folder: Path) -> None:
     ready()
     assert len(run("list_versions")) == 2
     env["VERSION"] = "2"
+    assert run("read_version_note") == {"revision": None, "text": None}
+    env.update(NOTE_REVISION="null", VERSION_NOTE="Updated escalation policy")
+    saved_note = run("update_version_note")
+    assert run("read_version_note") == saved_note
+    assert run("list_versions")[0]["has_note"]
+    assert run("update_version_note", 409)["code"] == "note_conflict"
+    env["NOTE_REVISION"] = saved_note["revision"]
+    del env["VERSION_NOTE"]
+    assert run("update_version_note")["text"] is None
+    assert "has_note" not in run("list_versions")[0]
     run("retry_index", 409)
     assert env["DOCUMENT_ID"] in [
         item["document_id"] for item in run("ingestion_queue")["items"]
