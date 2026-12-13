@@ -494,6 +494,20 @@ def test_full_manifest_and_retention_without_worker(operator: TestClient) -> Non
         == "skipped"
     )
     assert owner.get(batch).json()["skipped"] == 499
+    # Expiry is visible at once, but the worker releases at most 100
+    # reservations per pass. Drain this backlog before testing later slots.
+    for expected in [399, 299, 199, 99, 0]:
+        ingestion.purge()
+        with engine.begin() as conn:
+            assert (
+                conn.scalar(
+                    text("""SELECT count(*) FROM import_items
+                        WHERE batch_id=:batch AND state='waiting'"""),
+                    {"batch": receipt["id"]},
+                )
+                == expected
+            )
+    assert owner.get(batch).json()["skipped"] == 499
     assert owner.get(org + "/documents").json()["total"] == 1
     assert (
         owner.get(org + "/imports", params={"offset": 1, "limit": 1}).json()["items"]

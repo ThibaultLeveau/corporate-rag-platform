@@ -435,6 +435,35 @@ def upgrade_originals(org: UUID) -> None:
     with engine.begin() as conn:
         conn.execute(text("UPDATE documents SET language=NULL WHERE id=:doc"), keys)
     command.downgrade(config, "0020")
+    command.upgrade(config, "0021")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    keys.update(batch=uuid4())
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO import_batches(org_id,id,user_id,request_id,fingerprint,source)
+                         VALUES(:org,:batch,:user,gen_random_uuid(),sha256('file'),'files')"""),
+            keys,
+        )
+        conn.execute(
+            text("""INSERT INTO import_items(org_id,batch_id,position,path,title,size,digest,state)
+                         VALUES(:org,:batch,1,'file.txt','file',4,sha256('file'),'waiting')"""),
+            keys,
+        )
+    command.upgrade(config, "0022")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                """INSERT INTO upload_sessions(org_id,batch_id,position) VALUES(:org,:batch,1)"""
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="binary uploads"):
+        command.downgrade(config, "0021")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM import_batches WHERE id=:batch"), keys)
+        assert not conn.scalar(text("SELECT 1 FROM upload_sessions"))
+    command.downgrade(config, "0021")
     command.upgrade(config, "head")
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200

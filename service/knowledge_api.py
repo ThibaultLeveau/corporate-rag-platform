@@ -3,7 +3,7 @@ from typing import Annotated
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import Path, Query, Response
+from fastapi import Body, Header, Path, Query, Response
 from pydantic import ValidationError
 from sqlalchemy import text
 
@@ -30,6 +30,7 @@ from service import (
     quotas,
     retrieval,
     review,
+    uploads,
     versioning,
 )
 from service import schemas as s
@@ -292,6 +293,77 @@ def import_report_csv(
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=import.csv"},
     )
+
+
+transfer = org + "/uploads/{upload_id}"
+
+
+@router.put(batch + "/items/{position}/upload")
+def start_upload(
+    org_id: UUID,
+    batch_id: UUID,
+    position: Annotated[int, Path(ge=1, le=500)],
+    db: Db,
+    user: User,
+) -> uploads.UploadStatus:
+    identity.limit("start-upload:" + str(user.id), 600)
+    return uploads.start(
+        db, visibility(db, org_id, user, lock=True), batch_id, position
+    )
+
+
+@router.get(transfer)
+def read_upload(
+    org_id: UUID, upload_id: UUID, db: Db, user: User
+) -> uploads.UploadStatus:
+    rights = visibility(db, org_id, user, lock=True)
+    return uploads.status(db, rights, uploads.load(db, rights, upload_id))
+
+
+@router.put(transfer + "/parts/{part}")
+def upload_part(
+    org_id: UUID,
+    upload_id: UUID,
+    part: Annotated[int, Path(ge=1, le=1024)],
+    checksum: Annotated[str, Header(alias="X-Part-SHA256", pattern=r"^[a-f0-9]{64}$")],
+    data: Annotated[
+        bytes,
+        Body(
+            media_type="application/octet-stream",
+            min_length=1,
+            max_length=uploads.PART_SIZE,
+            json_schema_extra={"format": "binary"},
+        ),
+    ],
+    db: Db,
+    user: User,
+) -> uploads.UploadStatus:
+    identity.limit("part:" + str(user.id), 1200)
+    return uploads.receive(
+        db, visibility(db, org_id, user, lock=True), upload_id, part, data, checksum
+    )
+
+
+@router.put(transfer + "/complete", response_model=uploads.UploadStatus)
+def complete_upload(
+    org_id: UUID, upload_id: UUID, db: Db, user: User
+) -> uploads.UploadStatus | Response:
+    identity.limit("complete-upload:" + str(user.id), 600)
+    status = uploads.complete(db, visibility(db, org_id, user, lock=True), upload_id)
+    if status is None:
+        return Response(
+            content=s.Error(code="invalid_file").model_dump_json(),
+            status_code=422,
+            media_type="application/json",
+        )
+    return status
+
+
+@router.delete(transfer)
+def abandon_upload(org_id: UUID, upload_id: UUID, db: Db, user: User) -> s.Done:
+    identity.limit("abandon-upload:" + str(user.id), 600)
+    uploads.abandon(db, visibility(db, org_id, user, lock=True), upload_id)
+    return s.Done()
 
 
 @router.put(batch + "/items/{position}")

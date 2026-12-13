@@ -1786,13 +1786,222 @@
     "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
+    "id": "start_upload",
+    "role": "contributor",
+    "fr": "Réserver ou retrouver le dépôt privé de cette ligne",
+    "en": "Reserve or resume this entry’s private upload",
+    "route": "PUT /api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}/upload",
+    "status": "200",
+    "output": "UploadStatus · expires_at, id, missing, part_size, position, received, received_bytes, size, verified",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "position",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/items/$POSITION/upload\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
+    "id": "read_upload",
+    "role": "contributor",
+    "fr": "Lire les octets reçus et les parties manquantes",
+    "en": "Read received byte counts and missing parts",
+    "route": "GET /api/v1/organizations/{org_id}/uploads/{upload_id}",
+    "status": "200",
+    "output": "UploadStatus · expires_at, id, missing, part_size, position, received, received_bytes, size, verified",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "upload_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/uploads/$UPLOAD_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "upload_part",
+    "role": "contributor",
+    "fr": "Transférer ou rejouer une partie avec son empreinte SHA-256",
+    "en": "Send or replay a part with its SHA-256 checksum",
+    "route": "PUT /api/v1/organizations/{org_id}/uploads/{upload_id}/parts/{part}",
+    "status": "200",
+    "output": "UploadStatus · expires_at, id, missing, part_size, position, received, received_bytes, size, verified",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "upload_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "part",
+        "source": "path",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "X-Part-SHA256",
+        "source": "header",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "application/octet-stream",
+        "source": "binary",
+        "type": "binary",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/uploads/$UPLOAD_ID/parts/$PART\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Content-Type: application/octet-stream\" -H \"X-Part-SHA256: $PART_SHA256\" --data-binary \"@$PART_FILE\""
+  },
+  {
+    "id": "complete_upload",
+    "role": "contributor",
+    "fr": "Vérifier le fichier complet avant publication",
+    "en": "Verify the whole file before publication",
+    "route": "PUT /api/v1/organizations/{org_id}/uploads/{upload_id}/complete",
+    "status": "200",
+    "output": "UploadStatus · expires_at, id, missing, part_size, position, received, received_bytes, size, verified",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "upload_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/uploads/$UPLOAD_ID/complete\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
+    "id": "abandon_upload",
+    "role": "contributor",
+    "fr": "Abandonner ce dépôt temporaire et libérer sa réservation",
+    "en": "Abandon this temporary upload and release its reservation",
+    "route": "DELETE /api/v1/organizations/{org_id}/uploads/{upload_id}",
+    "status": "200",
+    "output": "Done · ok",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "upload_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/uploads/$UPLOAD_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
     "id": "submit_item",
     "role": "contributor",
     "fr": "Envoyer un fichier manquant ou décider d’une action",
     "en": "Send a missing file or select an action",
     "route": "PUT /api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}",
     "status": "200",
-    "output": "ImportItem · collision, document_id, error, existing_document, existing_title, existing_version, path, position, related_path, replaceable, sha256, size, state, title, version",
+    "output": "ImportItem · collision, document_id, error, existing_document, existing_title, existing_version, path, position, received_bytes, related_path, replaceable, sha256, size, state, title, upload_id, version",
     "inputs": [
       {
         "name": "org_id",
@@ -1850,7 +2059,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{action:\"publish\",content:(\"Atlas\"|@base64)}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/items/$POSITION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{action:\"publish\"} + (if env.UPLOAD_ID then {} else {content:(\"Atlas\"|@base64)} end)' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/items/$POSITION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "cancel_import",

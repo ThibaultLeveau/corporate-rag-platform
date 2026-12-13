@@ -281,11 +281,41 @@ operations = {
         "Read batch files, conflicts and live states",
         "",
     ),
+    "start_upload": (
+        "contributor",
+        "Réserver ou retrouver le dépôt privé de cette ligne",
+        "Reserve or resume this entry’s private upload",
+        "",
+    ),
+    "read_upload": (
+        "contributor",
+        "Lire les octets reçus et les parties manquantes",
+        "Read received byte counts and missing parts",
+        "",
+    ),
+    "upload_part": (
+        "contributor",
+        "Transférer ou rejouer une partie avec son empreinte SHA-256",
+        "Send or replay a part with its SHA-256 checksum",
+        "application/octet-stream",
+    ),
+    "complete_upload": (
+        "contributor",
+        "Vérifier le fichier complet avant publication",
+        "Verify the whole file before publication",
+        "",
+    ),
+    "abandon_upload": (
+        "contributor",
+        "Abandonner ce dépôt temporaire et libérer sa réservation",
+        "Abandon this temporary upload and release its reservation",
+        "",
+    ),
     "submit_item": (
         "contributor",
         "Envoyer un fichier manquant ou décider d’une action",
         "Send a missing file or select an action",
-        '{action:"publish",content:("Atlas"|@base64)}',
+        '{action:"publish"} + (if env.UPLOAD_ID then {} else {content:("Atlas"|@base64)} end)',
     ),
     "cancel_import": (
         "contributor",
@@ -677,7 +707,7 @@ def input_type(schema: dict[str, Any], schemas: dict[str, Any]) -> str:
 def inputs(op: dict[str, Any], schemas: dict[str, Any]) -> list[dict[str, object]]:
     parameters = []
     for field in op.get("parameters", []):
-        assert field["in"] in {"path", "query"}
+        assert field["in"] in {"path", "query", "header"}
         parameters.append(
             {
                 "name": field["name"],
@@ -687,7 +717,19 @@ def inputs(op: dict[str, Any], schemas: dict[str, Any]) -> list[dict[str, object
             }
         )
     if "requestBody" in op:
-        body = op["requestBody"]["content"]["application/json"]["schema"]
+        media = op["requestBody"]["content"]
+        if "application/octet-stream" in media:
+            assert media["application/octet-stream"]["schema"]["format"] == "binary"
+            parameters.append(
+                {
+                    "name": "application/octet-stream",
+                    "source": "binary",
+                    "type": "binary",
+                    "required": op["requestBody"]["required"],
+                }
+            )
+            return parameters
+        body = media["application/json"]["schema"]
         shape = schemas[body["$ref"].rsplit("/", 1)[1]]
         required = set(shape.get("required", []))
         for name, schema in shape["properties"].items():
@@ -768,7 +810,9 @@ def generate() -> None:
             command += ' -b "$JAR" -c "$JAR"'
         if role != "public" and verb != "GET":
             command += ' -H "X-CSRF-Token: $CSRF"'
-        if body:
+        if body == "application/octet-stream":
+            command += ' -H "Content-Type: application/octet-stream" -H "X-Part-SHA256: $PART_SHA256" --data-binary "@$PART_FILE"'
+        elif body:
             command = f"jq -nc '{body}' | " + command + " --json @-"
         reference.append(
             {

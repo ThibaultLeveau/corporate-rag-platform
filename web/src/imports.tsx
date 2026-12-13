@@ -47,12 +47,12 @@ import {
 import { Review } from "./review";
 import {
   manifest,
-  contents,
   payload,
   dropped,
   reconnect,
   type LocalSet,
 } from "./import-files";
+import { uploadFile, discardTransfer } from "./transfer";
 import { PickFiles } from "./import-controls";
 import {
   batchLabel,
@@ -566,13 +566,14 @@ function BatchPage({
   lock: (value: boolean) => void;
   close: Close;
 }) {
-  const { t, number, fileSize } = useText();
+  const { t, number, fileSize, transferred } = useText();
   const [files, attach] = useState(
     () => new Map(selection?.files.map((i) => [i.path, i.file])),
   );
   const [actions, set] = useState(new Map<number, Choice>());
   const [filter, choose] = useState<(typeof filters)[number]>("allStages");
   const [confirm, ask] = useState<"cancel" | "forget" | "replace">();
+  const [discard, remove] = useState<Item>();
   const [current, processing] = useState<number>();
   const [review, edit] = useState<Model["Document"]>();
   const [showReport, toggleReport] = useState(false);
@@ -596,7 +597,7 @@ function BatchPage({
   const data = batch.value;
   useRefresh(
     () => {
-      if (!work.busy && !confirm && !review) batch.reload();
+      if (!work.busy && !confirm && !discard && !review) batch.reload();
     },
     data?.processing ? 1550 : 7500,
   );
@@ -625,6 +626,9 @@ function BatchPage({
         files.has(i.path) ||
         actions.get(i.position)?.action === "skip"),
   );
+  const deposits = targets.filter(
+    (i) => i.state === "waiting" && choice(i).action !== "skip",
+  );
   const sendCount = targets.filter((i) => choice(i).action !== "skip").length;
   const replace = targets.filter((i) => choice(i).action === "replace");
   const matched = items.filter(
@@ -648,16 +652,27 @@ function BatchPage({
     report(issues);
     let completed = 0;
     try {
-      for (const item of targets) {
+      for (const item of deposits.length ? deposits : targets) {
         if (pause.current || !mounted.current) break;
         const position = item.position;
         processing(position);
         const body = { ...choice(item) };
         try {
-          const file = files.get(item.path);
-          if (body.action !== "skip" && item.state === "waiting") {
+          if (deposits.length) {
+            const file = files.get(item.path);
             if (!file) throw new Failure("resume_mismatch");
-            body.content = await contents(await file.arrayBuffer());
+            await uploadFile(
+              path,
+              item,
+              file,
+              () => pause.current || !mounted.current,
+              (receipt) => {
+                if (mounted.current)
+                  batch.setValue((prior) => prior && received(prior, receipt));
+              },
+            );
+            completed++;
+            continue;
           }
           if (pause.current || !mounted.current) break;
           const update = await read(
@@ -667,6 +682,12 @@ function BatchPage({
           batch.setValue((prior) => prior && received(prior, update));
         } catch (e) {
           const code = reason(e);
+          if (deposits.length && code === "checksum_mismatch")
+            attach((prior) => {
+              const next = new Map(prior);
+              next.delete(item.path);
+              return next;
+            });
           issues.set(position, code);
           report(new Map(issues));
           if (
@@ -682,7 +703,8 @@ function BatchPage({
       }
       if (pause.current) work.setNotice("batchPaused");
       else if (issues.size) throw new Failure("batchPartial");
-      else if (completed) work.setNotice("batchSent");
+      else if (completed)
+        work.setNotice(deposits.length ? "depositReady" : "batchSent");
     } finally {
       processing(undefined);
       lock(false);
@@ -690,7 +712,7 @@ function BatchPage({
     }
   }
   function submitBatch() {
-    if (replace.length) ask("replace");
+    if (!deposits.length && replace.length) ask("replace");
     else void work.run(send);
   }
   async function reviewFile(item: Item) {
@@ -707,6 +729,19 @@ function BatchPage({
   }
   if (!data) return <Loading state={batch} />;
   const finished = data.total - data.remaining;
+  const transferItems =
+    data.source === "files"
+      ? items.filter(
+          (i) => !["rejected", "skipped", "superseded"].includes(i.state),
+        )
+      : [];
+  const receivedBytes = transferItems.reduce(
+    (sum, i) => sum + i.received_bytes,
+    0,
+  );
+  const bytes = transferItems.reduce((sum, i) => sum + i.size, 0);
+  const onDisk = transferItems.filter((i) => i.state !== "waiting").length;
+  const transferring = bytes > 0 && data.remaining > 0;
   return (
     <>
       <div className="box padded batchSummary">
@@ -729,10 +764,24 @@ function BatchPage({
           </div>
         </div>
         <progress
-          aria-label={t.batchProgress}
-          max={data.total}
-          value={finished}
+          aria-label={transferring ? t.depositBytes : t.batchProgress}
+          max={transferring ? bytes : data.total}
+          value={transferring ? receivedBytes : finished}
         />
+        {transferring && (
+          <div className="transferNote">
+            <div className="row split">
+              <strong>
+                {t.depositBytes} · {transferred(receivedBytes, bytes)}
+              </strong>
+              <span>
+                {t.depositVerified} · {number(onDisk)} /{" "}
+                {number(transferItems.length)}
+              </span>
+            </div>
+            <p>{t.depositNotice}</p>
+          </div>
+        )}
         <div className="batchStats">
           <span>
             {t.batchRemaining} <b>{number(data.remaining)}</b>
@@ -830,8 +879,12 @@ function BatchPage({
                       onClick={submitBatch}
                     >
                       <Upload />
-                      {sendCount ? t.sendBatch : t.skipBatch} (
-                      {number(sendCount || targets.length)})
+                      {deposits.length
+                        ? t.depositBatch
+                        : sendCount
+                          ? t.sendBatch
+                          : t.skipBatch}{" "}
+                      ({number(deposits.length || sendCount || targets.length)})
                     </button>
                   )}
                 </>
@@ -879,7 +932,9 @@ function BatchPage({
                   </small>
                 ) : (
                   <small>
-                    {fileSize(item.size)}
+                    {state === "waiting" && item.received_bytes > 0
+                      ? transferred(item.received_bytes, item.size)
+                      : fileSize(item.size)}
                     {item.version ? " · v" + number(item.version) : ""}
                   </small>
                 )}
@@ -894,45 +949,60 @@ function BatchPage({
                   <AlertCircle size={15} />
                 ) : null}
                 {current === position
-                  ? t.queued
+                  ? deposits.length
+                    ? t.depositActive
+                    : t.queued
                   : state === "waiting" && files.has(item.path)
                     ? t.batchAttached
                     : t[stageNames[state]]}
               </span>
               {waiting(item) ? (
-                <select
-                  aria-label={t.batchAction + " · " + item.path}
-                  value={value.action}
-                  disabled={work.busy}
-                  onChange={(event) => {
-                    const action = event.target.value;
-                    const decision: Choice =
-                      action === "replace"
-                        ? {
-                            action,
-                            expected_document: item.existing_document,
-                            expected_latest: item.existing_version,
-                          }
-                        : {
-                            action:
-                              action === "skip" || action === "copy"
-                                ? action
-                                : "publish",
-                          };
-                    set((prior) => new Map(prior).set(position, decision));
-                    work.clear();
-                  }}
-                >
-                  {item.collision ? (
-                    <option value="copy">{t.batchCopy}</option>
-                  ) : (
-                    <option value="publish">{t.import}</option>
+                <div className="entryActions">
+                  <select
+                    aria-label={t.batchAction + " · " + item.path}
+                    value={value.action}
+                    disabled={work.busy}
+                    onChange={(event) => {
+                      const action = event.target.value;
+                      const decision: Choice =
+                        action === "replace"
+                          ? {
+                              action,
+                              expected_document: item.existing_document,
+                              expected_latest: item.existing_version,
+                            }
+                          : {
+                              action:
+                                action === "skip" || action === "copy"
+                                  ? action
+                                  : "publish",
+                            };
+                      set((prior) => new Map(prior).set(position, decision));
+                      work.clear();
+                    }}
+                  >
+                    {item.collision ? (
+                      <option value="copy">{t.batchCopy}</option>
+                    ) : (
+                      <option value="publish">{t.import}</option>
+                    )}
+                    {item.replaceable && (
+                      <option value="replace">{t.batchReplace}</option>
+                    )}
+                    <option value="skip">{t.skipBatch}</option>
+                  </select>
+                  {item.upload_id && (
+                    <button
+                      className="icon"
+                      title={t.depositDiscard}
+                      aria-label={t.depositDiscard + " · " + item.path}
+                      disabled={work.busy}
+                      onClick={() => remove(item)}
+                    >
+                      <Trash2 />
+                    </button>
                   )}
-                  {item.replaceable && (
-                    <option value="replace">{t.batchReplace}</option>
-                  )}
-                  <option value="skip">{t.skipBatch}</option>
-                </select>
+                </div>
               ) : state === "failed" && item.error !== "integrity_failed" ? (
                 <button
                   aria-describedby={"entry-" + position}
@@ -1027,6 +1097,21 @@ function BatchPage({
               ask(undefined);
               void work.run(send);
             }
+          }}
+        />
+      )}
+      {discard && (
+        <Confirm
+          title={t.depositDiscard}
+          label={t.depositDiscard}
+          description={discard.path + " · " + t.depositReset}
+          close={() => remove(undefined)}
+          submit={async () => {
+            if (!discard.upload_id) return;
+            await discardTransfer(org.id, discard.upload_id);
+            work.clear();
+            remove(undefined);
+            batch.reload();
           }}
         />
       )}

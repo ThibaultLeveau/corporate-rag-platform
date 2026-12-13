@@ -13,6 +13,8 @@ import httpx2
 from service import schemas as s
 
 SOURCE = b"Incident P1 P1 P1 P1 : 5 minutes"
+PART_SIZE = 1024**2
+TRANSFER = (b"A" * PART_SIZE) + SOURCE
 
 
 def sign_in(client: httpx2.Client, account: str, *, group: str = "") -> str:
@@ -118,6 +120,41 @@ def verify_deadlines(
         client.delete("session").raise_for_status()
 
 
+def resume_transfer(
+    stage: Literal["prepare", "verify"],
+    owner: httpx2.Client,
+    outsider: httpx2.Client,
+    org: str,
+    batch: str,
+) -> None:
+    def send(url: str, part: int, data: bytes) -> None:
+        owner.put(
+            f"{url}/parts/{part}",
+            content=data,
+            headers={
+                "Content-Type": "application/octet-stream",
+                "X-Part-SHA256": hashlib.sha256(data).hexdigest(),
+            },
+        ).raise_for_status()
+
+    if stage == "prepare":
+        slot = owner.put(batch + "/items/1/upload").raise_for_status().json()
+        # A hole before the last part exercises sparse file recovery.
+        send(org + "/uploads/" + slot["id"], 2, TRANSFER[PART_SIZE:])
+    item = owner.get(batch).raise_for_status().json()["items"][0]
+    assert item["sha256"] == hashlib.sha256(TRANSFER).hexdigest()
+    assert item["received_bytes"] == len(SOURCE)
+    url = org + "/uploads/" + item["upload_id"]
+    assert owner.get(url).raise_for_status().json()["missing"] == [1]
+    assert outsider.get(url).status_code == 404
+    if stage == "verify":
+        send(url, 1, TRANSFER[:PART_SIZE])
+        assert owner.put(url + "/complete").raise_for_status().json()["verified"]
+        assert owner.post(batch + "/cancel").raise_for_status().json()["skipped"] == 1
+        assert owner.get(url).status_code == 404
+        owner.delete(batch).raise_for_status()
+
+
 def exercise(stage: Literal["prepare", "verify"]) -> None:
     base = os.environ["BASE_URL"]
     assert base == "http://127.0.0.1:18417"
@@ -190,8 +227,8 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
                     "files": [
                         {
                             "path": "Import/Note.txt",
-                            "size": len(SOURCE),
-                            "sha256": hashlib.sha256(SOURCE).hexdigest(),
+                            "size": len(TRANSFER),
+                            "sha256": hashlib.sha256(TRANSFER).hexdigest(),
                         }
                     ],
                 },
@@ -202,15 +239,7 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         (plan,) = pending["items"]
         batch = batches + "/" + plan["id"]
         assert lea.get(batch).status_code == 404
-        assert (
-            owner.get(batch).raise_for_status().json()["items"][0]["sha256"]
-            == hashlib.sha256(SOURCE).hexdigest()
-        )
-        if stage == "verify":
-            assert (
-                owner.post(batch + "/cancel").raise_for_status().json()["skipped"] == 1
-            )
-            owner.delete(batch).raise_for_status()
+        resume_transfer(stage, owner, lea, org, batch)
         scope = {
             "folder_id": folder["id"],
             "include_subfolders": True,
@@ -332,7 +361,7 @@ def exercise(stage: Literal["prepare", "verify"]) -> None:
         verify_article(stage, lea, owner)
         verify_deadlines(stage, owner, lea)
     print(
-        f"Recovery {stage}: history, citation, bytes, articles, drafts, expiry, search and revocation verified."
+        f"Recovery {stage}: history, citation, bytes, upload resumption, articles, drafts, expiry, search and revocation verified."
     )
 
 

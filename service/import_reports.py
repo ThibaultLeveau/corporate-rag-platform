@@ -65,6 +65,7 @@ ERRORS = frozenset(
 class ReportItem(BaseModel):
     path: str
     size: int
+    received_bytes: int
     state: manifest.ImportState
     version: int | None
     error: str | None
@@ -84,6 +85,7 @@ class ImportReport(BaseModel):
 class _Record(BaseModel):
     path: str
     size: int
+    received_bytes: int
     state: manifest.ImportState
     version: int | None
     error: str | None
@@ -109,6 +111,7 @@ class _Record(BaseModel):
         return ReportItem(
             path=path,
             size=self.size,
+            received_bytes=self.received_bytes,
             state=self.state,
             version=self.version,
             error=self.error
@@ -152,7 +155,7 @@ def report(
             text(
                 import_views.VISIBLE_BATCHES
                 + """
-            SELECT i.path,i.size,i.state,i.version,i.error,v.phase,v.timings,v.quality
+            SELECT i.path,i.size,i.received_bytes,i.state,i.version,i.error,v.phase,v.timings,v.quality
             FROM items i LEFT JOIN versions v ON
             (v.org_id,v.document_id,v.number)=(i.org_id,i.document_id,i.version)
             ORDER BY i.position"""
@@ -192,6 +195,7 @@ def as_csv(data: ImportReport) -> bytes:
         (
             "path",
             "size",
+            "received_bytes",
             "state",
             "version",
             "error",
@@ -206,6 +210,7 @@ def as_csv(data: ImportReport) -> bytes:
             (
                 spreadsheet_path(item.path),
                 item.size,
+                item.received_bytes,
                 item.state,
                 item.version,
                 item.error,

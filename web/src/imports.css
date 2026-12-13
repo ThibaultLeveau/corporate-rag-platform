@@ -63,6 +63,34 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.entryActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.entryActions select {
+  min-width: 0;
+  flex: 1;
+  padding-inline: 6px;
+}
+.entryActions button.icon {
+  min-width: 30px;
+  padding: 4px;
+}
+.transferNote {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.transferNote strong {
+  color: var(--ink);
+  font-weight: 550;
+}
+.transferNote p {
+  margin: 0;
+}
 .batchName strong,
 .batchCounts strong {
   font-weight: 600;

@@ -54,6 +54,7 @@ counts="SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM memberships),
   (SELECT count(*) FROM documents WHERE steward IS NOT NULL OR expires_at IS NOT NULL OR reviewed_at IS NOT NULL),
   (SELECT count(*) FROM article_drafts), (SELECT count(*) FROM draft_images),
   (SELECT count(*) FROM import_batches), (SELECT count(*) FROM import_items),
+  (SELECT count(*) FROM upload_sessions), (SELECT count(*) FROM upload_parts),
   (SELECT count(*) FROM conversation_documents), (SELECT count(*) FROM folders),
   (SELECT count(*) FROM documents WHERE folder_id IS NOT NULL OR archived OR cardinality(tags)>0)"
 original=$(stack exec -T db psql -U corporate -d corporate -Atc "$counts")
@@ -77,7 +78,10 @@ recovery build app worker
 recovery run --rm --no-deps -T app tar -xzf - -C /private-files < "$FILES_DIR/files.tgz"
 recovery run --rm --no-deps -T app sh -c 'cd /private-files && sha256sum --quiet -c -' < "$FILES_DIR/documents.sha256"
 recovery exec -T db psql -U corporate -d corporate -Atc \
-  "SELECT storage, size FROM versions WHERE state='ready' ORDER BY storage" > "$FILES_DIR/expected"
+  "SELECT storage::text, size FROM versions WHERE state='ready'
+   UNION ALL SELECT u.storage::text, max((p.part-1)*1048576+p.size)
+   FROM upload_sessions u JOIN upload_parts p ON (u.org_id,u.id)=(p.org_id,p.upload_id)
+   GROUP BY u.storage ORDER BY 1" > "$FILES_DIR/expected"
 recovery run --rm --no-deps -T app sh -c \
   'cd /private-files && for file in *; do stat -c "%n|%s" "$file"; done' | LC_ALL=C sort > "$FILES_DIR/actual"
 diff -u "$FILES_DIR/expected" "$FILES_DIR/actual"

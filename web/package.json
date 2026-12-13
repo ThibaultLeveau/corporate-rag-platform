@@ -8,7 +8,7 @@
     "format": "prettier --write src tests *.ts *.js *.json index.html",
     "check": "prettier --check src tests *.ts *.js *.json index.html && eslint src tests && npm test && npm run build",
     "e2e": "playwright test",
-    "types": "openapi-typescript ../openapi.json -o src/contract.ts && prettier --write src/contract.ts"
+    "types": "node generate-contract.js && prettier --write src/contract.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",

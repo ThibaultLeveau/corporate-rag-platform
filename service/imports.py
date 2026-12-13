@@ -7,14 +7,13 @@ from uuid import UUID, uuid4
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import folders, import_views, library, manifest, quotas
+from service import folders, import_views, library, manifest, quotas, uploads
 from service import schemas as s
 from service.errors import Problem
 from service.manifest import (
     BatchDetails,
     BatchInfo,
     Choice,
-    Entry,
     ImportItem,
     Manifest,
     Member,
@@ -186,10 +185,11 @@ def queue(
     info: BatchInfo,
     item: ImportItem,
     decision: Choice,
-    content: str,
+    raw: bytes,
 ) -> s.Document:
-    entry = Entry(path=item.path, sha256=item.sha256, size=item.size)
-    data = manifest.upload(entry, content)
+    fmt = uploads.file_type(item.path)
+    library.validate_signature(fmt, raw[:16], has_null=b"\0" in raw)
+    digest = bytes.fromhex(item.sha256)
     if decision.action == "replace":
         if (
             not item.replaceable
@@ -198,7 +198,10 @@ def queue(
             or item.existing_document is None
         ):
             raise Problem("import_changed", 409)
-        return library.enqueue(db, rights, data, item.existing_document)
+        previous = library.document(db, rights, item.existing_document, edit=True)
+        if previous.article:
+            raise Problem("article_required", 409)
+        return library.append_version(db, rights, previous, fmt, raw, digest)
     if item.collision and decision.action != "copy":
         raise Problem("import_changed", 409)
     parent = resolve(db, rights, info, item.path)
@@ -207,16 +210,14 @@ def queue(
         if decision.action == "copy"
         else item.title
     )
-    return library.enqueue(
+    return library.create_document(
         db,
         rights,
-        s.Publication(
-            **data.model_dump(),
-            title=title,
-            folder_id=parent,
-            team_id=info.team_id,
-            branch_id=info.branch_id,
-        ),
+        s.Destination(folder_id=parent, team_id=info.team_id, branch_id=info.branch_id),
+        title,
+        fmt,
+        raw,
+        digest,
     )
 
 
@@ -250,29 +251,33 @@ def submit(
         ):
             raise Problem("import_limit", 413)
         content = decision.content
-        if item.state == "staged":
+        if item.upload_id is not None:
+            if content is not None:
+                raise Problem("conflict", 409)
+            raw = uploads.take(db, rights, item)
+        elif item.state == "staged":
             if content is not None:
                 raise Problem("invalid", 422)
             raw = db.execute(
                 text("SELECT staged FROM import_items" + WHERE), params
             ).scalar_one()
-            content = base64.b64encode(raw).decode()
             # Release the reservation in this transaction. A quota error rolls
             # the entire operation back, including this change and new folders.
             db.execute(
                 text("UPDATE import_items SET staged=NULL,state='waiting'" + WHERE),
                 params,
             )
-        if not content:
-            raise Problem("invalid_file", 422)
-        try:
-            raw = base64.b64decode(content, validate=True)
-        except ValueError:
-            raise Problem("invalid_file", 422) from None
+        else:
+            if not content:
+                raise Problem("invalid_file", 422)
+            try:
+                raw = base64.b64decode(content, validate=True)
+            except ValueError:
+                raise Problem("invalid_file", 422) from None
         if len(raw) != item.size or hashlib.sha256(raw).hexdigest() != item.sha256:
             raise Problem("checksum_mismatch", 422)
         try:
-            doc = queue(db, rights, info, item, decision, content)
+            doc = queue(db, rights, info, item, decision, raw)
         except Problem as exc:
             if exc.code != "invalid_file":
                 raise
