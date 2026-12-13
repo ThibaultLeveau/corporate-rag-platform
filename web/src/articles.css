@@ -606,6 +606,34 @@ dialog:has(
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+.imageDescription {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 425;
+  color: var(--ink);
+  line-height: 1.5;
+  border: 1px solid #cdd7de;
+  border-radius: 7px;
+  padding: 8px 11px;
+  min-width: 0;
+  width: 100%;
+  resize: vertical;
+  field-sizing: content;
+  min-height: calc(3em + 18px);
+  max-height: 26dvh;
+}
+@media (max-width: 760px) {
+  .imageDescription {
+    font-size: 16px;
+  }
+}
+.articlePick.pasted {
+  cursor: default;
+  flex-wrap: wrap;
+}
+.articlePick.pasted small {
+  margin-inline-start: auto;
+}
 .articlePick input {
   cursor: pointer;
   position: absolute;
