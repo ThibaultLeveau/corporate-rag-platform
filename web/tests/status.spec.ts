@@ -20,5 +20,10 @@ test("availability", async ({ page }, info) => {
     fr ? "Service indisponible" : "Service unavailable",
   );
   await page.goto("/docs/api");
-  await expect(page.getByText("OpenAPI")).toBeVisible();
+  const contract = page.getByRole("link", { name: "OpenAPI", exact: true });
+  await expect(contract).toBeVisible();
+  await expect(contract).toHaveAttribute("href", "/api/v1/openapi.json");
+  const response = await page.request.get("/api/v1/openapi.json");
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toMatchObject({ info: { version: "1.3" } });
 });

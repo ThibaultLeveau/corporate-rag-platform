@@ -416,10 +416,13 @@ class VersionComparison(BaseModel):
     items: list[VersionDifference]
 
 
+# The V1 Document and Conversation schemas forbid unknown properties. Emit
+# extended metadata only when it carries information, never omit a scope.
 class Document(Destination, Title):
-    article: bool = False
-    tags: list[str]
-    archived: bool
+    folder_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
+    article: bool = Field(default_factory=bool, exclude_if=lambda value: not value)
+    tags: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)
+    archived: bool = Field(default_factory=bool, exclude_if=lambda value: not value)
     id: UUID
     latest: Version
     published: int | None
@@ -453,6 +456,10 @@ Question = Annotated[
 
 
 MAX_SELECTION = 50
+SELECTION_DESCRIPTION = (
+    "Unique published document IDs within the selected audience. "
+    "Any inaccessible entry invalidates the entire selection."
+)
 
 
 class Selection(Destination):
@@ -467,7 +474,7 @@ class Selection(Destination):
         default=None,
         min_length=1,
         max_length=MAX_SELECTION,
-        description="Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.",
+        description=SELECTION_DESCRIPTION,
     )
 
     @field_validator("document_ids")
@@ -521,6 +528,17 @@ class Turn(BaseModel):
 
 
 class Conversation(Selection):
+    folder_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
+    include_subfolders: bool = Field(
+        default_factory=bool, exclude_if=lambda value: not value
+    )
+    document_ids: list[UUID] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=MAX_SELECTION,
+        description=SELECTION_DESCRIPTION,
+        exclude_if=lambda value: value is None,
+    )
     id: UUID
     preview: str
     updated: datetime

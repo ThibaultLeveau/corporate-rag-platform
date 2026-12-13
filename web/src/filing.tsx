@@ -134,9 +134,11 @@ export function FilingDialog({
             <input name="remove" maxLength={660} list="existingTags" />
           </label>
           <datalist id="existingTags">
-            {[...new Set(value.docs.flatMap((d) => d.tags))].map((tag) => (
-              <option key={tag}>{tag}</option>
-            ))}
+            {[...new Set(value.docs.flatMap((d) => d.tags ?? []))].map(
+              (tag) => (
+                <option key={tag}>{tag}</option>
+              ),
+            )}
           </datalist>
           <small>{t.tagHelp}</small>
           <Feedback work={work} />

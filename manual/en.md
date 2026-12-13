@@ -324,3 +324,10 @@ After recovery, check the revision and counts for accounts, memberships, documen
 Before reopening, invalidate restored sessions and invitations, reconcile suspensions and grants since the backup, and verify cross-organization denials using a sample account. Keep recovery drills isolated without a live provider.
 
 Track health, counts of 401, 403, 429 and 5xx responses, restarts and response times. Check `docker compose ps` and `docker compose logs --tail 50 app`. Match X-Request-ID to the access log. Never copy passwords, keys, tokens or links into tickets. For 503, check revision, disk, database and secret availability. For 424 or 502, check the approved model and endpoint and ask the owner to test.
+
+<!-- compatibility -->
+## Client compatibility
+
+Contract version 1.3 retains the /api/v1 paths and requests from version 1.2. Before upgrading run `make check` in a clone containing revision dd68192247b986197e18221edb157b23ea82455b. Tests compare both contracts, roles and parameters for the original 52 operations. The reference workflow covers the session, an unfiled TXT file, search, conversation, citation, download and logout. The scenarios in docs/validation/acceptance-en.md add checks with fictional data.
+
+Use an isolated instance to test each client before introducing new values in an organization. Allow for additional formats, the review state and optional fields in responses. Empty filing or selection values may be absent. Active restrictions always appear in the conversation. Stop before resuming the conversation if a client cannot reproduce a restriction. On rejection record the path without parameters, status and correlation ID. Regenerate the client using the current contract. This revision makes no database change. To roll back, restore the previous images compatible with migration 0018 without modifying data.

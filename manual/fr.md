@@ -324,3 +324,10 @@ Après restauration, contrôler la révision, le nombre de comptes, les apparten
 Avant toute réouverture, invalider sessions et invitations restaurées, contrôler les suspensions et les délégations depuis la sauvegarde et vérifier sur un compte fictif les refus interentreprises. Pour une restauration d’exercice, conserver la copie isolée sans fournisseur réel.
 
 Suivre la santé, le nombre de 401, 403, 429 et 5xx, les redémarrages et les temps de réponse. Contrôler `docker compose ps`, puis `docker compose logs --tail 50 app`. Rapprocher X-Request-ID du journal d’accès. Aucun mot de passe, clé, token ou lien ne doit être copié dans un ticket. En cas de 503, vérifier la révision, l’espace, la base et la disponibilité du secret. En cas de 424 ou 502, contrôler modèle et adresse approuvée puis faire tester le responsable.
+
+<!-- compatibility -->
+## Compatibilité des clients
+
+La version 1.3 du contrat conserve les chemins /api/v1 et les requêtes de la version 1.2. Avant mise à niveau, exécuter `make check` avec un clone contenant la révision dd68192247b986197e18221edb157b23ea82455b. Les tests comparent les deux contrats, les rôles et les paramètres des 52 opérations initiales. Le parcours de référence couvre la session, un TXT sans classement, la recherche, la conversation, la citation, le téléchargement et la déconnexion. Les scénarios de docs/validation/acceptance-fr.md sur données fictives complètent le contrôle.
+
+Sur une instance isolée, tester chaque client avant d’introduire de nouvelles valeurs dans une organisation. Prévoir les formats supplémentaires, l’état review et les champs facultatifs dans les réponses. Les valeurs vides de classement ou de sélection peuvent être absentes. Une restriction active figure toujours dans la conversation. Arrêter la reprise du fil si le client ne sait pas la reproduire. En cas de refus, relever le chemin sans paramètres, le statut et l’identifiant de corrélation. Régénérer le client avec le contrat courant. Aucun changement de base pour cette révision. Pour un retour, restaurer les images précédentes compatibles avec la migration 0018 sans modifier les données.

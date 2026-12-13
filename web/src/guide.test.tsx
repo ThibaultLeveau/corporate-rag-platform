@@ -78,3 +78,29 @@ test("owner state cannot be changed and member text is escaped", () => {
   expect(view).toContain("Manage access");
   expect(renderToStaticMarkup(<Avatar name="Léa Bernard" />)).toContain("LB");
 });
+
+test("each acceptance workflow refers to matching live guides and test files", () => {
+  function links(lang: "fr" | "en") {
+    const file = readFileSync(
+      "../docs/validation/acceptance-" + lang + ".md",
+      "utf8",
+    );
+    const rows = file.split(/^## \d+\. /m).slice(1);
+    expect(rows).toHaveLength(12);
+    return rows.map((row) => {
+      const help = row.match(/\/aide\?lang=(fr|en)#([a-z-]+)/);
+      const api = row.match(/\/docs\/api\?lang=(fr|en)#([a-z_]+)/);
+      expect(help?.[1]).toBe(lang);
+      expect(api?.[1]).toBe(lang);
+      expect(tasks.some((task) => task.id === help?.[2])).toBe(true);
+      expect(operations.some((op) => op.id === api?.[2])).toBe(true);
+      const paths = [
+        ...row.matchAll(/\(\.\.\/\.\.\/((?:web\/)?tests\/[a-z_.]+)\)/g),
+      ].map((match) => match[1]);
+      expect(paths).toHaveLength(2);
+      for (const path of paths) expect(existsSync("../" + path)).toBe(true);
+      return [help?.[2], api?.[2], ...paths];
+    });
+  }
+  expect(links("en")).toEqual(links("fr"));
+});

@@ -73,7 +73,7 @@ export function Assistant({
     choose(scopeKey(data));
     setSelected(data.document_ids ?? []);
     chooseFolder(data.folder_id ?? "");
-    include(data.include_subfolders);
+    include(data.include_subfolders ?? false);
   }
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;

@@ -14,7 +14,7 @@ from service.db import database
 
 app = FastAPI(
     title="Corporate RAG",
-    version="1.2",
+    version="1.3",
     openapi_url="/api/v1/openapi.json",
     docs_url=None,
     redoc_url=None,

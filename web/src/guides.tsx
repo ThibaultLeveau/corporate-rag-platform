@@ -93,6 +93,8 @@ const copy = {
     toc: "Sommaire",
     instructions:
       "Avec Bash, jq et cURL 7.82 ou ultérieur, préparez un répertoire privé et des valeurs fictives. Utilisez un compte de test existant. Les exemples sont indépendants et modifient réellement les données de l’instance ciblée.",
+    compatibility:
+      "Clients V1. La version 1.3 conserve les chemins /api/v1 et les requêtes de la version 1.2. Les documents ordinaires sans classement et les conversations sans restriction supplémentaire conservent leurs champs d’origine. Lorsque les valeurs manquent, lisez tags comme une liste vide, folder_id et document_ids comme null, article, archived et include_subfolders comme false. Un document peut désormais porter un nouveau format ou l’état review. Avant d’activer ces fonctions, régénérez les clients qui rejettent les champs ou les valeurs inconnus depuis /api/v1/openapi.json. Conservez chaque restriction renvoyée avec la conversation. Si votre client ne la comprend pas, interrompez la reprise du fil.",
     auth: "Exécutez Ouvrir une session, puis extrayez les variables ci-dessous. Renouvelez CSRF après une connexion, une acceptation ou un changement de mot de passe. Les autres écritures authentifiées exigent le cookie et cet en-tête.",
     params:
       "Exportez les variables indiquées dans chaque commande. Les identifiants sont des UUID renvoyés par le serveur. ORG_ID doit correspondre à la sélection active, sauf pour la sélection et les opérations de plateforme. KIND vaut branches ou teams. Pour une branche racine, omettez PARENT_ID. Récupérez CONFIRMATION depuis .confirmation après la prévisualisation. TOKEN provient d’une invitation et ne doit pas être journalisé.",
@@ -189,6 +191,8 @@ const copy = {
     toc: "Contents",
     instructions:
       "Using Bash, jq and cURL 7.82 or later, prepare a private directory and fictitious values. Use an existing test account. The examples are independent and actually modify data on your chosen instance.",
+    compatibility:
+      "V1 clients. Version 1.3 keeps the /api/v1 paths and requests from version 1.2. Ordinary unfiled documents and conversations without extra restrictions keep their original fields. Treat absent tags as an empty list, folder_id and document_ids as null, and article, archived and include_subfolders as false. Documents may now use new formats or the review state. Before using these features, regenerate clients that reject unknown fields or values from /api/v1/openapi.json. Preserve every scope restriction returned with a conversation. If a client cannot interpret one, stop before resuming the conversation.",
     auth: "Run Start a session and extract the variables below. Refresh CSRF after signing in, accepting an invitation or changing a password. Other authenticated writes require the cookie and this header.",
     params:
       "Export the variables in each command. Identifiers are UUIDs returned by the server. ORG_ID must match the active selection except for selection and platform operations. KIND is branches or teams. Omit PARENT_ID for a root branch. Obtain CONFIRMATION from .confirmation after previewing a move. TOKEN comes from an invitation and must never be logged.",
@@ -251,6 +255,7 @@ function Setup() {
   return (
     <>
       <p>{c.instructions}</p>
+      <p>{c.compatibility}</p>
       <pre>{`umask 077
 export BASE_URL=http://127.0.0.1:8417
 export JAR=$(mktemp) OUT=$(mktemp)

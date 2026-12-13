@@ -604,7 +604,7 @@ export function Documents({
                                 ? " · " + location.name
                                 : ""}
                             </small>
-                            {!!d.tags.length && (
+                            {!!d.tags?.length && (
                               <div className="fileTags">
                                 {d.tags.map((label) => (
                                   <span key={label}>{label}</span>
