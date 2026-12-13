@@ -55,6 +55,8 @@ stack exec -T worker python - < tests/ocr_checks.py
 python scripts/check_examples.py
 EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python examples/administration.py
 python -m tests.seed
+# Interrupt only the worker of this disposable Compose project.
+python -m tests.import_drill "$(stack ps -q worker)" "rag-check-$$"
 npm --prefix web run e2e
 python -m tests.recovery prepare
 # Stop both writers before capturing the database and matching private volume.

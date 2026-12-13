@@ -259,8 +259,12 @@ def submit(
     item = import_views.items(db, rights, batch, position)[0]
     params = {"org": rights.org, "batch": batch, "position": position}
     if decision.action == "retry":
-        if item.state == "failed" and item.document_id:
-            library.retry(db, rights, item.document_id)
+        if (
+            (item.state == "failed" or item.retryable)
+            and item.document_id
+            and item.version
+        ):
+            library.retry(db, rights, item.document_id, expected_latest=item.version)
         elif item.state not in ("pending", "indexing", "review", "ready"):
             raise Problem("not_failed", 409)
     elif item.state not in ("waiting", "staged"):
@@ -330,8 +334,24 @@ def submit(
     return import_views.items(db, rights, batch, position)[0]
 
 
-def cancel(db: Session, rights: Visibility, batch: UUID) -> BatchDetails:
+def cancel(
+    db: Session, rights: Visibility, batch: UUID, *, include_processing: bool = False
+) -> BatchDetails:
     import_views.summary(db, rights, batch)
+    if include_processing:
+        # Fence a claimed job with its lease. The prior publication and
+        # review decisions survive. A later manual retry needs live rights.
+        db.execute(
+            text(
+                import_views.VISIBLE_BATCHES
+                + """
+              UPDATE versions v SET state='failed',lease=NULL,error='import_cancelled'
+              FROM items i WHERE (i.org_id,i.document_id,i.version)=(v.org_id,v.document_id,v.number)
+                AND i.state IN ('pending','indexing') AND v.state IN ('pending','indexing')
+                AND v.author=:user"""
+            ),
+            {**rights.filter(db, s.Scope()), "batch": batch},
+        )
     db.execute(
         text("""UPDATE import_items SET state='skipped',staged=NULL WHERE
          org_id=:org AND batch_id=:batch AND state IN ('waiting','staged')"""),

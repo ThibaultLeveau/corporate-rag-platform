@@ -303,6 +303,14 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(page.locator(".batchSummary")).toContainText(t.reportPublished);
   await button(t.importCenter).click();
   await button(t.batchNew).click();
+  const ocr = async (enabled: boolean) => {
+    const changed = await page.request.put(org + "/capture", {
+      headers: { "X-CSRF-Token": me.csrf },
+      data: { enabled, languages: "fr", threshold: 60 },
+    });
+    expect(changed.ok()).toBe(true);
+  };
+  await ocr(false);
   const zipped = {
     name: "Support.zip",
     mimeType: "application/zip",
@@ -313,6 +321,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await button(t.prepareBatch).focus();
   await capture("import-zip");
   await page.keyboard.press("Enter");
+  const zipPreview = button(t.previewBatch + " (4)");
   const replace = label(t.batchAction + " · Support/Agents.txt");
   const duplicate = label(t.batchAction + " · Support/Copie.txt");
   await expect(replace).toHaveValue("skip");
@@ -335,29 +344,39 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(replace.locator('option[value="replace"]')).toBeDisabled();
   await duplicate.selectOption("skip");
   await replace.selectOption("replace");
-  await preview.focus();
+  await zipPreview.focus();
   await capture("import-conflicts");
   await page.keyboard.press("Enter");
   await expect(modal).toContainText("Agents · v2");
   await expect(modal).toContainText(t.planPdf);
   await expect(modal).toContainText(t.sameContent);
-  await expect(modal.getByRole("listitem")).toHaveCount(3);
+  await expect(modal).toContainText("Support/Consigne.png");
+  await expect(modal.getByRole("listitem")).toHaveCount(4);
   await button(t.sendBatch).focus();
   await capture("import-preview");
   await page.keyboard.press("Escape");
   await expect(modal).toHaveCount(0);
-  await expect(preview).toBeFocused();
+  await expect(zipPreview).toBeFocused();
   await expect(duplicate).toHaveValue("skip");
-  await preview.press("Enter");
+  await zipPreview.press("Enter");
   await button(t.sendBatch).click();
   await expect(page.locator(".entryStatus.ready")).toHaveCount(1, {
     timeout: 14000,
   });
-  await expect(page.locator(".entryStatus.failed")).toHaveCount(1, {
+  await expect(page.locator(".entryStatus.failed")).toHaveCount(2, {
     timeout: 14000,
   });
   await label(t.batchFilter).selectOption("batchAttention");
-  await expect(page.locator(".importEntry")).toHaveCount(1);
+  await expect(page.locator(".importEntry")).toHaveCount(2);
+  const broken = page.locator(".importEntry").filter({ hasText: "Notice.pdf" });
+  await expect(broken).toContainText(t.invalid_file);
+  await expect(broken).toContainText(t.diagAnalysis);
+  await expect(broken.getByRole("button")).toHaveCount(0);
+  const image = page
+    .locator(".importEntry")
+    .filter({ hasText: "Consigne.png" });
+  await expect(image).toContainText(t.ocr_disabled);
+  await expect(image.getByRole("button", { name: t.retry })).toBeEnabled();
   await button(t.retry).focus();
   await capture("import-monitor");
   await expect(page.locator(".batchSummary")).toContainText(t.reportErrors);
@@ -366,7 +385,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   const filter = batchReport.getByRole("combobox");
   await expect(filter).toBeFocused();
   await expect(filter).toHaveValue("attention");
-  await expect(batchReport.getByRole("listitem")).toHaveCount(1);
+  await expect(batchReport.getByRole("listitem")).toHaveCount(2);
   await expect(batchReport).toContainText("Support/Notice.pdf");
   await filter.selectOption("ready");
   await expect(batchReport).toContainText("Support/Agents.txt");
@@ -385,8 +404,12 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     expect(body).not.toContain("PDF-Broken");
     if (format === "JSON")
       expect(JSON.parse(body)).toMatchObject({
-        total: 1,
+        total: 2,
         outcome: "with_errors",
+        items: [
+          { retryable: false, error: "invalid_file" },
+          { retryable: true, error: "ocr_disabled" },
+        ],
       });
   }
   await expect(filter).toBeEnabled();
@@ -419,18 +442,24 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await page.keyboard.press("Enter");
   await expect(page.getByText(t.batchRetried, { exact: true })).toBeVisible();
   try {
-    await expect(page.locator(".entryStatus.failed")).toHaveCount(0);
+    await expect(page.locator(".entryStatus.failed")).toHaveCount(1);
+    await button(t.stopProcessing).press("Enter");
+    await expect(page.getByRole("dialog")).toContainText(t.stopProcessingHint);
+    await button(t.stopProcessingAction).focus();
+    await capture("import-stop");
+    await page.keyboard.press("Escape");
+    await expect(button(t.stopProcessing)).toBeFocused();
     await expect(page.locator(".batchSummary .batchBadge")).toHaveClass(
       /processing/,
     );
   } finally {
     resume();
   }
-  await expect(page.locator(".entryStatus.failed")).toHaveCount(1, {
+  await expect(page.locator(".entryStatus.failed")).toHaveCount(2, {
     timeout: 15000,
   });
   const docs = await (await page.request.get(org + "/documents")).json();
-  expect(docs.total).toBe(4);
+  expect(docs.total).toBe(5);
   expect(
     docs.items.find((d: { title: string }) => d.title === "Agents")?.published,
   ).toBe(2);
@@ -446,30 +475,35 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(page.locator(".batchLine")).toHaveCount(0);
   expect(
     (await (await page.request.get(org + "/documents")).json()).total,
-  ).toBe(4);
+  ).toBe(5);
   await button(t.monitor).press("Enter");
   const jobs = page.locator("button.monitorLine");
   const views = page.getByRole("group", { name: t.diagFilter });
-  await expect(jobs).toHaveCount(4);
+  await expect(jobs).toHaveCount(5);
   await expect(views).toContainText(t.failed);
   await expect(views).toContainText(t.ready);
   await expect(button(t.importCenter)).toBeFocused();
   await capture("ingestion");
-  const failure = jobs.filter({ hasText: "Notice" });
+  const failure = jobs.filter({ hasText: "Consigne" });
   await views
     .getByRole("button", { name: new RegExp(t.failed) })
     .press("Enter");
-  await expect(jobs).toHaveCount(1);
+  await expect(jobs).toHaveCount(2);
+  await jobs.filter({ hasText: "Notice" }).press("Enter");
+  await expect(page.getByRole("dialog")).toContainText(t.invalid_file);
+  await expect(button(t.retry)).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await failure.press("Enter");
   const report = page.getByRole("dialog", { name: t.diagnostic });
   await expect(report.locator(".phaseFailure")).toContainText(t.diagAnalysis);
   const target = docs.items.find(
-    (item: { title: string }) => item.title === "Notice",
+    (item: { title: string }) => item.title === "Consigne",
   );
   const source = org + "/documents/" + target.id + "/versions/1/diagnostic";
   expect((await request.get(source)).status()).toBe(404);
   await button(t.retry).focus();
   await capture("diagnostic-retry");
+  await ocr(true);
   const retried = page.waitForRequest(
     (r) =>
       r.method() === "POST" && r.url().includes("/retry?expected_latest=1"),
@@ -481,7 +515,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     .poll(async () => (await (await page.request.get(source)).json()).runs)
     .toBe(3);
   await views.getByRole("button", { name: new RegExp(t.ready) }).click();
-  await expect(jobs).toHaveCount(3);
+  await expect(jobs).toHaveCount(4, { timeout: 14000 });
   await label(t.searchDocs).fill("Agents");
   await expect(jobs).toHaveCount(1);
   await jobs.press("Enter");

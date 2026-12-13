@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import folders, quotas
+from service import diagnostics, folders, quotas
 from service.blocks import INLINE_SIZE, LARGE_FORMATS
 from service.errors import Problem
 from service.manifest import (
@@ -17,7 +17,7 @@ from service.manifest import (
     ImportPage,
     excluded,
 )
-from service.schemas import Scope
+from service.schemas import Scope, can_retry
 from service.visibility import AUDIENCE, CURRENT, EDITABLE, Visibility
 
 # Filter before counting. A transferred item is also purged by the migration
@@ -47,7 +47,8 @@ VISIBLE_BATCHES = (
        CASE WHEN i.state IN ('waiting','staged') AND b.created<now()-interval '24 hours' THEN 'skipped'
             WHEN i.state='waiting' AND u.verified THEN 'staged'
             WHEN i.state<>'sent' THEN i.state
-            WHEN d.latest<>i.version THEN 'superseded' ELSE v.state END AS state,
+            WHEN d.latest<>i.version THEN 'superseded'
+            WHEN v.state='failed' AND v.error='import_cancelled' THEN 'skipped' ELSE v.state END AS state,
        CASE WHEN d.latest=i.version THEN v.error ELSE i.error END AS error
     FROM batches b JOIN import_items i ON (i.org_id,i.batch_id)=(b.org_id,b.id)
     LEFT JOIN upload_sessions u ON (u.org_id,u.batch_id,u.position)=(i.org_id,i.batch_id,i.position)
@@ -74,8 +75,8 @@ SUMMARY = (
     FROM batches b JOIN items i ON i.batch_id=b.id
     GROUP BY b.id,b.created,b.source,b.branch_id,b.team_id,b.folder_id
 ), reports AS (
-    SELECT *,CASE WHEN remaining>0 THEN 'receiving' WHEN review+failed>0 THEN 'attention'
-                  WHEN processing>0 THEN 'processing' ELSE 'completed' END AS status FROM totals
+    SELECT *,CASE WHEN remaining>0 THEN 'receiving' WHEN processing>0 THEN 'processing'
+                  WHEN review+failed>0 THEN 'attention' ELSE 'completed' END AS status FROM totals
 )"""
 )
 
@@ -92,7 +93,9 @@ DETAILS = (
        AND f.parent_id IS NOT DISTINCT FROM p.parent_id AND lower(f.name)=lower(p.components[p.depth+1])
       WHERE p.depth<cardinality(p.components)-1
 )
-SELECT i.position,i.path,i.title,i.size,i.upload_id,i.received_bytes,encode(i.digest,'hex') AS sha256,i.state,i.error,i.document_id,i.version,
+SELECT run.phase, run.timings, run.quality,
+   (i.state IN ('pending','indexing') AND run.author=:user) AS cancellable,
+   i.position,i.path,i.title,i.size,i.upload_id,i.received_bytes,encode(i.digest,'hex') AS sha256,i.state,i.error,i.document_id,i.version,
    CASE WHEN m.identical THEN 'duplicate' WHEN m.names>1 THEN 'ambiguous'
         WHEN m.id IS NOT NULL THEN 'title' WHEN earlier.path IS NOT NULL THEN 'batch' END AS collision,
    m.id AS existing_document,m.latest AS existing_version,m.title AS existing_title,
@@ -100,7 +103,9 @@ SELECT i.position,i.path,i.title,i.size,i.upload_id,i.received_bytes,encode(i.di
    coalesce(m.identical OR earlier.identical,false) AS identical,
    p.parent_id AS target_folder, m.policy_revision AS target_revision,
    earlier.path AS related_path
-FROM items i LEFT JOIN paths p ON p.position=i.position AND p.depth=cardinality(p.components)-1
+FROM items i
+LEFT JOIN versions run ON (run.org_id,run.document_id,run.number)=(i.org_id,i.document_id,i.version)
+LEFT JOIN paths p ON p.position=i.position AND p.depth=cardinality(p.components)-1
 LEFT JOIN LATERAL (
    SELECT d.id,d.title,d.latest,v.state,d.article,d.policy_revision,
        (v.sha256=i.digest AND v.state<>'failed' OR pub.sha256=i.digest) IS TRUE AS identical,
@@ -190,10 +195,21 @@ def items(
     db: Session, rights: Visibility, batch: UUID, position: int | None = None
 ) -> list[ImportItem]:
     params = {**rights.filter(db, Scope()), "batch": batch, "position": position}
-    values = [
-        ImportItem.model_validate(row)
-        for row in db.execute(text(DETAILS), params).mappings()
-    ]
+    values: list[ImportItem] = []
+    for row in db.execute(text(DETAILS), params).mappings():
+        fields = dict(row)
+        phase, timings, quality = (
+            fields.pop(name) for name in ("phase", "timings", "quality")
+        )
+        item = ImportItem.model_validate(fields)
+        item.retryable = can_retry(item.state, item.error)
+        if phase:
+            item.progress = diagnostics.progress(
+                phase,
+                diagnostics.Durations.model_validate(timings),
+                diagnostics.Quality.model_validate(quality) if quality else None,
+            )
+        values.append(item)
     if not values:
         raise Problem()
     for value in values:

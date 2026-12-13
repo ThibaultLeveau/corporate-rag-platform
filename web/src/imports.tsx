@@ -57,6 +57,7 @@ import { useSelection, Selection, AddFiles } from "./import-selection";
 import {
   batchLabel,
   ImportReport,
+  Progress,
   reportViews,
   stageNames,
 } from "./import-report";
@@ -506,10 +507,10 @@ function received(
   ).length;
   const status = remaining
     ? "receiving"
-    : failed + review
-      ? "attention"
-      : processing
-        ? "processing"
+    : processing
+      ? "processing"
+      : failed + review
+        ? "attention"
         : "completed";
   return {
     ...batch,
@@ -549,7 +550,7 @@ function BatchPage({
   );
   const [actions, set] = useState(new Map<number, Choice>());
   const [filter, choose] = useState<(typeof filters)[number]>("allStages");
-  const [confirm, ask] = useState<"cancel" | "forget">();
+  const [confirm, ask] = useState<"cancel" | "stop" | "forget">();
   const [simulation, showPlan] = useState<Simulation>();
   const previewButton = useRef<HTMLButtonElement>(null);
   useReturnFocus(!!simulation, () => previewButton.current);
@@ -794,6 +795,12 @@ function BatchPage({
                 {t.addSelection}
               </button>
             )}
+            {items.some((item) => item.cancellable) && (
+              <button disabled={work.busy} onClick={() => ask("stop")}>
+                <Pause />
+                {t.stopProcessing}
+              </button>
+            )}
             <button disabled={work.busy} onClick={() => toggleReport(true)}>
               <FileDown />
               {t.reportOpen}
@@ -998,6 +1005,7 @@ function BatchPage({
                     {item.version ? " · v" + number(item.version) : ""}
                   </small>
                 )}
+                {item.progress && <Progress data={item.progress} />}
                 {item.excluded && <small>{t.excludedEntry}</small>}
                 {reserved && (
                   <small>
@@ -1020,7 +1028,9 @@ function BatchPage({
                     : t.queued
                   : state === "waiting" && files.has(item.path)
                     ? t.batchAttached
-                    : t[stageNames[state]]}
+                    : item.error === "import_cancelled"
+                      ? t.batchStopped
+                      : t[stageNames[state]]}
               </span>
               {waiting(item) ||
               (state === "rejected" &&
@@ -1075,7 +1085,7 @@ function BatchPage({
                     </button>
                   )}
                 </div>
-              ) : state === "failed" && item.error !== "integrity_failed" ? (
+              ) : item.retryable ? (
                 <button
                   aria-describedby={"entry-" + position}
                   disabled={work.busy}
@@ -1137,23 +1147,46 @@ function BatchPage({
       )}
       {confirm && (
         <Confirm
-          title={confirm === "cancel" ? t.cancelBatch : t.forgetBatch}
-          label={confirm === "cancel" ? t.confirmBatchCancel : t.forgetBatch}
+          title={
+            confirm === "stop"
+              ? t.stopProcessing
+              : confirm === "cancel"
+                ? t.cancelBatch
+                : t.forgetBatch
+          }
+          label={
+            confirm === "stop"
+              ? t.stopProcessingAction
+              : confirm === "cancel"
+                ? t.confirmBatchCancel
+                : t.forgetBatch
+          }
           close={() => ask(undefined)}
           description={
-            confirm === "cancel" ? t.cancelBatchHint : t.forgetBatchHint
+            confirm === "stop"
+              ? t.stopProcessingHint
+              : confirm === "cancel"
+                ? t.cancelBatchHint
+                : t.forgetBatchHint
           }
           submit={async () => {
-            if (confirm === "cancel") {
+            if (confirm !== "forget") {
               batch.setValue(
                 await read(
                   api.POST(
                     "/api/v1/organizations/{org_id}/imports/{batch_id}/cancel",
-                    { params: { path } },
+                    {
+                      params: {
+                        path,
+                        query: { include_processing: confirm === "stop" },
+                      },
+                    },
                   ),
                 ),
               );
               work.clear();
+              choose("allStages");
+              move(0);
               ask(undefined);
             } else {
               await read(api.DELETE(detail, { params: { path } }));

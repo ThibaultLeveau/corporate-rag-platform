@@ -42,7 +42,12 @@ def as_document(row: dict[str, object], rights: Visibility) -> s.Document:
 
 def version_for(doc: s.Document, version: s.Version) -> s.Version:
     if doc.editable:
-        return version
+        return version.model_copy(
+            update={
+                "retryable": version.number == doc.latest.number
+                and s.can_retry(version.state, version.error)
+            }
+        )
     # Keep the V1 fields and state while hiding processing internals.
     return version.model_copy(
         update=dict.fromkeys(
@@ -263,6 +268,8 @@ def retry(
         raise Problem("not_failed", 409)
     if previous.latest.error == "integrity_failed":
         raise Problem("integrity_failed", 409)
+    if not previous.latest.retryable:
+        raise Problem("new_original_required", 409)
     check_index(db, rights.org)
     db.execute(
         text("""UPDATE versions SET state=CASE WHEN working_copy IS NULL THEN 'pending' ELSE 'review' END,

@@ -238,6 +238,14 @@ export const fr = {
   batchPartial:
     "Certains fichiers nécessitent une intervention. Vérifiez les lignes signalées avant de reprendre.",
   batchRetried: "Indexation relancée pour ce fichier.",
+  stopProcessing: "Arrêter les traitements",
+  stopProcessingHint:
+    "Les dépôts en attente seront effacés. Vos indexations restantes s’arrêteront et pourront être relancées une à une. Leurs originaux restent comptés dans le stockage. Les publications et les relectures sont conservées.",
+  stopProcessingAction: "Arrêter le reste du lot",
+  import_cancelled: "Traitement arrêté. Vous pouvez reprendre ce fichier.",
+  new_original_required:
+    "Ce fichier ne peut pas être relancé. Fournissez une version corrigée.",
+  batchStopped: "Arrêté",
   cancelBatch: "Annuler les fichiers restants",
   cancelBatchHint:
     "Les fichiers en attente seront ignorés et leur espace libéré. Les documents envoyés continueront leur traitement.",
@@ -1108,6 +1116,14 @@ export const en: typeof fr = {
   batchPartial:
     "Some files need attention. Check the flagged rows before resuming.",
   batchRetried: "Indexing restarted for this file.",
+  stopProcessing: "Stop processing",
+  stopProcessingHint:
+    "Pending uploads will be cleared. Your remaining indexing jobs will stop and can be retried individually. Their originals still count toward storage. Publications and reviews are preserved.",
+  stopProcessingAction: "Stop remaining jobs",
+  import_cancelled: "Processing stopped. You can resume this file.",
+  new_original_required:
+    "This file cannot be retried. Provide a corrected version.",
+  batchStopped: "Stopped",
   cancelBatch: "Cancel remaining files",
   cancelBatchHint:
     "Pending files will be skipped and their space released. Submitted documents will continue processing.",

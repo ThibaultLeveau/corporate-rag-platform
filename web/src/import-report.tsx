@@ -63,6 +63,27 @@ export function batchLabel(data: Model["BatchInfo"], t: Messages) {
   return data.skipped ? t.reportSkipped : t.reportPublished;
 }
 
+export function Progress({ data }: { data: Model["Progress"] }) {
+  const { t, number } = useText();
+  const values = [
+    data.phase ? t[phaseNames[data.phase]] : null,
+    data.elapsed_ms !== null ? number(data.elapsed_ms) + " ms" : null,
+    data.pages_with_text !== null
+      ? t.diagPages + " " + number(data.pages_with_text)
+      : null,
+  ].filter(Boolean);
+  return (
+    <>
+      {values.length > 0 && <small>{values.join(" · ")}</small>}
+      {data.warnings.length > 0 && (
+        <small className="collision">
+          {data.warnings.map((w) => t[warnings[w]]).join(" · ")}
+        </small>
+      )}
+    </>
+  );
+}
+
 function Row({ item }: { item: Item }) {
   const { t, number, fileSize, transferred } = useText();
   return (
@@ -70,7 +91,9 @@ function Row({ item }: { item: Item }) {
       <div className="row split">
         <strong>{item.path}</strong>
         <span className={"entryStatus " + item.state}>
-          {t[stageNames[item.state]]}
+          {item.error === "import_cancelled"
+            ? t.batchStopped
+            : t[stageNames[item.state]]}
         </span>
       </div>
       <small>
@@ -79,20 +102,11 @@ function Row({ item }: { item: Item }) {
             ? transferred(item.received_bytes, item.size)
             : fileSize(item.size),
           item.version ? "v" + number(item.version) : null,
-          item.phase ? t[phaseNames[item.phase]] : null,
-          item.elapsed_ms !== null ? number(item.elapsed_ms) + " ms" : null,
-          item.pages_with_text
-            ? t.diagPages + " " + number(item.pages_with_text)
-            : null,
         ]
           .filter(Boolean)
           .join(" · ")}
       </small>
-      {item.warnings.length > 0 && (
-        <small className="collision">
-          {item.warnings.map((w) => t[warnings[w]]).join(" · ")}
-        </small>
-      )}
+      <Progress data={item} />
       {item.error && (
         <small className="batchIssue">{message(t, item.error)}</small>
       )}

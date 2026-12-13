@@ -379,7 +379,36 @@ class Publication(Upload, Destination, Title):
     pass
 
 
+# Only allow causes for which resuming the same original can succeed after
+# restoring a service, changing OCR settings, renewal or explicit re-review.
+RECOVERABLE = frozenset(
+    {
+        "interrupted",
+        "embedding_failed",
+        "embedding_missing",
+        "unavailable",
+        "reindex_required",
+        "ocr_missing",
+        "ocr_failed",
+        "ocr_disabled",
+        "no_text",
+        "forbidden",
+        "not_found",
+        "review_rejected",
+        "content_expired",
+        "import_cancelled",
+    }
+)
+
+
+def can_retry(state: str, error: str | None) -> bool:
+    if state == "skipped":
+        return error == "import_cancelled"
+    return state == "failed" and error in RECOVERABLE
+
+
 class Version(BaseModel):
+    retryable: bool = False
     number: int
     created: datetime
     format: FileType

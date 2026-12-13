@@ -455,18 +455,16 @@ export function Diagnostic({
               {t.reviewOpen}
             </button>
           )}
-          {current &&
-            data.state === "failed" &&
-            data.error !== "integrity_failed" && (
-              <button
-                className="primary"
-                disabled={work.busy}
-                onClick={() => void work.run(retry)}
-              >
-                <RotateCcw />
-                {t.retry}
-              </button>
-            )}
+          {current && data.state === "failed" && data.retryable && (
+            <button
+              className="primary"
+              disabled={work.busy}
+              onClick={() => void work.run(retry)}
+            >
+              <RotateCcw />
+              {t.retry}
+            </button>
+          )}
           {review && (
             <Review
               org={org}

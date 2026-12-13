@@ -15,6 +15,7 @@ from sqlalchemy import text
 from service import embeddings, ingestion
 from service.db import engine
 from tests import fixtures
+from tests.corpus import scan
 from tests.test_access import add, create, organization
 from tests.test_folders import folder
 from tests.test_knowledge import assign, drain, file, publish
@@ -419,10 +420,11 @@ def test_quota_lock_and_limits(operator: TestClient) -> None:
 def test_zip_quota_corruption_and_retry(operator: TestClient) -> None:
     owner, org = organization(operator)
     path = org + "/imports"
+    owner.put(org + "/capture", json={"enabled": False}).raise_for_status()
     plan = zipped(
         archive(
             {
-                "private/not-a-pdf.pdf": b"%PDF-Broken",
+                "private/unread.png": scan(),
                 "private/ok.txt": b"Ready",
                 "nested.zip": archive({"a.txt": b"a"}),
             }
@@ -438,7 +440,9 @@ def test_zip_quota_corruption_and_retry(operator: TestClient) -> None:
     summary = owner.get(batch).json()
     assert summary["ready"] == 1 and summary["failed"] == 2
     doc = summary["items"][0]["document_id"]
-    assert summary["items"][0]["error"]
+    assert summary["items"][0]["error"] == "ocr_disabled"
+    assert summary["items"][0]["retryable"]
+    owner.put(org + "/capture", json={"enabled": True}).raise_for_status()
     assert owner.put(first, json={"action": "retry"}).json()["state"] == "pending"
     assert owner.put(first, json={"action": "retry"}).json()["state"] == "pending"
     assert owner.get(batch).json()["items"][1]["state"] == "ready"

@@ -345,8 +345,8 @@ operations = {
     ),
     "cancel_import": (
         "contributor",
-        "Annuler les fichiers restants et libérer les réservations",
-        "Cancel remaining files and release reserved bytes",
+        "Abandonner les dépôts et, sur demande, arrêter ses indexations en cours",
+        "Discard pending uploads and optionally stop your running indexing jobs",
         "",
     ),
     "forget_import": (
@@ -637,8 +637,8 @@ operations = {
     ),
     "retry_index": (
         "contributor",
-        "Relancer la dernière version en échec",
-        "Retry the last failed version",
+        "Relancer la dernière version après un échec récupérable",
+        "Retry the latest version after a recoverable failure",
         "",
     ),
     "preview_document": (
@@ -803,6 +803,8 @@ def generate() -> None:
         url = re.sub(r"{(\w+)}", lambda m: "$" + str(m.group(1)).upper(), str(path))
         if action == "disconnect_provider":
             url += "?provider=$PROVIDER"
+        if action == "cancel_import":
+            url += "?include_processing=true"
         if action == "retry_index":
             url += "?expected_latest=$VERSION"
         if action == "ingestion_queue":

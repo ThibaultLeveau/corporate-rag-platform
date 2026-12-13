@@ -2054,6 +2054,11 @@ export interface components {
       /** Published */
       published: number | null;
       quality: components["schemas"]["Quality"] | null;
+      /**
+       * Retryable
+       * @default false
+       */
+      retryable: boolean;
       /** Reused Count */
       reused_count: number | null;
       /** Runs */
@@ -2370,6 +2375,11 @@ export interface components {
     };
     /** ImportItem */
     ImportItem: {
+      /**
+       * Cancellable
+       * @default false
+       */
+      cancellable: boolean;
       /** Collision */
       collision: ("duplicate" | "title" | "ambiguous" | "batch") | null;
       /** Document Id */
@@ -2396,6 +2406,7 @@ export interface components {
       path: string;
       /** Position */
       position: number;
+      progress?: components["schemas"]["Progress"] | null;
       /**
        * Received Bytes
        * @default 0
@@ -2405,6 +2416,11 @@ export interface components {
       related_path: string | null;
       /** Replaceable */
       replaceable: boolean;
+      /**
+       * Retryable
+       * @default false
+       */
+      retryable: boolean;
       /** Sha256 */
       sha256: string;
       /** Size */
@@ -2976,6 +2992,17 @@ export interface components {
       /** Selected */
       selected: string | null;
     };
+    /** Progress */
+    Progress: {
+      /** Elapsed Ms */
+      elapsed_ms: number | null;
+      /** Pages With Text */
+      pages_with_text: number | null;
+      /** Phase */
+      phase: ("integrity" | "extraction" | "embedding" | "publication") | null;
+      /** Warnings */
+      warnings: ("low_confidence" | "replacement_characters" | "repetition")[];
+    };
     /** ProviderName */
     ProviderName: {
       /** Provider */
@@ -3250,6 +3277,8 @@ export interface components {
       phase: ("integrity" | "extraction" | "embedding" | "publication") | null;
       /** Received Bytes */
       received_bytes: number;
+      /** Retryable */
+      retryable: boolean;
       /** Size */
       size: number;
       /**
@@ -3678,6 +3707,11 @@ export interface components {
       passage_count?: number | null;
       /** Restored From */
       restored_from?: number | null;
+      /**
+       * Retryable
+       * @default false
+       */
+      retryable: boolean;
       /** Reused Count */
       reused_count?: number | null;
       /** Size */
@@ -12549,7 +12583,9 @@ export interface operations {
   };
   cancel_import_api_v1_organizations__org_id__imports__batch_id__cancel_post: {
     parameters: {
-      query?: never;
+      query?: {
+        include_processing?: boolean;
+      };
       header?: never;
       path: {
         org_id: string;

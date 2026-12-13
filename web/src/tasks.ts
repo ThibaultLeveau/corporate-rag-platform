@@ -458,10 +458,24 @@ export const fr: Task[] = [
       "Dans le Centre d’import, ouvrez le lot, vérifiez les conflits et choisissez Simuler. Comparez la destination et le volume aux limites. Repérez les fichiers restants, les refus et les besoins probables d’OCR. La simulation ne fait aucun appel au modèle.",
     second:
       "Relisez chaque action et la version cible. Choisissez Revoir les choix pour modifier une ligne. Cliquez sur Confirmer l’import pour lancer l’indexation. Si tout est ignoré, choisissez Confirmer les exclusions.",
-    caption: "Une création, une nouvelle version d’Agents et un doublon ignoré",
+    caption:
+      "Deux créations, une nouvelle version d’Agents et un doublon ignoré",
     result:
       "La confirmation met vos choix en file ensemble. La version actuelle reste disponible jusqu’à ce que la nouvelle soit prête.",
     fix: "Si la réponse se perd, cliquez sur Réessayer ou rouvrez le lot. Après dix minutes ou un changement de destination ou de version, actualisez puis simulez à nouveau.",
+  },
+  {
+    id: "import-stop",
+    role: "contributor",
+    title: "Arrêter les traitements restants",
+    first:
+      "Dans Documents, Centre d’import, ouvrez votre lot en traitement. Si vous voulez seulement abandonner les dépôts non confirmés, utilisez Annuler les fichiers restants.",
+    second:
+      "Pour arrêter aussi les indexations du lot que vous avez lancées, choisissez Arrêter les traitements. Vérifiez les conséquences et confirmez avec Arrêter le reste du lot.",
+    caption: "Confirmation de l’arrêt des traitements encore en cours",
+    result:
+      "Les dépôts en attente sont libérés. Les versions arrêtées gardent leur original et occupent toujours du stockage. Les publications et les relectures sont conservées.",
+    fix: "Si le traitement est déjà terminé, actualisez le lot. Pour reprendre une version arrêtée, filtrez sur Ignorés et cliquez sur Réessayer à côté de son nom.",
   },
   {
     id: "import-monitor",
@@ -472,7 +486,7 @@ export const fr: Task[] = [
     second:
       "Corrigez la cause et cliquez sur Réessayer pour ce fichier. Pour une validation, ouvrez Vérifier le texte. Cliquez sur Actualiser le lot pour relire les états.",
     caption:
-      "Le filtre À traiter isole le PDF en échec et son bouton de relance",
+      "Seule l’image peut être relancée après réactivation de l’OCR. Le PDF illisible doit être remplacé.",
     result:
       "Seul le fichier choisi repart en traitement. Retirer du suivi efface le lot, sans supprimer les documents. Le suivi est personnel et conservé trente jours.",
     fix: "Si le fichier lui-même est invalide, fournissez une nouvelle version corrigée dans Documents. Un fichier refusé avant envoi exige un nouveau lot.",
@@ -485,7 +499,8 @@ export const fr: Task[] = [
       "Dans Documents, choisissez Centre d’import et ouvrez votre lot. Tout publié confirme la publication de chaque fichier. Terminé avec erreurs signale un refus ou un échec.",
     second:
       "Choisissez Rapport, filtrez par état et sélectionnez CSV pour un tableur ou JSON pour conserver les chemins d’origine.",
-    caption: "Le filtre des échecs limite le téléchargement au PDF endommagé",
+    caption:
+      "Le rapport filtré réunit le PDF endommagé et l’image en attente de réactivation de l’OCR",
     result:
       "Le rapport couvre toutes les pages du filtre encore accessibles. Il précise les étapes mesurées, les pages avec texte et les avertissements disponibles. Gardez cette copie dans un espace protégé.",
     fix: "Si le bouton est désactivé, choisissez Tous les états. Un transfert, une expiration ou une perte de droits peut retirer un fichier. Reconnectez-vous avec le compte qui a importé le lot.",
@@ -512,7 +527,7 @@ export const fr: Task[] = [
       "Dans Suivi de l’indexation, sélectionnez Échec puis le titre du document. Vérifiez le numéro de version et l’étape signalée en rouge.",
     second:
       "Lisez la cause avant de choisir Réessayer. Réservez cette action aux problèmes corrigés ou temporaires. Pour un PDF illisible, revenez à Documents et remplacez le fichier.",
-    caption: "Diagnostic d’un PDF illisible et étape d’extraction en échec",
+    caption: "Extraction de l’image bloquée par la désactivation de l’OCR",
     result:
       "Réessayer ne relance que la version sélectionnée. Une édition déjà publiée reste accessible pendant le traitement.",
     fix: "En cas de conflit, actualisez la liste. Une empreinte incorrecte exige un nouveau dépôt du fichier original.",
@@ -1561,10 +1576,23 @@ export const en: Task[] = [
       "In Import center, open the batch, review all conflicts and choose Preview. Match the destination and volume against your limits. Check remaining or rejected files and likely OCR. Previewing never calls the model.",
     second:
       "Read each action and target version. Choose Review choices to change a row. Select Confirm import to start indexing. If every row is skipped, choose Confirm exclusions.",
-    caption: "One new file, a version of Agents and a skipped duplicate",
+    caption: "Two new files, a version of Agents and a skipped duplicate",
     result:
       "Confirmation queues your choices together. The current version stays available until its replacement is ready.",
     fix: "If the response is lost, click Retry or reopen the batch. After ten minutes or a change to the destination or current version, refresh and preview again.",
+  },
+  {
+    id: "import-stop",
+    role: "contributor",
+    title: "Stop remaining jobs",
+    first:
+      "In Documents, Import center, open your processing batch. To discard only unconfirmed uploads, choose Cancel remaining files.",
+    second:
+      "To also stop the indexing jobs you started in this batch, choose Stop processing. Review the impact and confirm with Stop remaining jobs.",
+    caption: "Confirmation before stopping jobs still in progress",
+    result:
+      "Pending uploads are released. Stopped versions retain their original and continue to use storage. Publications and reviews are preserved.",
+    fix: "Refresh the batch if processing has already finished. To resume a stopped version, filter by Skipped and click Retry next to its name.",
   },
   {
     id: "import-monitor",
@@ -1574,7 +1602,8 @@ export const en: Task[] = [
       "In Documents, open Import center. Select the batch and filter by Needs attention. Read the cause shown below each file name.",
     second:
       "Correct the cause and choose Retry for that file. For a review, open Review text. Click Refresh batch to update statuses.",
-    caption: "Needs attention isolates the failed PDF and its Retry button",
+    caption:
+      "Only the image can be retried after enabling OCR. Replace the unreadable PDF.",
     result:
       "Only the selected file is retried. Remove from history clears tracking while keeping submitted documents. Your history is private and retained for thirty days.",
     fix: "If a file is invalid, submit a corrected version in Documents. A file rejected before submission needs a new batch.",
@@ -1587,7 +1616,8 @@ export const en: Task[] = [
       "In Documents, choose Import center and open your batch. All published confirms that every file was published. Completed with errors indicates a rejection or failure.",
     second:
       "Choose Report, filter by status and select CSV for a spreadsheet or JSON to preserve the original paths.",
-    caption: "Filtering for failures limits the download to the damaged PDF",
+    caption:
+      "Filtered report for the damaged PDF and the image that requires OCR",
     result:
       "The report covers all matching pages still accessible. It includes available timings, page counts with text and warnings. Keep this copy in a protected location.",
     fix: "If the button is disabled, choose All statuses. A transfer, expiry or change in permissions may remove a file. Sign in with the account that uploaded the batch.",
@@ -1614,7 +1644,7 @@ export const en: Task[] = [
       "In Indexing activity, select Failed then the document title. Check the version number and the step in red.",
     second:
       "Read the cause before selecting Retry. Reserve this action for temporary or resolved issues. For an unreadable PDF, return to Documents and replace the file.",
-    caption: "Diagnostics showing the failed extraction of an unreadable PDF",
+    caption: "Image extraction blocked while OCR is off",
     result:
       "Retry only submits the selected version again. An existing published edition remains available during processing.",
     fix: "On conflict, refresh the list. A checksum mismatch requires a new upload of the original file.",

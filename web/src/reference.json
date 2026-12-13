@@ -2203,7 +2203,7 @@
     "en": "Send a missing file or select an action",
     "route": "PUT /api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}",
     "status": "200",
-    "output": "ImportItem · collision, document_id, error, excluded, existing_document, existing_title, existing_version, identical, path, position, received_bytes, related_path, replaceable, sha256, size, state, target_folder, target_revision, title, upload_id, version",
+    "output": "ImportItem · cancellable, collision, document_id, error, excluded, existing_document, existing_title, existing_version, identical, path, position, progress, received_bytes, related_path, replaceable, retryable, sha256, size, state, target_folder, target_revision, title, upload_id, version",
     "inputs": [
       {
         "name": "org_id",
@@ -2266,8 +2266,8 @@
   {
     "id": "cancel_import",
     "role": "contributor",
-    "fr": "Annuler les fichiers restants et libérer les réservations",
-    "en": "Cancel remaining files and release reserved bytes",
+    "fr": "Abandonner les dépôts et, sur demande, arrêter ses indexations en cours",
+    "en": "Discard pending uploads and optionally stop your running indexing jobs",
     "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/cancel",
     "status": "200",
     "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, processing, ready, remaining, review, skipped, source, status, team_id, total",
@@ -2283,6 +2283,12 @@
         "source": "path",
         "type": "uuid",
         "required": true
+      },
+      {
+        "name": "include_processing",
+        "source": "query",
+        "type": "boolean",
+        "required": false
       }
     ],
     "errors": [
@@ -2298,7 +2304,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/cancel\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/cancel?include_processing=true\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "forget_import",
@@ -3850,7 +3856,7 @@
     "en": "Inspect processing and extraction quality for a version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic",
     "status": "200",
-    "output": "Diagnostic · article, branch_id, created, delayed, document_id, error, format, latest, number, phase, published, quality, reused_count, runs, state, team_id, timings_ms, title, window_count",
+    "output": "Diagnostic · article, branch_id, created, delayed, document_id, error, format, latest, number, phase, published, quality, retryable, reused_count, runs, state, team_id, timings_ms, title, window_count",
     "inputs": [
       {
         "name": "org_id",
@@ -4205,7 +4211,7 @@
     "en": "Read version status and failure details",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "200",
-    "output": "Version[] · corrected_count, created, error, format, number, ocr_count, passage_count, restored_from, reused_count, size, state",
+    "output": "Version[] · corrected_count, created, error, format, number, ocr_count, passage_count, restored_from, retryable, reused_count, size, state",
     "inputs": [
       {
         "name": "org_id",
@@ -4930,8 +4936,8 @@
   {
     "id": "retry_index",
     "role": "contributor",
-    "fr": "Relancer la dernière version en échec",
-    "en": "Retry the last failed version",
+    "fr": "Relancer la dernière version après un échec récupérable",
+    "en": "Retry the latest version after a recoverable failure",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/retry",
     "status": "202",
     "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, tags, team_id, title",
