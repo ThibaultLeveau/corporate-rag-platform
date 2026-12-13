@@ -19,6 +19,10 @@ Le premier opérateur est créé une seule fois en local. Il crée les organisat
 
 Le responsable actif gère les modèles, les connexions, les clés, la langue et le nom de sa seule organisation active. Un administrateur gère membres, délégations, invitations, branches et équipes sans pouvoir modifier le rôle de responsable. Un membre voit ses accès et règle sa langue. La suspension laisse ses autres organisations intactes. L’accès effectif à une branche exige une équipe rattachée ou descendante. Un rôle élevé ou une délégation n’ouvre aucune équipe restreinte. Les sessions restent soumises aux contrôles serveur.
 
+En cas de refus, relevez `X-Request-ID` et le statut HTTP. Rapprochez-les des champs `request`, `status` et `reason` du journal sans recueillir le cookie ni le jeton. Vérifiez la session pour `401 unauthorized`, le couple cookie et jeton pour `403 csrf` et le rôle pour `403 forbidden`. Conservez le même périmètre après `404 not_found`.
+
+Sur une instance jetable, `make check` compare le contrat servi à la référence et rejoue les requêtes privées sans session et après déconnexion. Il vérifie aussi les écritures sans jeton et les appels vers une autre organisation avec les identifiants des exemples. Chaque refus doit avoir un identifiant distinct et interdire la mise en cache.
+
 <!-- config -->
 ## Configuration et secrets
 

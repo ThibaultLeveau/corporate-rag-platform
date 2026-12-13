@@ -4,6 +4,8 @@ Depuis un clone avec l’historique de la révision `dd68192247b986197e18221edb1
 
 Les chemins d’aide et d’API ci-dessous sont relatifs à l’origine de votre instance. Ouvrez-les après connexion avec le rôle indiqué dans le guide. Utilisez uniquement des données fictives. Pour chaque anomalie, relevez la révision Git, le scénario, la langue, les dimensions, le statut HTTP et l’identifiant de corrélation si disponible. Gardez les questions, les extraits et les secrets hors du compte rendu. Vérifiez séparément le modèle d’embedding et la génération réellement configurés avant un déploiement autorisé.
 
+Pour toute nouvelle opération, vérifiez [la politique d’accès](../../tests/test_api_policy.py) et [le parcours cURL](../../scripts/check_examples.py). Une requête privée rejouée sans session ou avec une session révoquée doit renvoyer 401. Attendez 403 pour une écriture sans jeton CSRF et 404 pour l’accès aux ressources d’une autre organisation. Vérifiez le code d’erreur et l’identifiant de requête sans conserver le corps des requêtes.
+
 ## 1. Rejouer les requêtes de la version 1.2
 
 Connectez-vous, publiez un TXT sans métadonnées et posez une question P1. Retrouvez le fil et ouvrez sa source. Un client strict accepte le document sans champ de classement vide. Une session fermée ne peut plus le lire.

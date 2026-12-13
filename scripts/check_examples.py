@@ -4,12 +4,66 @@ import base64
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import time
+from collections import Counter
+from http.client import parse_headers
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
+
+
+def request(command: str, values: dict[str, str], expected: int) -> None:
+    dump = ' -D "$OUT.headers"' if expected >= 400 else ""
+    result = subprocess.run(
+        [
+            "bash",
+            "-e",
+            "-o",
+            "pipefail",
+            "-c",
+            command + dump + ' -w "%{http_code}"',
+        ],
+        env=values,
+        capture_output=True,
+        check=False,
+        timeout=40,
+    )
+    assert result.stdout == str(expected).encode(), (expected, result.stdout)
+    assert result.returncode == (22 if expected >= 400 else 0)
+
+
+def refusal_sessions(
+    entries: dict[str, dict[str, Any]], env: dict[str, str], folder: Path
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Create and verify independent sessions on the disposable instance."""
+    out = Path(env["OUT"])
+    setup = {**env, "JAR": str(folder / "setup")}
+    request(entries["login"]["curl"], setup, 200)
+    setup["CSRF"] = json.loads(out.read_bytes())["csrf"]
+    setup["OWNER_EMAIL"] = f"outsider-{uuid4()}@example.com"
+    request(entries["create_organization"]["curl"], setup, 201)
+    invite = json.loads(out.read_bytes())
+    # Retain an exact copy of the cookie that logout invalidates server-side.
+    revoked = {"JAR": str(folder / "revoked"), "CSRF": setup["CSRF"]}
+    shutil.copyfile(setup["JAR"], revoked["JAR"])
+    request(entries["session"]["curl"], env | revoked, 200)
+    request(entries["logout"]["curl"], setup, 200)
+
+    other = {"JAR": str(folder / "outsider")}
+    accept = {
+        **env,
+        **other,
+        "TOKEN": invite["token"],
+        "PASSWORD": secrets.token_urlsafe(24),
+    }
+    request(entries["accept"]["curl"], accept, 200)
+    profile = json.loads(out.read_bytes())
+    assert profile["selected"] == invite["org_id"]
+    other["CSRF"] = profile["csrf"]
+    return revoked, other
 
 
 def exercise(folder: Path) -> None:
@@ -30,24 +84,45 @@ def exercise(folder: Path) -> None:
         "MEMBER_EMAIL": f"member-{uuid4()}@example.com",
     }
 
+    revoked, other = refusal_sessions(entries, env, folder)
+    requests: set[UUID] = set()
+    denials: Counter[str] = Counter()
+
+    def denied(
+        name: str, case: str, auth: dict[str, str], status: int, code: str
+    ) -> None:
+        request(entries[name]["curl"], env | auth, status)
+        assert json.loads(out.read_bytes()) == {"code": code}, (name, case)
+        with (folder / "response.headers").open("rb") as stream:
+            stream.readline()  # HTTP status line
+            headers = parse_headers(stream)
+        assert headers["Cache-Control"] == "private, no-store", (name, case)
+        correlation = UUID(headers["X-Request-ID"])
+        assert correlation not in requests, (name, case)
+        requests.add(correlation)
+        denials[case] += 1
+
     def run(name: str, expected: int | None = None) -> Any:
         entry = entries[name]
-        result = subprocess.run(
-            [
-                "bash",
-                "-e",
-                "-o",
-                "pipefail",
-                "-c",
-                entry["curl"] + " -w '%{http_code}'",
-            ],
-            env=env,
-            capture_output=True,
-            check=False,
-            timeout=40,
-        )
-        actual = int(result.stdout)
-        assert actual == (expected or int(entry["status"])), (name, actual)
+        # Check before mutation, while the original identifiers and payload
+        # are still valid. Replays change only the cookie and CSRF header.
+        try:
+            if name not in ran and entry["role"] != "public":
+                denied(
+                    name,
+                    "anonymous",
+                    {"JAR": str(folder / "anonymous"), "CSRF": ""},
+                    401,
+                    "unauthorized",
+                )
+                denied(name, "revoked", revoked, 401, "unauthorized")
+                if not entry["route"].startswith("GET "):
+                    denied(name, "missing_csrf", {"CSRF": ""}, 403, "csrf")
+                if "{org_id}" in entry["route"]:
+                    denied(name, "other_organization", other, 404, "not_found")
+            request(entry["curl"], env, expected or int(entry["status"]))
+        except AssertionError as error:
+            raise AssertionError(name) from error
         if (
             name in {"show_region", "draft_illustration", "article_illustration"}
             and not expected
@@ -353,6 +428,7 @@ def exercise(folder: Path) -> None:
     run("logout")
     assert ran == entries.keys()
     print(f"Verified {len(ran)} documented curl commands.")
+    print(f"Verified {len(requests)} refusals with unique request IDs", dict(denials))
 
 
 if __name__ == "__main__":

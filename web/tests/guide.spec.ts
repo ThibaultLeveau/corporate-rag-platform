@@ -12,6 +12,8 @@ test("bilingual guides, links, screenshots and operator isolation", async ({
     await page.locator("aside a[href='#" + item.id + "']").click();
     const article = page.locator("article#" + item.id);
     await expect(article.locator("h1")).toContainText(item.title);
+    const recovery = article.locator("p").last();
+    await expect(recovery).toHaveText(item.fix);
     const image = article.getByAltText(item.caption);
     await expect(image).toBeVisible();
     await expect
@@ -43,13 +45,16 @@ test("bilingual guides, links, screenshots and operator isolation", async ({
         (img) => img instanceof HTMLImageElement && img.currentSrc,
       ),
     ).toContain(screenshot);
-    if (item.id === "source" && process.env.CAPTURE_GUIDES) {
+    if (process.env.CAPTURE_GUIDES && ["source", "login"].includes(item.id)) {
       await page.evaluate(() => document.fonts.ready);
-      await article.evaluate((element) =>
+      const login = item.id === "login";
+      const target = login ? recovery : article;
+      await target.evaluate((element) =>
         element.scrollIntoView({ block: "start" }),
       );
+      const prefix = login ? "session" : "guide";
       await page.screenshot({
-        path: "../docs/validation/guide-" + info.project.name + ".png",
+        path: "../docs/validation/" + prefix + "-" + info.project.name + ".png",
         animations: "disabled",
       });
     }
@@ -67,6 +72,14 @@ test("bilingual guides, links, screenshots and operator isolation", async ({
   );
   await page.goto("/docs/api");
   await expect(page.locator('a[href="/api/v1/openapi.json"]')).toBeVisible();
+  for (const text of [
+    "X-CSRF-Token",
+    "401 unauthorized",
+    "403 csrf",
+    "403 forbidden",
+    "404 not_found",
+  ])
+    await expect(page.locator("article")).toContainText(text);
   for (const op of operations) {
     await page.locator("aside nav a[href='#" + op.id + "']").click();
     await expect(page.locator("article h1")).toContainText(op[lang]);
