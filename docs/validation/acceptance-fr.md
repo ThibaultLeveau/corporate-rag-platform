@@ -16,6 +16,8 @@ Connectez-vous, publiez un TXT sans métadonnées et posez une question P1. Retr
 
 ## 2. Cumuler les restrictions
 
+Dans Global, choisissez Publications communes uniquement. Interrogez Accueil Atlas et ouvrez sa citation de 27 minutes à la page 2. Comparez avec le document de l’équipe API à 15 minutes. Après le déplacement d’un fichier hors du dossier, vérifiez que le fil précédent est indisponible. Rejouez `tests/test_audience_roots.py` pour contrôler aussi les tentatives après révocation. Consultez `/aide?lang=fr#audience-roots` et `/docs/api?lang=fr#folder_path`.
+
 Choisissez une équipe, un dossier avec ses sous-dossiers et un document étiqueté. Seul le délai de 15 minutes arrive au modèle. L’ajout d’un document d’une équipe sœur bloque toute la requête avant le calcul des vecteurs.
 
 `/aide?lang=fr#filter-library` · `/docs/api?lang=fr#search` · [Serveur](../../tests/test_acceptance.py) · [Navigateur](../../web/tests/library.spec.ts)

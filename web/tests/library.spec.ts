@@ -238,6 +238,9 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
     },
   );
   expect(article.ok()).toBe(true);
+  // Keep the overflow fixture out of the help illustration.
+  await tree(t.subfolders + " · Ingénierie");
+  await expect(treeButton(t.folderOptions + " · Astreinte")).toHaveCount(0);
   await tree(t.commonOnly);
   await expect(page.locator(".docRow .green")).toHaveCount(1, {
     timeout: 15000,
