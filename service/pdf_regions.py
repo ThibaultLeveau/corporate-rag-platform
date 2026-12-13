@@ -1,17 +1,26 @@
 """PDF text rectangles and selective OCR of embedded raster areas."""
 
+import ctypes
 import io
 import math
 import re
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 from typing import Any, BinaryIO, Literal
 
 import pypdfium2 as pdfium  # type: ignore[import-untyped]
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 from pypdf import PdfReader
 
-from service.blocks import CaptureSettings, Chunk, PageStatus, PdfPage, Region
+from service.blocks import (
+    CaptureSettings,
+    Chunk,
+    LayerWarning,
+    PageStatus,
+    PdfPage,
+    Region,
+)
 from service.scans import MAX_EDGE, Box, pixels, scan
 from service.segments import Block, split
 
@@ -60,7 +69,96 @@ def rectangle(page: Any, box: Box) -> Box | None:
     return min(a, c), min(b, d), max(a, c), max(b, d)
 
 
-def native(page: Any, number: int) -> Iterator[Chunk]:
+def text_difference(page: Any, image: Image.Image) -> Image.Image:
+    # Render the same page without text objects. A hidden OCR layer, a
+    # white-on-white line or a line covered by a later drawing has no ink
+    # of its own. Restore object state even for nested, shared form objects.
+    inactive: list[Any] = []
+    try:
+        for i, obj in enumerate(
+            page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_TEXT])
+        ):
+            if i >= 16000:
+                raise ValueError("parser_limit")
+            enabled = ctypes.c_int()
+            if not pdfium.raw.FPDFPageObj_GetIsActive(obj, enabled):
+                raise ValueError("invalid_file")
+            if enabled.value:
+                if not pdfium.raw.FPDFPageObj_SetIsActive(obj, False):
+                    raise ValueError("invalid_file")
+                inactive.append(obj)
+        if not inactive:
+            return Image.new("L", image.size)
+        return ImageChops.difference(image, render(page)).point(
+            lambda x: 255 if x >= 8 else 0
+        )
+    finally:
+        for obj in inactive:
+            if not pdfium.raw.FPDFPageObj_SetIsActive(obj, True):
+                raise ValueError("invalid_file")
+
+
+@dataclass
+class Layer:
+    visible: Image.Image
+    warning: LayerWarning | None = None
+    reread: list[Box] = field(default_factory=list)
+    checked: int = 0
+
+    def reliable(
+        self, page: Any, text: Any, start: int, raw: str, boxes: list[Box]
+    ) -> bool:
+        letters = sum(not ch.isspace() for ch in raw)
+        area = marked = 0
+        for box in boxes:
+            left, top, right, bottom = pixels(box, *self.visible.size)
+            size = (bottom - top) * (right - left)
+            self.checked += size
+            if self.checked > MAX_EDGE**2 * 16:
+                raise ValueError("parser_limit")
+            area += size
+            marked += self.visible.crop((left, top, right, bottom)).histogram()[255]
+        # Check each glyph's render mode as a visible word can share a
+        # line with invisible digits. PDFium maps text and glyph indices
+        # separately for generated whitespace and ligatures.
+        hidden = not marked
+        if not hidden:
+            for index in range(start, start + len(raw)):
+                char = pdfium.raw.FPDFText_GetCharIndexFromTextIndex(text, index)
+                if char < 0 or raw[index - start].isspace():
+                    continue
+                # A line can have visible ink and still contain a white or
+                # overpainted amount. Require ink within each glyph as well.
+                bounds = rectangle(page, text.get_charbox(char))
+                if not bounds:
+                    hidden = True
+                    break
+                x, y, right, bottom = pixels(bounds, *self.visible.size)
+                self.checked += (right - x) * (bottom - y)
+                if self.checked > MAX_EDGE**2 * 16:
+                    raise ValueError("parser_limit")
+                if not self.visible.crop((x, y, right, bottom)).getbbox():
+                    hidden = True
+                    break
+                obj = pdfium.raw.FPDFText_GetTextObject(text, char)
+                if obj and pdfium.raw.FPDFTextObj_GetTextRenderMode(obj) in (
+                    pdfium.raw.FPDF_TEXTRENDERMODE_INVISIBLE,
+                    pdfium.raw.FPDF_TEXTRENDERMODE_CLIP,
+                ):
+                    hidden = True
+                    break
+        suspect = bool(re.search(r"[\ufffd\ue000-\uf8ff]|\(cid:\d+\)", raw)) or (
+            letters >= 4 and (marked < letters or area < 4 * letters)
+        )
+        if not hidden and not suspect:
+            return True
+        self.warning = "hidden" if hidden or self.warning == "hidden" else "incoherent"
+        if marked:
+            self.reread.extend(boxes)
+        return False
+
+
+def native(page: Any, number: int, layer: Layer) -> Iterator[Chunk]:
     text = page.get_textpage()
     try:
         count = text.count_chars()
@@ -99,6 +197,9 @@ def native(page: Any, number: int) -> Iterator[Chunk]:
                 rect = rectangle(page, text.get_rect(index))
                 if rect:
                     current.append(rect)
+            if not layer.reliable(page, text, match.start(), match[0], current):
+                yield from flush()
+                continue
             if sum(map(len, rows)) + len(line) > 490 or (
                 current
                 and boxes
@@ -151,7 +252,7 @@ def raster_regions(placements: Iterable[Box | None]) -> list[Box]:
 
 
 @contextmanager
-def open_pdf(data: bytes | BinaryIO) -> Iterator[tuple[PdfReader, Any]]:
+def open_pdf(data: bytes | BinaryIO) -> Iterator[Any]:
     reader = PdfReader(
         io.BytesIO(data) if isinstance(data, bytes) else data, strict=False
     )
@@ -162,7 +263,7 @@ def open_pdf(data: bytes | BinaryIO) -> Iterator[tuple[PdfReader, Any]]:
     with pdfium.PdfDocument(data) as document:
         if len(document) != len(reader.pages):
             raise ValueError("invalid_file")
-        yield reader, document
+        yield document
 
 
 def ink(image: Image.Image) -> bool:
@@ -172,21 +273,51 @@ def ink(image: Image.Image) -> bool:
     return darkest < 235
 
 
+def merge(texts: list[Chunk], recognized: list[Chunk]) -> list[Chunk]:
+    # Identical labels can occur several times. Suppress only the same
+    # transcription at the same place. Never fold distinct technical IDs.
+    def key(c: Chunk) -> str:
+        return " ".join(c.body.split())
+
+    locations: dict[str, list[Region]] = {}
+    for chunk in texts:
+        if isinstance(chunk.location, Region):
+            locations.setdefault(key(chunk), []).append(chunk.location)
+
+    def overlaps(a: Region, b: Region) -> bool:
+        width = max(0.0, min(a.right, b.right) - max(a.left, b.left))
+        height = max(0.0, min(a.bottom, b.bottom) - max(a.top, b.top))
+        smaller = min((r.right - r.left) * (r.bottom - r.top) for r in (a, b))
+        return width * height >= 0.7 * smaller
+
+    result = list(texts)
+    for chunk in recognized:
+        region = chunk.location
+        if isinstance(region, Region):
+            seen = locations.setdefault(key(chunk), [])
+            if any(overlaps(existing, region) for existing in seen):
+                continue
+            seen.append(region)
+        result.append(chunk)
+    return result
+
+
 def inspect_page(
-    reader: PdfReader, document: Any, settings: CaptureSettings, number: int, used: int
+    document: Any, settings: CaptureSettings, number: int, used: int
 ) -> PdfPage:
     page = document[number - 1]
     try:
-        texts = list(native(page, number))
+        image = render(page)
+        layer = Layer(text_difference(page, image))
+        texts = list(native(page, number, layer))
         regions = raster_regions(
             rectangle(page, obj.get_bounds())
             for obj in page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE])
         )
-        if not regions and not texts:
-            # Older files may have a recoverable inline stream.
-            texts = list(
-                split(Block(reader.pages[number - 1].extract_text(), page=number))
-            )
+        if layer.reread and texts:
+            # Text regions that failed validation remain unmasked. A full
+            # pass covers suspect lines outside image objects, too.
+            regions = [(0.0, 0.0, 1.0, 1.0)]
 
         def report(
             status: PageStatus,
@@ -194,17 +325,24 @@ def inspect_page(
             error: Literal["ocr_missing", "ocr_failed"] | None = None,
         ) -> PdfPage:
             return PdfPage(
+                layer_warning=layer.warning,
                 number=number,
                 total=len(document),
                 status=status,
-                chunks=texts,
+                chunks=sorted(
+                    texts,
+                    key=lambda c: (
+                        (c.location.top, c.location.left)
+                        if isinstance(c.location, Region)
+                        else (1.0, 1.0)
+                    ),
+                ),
                 scanned=scanned,
                 error=error,
             )
 
         if not regions and texts:
             return report("native")
-        image = render(page)
         if not texts:
             # One pass also handles scans split into multiple tiles.
             areas = [(0, 0, image.width, image.height)]
@@ -239,7 +377,7 @@ def inspect_page(
                 raise
             if not recognized:
                 missing = True
-            texts.extend(recognized)
+            texts = merge(texts, recognized)
             ImageDraw.Draw(image).rectangle(crop, fill=255)
 
         if missing:
@@ -254,17 +392,17 @@ def inspect_page(
 def pdf_page(
     data: bytes | BinaryIO, settings: CaptureSettings, number: int, used: int
 ) -> PdfPage:
-    with open_pdf(data) as (reader, document):
+    with open_pdf(data) as document:
         if not 1 <= number <= len(document):
             raise ValueError("invalid_file")
-        return inspect_page(reader, document, settings, number, used)
+        return inspect_page(document, settings, number, used)
 
 
 def read_pdf(data: bytes | BinaryIO, settings: CaptureSettings) -> Iterator[Chunk]:
     scanned = 0
-    with open_pdf(data) as (reader, document):
+    with open_pdf(data) as document:
         for number in range(1, len(document) + 1):
-            result = inspect_page(reader, document, settings, number, scanned)
+            result = inspect_page(document, settings, number, scanned)
             if result.error:
                 raise ValueError(result.error)
             scanned += result.scanned

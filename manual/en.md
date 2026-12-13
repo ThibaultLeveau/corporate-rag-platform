@@ -73,6 +73,10 @@ The private `pdf_pages` table keeps the initial report and up to 4 MiB of resump
 
 Before 0029, stop writes and the worker, back up database and files together and run `alembic upgrade head`. Restart matching services. Check health and the four test PDF pages. Existing publications are unchanged. Downgrade to 0028 refuses to discard reports. If any exist, restore both backups and the previous release. Check matching counts of pages and temporary data on isolated restore.
 
+Migration 0030 adds `pdf_pages.layer_warning`. Drain the queue and finish PDF reviews before upgrading. Stop writes and the worker, back up both volumes, apply `alembic upgrade head` and check health after restart. The PDF resumption profile changes. Existing publications and corrections remain intact. Reimport suspect older PDFs for a new reading. A retained warning blocks downgrade to 0029. Restore both volumes and the previous service in this case.
+
+The parser compares page renders with and without text objects, then checks drawing mode, density and visible ink at each glyph. Invisible, covered or abnormal text must not hide an image to be read. The mask retains only reliable lines. Merging checks content and region overlap. Additional limits of 16,000 text objects and 16 cumulative surfaces of 2,600 × 2,600 pixels apply to the page visibility check. A warning requires review of any usable result. For a mixed PDF, inspect the rotated reading, blank page and priority region in the report. If a number remains uncertain, reject the version and request a clearer source. A lack of warnings cannot guarantee correct font mapping or business accuracy.
+
 <!-- imports -->
 ## Import center, archive safety and quotas
 

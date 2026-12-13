@@ -4123,6 +4123,21 @@
             ],
             "title": "Languages"
           },
+          "layer_warning": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hidden",
+                  "incoherent"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer Warning"
+          },
           "low_confidence": {
             "title": "Low Confidence",
             "type": "boolean"
@@ -4160,6 +4175,7 @@
         "required": [
           "number",
           "status",
+          "layer_warning",
           "scanned",
           "languages",
           "passages",
@@ -5600,6 +5616,33 @@
         "title": "ReviewAction",
         "type": "object"
       },
+      "ReviewFocus": {
+        "properties": {
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "hidden",
+              "incoherent"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "position",
+          "reason"
+        ],
+        "title": "ReviewFocus",
+        "type": "object"
+      },
       "ReviewPage": {
         "properties": {
           "items": {
@@ -5607,6 +5650,13 @@
               "$ref": "#/components/schemas/ReviewPassage"
             },
             "title": "Items",
+            "type": "array"
+          },
+          "priorities": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewFocus"
+            },
+            "title": "Priorities",
             "type": "array"
           },
           "revision": {
@@ -5619,6 +5669,7 @@
           }
         },
         "required": [
+          "priorities",
           "revision",
           "total",
           "items"

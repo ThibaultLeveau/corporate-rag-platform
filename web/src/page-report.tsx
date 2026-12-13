@@ -19,6 +19,7 @@ const limit = 10;
 function Result({ item }: { item: Model["PageResult"] }) {
   const { t, number } = useText();
   const warning =
+    item.layer_warning ||
     item.low_confidence ||
     ["disabled", "unreadable", "failed"].includes(item.status);
   const values = [
@@ -35,6 +36,11 @@ function Result({ item }: { item: Model["PageResult"] }) {
         {t[statuses[item.status]]}
       </span>
       <small>{values.join(" · ")}</small>
+      {item.layer_warning && (
+        <small className="pageWarning">
+          {item.layer_warning === "hidden" ? t.layerHidden : t.layerIncoherent}
+        </small>
+      )}
       {item.languages && (
         <small>
           {[

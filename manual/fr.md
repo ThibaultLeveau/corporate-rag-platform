@@ -73,6 +73,10 @@ La table privée `pdf_pages` conserve le rapport initial et jusqu’à 4 Mio de 
 
 Avant 0029, arrêter les écritures et le worker, sauvegarder ensemble base et fichiers et appliquer `alembic upgrade head`. Redémarrer les services correspondants. Contrôler la santé et les quatre pages du PDF de test. Aucune conversion des publications antérieures. Le retour à 0028 refuse de perdre un rapport. S’il en existe, restaurer les deux sauvegardes et la version précédente. Vérifier la concordance des comptes de pages et de données temporaires lors de la restauration isolée.
 
+La migration 0030 ajoute `pdf_pages.layer_warning`. Avant la mise à jour, vider la file et terminer les relectures des PDF. Arrêter les écritures et le worker, sauvegarder les deux volumes, appliquer `alembic upgrade head` puis vérifier la santé après redémarrage. Le profil de reprise des PDF change. Les publications et corrections existantes restent intactes. Réimporter les PDF historiques douteux pour obtenir une nouvelle lecture. Une alerte conservée bloque le retour à 0029. Restaurer les deux volumes et le service précédent dans ce cas.
+
+Le parseur compare la page rendue avec et sans objets texte, puis contrôle le mode de dessin, la densité et les pixels visibles de chaque glyphe. Un texte invisible, masqué ou anormal ne doit pas recouvrir l’image à lire. Le masque ne retient que les lignes fiables. La fusion vérifie le contenu et le recouvrement des zones. Limites supplémentaires de 16 000 objets texte et de 16 surfaces de 2 600 × 2 600 pixels cumulées pour tester la visibilité d’une page. Un avertissement impose la revue du résultat exploitable. Sur un PDF mixte, vérifier la lecture de la page tournée, la page blanche et la zone prioritaire dans le rapport. Si un chiffre reste ambigu, refuser la version et demander une source plus nette. Une absence d’alerte ne garantit pas la fidélité de la police ou la validité métier d’un chiffre.
+
 <!-- imports -->
 ## Centre d’import, sécurité des archives et quotas
 

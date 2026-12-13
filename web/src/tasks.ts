@@ -221,6 +221,33 @@ export const fr: Task[] = [
     fix: "Si seul l’en-tête apparaît, vérifiez que l’OCR est activé. Si la version est déjà publiée, utilisez Remplacer le fichier pour relire le PDF. Pour des images très petites ou espacées, demandez un export en une seule image par page.",
   },
   {
+    id: "layer-review",
+    role: "contributor",
+    title: "Contrôler une couche de texte invisible",
+    first:
+      "Dans Documents, ouvrez Vérifier le texte pour Atlas 2026. Dans Passages à vérifier, choisissez Page 4 · Passage 4.",
+    second:
+      "Comparez la Zone d’origine avec le Texte reconnu. Dans cet exemple, rétablissez l’espace dans « Support 24 h », puis cliquez sur Enregistrer la correction.",
+    caption:
+      "La lecture locale du scan remplace le texte invisible du PDF. Vérifiez le nombre et l’unité.",
+    result:
+      "La mention Texte corrigé apparaît. Vérifiez les autres passages, puis cliquez sur Valider la version et confirmez. Les autres pages ne sont pas relues par l’OCR.",
+    fix: "Si le chiffre reste ambigu, refusez la version et demandez un original plus net. Une page signalée exige une vérification même avec un score élevé.",
+  },
+  {
+    id: "layer-source",
+    role: "member",
+    title: "Retrouver un délai sur une page tournée",
+    first:
+      "Dans Documents, cochez Atlas 2026 et cliquez sur Interroger la sélection. Demandez « Quel délai pour P1 ? ».",
+    second:
+      "Ouvrez la citation [1]. Comparez la page, le passage et la zone encadrée. Utilisez Agrandir la zone au besoin.",
+    caption: "Sur la page 2, le scan redressé montre « P1 sous 15 minutes ».",
+    result:
+      "La citation affiche la zone dans le sens de lecture. Le fichier téléchargé conserve son orientation d’origine.",
+    fix: "Si la réponse manque, vérifiez l’état de publication et le périmètre. Une version en attente de relecture reste hors de l’Assistant.",
+  },
+  {
     id: "file-formats",
     role: "contributor",
     title: "Préparer un fichier pour l’import",
@@ -582,7 +609,7 @@ export const fr: Task[] = [
     second:
       "Choisissez Rapport par page. Comparez Pages analysées au nombre de pages de l’original. Vérifiez le mode de lecture et les pages signalées en premier.",
     caption:
-      "Quatre pages avec du texte natif, un scan, une page blanche et une dernière page qui combine texte et OCR.",
+      "La page 4 signale le texte invisible écarté. La page 3 est blanche.",
     result:
       "Une page blanche compte dans la progression sans produire de passage. La confiance affichée vient de l’OCR. Lecture réutilisée identifie une page récupérée après une interruption.",
     fix: "Si une zone est illisible, comparez-la à l’original et remplacez le fichier par une copie nette. Si l’OCR est désactivé, demandez son activation au responsable avant de cliquer sur Réessayer.",
@@ -1397,6 +1424,33 @@ export const en: Task[] = [
     fix: "If only the heading appears, check that OCR is enabled. If the version is already published, choose Replace file to extract the PDF again. For tiny or widely spaced images, request an export with one image per page.",
   },
   {
+    id: "layer-review",
+    role: "contributor",
+    title: "Check an invisible text layer",
+    first:
+      "In Documents, choose Review text for Atlas 2026. In Passages to check, choose Page 4 · Passage 4.",
+    second:
+      "Compare Original region with Recognized text. In this example, put the space back in “Support 24 h” and click Save correction.",
+    caption:
+      "A local reading of the scan replaces invisible PDF text. Check the number and unit.",
+    result:
+      "Corrected text appears. Check the remaining passages, then click Approve version and confirm. OCR does not run again on other pages.",
+    fix: "If the number remains unclear, reject the version and request a clearer original. A flagged page needs review even with a high score.",
+  },
+  {
+    id: "layer-source",
+    role: "member",
+    title: "Find a response time on a rotated page",
+    first:
+      "In Documents, select Atlas 2026 and click Ask about selection. Ask “P1 response time?”",
+    second:
+      "Open citation [1]. Compare the page, passage and highlighted region. Use Enlarge region if needed.",
+    caption: "On page 2 the upright scan shows “P1 sous 15 minutes”.",
+    result:
+      "The citation rotates the region for reading. The downloaded original keeps its initial orientation.",
+    fix: "If the answer is missing, check the publication status and scope. Versions awaiting review stay out of Assistant.",
+  },
+  {
     id: "file-formats",
     role: "contributor",
     title: "Prepare a file for upload",
@@ -1753,8 +1807,7 @@ export const en: Task[] = [
       "In Documents, open Import center, then Indexing activity. Select the PDF to open Diagnostics.",
     second:
       "Choose Page report. Compare Pages processed with the original page count. Check the reading method and inspect flagged pages first.",
-    caption:
-      "Four pages with native text, a scan, a blank page and a final page combining native text and OCR.",
+    caption: "Page 4 flags discarded invisible text. Page 3 is blank.",
     result:
       "A blank page counts towards progress without adding a passage. Confidence comes from the OCR engine. Previous reading reused identifies a page recovered after interruption.",
     fix: "For an unreadable region, check the original and replace the file with a clear copy. If OCR is disabled, ask the owner to enable it before clicking Retry.",

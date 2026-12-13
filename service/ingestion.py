@@ -409,7 +409,7 @@ def stage(job: Job, chunks: list[Chunk], quality: diagnostics.Quality) -> None:
 
 def read_pages(
     job: Job, raw: originals.Original, policy: CaptureSettings
-) -> list[Chunk] | None:
+) -> tuple[list[Chunk], bool] | None:
     start = time.monotonic()
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
@@ -459,7 +459,7 @@ def read_pages(
         chunks.extend(page.chunks)
     if not chunks:
         raise Problem("no_text", 422)
-    return chunks
+    return chunks, any(page.layer_warning for page in pages.values())
 
 
 def ingest_version(job: Job) -> str:
@@ -474,6 +474,7 @@ def ingest_version(job: Job) -> str:
         if saved is None:
             saved = checkpoints.load(db, job, policy)
     originals.verify(raw, job.size, job.sha256)
+    check_layer = False
     if saved is not None:
         chunks = saved
     else:
@@ -482,11 +483,11 @@ def ingest_version(job: Job) -> str:
             complete = read_pages(job, raw, policy)
             if complete is None:
                 return "paused"
-            chunks = complete
+            chunks, check_layer = complete
         else:
             chunks = extract(job.format, raw, policy)
     quality = diagnostics.measure(chunks, policy.threshold)
-    if not approved and review.requires_review(policy, chunks):
+    if not approved and (check_layer or review.requires_review(policy, chunks)):
         stage(job, chunks, quality)
         return "review"
     progress(

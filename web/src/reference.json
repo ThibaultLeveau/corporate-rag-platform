@@ -2438,11 +2438,11 @@
   {
     "id": "read_review",
     "role": "contributor",
-    "fr": "Examiner les passages en attente et obtenir la révision",
-    "en": "Inspect pending passages and get the revision",
+    "fr": "Examiner les passages prioritaires et obtenir la révision",
+    "en": "Inspect priority passages and get the revision",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
-    "output": "ReviewPage · items, revision, total",
+    "output": "ReviewPage · items, priorities, revision, total",
     "inputs": [
       {
         "name": "org_id",
@@ -3852,8 +3852,8 @@
   {
     "id": "version_pages",
     "role": "contributor",
-    "fr": "Consulter la couverture et les avertissements par page PDF",
-    "en": "Inspect PDF coverage and warnings by page",
+    "fr": "Vérifier la couverture et les couches de texte écartées par page PDF",
+    "en": "Inspect PDF coverage and discarded text layers by page",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/pages",
     "status": "200",
     "output": "Coverage · attention, items, processed, total",

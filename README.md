@@ -221,6 +221,10 @@ With 0028, open **Diagnostics → Inspect blocks**. Each block in a newly ready 
 
 From 0029, **Diagnostics → Page report** shows PDF coverage to contributors. In `make check`, `tests/test_page_recovery.py` verifies interruptions, concurrency and access. The Playwright OCR flow opens a four-page PDF. Back up files and database together before migration. Once a report exists, rollback requires restoring both backups with the previous release.
 
+Depuis 0030, une couche PDF suspecte déclenche une relecture. Consultez le [protocole et les résultats OCR](docs/validation/pdf-layers-fr.md). Terminez les relectures en cours et sauvegardez les volumes avant la migration. Après une première alerte, restaurez les sauvegardes et le code précédent pour revenir en arrière.
+
+From 0030, suspect PDF text layers trigger review. See the [OCR protocol and results](docs/validation/pdf-layers-en.md). Finish active reviews and back up the volumes before migration. After the first warning, restore the backups and previous code to roll back.
+
 ### Références et chiffres cités · References and figures
 
 Depuis la migration 0016, la recherche tient compte du titre et de la section. Dans **Assistant**, saisissez le code complet, par exemple `REF-4260`, puis ouvrez la citation pour comparer le chiffre et son unité. Une recherche peut retourner des références proches. L’assistant s’abstient si une référence composée demandée manque dans les huit résultats admissibles. Vérifier `tests/test_relevance.py` et le scénario `probes.spec.ts`. Sur PostgreSQL 17, prévoir une fenêtre de maintenance avec espace libre pour la réécriture des colonnes générées et des index. Sauvegarder la base et les fichiers avant migration. Mettre à jour API et worker ensemble. Retour vers 0015 avec les écritures suspendues et les versions précédentes des services.

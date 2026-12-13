@@ -618,6 +618,22 @@ def upgrade_originals(org: UUID) -> None:
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM pdf_pages WHERE document_id=:doc"), keys)
     command.downgrade(config, "0028")
+    command.upgrade(config, "0029")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0030")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO pdf_pages(org_id,document_id,version,number,total,status,
+            scanned,passages,characters,low_confidence,elapsed_ms,profile,layer_warning)
+            VALUES(:org,:doc,3,1,1,'blank',false,0,0,false,1,sha256('input'),'hidden')"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="PDF layer warnings"):
+        command.downgrade(config, "0029")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM pdf_pages WHERE document_id=:doc"), keys)
+    command.downgrade(config, "0029")
     command.upgrade(config, "head")
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200
