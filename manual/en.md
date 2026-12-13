@@ -186,6 +186,10 @@ SELECT count(*),sum(octet_length(markdown)) FROM article_drafts;
 SELECT count(*),sum(octet_length(content)) FROM draft_images;
 ```
 
+From 0043, keyed publication binds the receipt to the organization, member and operation in `article_publications`. The server reads it under lock, releases the transaction before parsing and checks again under lock before inserting the version and receipt. The version holds `submitted_draft`, `submitted_revision` and `submitted_audience`. Replay requires a current contributor grant, the same audience and a visible version. Deletion removes these markers and leaves a key without a document until membership deletion. Count receipts without extracting keys using `SELECT count(*), count(document_id) FROM article_publications`. If disconnected, repeat the same request. Check the version number in Location even after a later update. For a 409 conflict, check the requested revision and retrieve the original receipt before any new submission.
+
+Before 0043, pause writes and the worker, back up both volumes, apply migrations and resume with matching API and worker versions. Check health and simulate a lost response on an isolated instance. Rolling back to 0042 refuses to discard publication receipts. Restore the database and file backups together in that case.
+
 Submission embeds referenced images into Markdown. The verified original enters the version queue. Removing the draft, its images and their quota reservation shares the enqueue transaction. After a rejected human review, a contributor for that audience can resume the submitted text using Edit article. The worker extracts headings, alternative text and cells while excluding binary content from passages. Restoration uses the same bytes. Verify the active publication on each read, including images and citations. After a volume restore, reopen the published edition and the author’s draft, verify both image hashes and check denials from a different team.
 
 <!-- structured -->

@@ -387,6 +387,10 @@ export const fr = {
   draftDelete: "Supprimer ce brouillon et ses images ?",
   articlePublish: "Publier",
   articleConfirm: "Publier l’article ?",
+  articlePending: "Publication à confirmer",
+  articleLostReply:
+    "La connexion a été interrompue. Renvoyez la demande pour publier la révision enregistrée ou retrouver la version déjà transmise. Une seule version sera créée.",
+  articleResend: "Renvoyer la demande",
   articleSubmitted: "Article transmis pour indexation",
   articleQueue:
     "Les membres de cette audience pourront lire l’article après validation et indexation. La version actuelle reste accessible jusque-là.",
@@ -1437,6 +1441,10 @@ export const en: typeof fr = {
   draftDelete: "Delete this draft and its images?",
   articlePublish: "Publish",
   articleConfirm: "Publish the article?",
+  articlePending: "Publication unconfirmed",
+  articleLostReply:
+    "The connection was interrupted. Resend the request to publish the saved revision or recover the version already submitted. Only one version will be created.",
+  articleResend: "Resend request",
   articleSubmitted: "Article submitted for indexing",
   articleQueue:
     "This audience can read the article after review and indexing. Any current version stays available until then.",

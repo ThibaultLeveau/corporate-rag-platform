@@ -1011,6 +1011,20 @@ export const fr: Task[] = [
     fix: "Si une nouvelle version existe déjà, conservez vos changements avant d’abandonner le brouillon et de modifier la dernière version. Après un refus de validation, utilisez Modifier l’article.",
   },
   {
+    id: "article-resend",
+    role: "contributor",
+    title: "Reprendre après une coupure pendant la publication",
+    first:
+      "Après avoir confirmé Publier, attendez le retour dans Documents. Si Publication à confirmer apparaît, gardez le dialogue ouvert et rétablissez la connexion.",
+    second:
+      "Choisissez Renvoyer la demande. Cette action peut publier la révision si le serveur n’avait pas reçu votre première demande.",
+    caption:
+      "Une seule demande pour la révision enregistrée, même après une coupure",
+    result:
+      "Vous retrouvez le même document et une seule nouvelle version. Suivez son état dans Traitement. Les lecteurs gardent la version publiée jusqu’à la fin de l’indexation.",
+    fix: "Si vous avez fermé le dialogue, vérifiez Documents puis Mes brouillons avant de recommencer. En cas de perte d’accès, demandez au responsable de vérifier votre délégation.",
+  },
+  {
     id: "article-read",
     role: "member",
     title: "Lire l’article derrière une citation",
@@ -2490,6 +2504,19 @@ export const en: Task[] = [
     result:
       "The previous version stays available until the new version is published. The submitted draft leaves My drafts.",
     fix: "If a new version already exists, keep your changes before discarding the draft and editing the latest version. After a rejected review, use Edit article.",
+  },
+  {
+    id: "article-resend",
+    role: "contributor",
+    title: "Resume after losing the connection during publication",
+    first:
+      "After confirming Publish, wait for Documents to open. If Publication unconfirmed appears, keep the dialog open and reconnect.",
+    second:
+      "Select Resend request. This may publish the saved revision if the server never received your first request.",
+    caption: "One request for the saved revision even after a lost connection",
+    result:
+      "You get the same document and a single new version. Track its status in Processing. Readers keep the published version until indexing finishes.",
+    fix: "If you closed the dialog, check Documents and then My drafts before you start again. If access was lost, ask the owner to check your publishing grant.",
   },
   {
     id: "article-read",

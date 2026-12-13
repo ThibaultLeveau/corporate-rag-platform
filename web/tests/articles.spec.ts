@@ -269,12 +269,48 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   await button(t.articlePreview).click();
   await expect(page.locator(".articleProse strong")).toHaveText(summary);
   await button(t.articlePublish).press("Enter");
-  const confirm = dialog
-    .last()
+  const confirm = page
+    .getByRole("dialog", { name: t.articleConfirm, exact: true })
     .getByRole("button", { name: t.articlePublish, exact: true });
+  await expect(confirm).toBeVisible();
   await confirm.focus();
   await capture("article-publish");
-  await page.keyboard.press("Enter");
+  let publicationKey = "",
+    status = "";
+  const endpoint = url + "/publish";
+  await page.route(
+    endpoint,
+    async (route) => {
+      publicationKey = route.request().headers()["idempotency-key"] ?? "";
+      const response = await route.fetch();
+      expect(response.status()).toBe(202);
+      status = response.headers().location ?? "";
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await confirm.press("Enter");
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog).toContainText(t.articleLostReply);
+  expect(publicationKey).toMatch(/^[a-f0-9-]{36}$/);
+  expect(status).toMatch(/\/versions\/1\/diagnostic$/);
+  expect((await request.get(status)).status()).toBe(404);
+  expect((await page.request.get(url)).status()).toBe(404);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const resend = button(t.articleResend);
+  await resend.focus();
+  await expect(resend).toBeFocused();
+  await expect(resend).toBeInViewport({ ratio: 1 });
+  await capture("article-resend");
+  const accepted = page.waitForResponse(
+    (r) => r.url().endsWith(endpoint) && r.request().method() === "POST",
+  );
+  await resend.press("Enter");
+  const recovered = await accepted;
+  expect(recovered.status()).toBe(202);
+  expect(recovered.request().headers()["idempotency-key"]).toBe(publicationKey);
+  expect(recovered.headers().location).toBe(status);
+  expect((await recovered.json()).latest.number).toBe(1);
   await expect(page.getByText(t.articleSubmitted)).toBeVisible();
   await expect(
     page.locator(".docRow").filter({ hasText: title }),
