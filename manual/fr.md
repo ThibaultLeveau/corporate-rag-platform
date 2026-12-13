@@ -135,6 +135,26 @@ FROM documents;
 
 Si le contenu expire pendant le traitement, contrôler l’état d’échec `content_expired`. Après renouvellement volontaire, relancer la version si nécessaire. Une réindexation en ligne ignore les publications expirées et écarte leurs vecteurs en attente au basculement. Une réindexation hors ligne s’annule si une échéance active passe pendant l’opération. Relancer sur le périmètre à jour. Le renouvellement d’une publication compatible rend à nouveau visibles les réponses dont toutes les dépendances sont lisibles. En cas de modèle incompatible, le document attend une nouvelle publication. Le serveur restaure l’original vérifié dans une nouvelle version, sauf si une édition plus récente existe déjà. Traiter celle-ci depuis les documents. Une archive doit ensuite être rétablie séparément. Vérifier après restauration des volumes les échéances en UTC, le responsable, la version révisée et le refus du fichier expiré, depuis un lecteur et un contributeur.
 
+<!-- monitoring -->
+## Suivi et diagnostic de l’indexation
+
+Chaque prise de bail incrémente `versions.runs`, y compris une reprise après validation. Les mesures en millisecondes reposent sur l’horloge de PostgreSQL. Le changement de phase et son horodatage sont liés à la même écriture sous bail. Une reprise réinitialise les mesures, sauf l’extraction conservée pour la copie relue. L’attente humaine est exclue. Les temps comprennent les accès à la base et la contention pendant la phase. Une restauration d’une copie corrigée peut ne pas exécuter le parseur. Un traitement antérieur à 0015 n’a pas de chronométrage rétroactif.
+
+Le contrôle d’intégrité couvre la reprise de l’original et les vérifications initiales. L’extraction inclut le parseur isolé, l’OCR local éventuel et la normalisation. Le calcul vectoriel couvre le découpage pour le modèle, la recherche des vecteurs réutilisables et les calculs nécessaires. La publication comprend l’index lexical, les vecteurs, les vérifications de droits et l’écriture du fichier avant le basculement atomique. Les mesures concernent l’import d’une version. Un changement de modèle global ne les réécrit pas.
+
+Seuls les contributeurs habilités accèdent aux diagnostics de leur périmètre. Les compteurs de qualité indiquent les caractères des passages, y compris les chevauchements, les répétitions exactes au-delà de la première occurrence et les caractères de remplacement U+FFFD. Un doublon peut être légitime. Les pages et diapositives ne comptent que les numéros distincts ayant produit du texte. Les scores OCR sont ceux des passages d’origine et le seuil celui de la politique appliquée lors du calcul. Les mesures ne contiennent ni extrait, ni identité, ni jeton de travail. Elles disparaissent avec la version.
+
+```sql
+SELECT count(*) FILTER (WHERE state='pending' AND available < now()-interval '3 minutes') AS waiting,
+       count(*) FILTER (WHERE state='indexing' AND available<=now()) AS overdue,
+       count(*) FILTER (WHERE state='review') AS reviewing
+FROM versions;
+SELECT count(*) AS deferred, min(created) AS oldest, max(failures) AS attempts
+FROM file_purges WHERE failures>0;
+```
+
+En cas de retard, vérifier le worker, sa dernière pulsation, la charge de la file, l’espace disque, PostgreSQL puis la destination d’embedding. Consulter uniquement le code et l’identifiant de corrélation. Une reprise automatique intervient au bout de cinq secondes pour une erreur temporaire et au plus trois essais par cycle. Un bail abandonné redevient éligible après trois minutes. Une suppression en échec conserve sa demande et réessaie après une minute, sans bloquer les autres fichiers. Un avertissement `purge deferred` ne contient que la référence de l’événement et le type d’erreur. Corriger les droits du volume et surveiller la disparition de la demande. Ne jamais vider la file à la main.
+
 <!-- retrieval -->
 ## Recherche, génération et confidentialité
 
@@ -185,6 +205,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Installation Linux et migrations
+
+Pour 0014 vers 0015, terminer les travaux actifs, arrêter les écritures et sauvegarder ensemble la base et le volume des originaux. Appliquer Alembic et mettre à niveau l’API et le worker ensemble. Contrôler une extraction, les durées, une reprise de bail et les purges. Avec les écritures arrêtées, `alembic downgrade 0014` retire les mesures et les compteurs d’échecs. Les demandes de purge subsistent. Revenir aux images 0014. Pour préserver les diagnostics, restaurer les deux volumes compatibles sur une instance isolée et vérifier les mesures et les refus.
 
 Pour 0013 vers 0014, terminer les indexations, arrêter les écritures et sauvegarder ensemble base et fichiers. Appliquer Alembic puis mettre à niveau l’API et le worker ensemble. Contrôler la révision 0014 et l’absence d’échéance sur un document existant. Avant utilisation, revenir avec `alembic downgrade 0013` et les images précédentes. Après programmation ou confirmation, le retour arrière refuse de perdre le suivi. Restaurer la sauvegarde et les images correspondantes en isolation puis vérifier l’expiration avant réouverture.
 

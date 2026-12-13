@@ -390,6 +390,18 @@ operations = {
         "Rename the document without changing its audience",
         '{title:"Support P1"}',
     ),
+    "ingestion_queue": (
+        "contributor",
+        "Suivre l’indexation des versions les plus récentes dans un périmètre",
+        "Monitor processing of the latest versions in a scope",
+        "",
+    ),
+    "version_diagnostic": (
+        "contributor",
+        "Contrôler le traitement et la qualité d’une version",
+        "Inspect processing and extraction quality for a version",
+        "",
+    ),
     "list_maintenance": (
         "contributor",
         "Retrouver les contenus à réviser ou à renouveler",
@@ -642,6 +654,10 @@ def generate() -> None:
         url = re.sub(r"{(\w+)}", lambda m: "$" + str(m.group(1)).upper(), str(path))
         if action == "disconnect_provider":
             url += "?provider=$PROVIDER"
+        if action == "retry_index":
+            url += "?expected_latest=$VERSION"
+        if action == "ingestion_queue":
+            url += "?team_id=$TEAM_ID&view=ready&offset=0&limit=20"
         if action == "list_maintenance":
             url += "?view=mine&offset=0&limit=20"
         if action == "list_contributors":

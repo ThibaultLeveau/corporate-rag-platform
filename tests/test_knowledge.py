@@ -512,7 +512,13 @@ def test_unknown_scope_empty_scope_and_stale_task(operator: TestClient) -> None:
     assert not (library.FILES / str(job.storage)).exists()
     assert owner.get(url + "/versions/1/file").status_code == 404
     assert owner.delete(url).is_success
-    with patch("pathlib.Path.unlink", side_effect=OSError), pytest.raises(OSError):
-        ingestion.purge()
+    with patch("pathlib.Path.unlink", side_effect=OSError):
+        assert ingestion.purge()
+    assert not ingestion.purge()
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(text("SELECT count(*) FROM file_purges WHERE failures=1")) >= 2
+        )
+        conn.execute(text("UPDATE file_purges SET available=now()"))
     assert ingestion.purge()
     assert not ingestion.purge()

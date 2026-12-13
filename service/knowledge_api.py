@@ -11,6 +11,7 @@ from service import (
     articles,
     assistant,
     conversations,
+    diagnostics,
     embeddings,
     filing,
     folders,
@@ -408,9 +409,20 @@ def replace_document(
 
 
 @router.post(doc + "/retry", status_code=202)
-def retry_index(org_id: UUID, document_id: UUID, db: Db, user: User) -> s.Document:
+def retry_index(
+    org_id: UUID,
+    document_id: UUID,
+    db: Db,
+    user: User,
+    expected_latest: Annotated[int | None, Query(ge=1, le=2147483647)] = None,
+) -> s.Document:
     identity.limit("upload:" + str(user.id), 30)
-    return library.retry(db, visibility(db, org_id, user, lock=True), document_id)
+    return library.retry(
+        db,
+        visibility(db, org_id, user, lock=True),
+        document_id,
+        expected_latest=expected_latest,
+    )
 
 
 @router.get(
@@ -879,4 +891,41 @@ def expire_document(
 ) -> maintenance.Policy:
     return maintenance.expire(
         db, visibility(db, org_id, user, lock=True), document_id, data.revision
+    )
+
+
+@router.get(org + "/ingestion")
+def ingestion_queue(
+    org_id: UUID,
+    db: Db,
+    user: User,
+    view: diagnostics.QueueFilter = "all",
+    title: Annotated[str, Query(max_length=96)] = "",
+    branch_id: UUID | None = None,
+    team_id: UUID | None = None,
+    folder_id: UUID | None = None,
+    include_subfolders: bool = False,
+    offset: Offset = 0,
+    limit: Limit = 25,
+) -> diagnostics.Queue:
+    try:
+        scope = s.Selection(
+            branch_id=branch_id,
+            team_id=team_id,
+            folder_id=folder_id,
+            include_subfolders=include_subfolders,
+        )
+    except ValidationError:
+        raise Problem("invalid", 422) from None
+    return diagnostics.queue(
+        db, visibility(db, org_id, user, lock=True), scope, title, view, offset, limit
+    )
+
+
+@router.get(doc + "/versions/{version}/diagnostic")
+def version_diagnostic(
+    org_id: UUID, document_id: UUID, version: VersionNumber, db: Db, user: User
+) -> diagnostics.Diagnostic:
+    return diagnostics.diagnose(
+        db, visibility(db, org_id, user, lock=True), document_id, version
     )

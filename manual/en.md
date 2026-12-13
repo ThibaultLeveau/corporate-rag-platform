@@ -135,6 +135,26 @@ FROM documents;
 
 For expiry during ingestion look for the `content_expired` failure. After explicit renewal retry the version if needed. Online reindexing ignores expired publications and removes their staged vectors at cutover. Offline reindexing rolls back if an active deadline passes during the operation. Restart with the current set of sources. Renewing a compatible publication reveals answers whose dependencies are all readable again. Incompatible models require a new publication. The server restores the verified original in a new version unless a newer edition already exists. Handle that edition in Documents. Archives still require a separate restore. After volume recovery verify UTC deadlines, the content owner, the reviewed version and denied access to the expired file from both reader and contributor accounts.
 
+<!-- monitoring -->
+## Indexing activity and diagnostics
+
+Each lease increments `versions.runs`, including resumption after approval. PostgreSQL measures milliseconds. Phase changes and timestamps share the same leased write. A restart resets the timings except for the extraction retained with a reviewed copy. Human waiting time is excluded. Timings include database access and contention during the phase. Restoring a corrected copy can skip parsing. Processing before 0015 has no retroactive timings.
+
+Integrity covers original recovery and initial checks. Extraction includes the isolated parser, any local OCR and normalization. Embedding covers model-aware splitting, lookup of reusable vectors and required computation. Publication includes the lexical index, vectors, permission checks and file write before atomic cutover. Measurements describe version import. A global model change does not rewrite them.
+
+Only authorized contributors can read diagnostics within their scope. Quality counts include passage characters with overlaps, exact repeats beyond the first occurrence and U+FFFD replacement characters. A duplicate may be legitimate. Page and slide counts only include distinct numbers yielding text. OCR scores reflect original passages and the threshold uses the policy applied when measuring. Measurements contain no excerpt, identity or job token. They disappear with the version.
+
+```sql
+SELECT count(*) FILTER (WHERE state='pending' AND available < now()-interval '3 minutes') AS waiting,
+       count(*) FILTER (WHERE state='indexing' AND available<=now()) AS overdue,
+       count(*) FILTER (WHERE state='review') AS reviewing
+FROM versions;
+SELECT count(*) AS deferred, min(created) AS oldest, max(failures) AS attempts
+FROM file_purges WHERE failures>0;
+```
+
+For delays, check the worker, its latest heartbeat, backlog, disk space, PostgreSQL and the embedding destination. Inspect only the code and correlation ID. A transient error retries after five seconds with at most three attempts per cycle. An abandoned lease becomes eligible after three minutes. A failed deletion retains its request and retries after a minute without blocking other files. The `purge deferred` warning includes only an event reference and the error type. Correct volume permissions and monitor the request until it disappears. Never clear the queue manually.
+
 <!-- retrieval -->
 ## Retrieval, generation and privacy
 
@@ -185,6 +205,8 @@ docker compose exec db psql -U corporate -c "SELECT count(*),min(created) FROM f
 
 <!-- deployment -->
 ## Linux installation and migrations
+
+For 0014 to 0015, finish active work, stop writes and back up the database and originals together. Apply Alembic and update the API and worker together. Check an extraction, timings, lease recovery and purges. With writes stopped, `alembic downgrade 0014` removes measurements and failure counters. Purge requests remain. Revert to the 0014 images. To retain diagnostics, restore both compatible volumes on an isolated instance and verify measurements and denials.
 
 For 0013 to 0014, finish indexing work, stop writes and back up the database and files together. Apply Alembic and upgrade the API and worker together. Check revision 0014 and confirm that a pre-existing document has no deadline. Before first use, roll back with `alembic downgrade 0013` and the previous images. After a schedule or review is recorded, downgrade refuses to discard it. Restore the matching backup and images in isolation, then verify expiry before reopening.
 

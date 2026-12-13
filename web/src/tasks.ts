@@ -345,6 +345,59 @@ export const fr: Task[] = [
     fix: "Si le fichier lui-même est invalide, fournissez une nouvelle version corrigée dans Documents. Un fichier refusé avant envoi exige un nouveau lot.",
   },
   {
+    id: "ingestion",
+    role: "contributor",
+    title: "Suivre l’indexation d’une équipe",
+    first:
+      "Dans Documents, ouvrez le Centre d’import, puis Suivi de l’indexation. Choisissez le périmètre et, si nécessaire, un dossier. Cochez Inclure les sous-dossiers pour les ajouter.",
+    second:
+      "Repérez les états qui demandent votre intervention. Filtrez par titre ou choisissez En retard pour les éléments dont le traitement tarde.",
+    caption:
+      "Versions récentes accessibles et filtres d’état dans le centre d’import",
+    result:
+      "Les compteurs portent sur la dernière version de chaque contenu que vous pouvez modifier. Les lots personnels restent privés.",
+    fix: "Si l’attente se prolonge après actualisation, communiquez le numéro de version et l’étape à votre administrateur.",
+  },
+  {
+    id: "diagnostic-retry",
+    role: "contributor",
+    title: "Comprendre et relancer un échec",
+    first:
+      "Dans Suivi de l’indexation, sélectionnez Échec puis le titre du document. Vérifiez le numéro de version et l’étape signalée en rouge.",
+    second:
+      "Lisez la cause avant de choisir Réessayer. Réservez cette action aux problèmes corrigés ou temporaires. Pour un PDF illisible, revenez à Documents et remplacez le fichier.",
+    caption: "Diagnostic d’un PDF illisible et étape d’extraction en échec",
+    result:
+      "Réessayer ne relance que la version sélectionnée. Une édition déjà publiée reste accessible pendant le traitement.",
+    fix: "En cas de conflit, actualisez la liste. Une empreinte incorrecte exige un nouveau dépôt du fichier original.",
+  },
+  {
+    id: "diagnostic",
+    role: "contributor",
+    title: "Vérifier la qualité d’une version",
+    first:
+      "Dans Documents, ouvrez les actions d’un document puis choisissez Diagnostic près de la version à examiner.",
+    second:
+      "Consultez Données extraites. Comparez les passages, les caractères et les cellules avec le fichier. Contrôlez les caractères de remplacement ou les répétitions inhabituelles dans l’aperçu.",
+    caption: "Détail d’une version publiée et mesures de l’extraction",
+    result:
+      "Les durées sont affichées en millisecondes. Un tiret indique une mesure absente. Un passage long peut produire plusieurs vecteurs.",
+    fix: "Pour une ancienne version sans mesures, comparez les extraits disponibles. Si le texte est illisible, vérifiez l’encodage puis remplacez le fichier.",
+  },
+  {
+    id: "diagnostic-ocr",
+    role: "contributor",
+    title: "Contrôler la reconnaissance avant publication",
+    first:
+      "Dans Suivi de l’indexation, choisissez À vérifier, puis ouvrez le scan. Repérez la confiance minimale et le nombre de passages sous le seuil.",
+    second:
+      "Choisissez Vérifier le texte. Comparez chaque passage à son image et enregistrez les corrections avant de confirmer la publication.",
+    caption: "Contrôle de la confiance OCR et accès à la relecture du scan",
+    result:
+      "Le nombre de corrections évolue après enregistrement. La confiance reste celle de la lecture initiale.",
+    fix: "Si le scan est trop flou, refusez la version et remplacez-la par une copie plus lisible.",
+  },
+  {
     id: "import-limits",
     role: "owner",
     title: "Régler les limites d’import",
@@ -1164,6 +1217,59 @@ export const en: Task[] = [
     result:
       "Only the selected file is retried. Remove from history clears tracking while keeping submitted documents. Your history is private and retained for thirty days.",
     fix: "If a file is invalid, submit a corrected version in Documents. A file rejected before submission needs a new batch.",
+  },
+  {
+    id: "ingestion",
+    role: "contributor",
+    title: "Track indexing for a team",
+    first:
+      "In Documents, open Import center, then Indexing activity. Choose a scope and, if needed, a folder. Check Include subfolders to add them.",
+    second:
+      "Look for statuses that need action. Filter by title or choose Delayed to find work that is taking longer.",
+    caption:
+      "Latest accessible versions and status filters in the import center",
+    result:
+      "The counts cover the latest version of each item you can edit. Personal batches remain private.",
+    fix: "If the delay persists after refreshing, tell your administrator the version number and processing step.",
+  },
+  {
+    id: "diagnostic-retry",
+    role: "contributor",
+    title: "Investigate and retry a failure",
+    first:
+      "In Indexing activity, select Failed then the document title. Check the version number and the step in red.",
+    second:
+      "Read the cause before selecting Retry. Reserve this action for temporary or resolved issues. For an unreadable PDF, return to Documents and replace the file.",
+    caption: "Diagnostics showing the failed extraction of an unreadable PDF",
+    result:
+      "Retry only submits the selected version again. An existing published edition remains available during processing.",
+    fix: "On conflict, refresh the list. A checksum mismatch requires a new upload of the original file.",
+  },
+  {
+    id: "diagnostic",
+    role: "contributor",
+    title: "Check extraction quality for a version",
+    first:
+      "In Documents, open the actions for a document, then select Diagnostics next to the version to inspect.",
+    second:
+      "Check Extracted data. Compare the passages, characters and cells with the file. Check the preview for replacement characters or unusual repetition.",
+    caption: "Published version details and extraction measurements",
+    result:
+      "Times are shown in milliseconds. A dash means no measurement is available. One long passage can produce several vectors.",
+    fix: "For an older version without measurements, compare available excerpts. If text is unreadable, check its encoding and replace the file.",
+  },
+  {
+    id: "diagnostic-ocr",
+    role: "contributor",
+    title: "Check recognition before publication",
+    first:
+      "In Indexing activity, choose In review and open the scan. Check the lowest confidence and the number of passages below the threshold.",
+    second:
+      "Choose Review text. Compare each passage with the image and save corrections before confirming publication.",
+    caption: "OCR confidence and access to review for a scanned document",
+    result:
+      "The correction count changes after saving. Confidence still reflects the original reading.",
+    fix: "If the scan is too blurry, reject the version and replace it with a clearer copy.",
   },
   {
     id: "import-limits",

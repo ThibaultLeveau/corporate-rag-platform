@@ -47,6 +47,8 @@ stack stop worker app
 counts="SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM memberships),
   (SELECT count(*) FROM teams), (SELECT count(*) FROM documents),
   (SELECT count(*) FROM versions), (SELECT count(*) FROM passages),
+  (SELECT count(*) FROM versions WHERE quality IS NOT NULL),
+  (SELECT sum(runs) FROM versions), (SELECT sum(window_count) FROM versions),
   (SELECT count(*) FROM turns), (SELECT count(*) FROM dependencies),
   (SELECT count(*) FROM passage_parts), (SELECT count(*) FROM search_checks), (SELECT count(*) FROM check_documents),
   (SELECT count(*) FROM documents WHERE steward IS NOT NULL OR expires_at IS NOT NULL OR reviewed_at IS NOT NULL),

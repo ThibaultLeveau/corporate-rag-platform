@@ -1,0 +1,483 @@
+import { useState, useRef, useEffect } from "react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  FileText,
+  FilePenLine,
+  RotateCcw,
+  ScanText,
+} from "lucide-react";
+import {
+  api,
+  read,
+  params,
+  Failure,
+  useLoad,
+  useWork,
+  type Org,
+  type Model,
+} from "./client";
+import {
+  Header,
+  Modal,
+  Loading,
+  Feedback,
+  SearchBox,
+  type Close,
+} from "./shared";
+import { FolderChoice, Recursive, useFolders, type Option } from "./folders";
+import {
+  Pager,
+  ScopeSelect,
+  scopeOf,
+  scopeKey,
+  useRefresh,
+  useTerm,
+} from "./knowledge";
+import { useText, message, type Messages } from "./i18n";
+import { Review } from "./review";
+import "./diagnostics.css";
+
+const endpoint = "/api/v1/organizations/{org_id}/ingestion";
+const report =
+  "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic";
+const phases = ["integrity", "extraction", "embedding", "publication"] as const;
+const phaseNames = {
+  integrity: "diagIntegrity",
+  extraction: "diagAnalysis",
+  embedding: "diagEmbedding",
+  publication: "diagPublish",
+} as const satisfies Record<
+  NonNullable<Model["Diagnostic"]["phase"]>,
+  keyof Messages
+>;
+const views = [
+  "all",
+  "processing",
+  "review",
+  "failed",
+  "ready",
+  "delayed",
+] as const;
+type View = (typeof views)[number];
+const filters = {
+  all: "diagAll",
+  processing: "batchProcessing",
+  review: "review",
+  failed: "failed",
+  ready: "ready",
+  delayed: "diagDelay",
+} as const satisfies Record<View, keyof Messages>;
+
+function Status({ item }: { item: Model["QueueEntry"] }) {
+  const { t } = useText();
+  return (
+    <span
+      className={
+        "pill " +
+        (item.delayed
+          ? "due"
+          : item.state === "ready"
+            ? "green"
+            : item.state === "failed"
+              ? "red"
+              : "")
+      }
+    >
+      {item.delayed ? t.diagDelay : t[item.state]}
+    </span>
+  );
+}
+
+function phaseLabel(t: Messages, item: Model["QueueEntry"]) {
+  if (item.state === "pending") return t.diagWaiting;
+  if (item.state === "review") return t.review;
+  return item.phase ? t[phaseNames[item.phase]] : "—";
+}
+
+export function Processing({
+  org,
+  options,
+  initialScope,
+  initialFolder,
+  close,
+}: {
+  org: Org;
+  options: Option[];
+  initialScope: string;
+  initialFolder: string;
+  close: Close;
+}) {
+  const { t, number, date } = useText();
+  const [scope, choose] = useState(initialScope);
+  const [folder, select] = useState(initialFolder);
+  const [recursive, include] = useState(false);
+  const [view, setView] = useState<View>("all");
+  const [selected, open] = useState<{ doc: string; version: number }>();
+  const { filter, type, title, page, move } = useTerm();
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => back.current?.focus(), []);
+  const folders = useFolders(org, scope);
+  const query = {
+    ...scopeOf(scope),
+    folder_id: folder || undefined,
+    include_subfolders: !!folder && recursive,
+    title,
+    view,
+    offset: page * 20,
+    limit: 20,
+  };
+  const state = useLoad(
+    () => read(api.GET(endpoint, { params: { ...params(org.id), query } })),
+    JSON.stringify([org.id, query]),
+  );
+  useRefresh(state.reload, 5000);
+  const data = state.value;
+  const total = data
+    ? data.ready + data.failed + data.review + data.processing
+    : 0;
+  const exit = () => {
+    open(undefined);
+    state.reload();
+  };
+  return (
+    <section className="importCenter processing">
+      <button className="batchBack" ref={back} onClick={close}>
+        <ArrowLeft />
+        {t.importCenter}
+      </button>
+      <Header title={t.monitor} />
+      <p className="monitorHint">{t.diagVisible}</p>
+      <div className="monitorFilter">
+        <SearchBox
+          label={t.searchDocs}
+          value={filter}
+          maxLength={96}
+          change={type}
+        />
+        <ScopeSelect
+          items={options}
+          value={scope}
+          change={(key) => {
+            choose(key);
+            select("");
+            include(false);
+            move(0);
+          }}
+        />
+        <FolderChoice
+          hideLabel
+          folder={folder}
+          items={folders.value?.filter((f) => f.editable) ?? []}
+          options={options}
+          root={t.allFolders}
+          change={(id) => {
+            select(id);
+            include(false);
+            move(0);
+          }}
+        />
+      </div>
+      {folders.error && <Loading state={folders} />}
+      {folder && (
+        <Recursive
+          checked={recursive}
+          change={(checked) => {
+            include(checked);
+            move(0);
+          }}
+        />
+      )}
+      <div className="monitorViews" role="group" aria-label={t.diagFilter}>
+        {views.map((v) => (
+          <button
+            key={v}
+            aria-pressed={v === view}
+            onClick={() => {
+              setView(v);
+              move(0);
+            }}
+          >
+            {t[filters[v]]}
+            <span>{data ? number(v === "all" ? total : data[v]) : "—"}</span>
+          </button>
+        ))}
+      </div>
+      {!data ? (
+        <Loading state={state} />
+      ) : (
+        <>
+          {!data.items.length ? (
+            <div className="box empty">
+              <p>{t.policyEmpty}</p>
+            </div>
+          ) : (
+            <div className="box">
+              <div
+                className="reviewLine reviewLabels monitorLine"
+                aria-hidden="true"
+              >
+                <span>
+                  {t.policyTitle} · {number(data.total)}
+                </span>
+                <span>{t.diagDate}</span>
+                <span>{t.diagPhase}</span>
+                <span>{t.status}</span>
+              </div>
+              {data.items.map((item) => {
+                const Icon = item.article ? FilePenLine : FileText;
+                return (
+                  <button
+                    key={item.document_id}
+                    className="reviewLine monitorLine"
+                    onClick={() =>
+                      open({ doc: item.document_id, version: item.number })
+                    }
+                  >
+                    <span className="reviewName">
+                      <Icon />
+                      <span>
+                        <strong>{item.title}</strong>
+                        <small>
+                          {options.find((o) => o.key === scopeKey(item))?.label}{" "}
+                          · v{number(item.number)}
+                        </small>
+                      </span>
+                    </span>
+                    <span>
+                      <small>{t.diagDate}</small>
+                      {date(item.created)}
+                    </span>
+                    <span>
+                      <small>{t.diagPhase}</small>
+                      {phaseLabel(t, item)}
+                    </span>
+                    <Status item={item} />
+                    <ChevronRight />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <Pager page={page} move={move} more={data.total > (page + 1) * 20} />
+        </>
+      )}
+      {selected && (
+        <Diagnostic org={org} {...selected} close={exit} finish={exit} />
+      )}
+    </section>
+  );
+}
+
+function Extraction({ quality }: { quality: Model["Quality"] }) {
+  const { t, number } = useText();
+  return (
+    <>
+      <h3>{t.diagInput}</h3>
+      <dl className="diagnosticGrid">
+        <dt>{t.diagPassages}</dt>
+        <dd>{number(quality.passages)}</dd>
+        <dt>{t.diagChars}</dt>
+        <dd>{number(quality.characters)}</dd>
+        {quality.pages_with_text > 0 && (
+          <>
+            <dt>{t.diagPages}</dt>
+            <dd>{number(quality.pages_with_text)}</dd>
+          </>
+        )}
+        {quality.slides_with_text > 0 && (
+          <>
+            <dt>{t.diagSlides}</dt>
+            <dd>{number(quality.slides_with_text)}</dd>
+          </>
+        )}
+        {quality.cell_passages > 0 && (
+          <>
+            <dt>{t.diagCells}</dt>
+            <dd>{number(quality.cell_passages)}</dd>
+          </>
+        )}
+        <dt>{t.diagRepeat}</dt>
+        <dd>{number(quality.repeated_passages)}</dd>
+        <dt>{t.diagReplacement}</dt>
+        <dd>{number(quality.replacement_characters)}</dd>
+        {quality.confidence_min !== null && (
+          <>
+            <dt>{t.reviewCount}</dt>
+            <dd>{number(quality.ocr_passages)}</dd>
+            <dt>{t.correctionCount}</dt>
+            <dd>{number(quality.corrected)}</dd>
+            <dt>{t.diagMin}</dt>
+            <dd>{number(quality.confidence_min)} / 100</dd>
+            <dt>
+              {t.diagBelow} ({number(quality.threshold)})
+            </dt>
+            <dd>{number(quality.below_threshold)}</dd>
+          </>
+        )}
+      </dl>
+      {quality.ocr_passages > 0 && (
+        <p className="monitorHint">{t.diagOriginal}</p>
+      )}
+      {quality.replacement_characters > 0 && (
+        <p className="error">{t.diagQualityWarning}</p>
+      )}
+    </>
+  );
+}
+
+export function Diagnostic({
+  org,
+  doc,
+  version,
+  close,
+  finish,
+}: {
+  org: Org;
+  doc: string;
+  version: number;
+  close: Close;
+  finish: Close;
+}) {
+  const { t, number, date } = useText();
+  const [review, edit] = useState<Model["Document"]>();
+  const work = useWork();
+  const path = { org_id: org.id, document_id: doc };
+  const state = useLoad(
+    () => read(api.GET(report, { params: { path: { ...path, version } } })),
+    JSON.stringify([org.id, doc, version]),
+  );
+  const data = state.value;
+  useRefresh(
+    state.reload,
+    data?.state === "pending" || data?.state === "indexing" ? 2000 : 8000,
+  );
+  const current = data?.latest === version;
+  const retry = async () => {
+    await read(
+      api.POST("/api/v1/organizations/{org_id}/documents/{document_id}/retry", {
+        params: { path, query: { expected_latest: version } },
+      }),
+    );
+    finish();
+  };
+  const open = async () => {
+    const item = await read(
+      api.GET("/api/v1/organizations/{org_id}/documents/{document_id}", {
+        params: { path },
+      }),
+    );
+    if (item.latest.number !== version || item.latest.state !== "review")
+      throw new Failure("review_conflict");
+    edit(item);
+  };
+  return (
+    <Modal title={t.diagnostic} close={close} busy={work.busy}>
+      {!data ? (
+        <Loading state={state} />
+      ) : (
+        <div className="versionReport">
+          <div className="row split">
+            <strong>
+              {data.title} · v{number(version)}
+            </strong>
+            <Status item={data} />
+          </div>
+          <p className="monitorHint">
+            {data.format.toUpperCase()} · {date(data.created)}
+            {data.published
+              ? " · " + t.diagPrevious + " v" + number(data.published)
+              : ""}
+          </p>
+          {data.delayed && <p className="error">{t.diagDelayed}</p>}
+          {data.error && <p className="error">{message(t, data.error)}</p>}
+          {data.runs == null ? (
+            <p className="monitorHint">
+              {data.state === "pending" || data.state === "indexing"
+                ? t.diagWaiting
+                : t.diagUnavailable}
+            </p>
+          ) : (
+            <>
+              <h3>{t.diagDurations}</h3>
+              <dl className="diagnosticGrid">
+                <dt>{t.diagRuns}</dt>
+                <dd>{number(data.runs)}</dd>
+                {phases.map((phase) => {
+                  const duration = data.timings_ms[phase];
+                  const active =
+                    phase === data.phase && data.state === "indexing";
+                  const failed =
+                    phase === data.phase &&
+                    data.state === "failed" &&
+                    data.error !== "review_rejected" &&
+                    data.error !== "superseded";
+                  return (
+                    <div key={phase} className={failed ? "phaseFailure" : ""}>
+                      <dt>{t[phaseNames[phase]]}</dt>
+                      <dd>
+                        {active
+                          ? t.diagNow
+                          : duration != null
+                            ? number(duration) + " ms"
+                            : "—"}
+                        {failed ? " · " + t.failed : ""}
+                      </dd>
+                    </div>
+                  );
+                })}
+                {data.window_count != null && (
+                  <>
+                    <dt>{t.diagVectors}</dt>
+                    <dd>{number(data.window_count)}</dd>
+                  </>
+                )}
+                {data.reused_count != null && (
+                  <>
+                    <dt>{t.diagReused}</dt>
+                    <dd>{number(data.reused_count)}</dd>
+                  </>
+                )}
+              </dl>
+            </>
+          )}
+          {data.quality && <Extraction quality={data.quality} />}
+          <Feedback work={work} />
+          {current && data.state === "review" && (
+            <button
+              className="primary"
+              disabled={work.busy}
+              onClick={() => void work.run(open)}
+            >
+              <ScanText />
+              {t.reviewOpen}
+            </button>
+          )}
+          {current &&
+            data.state === "failed" &&
+            data.error !== "integrity_failed" && (
+              <button
+                className="primary"
+                disabled={work.busy}
+                onClick={() => void work.run(retry)}
+              >
+                <RotateCcw />
+                {t.retry}
+              </button>
+            )}
+          {review && (
+            <Review
+              org={org}
+              doc={review}
+              close={() => {
+                edit(undefined);
+                state.reload();
+              }}
+              finish={finish}
+            />
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}

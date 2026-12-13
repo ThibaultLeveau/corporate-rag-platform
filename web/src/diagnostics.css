@@ -1,0 +1,162 @@
+.monitorHint,
+.monitorLine > span:not(.reviewName, .pill),
+.diagnosticGrid dt {
+  color: var(--muted);
+  font-weight: 450;
+}
+.monitorHint {
+  font-size: 13px;
+  margin: 0;
+}
+.processing > .monitorHint {
+  margin-top: -10px;
+}
+.monitorFilter {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.monitorFilter .search {
+  max-width: none;
+  min-width: 0;
+}
+.monitorFilter label {
+  min-width: 0;
+  gap: 0;
+}
+.monitorFilter select,
+.monitorFilter input {
+  font-size: 14px;
+  width: 100%;
+  margin: 0;
+}
+.monitorViews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.monitorViews button {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 550;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  gap: 8px;
+  padding: 8px 10px 11px;
+}
+.monitorViews button > span {
+  background: var(--hover);
+  padding: 2px 6px;
+  min-width: 22px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.monitorViews button:hover {
+  background: var(--hover);
+}
+.monitorViews button[aria-pressed="true"] {
+  color: var(--accent);
+  border-bottom-color: currentColor;
+}
+.monitorViews button[aria-pressed="true"] > span {
+  background: var(--faint);
+}
+.monitorActions {
+  flex-wrap: wrap;
+}
+@media (min-width: 1151px) {
+  .reviewLine.monitorLine {
+    grid-template-columns:
+      minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr)
+      126px 18px;
+  }
+}
+.versionReport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.versionReport h3 {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.versionReport > .row strong {
+  flex: 1;
+}
+.versionReport .error {
+  font-size: 13px;
+  margin: 4px 0;
+}
+.diagnosticGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px 16px;
+  margin: 0;
+  padding: 13px 0 9px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.diagnosticGrid div {
+  display: contents;
+}
+.diagnosticGrid dd {
+  text-align: right;
+  margin: 0;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.phaseFailure dt,
+.phaseFailure dd {
+  color: var(--danger);
+}
+.versionReport .primary {
+  justify-self: end;
+}
+@media (max-width: 850px) {
+  .monitorFilter {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .monitorFilter .search {
+    grid-column: span 2;
+  }
+  .monitorViews {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .monitorViews button {
+    justify-content: space-between;
+    padding: 7px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+  .monitorViews button[aria-pressed="true"] {
+    background: var(--faint);
+    border-color: var(--accent);
+  }
+  .processing > .monitorHint {
+    margin-top: 0;
+  }
+}
+@media (max-width: 560px) {
+  .monitorViews {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .monitorActions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .monitorActions > button {
+    font-size: 12px;
+  }
+  .monitorFilter select {
+    font-size: 13px;
+  }
+}

@@ -1541,6 +1541,63 @@
     "curl": "jq -nc '{title:\"Support P1\"}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "ingestion_queue",
+    "role": "contributor",
+    "fr": "Suivre l’indexation des versions les plus récentes dans un périmètre",
+    "en": "Monitor processing of the latest versions in a scope",
+    "route": "GET /api/v1/organizations/{org_id}/ingestion",
+    "status": "200",
+    "output": "Queue · delayed, failed, items, processing, ready, review, total",
+    "arguments": [
+      "view",
+      "title",
+      "branch_id",
+      "team_id",
+      "folder_id",
+      "include_subfolders",
+      "offset",
+      "limit"
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/ingestion?team_id=$TEAM_ID&view=ready&offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "version_diagnostic",
+    "role": "contributor",
+    "fr": "Contrôler le traitement et la qualité d’une version",
+    "en": "Inspect processing and extraction quality for a version",
+    "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic",
+    "status": "200",
+    "output": "Diagnostic · article, branch_id, created, delayed, document_id, error, format, latest, number, phase, published, quality, reused_count, runs, state, team_id, timings_ms, title, window_count",
+    "arguments": [],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/diagnostic\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "list_maintenance",
     "role": "contributor",
     "fr": "Retrouver les contenus à réviser ou à renouveler",
@@ -2052,7 +2109,7 @@
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/retry",
     "status": "202",
     "output": "Document · archived, article, branch_id, editable, folder_id, id, latest, published, tags, team_id, title",
-    "arguments": [],
+    "arguments": ["expected_latest"],
     "errors": [
       "400",
       "401",
@@ -2066,7 +2123,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/retry\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/retry?expected_latest=$VERSION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "preview_document",

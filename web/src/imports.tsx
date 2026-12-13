@@ -52,6 +52,8 @@ import {
   type LocalSet,
 } from "./import-files";
 import { PickFiles } from "./import-controls";
+import { Processing } from "./diagnostics";
+import { Activity } from "lucide-react";
 
 type Info = Model["BatchInfo"];
 type Item = Model["ImportItem"];
@@ -119,6 +121,7 @@ function Destination({
 
 export function ImportCenter({
   org,
+  options,
   editors,
   scope,
   initial,
@@ -127,6 +130,7 @@ export function ImportCenter({
   org: Org;
   editors: Option[];
   scope: string;
+  options: Option[];
   initial: Initial;
   close: Close;
 }) {
@@ -138,6 +142,8 @@ export function ImportCenter({
   const [id, open] = useState("");
   const [busy, lock] = useState(false);
   const handle = useRef<HTMLButtonElement>(null);
+  const [processing, track] = useState(false);
+  const monitor = useRef<HTMLButtonElement>(null);
   const scopes = useFolders(org);
   const history = useLoad(
     () =>
@@ -152,7 +158,7 @@ export function ImportCenter({
     JSON.stringify([org.id, page, filter]),
   );
   useRefresh(() => {
-    if (!creating && !id) history.reload();
+    if (!creating && !id && !processing) history.reload();
   }, 5000);
   useEffect(() => {
     handle.current?.focus();
@@ -168,6 +174,20 @@ export function ImportCenter({
     history.reload();
   };
   const rows = history.value;
+  if (processing)
+    return (
+      <Processing
+        org={org}
+        options={options}
+        initialScope={scope}
+        initialFolder={initial.folder?.id ?? ""}
+        close={() => {
+          track(false);
+          history.reload();
+          requestAnimationFrame(() => monitor.current?.focus());
+        }}
+      />
+    );
   return (
     <section className="importCenter">
       <button className="batchBack" disabled={busy} ref={handle} onClick={back}>
@@ -178,10 +198,16 @@ export function ImportCenter({
         title={creating ? t.batchNew : id ? t.batchDetail : t.importCenter}
       >
         {!creating && !id && (
-          <button className="primary" onClick={() => create(true)}>
-            <Plus />
-            {t.batchNew}
-          </button>
+          <div className="row monitorActions">
+            <button ref={monitor} onClick={() => track(true)}>
+              <Activity />
+              {t.monitor}
+            </button>
+            <button className="primary" onClick={() => create(true)}>
+              <Plus />
+              {t.batchNew}
+            </button>
+          </div>
         )}
       </Header>
       {id ? (

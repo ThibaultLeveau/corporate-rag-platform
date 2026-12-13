@@ -164,8 +164,13 @@ def exercise(folder: Path) -> None:
     run("replace_document")
     ready()
     assert len(run("list_versions")) == 2
-    run("retry_index", 409)
     env["VERSION"] = "2"
+    run("retry_index", 409)
+    assert env["DOCUMENT_ID"] in [
+        item["document_id"] for item in run("ingestion_queue")["items"]
+    ]
+    report = run("version_diagnostic")
+    assert report["state"] == "ready" and report["quality"]["passages"] > 0
     assert run("preview_document")[0]["version"] == 2
     run("download")
     assert run("search")[0]["version"] == 2
