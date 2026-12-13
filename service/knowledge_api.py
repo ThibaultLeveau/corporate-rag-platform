@@ -627,6 +627,45 @@ def compare_versions(
     )
 
 
+@router.post(
+    doc + "/versions/{version}/review-copy",
+    status_code=202,
+    responses={
+        202: {
+            "headers": {
+                "Location": {
+                    "description": "Processing status of the private transcription copy. Poll every two seconds.",
+                    "schema": {"type": "string", "format": "uri-reference"},
+                }
+            }
+        }
+    },
+)
+def open_review_copy(
+    org_id: UUID,
+    document_id: UUID,
+    version: VersionNumber,
+    data: s.RestoreVersion,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    db: Db,
+    user: User,
+    response: Response,
+) -> s.ReviewCopy:
+    identity.limit("upload:" + str(user.id), 30)
+    job = versioning.open_review(
+        db,
+        visibility(db, org_id, user, lock=True),
+        document_id,
+        version,
+        data.expected_latest,
+        key,
+    )
+    response.headers["Location"] = (
+        f"/api/v1/organizations/{org_id}/documents/{document_id}/versions/{job.version}/diagnostic"
+    )
+    return job
+
+
 @router.post(doc + "/versions/{version}/restore", status_code=202)
 def restore_version(
     org_id: UUID,

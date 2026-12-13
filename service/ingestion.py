@@ -26,7 +26,7 @@ from service import (
     review,
     windows,
 )
-from service.blocks import LARGE_FORMATS, CaptureSettings, Chunk
+from service.blocks import LARGE_FORMATS, CaptureSettings, Chunk, Fragment
 from service.checkpoints import Job
 from service.db import engine
 from service.errors import Problem
@@ -92,6 +92,7 @@ def current(db: Session, job: Job, *, publish: bool = False) -> recognition.Run 
        ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
        WHERE d.org_id=:org AND NOT d.archived AND d.id=:doc AND v.number=:number AND v.lease=:lease
        AND v.state='indexing' AND v.available>clock_timestamp() AND v.author=:author
+       AND (v.review_copy_id IS NULL OR (v.copy_audience=d.audience AND v.restored_from=d.published AND v.restored_from>=d.first_visible))
        AND EXISTS(SELECT FROM folders f WHERE f.org_id=d.org_id AND f.id=d.folder_id AND f.archive_root IS NULL)"""
                 + (" FOR UPDATE" if publish else "")
             ),
@@ -376,26 +377,33 @@ def original_bytes(db: Session, job: Job) -> originals.Original:
     return raw
 
 
-def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool, list[int]]:
+def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool, list[int], bool]:
     row = db.execute(
-        text("""SELECT working_copy,reviewer,restored_from,excluded_pages FROM versions
+        text("""SELECT working_copy,reviewer,restored_from,excluded_pages,review_copy_id FROM versions
       WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease"""),
         job.model_dump(),
     ).one()
     if row.working_copy is not None and row.reviewer is not None:
         chunks = review.CHUNKS.validate_python(row.working_copy, strict=True)
         page_jobs.verify_coverage(db, job, chunks, row.excluded_pages)
-        return chunks, True, row.excluded_pages
+        return chunks, True, row.excluded_pages, False
+    review_copy = row.review_copy_id is not None
     if row.restored_from is not None:
         rows = (
             db.execute(
-                text("""SELECT p.page,p.section,p.body,p.location,v.excluded_pages
+                text("""SELECT p.page,p.section,p.body,p.location,v.excluded_pages,p.position,
+                       p.block_id,p.source_start,p.source_end,b.source_text,b.normalized,v.passage_count
             FROM passages p JOIN documents d ON (d.org_id,d.id)=(p.org_id,p.document_id)
             JOIN versions v ON (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)
+            LEFT JOIN source_blocks b ON (b.org_id,b.document_id,b.version,b.id)=(p.org_id,p.document_id,p.version,p.block_id)
             WHERE p.org_id=:org AND p.document_id=:doc AND p.version=:source AND v.sha256=:sha256
-            AND p.version>=d.first_visible AND v.state='ready' AND (v.corrected_count>0 OR cardinality(v.excluded_pages)>0)
+            AND p.version>=d.first_visible AND v.state='ready' AND (:review_copy OR v.corrected_count>0 OR cardinality(v.excluded_pages)>0)
             ORDER BY p.position"""),
-                {**job.model_dump(), "source": row.restored_from},
+                {
+                    **job.model_dump(),
+                    "source": row.restored_from,
+                    "review_copy": review_copy,
+                },
             )
             .mappings()
             .all()
@@ -404,13 +412,45 @@ def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool, list[int]
             current(db, job, publish=True)
             page_jobs.copy_report(db, job, row.restored_from)
             excluded = rows[0]["excluded_pages"]
-            restored = [
-                Chunk(page=r.page, section=r.section, body=r.body, location=r.location)
-                for r in rows
-            ]
+            restored = []
+            parent = None
+            if review_copy and (
+                len(rows) != rows[0]["passage_count"]
+                or review.physical_count(db, job.org, job.doc, job.number) is None
+            ):
+                raise Problem("integrity_failed", 503)
+            for position, r in enumerate(rows):
+                fragment = None
+                if review_copy:
+                    # Reconstruct the original parent rather than making each overlapping
+                    # native window a different block. OCR pieces are independent.
+                    if (
+                        not r.block_id
+                        or r.position != position
+                        or not r.normalized
+                        or r.normalized[r.source_start : r.source_end] != r.body
+                    ):
+                        raise Problem("integrity_failed", 503)
+                    fragment = Fragment(
+                        text=r.source_text if r.block_id != parent else None,
+                        start=r.source_start,
+                    )
+                    parent = r.block_id
+                restored.append(
+                    Chunk(
+                        page=r.page,
+                        section=r.section,
+                        body=r.body,
+                        location=r.location,
+                        fragment=fragment,
+                    )
+                )
             page_jobs.verify_coverage(db, job, restored, excluded)
-            return restored, False, excluded
-    return None, False, []
+            return restored, False, excluded, review_copy
+    if review_copy:
+        # Never substitute a fresh extraction or publish automatically if evidence is missing.
+        raise Problem("integrity_failed", 503)
+    return None, False, [], False
 
 
 def stage(
@@ -538,7 +578,7 @@ def ingest_version(job: Job) -> str:
         raw = original_bytes(db, job)
         policy = review.settings(db, job.org)
         if run is None:
-            saved, approved, excluded = prepared(db, job)
+            saved, approved, excluded, force_review = prepared(db, job)
             if saved is None:
                 saved = checkpoints.load(db, job, policy)
     originals.verify(raw, job.size, job.sha256)
@@ -567,7 +607,10 @@ def ingest_version(job: Job) -> str:
             chunks = extract(job.format, raw, policy)
     quality = diagnostics.measure(chunks, policy.threshold)
     if not approved and (
-        excluded or check_layer or review.requires_review(policy, chunks)
+        force_review
+        or excluded
+        or check_layer
+        or review.requires_review(policy, chunks)
     ):
         stage(job, chunks, quality, excluded)
         return "review"

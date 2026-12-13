@@ -443,6 +443,14 @@ class Version(BaseModel):
     corrected_count: int | None = None
 
 
+class ReviewCopy(BaseModel):
+    id: UUID
+    document_id: UUID
+    source: int
+    version: int
+    state: Stage
+
+
 class RestoreVersion(Payload):
     expected_latest: int = Field(strict=True, ge=1, le=2147483647)
 
