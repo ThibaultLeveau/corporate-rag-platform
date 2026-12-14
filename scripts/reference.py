@@ -493,6 +493,18 @@ operations = {
         "Move a folder or document selection after preview",
         '{intent:(env.MOVE_INTENT // "relocate"),source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID},confirmation:env.MOVE_CONFIRMATION}',
     ),
+    "preview_purge": (
+        "contributor",
+        "Compter les dossiers et documents de l’archive avant suppression définitive",
+        "Count folders and documents in the archive before permanent deletion",
+        "{folder_id:env.FOLDER_ID}",
+    ),
+    "purge_archive": (
+        "contributor",
+        "Supprimer définitivement la sélection archivée après vérification de l’aperçu",
+        "Permanently delete the archived selection after reviewing the preview",
+        "{folder_id:env.FOLDER_ID,confirmation:env.PURGE_CONFIRMATION}",
+    ),
     "update_archive": (
         "contributor",
         "Archiver ou rétablir un dossier ou des documents",
@@ -1142,6 +1154,8 @@ def generate() -> None:
             "retry_index",
             "restore_version",
             "move_resources",
+            "update_archive",
+            "purge_archive",
             "add_import_items",
             "start_recognition",
             "decide_recognition",

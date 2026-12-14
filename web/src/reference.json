@@ -3681,6 +3681,104 @@
     "curl": "jq -nc '{intent:(env.MOVE_INTENT // \"relocate\"),source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID},confirmation:env.MOVE_CONFIRMATION}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/library/moves\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
+    "id": "preview_purge",
+    "role": "contributor",
+    "fr": "Compter les dossiers et documents de l’archive avant suppression définitive",
+    "en": "Count folders and documents in the archive before permanent deletion",
+    "route": "POST /api/v1/organizations/{org_id}/library/purges/preview",
+    "status": "200",
+    "output": "PurgeImpact · confirmation, documents, expires, folders",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "document_ids",
+        "source": "body",
+        "type": "uuid[]",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{folder_id:env.FOLDER_ID}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/library/purges/preview\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "purge_archive",
+    "role": "contributor",
+    "fr": "Supprimer définitivement la sélection archivée après vérification de l’aperçu",
+    "en": "Permanently delete the archived selection after reviewing the preview",
+    "route": "POST /api/v1/organizations/{org_id}/library/purges",
+    "status": "200",
+    "output": "Done · ok",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "confirmation",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "document_ids",
+        "source": "body",
+        "type": "uuid[]",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{folder_id:env.FOLDER_ID,confirmation:env.PURGE_CONFIRMATION}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/library/purges\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+  },
+  {
     "id": "update_archive",
     "role": "contributor",
     "fr": "Archiver ou rétablir un dossier ou des documents",
@@ -3694,6 +3792,12 @@
         "source": "path",
         "type": "uuid",
         "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
       },
       {
         "name": "archived",
@@ -3733,7 +3837,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{folder_id:env.FOLDER_ID,archived:(env.ARCHIVED|fromjson)}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/library/archive\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{folder_id:env.FOLDER_ID,archived:(env.ARCHIVED|fromjson)}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/library/archive\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "list_documents",

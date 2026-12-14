@@ -315,7 +315,7 @@ def transfer(
     return result
 
 
-def archive(db: Session, rights: Visibility, change: s.ArchiveChange) -> None:
+def archive(db: Session, rights: Visibility, change: s.ArchiveChange) -> Batch:
     batch = collect(db, rights, change, archived=not change.archived)
     ensure_idle(db, rights, batch)
     params = {
@@ -335,7 +335,7 @@ def archive(db: Session, rights: Visibility, change: s.ArchiveChange) -> None:
            WHERE org_id=:org AND id=ANY(CAST(:docs AS uuid[]))"""),
             params,
         )
-        return
+        return batch
     versions = db.execute(
         text("""SELECT d.id,d.article,d.latest,v.number,v.profile,v.format,v.size,v.storage,v.sha256
         FROM documents d JOIN versions v ON (d.org_id,d.id,d.archived_version)=(v.org_id,v.document_id,v.number)
@@ -385,3 +385,4 @@ def archive(db: Session, rights: Visibility, change: s.ArchiveChange) -> None:
              WHERE org_id=:org AND id=ANY(CAST(:stale AS uuid[]))"""),
             {"org": rights.org, "stale": [v.id for v in stale]},
         )
+    return batch

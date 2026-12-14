@@ -9,6 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import (
+    archive_actions,
     article_attachments,
     article_files,
     article_links,
@@ -331,9 +332,51 @@ def move_resources(
 
 
 @router.put(org + "/library/archive")
-def update_archive(org_id: UUID, data: s.ArchiveChange, db: Db, user: User) -> s.Done:
+def update_archive(
+    org_id: UUID,
+    data: s.ArchiveChange,
+    db: Db,
+    user: User,
+    key: Annotated[
+        UUID | None,
+        Header(
+            alias="Idempotency-Key",
+            description="Reuse this UUID for one archive or restore decision while the result remains accessible. Use a fresh key for a new decision.",
+        ),
+    ] = None,
+) -> s.Done:
     identity.limit("archive:" + str(user.id), 30)
-    filing.archive(db, visibility(db, org_id, user, lock=True), data)
+    archive_actions.change(db, visibility(db, org_id, user, lock=True), data, key)
+    return s.Done()
+
+
+@router.post(org + "/library/purges/preview")
+def preview_purge(
+    org_id: UUID, data: s.ResourceBatch, db: Db, user: User
+) -> s.PurgeImpact:
+    """Check an entire archived folder or 1–50 individually archived documents. Proof expires after ten minutes."""
+    identity.limit("purge_preview:" + str(user.id), 30)
+    _, impact = archive_actions.plan(db, visibility(db, org_id, user, lock=True), data)
+    return impact
+
+
+@router.post(org + "/library/purges")
+def purge_archive(
+    org_id: UUID,
+    data: s.ConfirmPurge,
+    db: Db,
+    user: User,
+    key: Annotated[
+        UUID,
+        Header(
+            alias="Idempotency-Key",
+            description="Replay the identical confirmation to recover acceptance without purging twice.",
+        ),
+    ],
+) -> s.Done:
+    """Permanently remove the confirmed archive and enqueue private file removal. Requires current read and contribution rights for every audience."""
+    identity.limit("purge_confirm:" + str(user.id), 12)
+    archive_actions.purge(db, visibility(db, org_id, user, lock=True), data, key)
     return s.Done()
 
 
