@@ -21,6 +21,30 @@ from service.visibility import (
     visibility,
 )
 
+
+def short_code(question: str) -> str:
+    """Only letter-first codes shorter than the indexed technical IDs."""
+    match = re.fullmatch(
+        r"([a-z][0-9]{1,2}|[a-z]{2}[0-9])\s*[?!.]?",
+        question.strip(),
+        re.ASCII | re.IGNORECASE,
+    )
+    return match[1].lower() if match else ""
+
+
+def short_pattern(question: str) -> str:
+    # Boundaries mirror technical_ids. A dangling period is punctuation,
+    # whereas a dot between alphanumerics belongs to the identifier.
+    code = short_code(question)
+    if not code:
+        return ""
+    return (
+        r"(?<![[:alnum:]])(?<![[:alnum:]][._/-])"
+        + code
+        + r"(?![[:alnum:]]|[._/-][[:alnum:]])"
+    )
+
+
 # A subtree can change during an embedding call. Resolve its membership in
 # the same snapshot as the ranking, even when the caller's grants are stable.
 TREE_VISIBLE = (
@@ -35,14 +59,18 @@ def candidates(*, folder: bool) -> str:
     return (
         start
         + """allowed AS MATERIALIZED (
- SELECT d.org_id,d.id,d.published,d.title_words,d.title_ids,d.tags,v.format
+ SELECT d.org_id,d.id,d.published,d.title,d.title_words,d.title_ids,d.tags,v.format
  FROM documents d JOIN versions v ON
  (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)
  WHERE """
         + (TREE_VISIBLE if folder else VISIBLE)
         + """ AND v.profile=:profile
 ), eligible AS MATERIALIZED (
- SELECT p.org_id,p.document_id,p.id,p.position,p.words||d.title_words AS words,
+ SELECT p.org_id,p.document_id,p.id,p.position,
+        -- Keep a tag-only row available to the one-per-document vote.
+        -- It contributes to neither lexical nor vector ranking on its own.
+        CASE WHEN :pattern='' OR concat_ws(' ',d.title,p.section,p.body) ~* :pattern
+             THEN p.words||d.title_words END AS words,
         p.identifiers||d.title_ids AS identifiers,p.embedding,
         CASE WHEN p.location->>'kind'='cell' THEN p.location END AS cell,
         CASE WHEN p.location->>'kind'='section' AND p.location->>'role'<>'heading'
@@ -85,10 +113,10 @@ exact_matches AS (
        cell->>'heading',cell->>'value'))) @@ required
  ORDER BY position LIMIT 30
 ), vectors AS (
- SELECT id,embedding FROM eligible
+ SELECT id,embedding FROM eligible WHERE words IS NOT NULL
  UNION ALL
  SELECT e.id,x.embedding FROM eligible e JOIN passage_parts x
-    ON (e.org_id,e.id)=(x.org_id,x.passage_id)
+    ON (e.org_id,e.id)=(x.org_id,x.passage_id) WHERE e.words IS NOT NULL
 ), distances AS (
  SELECT v.id,min(v.embedding <=> CAST(qv.value AS vector)) AS distance
  FROM vectors v, jsonb_array_elements_text(CAST(:vectors AS jsonb)) qv
@@ -102,7 +130,8 @@ exact_matches AS (
 ), tagged AS MATERIALIZED (
  SELECT d.id AS document_id,max(numnode(phrase)) AS specificity
  FROM allowed d CROSS JOIN q CROSS JOIN LATERAL
-   (SELECT phraseto_tsquery('simple',search_fold(label)) AS phrase FROM unnest(d.tags) label) aliases
+   (SELECT phraseto_tsquery('simple',search_fold(label)) AS phrase FROM unnest(d.tags) label
+    WHERE :compact='' OR lower(label)=:compact) aliases
  WHERE q.question_words @@ phrase GROUP BY d.id
 ), representatives AS (
  -- A large tagged manual must not take all the slots. Prefer a passage
@@ -256,6 +285,8 @@ def search(
     params.update(
         vectors=json.dumps(vectors),
         question=query.question,
+        compact=short_code(query.question),
+        pattern=short_pattern(query.question),
         profile=model.fingerprint(),
         terms=" | ".join(tokens),
         required=" & ".join(tokens),
@@ -282,8 +313,10 @@ def search(
 
 
 def requested_references(db: Session, question: str) -> list[str]:
-    # Only compound identifiers constrain generation. Compact words such as
-    # "24h" or "2026Q1" remain ranking hints, as do terms in free search.
+    if code := short_code(question):
+        return [code]
+    # Embedded short words and number-first terms such as 24h and 2026Q1
+    # are still ranking hints in natural language questions.
     if not any(ch.isdigit() for ch in question) or not re.search(r"[-_/]", question):
         return []
     return list(
@@ -310,7 +343,8 @@ def reference_matches(
         text(
             """SELECT p.id,ARRAY(
          SELECT code FROM unnest(CAST(:references AS text[])) code
-         WHERE code=ANY(p.identifiers) OR code=ANY(d.title_ids) ORDER BY code
+         WHERE CASE WHEN :pattern<>'' THEN concat_ws(' ',d.title,p.section,p.body) ~* :pattern
+                    ELSE code=ANY(p.identifiers) OR code=ANY(d.title_ids) END ORDER BY code
         ) AS matches"""
             + ACTIVE
             + " AND p.id=ANY(CAST(:passages AS uuid[]))"
@@ -318,6 +352,7 @@ def reference_matches(
         {
             **rights.filter(db, scope),
             "references": references,
+            "pattern": short_pattern(scope.question),
             "passages": [p.id for p in passages],
         },
     )
