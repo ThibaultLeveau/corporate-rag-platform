@@ -68,6 +68,10 @@ Before upgrading from 0004 to 0005, back up and verify the database and private 
 
 `make check` runs `tests/test_access_snapshot.py` with two PostgreSQL connections. Someone removed as their team moves never gains access to the new branch. A revoked session or a switch to another organization prevents the next read. Checks also cover embedding key presence and the shared profile lock. No schema change.
 
+Avec `tests/test_subtree_snapshot.py`, déplacer un sous-dossier pendant la recherche. Vérifier les passages, le contenu remis au modèle et les citations. Un choix de fichiers qui devient invalide entraîne un refus complet.
+
+Use `tests/test_subtree_snapshot.py` to move a subfolder during retrieval. Check the passages, model input and citations. A file selection that becomes invalid is rejected in full.
+
 ### Sélection de documents / Document selection
 
 Dans Assistant, choisissez un périmètre, puis Documents pour restreindre la recherche à 1 à 50 publications accessibles. L’API accepte `document_ids` sur les listes, la recherche et les questions. Toute sélection partiellement inaccessible est refusée en bloc. La migration 0006 préserve les anciens fils. Une fois des conversations restreintes enregistrées, le retour arrière impose une restauration. Consultez le manuel opérateur avant mise à jour.
