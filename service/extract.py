@@ -62,7 +62,7 @@ def plain(text: str, fmt: str) -> Iterator[Chunk]:
 
         yield from plain_text.chunks(text)
         return
-    # Logs and source files stay inert.
+    # Source files stay inert.
     yield from split(Block(text, line=1))
 
 
@@ -161,6 +161,11 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
     elif rule.container == "text":
         from service import text_sources
 
+        if adapter == "log":
+            from service import log_events
+
+            yield from log_events.chunks(text_sources.decode(data, preserve=True))
+            return
         if adapter == "data":
             from service import data_sources
 

@@ -89,6 +89,7 @@ if __name__ == "__main__":
         "adoc",
         "asciidoc",
         "rst",
+        "log",
         "json",
         "jsonl",
         "yaml",

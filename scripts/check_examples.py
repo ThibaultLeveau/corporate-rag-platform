@@ -509,6 +509,29 @@ def exercise(folder: Path) -> None:
         run("download", 404)
         run("delete_document")
         run("cited_section", 404)
+    env.update(
+        SOURCE_FORMAT="log",
+        VERSION="1",
+        PREVIEW_ONLY="true",
+        SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / "support.log"),
+    )
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
+    ready()
+    shown = run("preview_document")
+    assert len(shown) == 3
+    env["PASSAGE_ID"] = shown[1]["id"]
+    proof = run("get_citation")
+    context = run("cited_section")
+    assert proof["location"] == context["anchor"]
+    assert context["anchor"]["role"] == "event" and context["anchor"]["block"] == 2
+    assert context["anchor"]["lines"] == {"kind": "lines", "start": 5, "end": 7}
+    assert [item["text"] for item in context["items"]] == [proof["body"]]
+    assert "15 minutes" in proof["body"] and "INC-0427" in proof["body"]
+    assert "45 minutes" not in str(context) and "SYS-0442" not in str(context)
+    run("download", 404)
+    run("delete_document")
+    run("cited_section", 404)
     for fmt in ("json", "jsonl", "yaml", "yml", "toml", "ini"):
         env.update(
             SOURCE_FORMAT=fmt,

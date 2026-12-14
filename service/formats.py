@@ -149,6 +149,7 @@ class FormatRule(Coverage):
         "asciidoc",
         "rst",
         "data",
+        "log",
         "plain",
     ]
     media_type: str
@@ -949,13 +950,24 @@ RULES = (
     FormatRule(
         extensions=("log",),
         group="text",
-        adapter="plain",
+        adapter="log",
         media_type="text/plain",
         container="text",
         preview="lines",
         dependencies=(),
         supports_ocr=False,
-        **LINES.model_dump(),
+        included=describe(
+            "Événements et lignes de continuation indentées. Les valeurs sont visibles dans l’aperçu.",
+            "Events and indented continuations. Values are visible in previews.",
+        ),
+        excluded=describe(
+            "Aucune exécution. Séquences de contrôle refusées. Retirez les secrets avant l’import.",
+            "No execution. Control sequences rejected. Remove secrets before import.",
+        ),
+        citation=describe(
+            "Événement et lignes physiques",
+            "Event and physical lines",
+        ),
     ),
     FormatRule(
         extensions=("json",),

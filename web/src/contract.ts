@@ -2744,7 +2744,7 @@ export interface components {
       end: number;
       /**
        * Items
-       * @description Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record.
+       * @description Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record. Log events have no neighbors.
        */
       items: components["schemas"]["SectionLine"][];
       /**
@@ -3440,6 +3440,7 @@ export interface components {
         | "asciidoc"
         | "rst"
         | "data"
+        | "log"
         | "plain";
       citation: components["schemas"]["Label"];
       /**
@@ -5317,7 +5318,8 @@ export interface components {
         | "footnote"
         | "endnote"
         | "quote"
-        | "code";
+        | "code"
+        | "event";
     };
     /** SectionLine */
     SectionLine: {
@@ -5339,7 +5341,8 @@ export interface components {
         | "footnote"
         | "endnote"
         | "quote"
-        | "code";
+        | "code"
+        | "event";
       /** Text */
       text: string;
     };
@@ -25839,17 +25842,23 @@ export const documentFormats = [
     supports_ocr: false,
   },
   {
-    adapter: "plain",
-    citation: { en: "Line range", fr: "Plage de lignes" },
+    adapter: "log",
+    citation: {
+      en: "Event and physical lines",
+      fr: "Événement et lignes physiques",
+    },
     container: "text",
     dependencies: [],
     excluded: {
-      en: "Execution, rendering and external references",
-      fr: "Exécution, rendu et références externes",
+      en: "No execution. Control sequences rejected. Remove secrets before import.",
+      fr: "Aucune exécution. Séquences de contrôle refusées. Retirez les secrets avant l’import.",
     },
     extensions: ["log"],
     group: "text",
-    included: { en: "Text and line numbers", fr: "Texte et numéros de ligne" },
+    included: {
+      en: "Events and indented continuations. Values are visible in previews.",
+      fr: "Événements et lignes de continuation indentées. Les valeurs sont visibles dans l’aperçu.",
+    },
     media_type: "text/plain",
     preview: "lines",
     supports_ocr: false,

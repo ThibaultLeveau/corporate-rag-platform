@@ -1993,7 +1993,7 @@
             "type": "integer"
           },
           "items": {
-            "description": "Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record.",
+            "description": "Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record. Log events have no neighbors.",
             "items": {
               "$ref": "#/components/schemas/SectionLine"
             },
@@ -3939,6 +3939,7 @@
               "asciidoc",
               "rst",
               "data",
+              "log",
               "plain"
             ],
             "title": "Adapter",
@@ -8886,7 +8887,8 @@
               "footnote",
               "endnote",
               "quote",
-              "code"
+              "code",
+              "event"
             ],
             "title": "Role",
             "type": "string"
@@ -8949,7 +8951,8 @@
               "footnote",
               "endnote",
               "quote",
-              "code"
+              "code",
+              "event"
             ],
             "title": "Role",
             "type": "string"
@@ -31725,24 +31728,24 @@
             "supports_ocr": false
           },
           {
-            "adapter": "plain",
+            "adapter": "log",
             "citation": {
-              "en": "Line range",
-              "fr": "Plage de lignes"
+              "en": "Event and physical lines",
+              "fr": "\u00c9v\u00e9nement et lignes physiques"
             },
             "container": "text",
             "dependencies": [],
             "excluded": {
-              "en": "Execution, rendering and external references",
-              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+              "en": "No execution. Control sequences rejected. Remove secrets before import.",
+              "fr": "Aucune ex\u00e9cution. S\u00e9quences de contr\u00f4le refus\u00e9es. Retirez les secrets avant l\u2019import."
             },
             "extensions": [
               "log"
             ],
             "group": "text",
             "included": {
-              "en": "Text and line numbers",
-              "fr": "Texte et num\u00e9ros de ligne"
+              "en": "Events and indented continuations. Values are visible in previews.",
+              "fr": "\u00c9v\u00e9nements et lignes de continuation indent\u00e9es. Les valeurs sont visibles dans l\u2019aper\u00e7u."
             },
             "media_type": "text/plain",
             "preview": "lines",
