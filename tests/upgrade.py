@@ -1164,6 +1164,31 @@ def upgrade_originals(org: UUID) -> None:
     check_reader_upgrade(
         config, org, user, "0072", "0073", "MSG files", "msg", b"Atlas old message"
     )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0074")
+    with engine.begin() as conn:
+        old_mbox_format = conn.scalar(
+            text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),
+            keys,
+        )
+        conn.execute(
+            text(
+                "UPDATE versions SET format='mbox' WHERE document_id=:doc AND number=2"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="MBOX"):
+        command.downgrade(config, "0073")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE versions SET format=:previous WHERE document_id=:doc AND number=2"
+            ),
+            {**keys, "previous": old_mbox_format},
+        )
+    command.downgrade(config, "0073")
+    command.upgrade(config, "0074")
     with engine.begin() as conn:
         old_tex_format = conn.scalar(
             text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),

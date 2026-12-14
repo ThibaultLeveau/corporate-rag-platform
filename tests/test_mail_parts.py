@@ -152,7 +152,7 @@ def test_too_many_mime_parts_fail_closed() -> None:
 
 
 @pytest.mark.parametrize("question", [FR, EN])
-@pytest.mark.parametrize("fmt", ["eml", "msg"])
+@pytest.mark.parametrize("fmt", ["eml", "msg", "mbox"])
 def test_mail_retrieval(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str, fmt: str
 ) -> None:
@@ -212,13 +212,16 @@ def test_mail_retrieval(
     proof = org + "/citations/" + str(first.id)
     data = reader.get(proof).raise_for_status().json()
     loc = data["location"]
-    assert loc["mail"]["attachment"] == FRANCE and loc["mail"]["message"] == 1
+    assert loc["mail"]["attachment"] == FRANCE and loc["mail"]["message"] == (
+        2 if fmt == "mbox" else 1
+    )
     assert "Délais.txt" in sent and "hidden@atlas" not in sent
     assert [loc["lines"]["start"], loc["lines"]["end"]] == [1, 1]
     context = reader.get(proof + "/section").raise_for_status().json()
     assert context["anchor"] == loc
     assert [row["text"] for row in context["items"]] == [first.body, "INC-0427"]
     assert "MAIL-782" not in str(context) and "INC-0472" not in str(context)
+    assert "INC-0008" not in str(context) and "30 minutes" not in str(context)
     assert owner.get(proof + "/section").status_code == 404
     assign(owner, org, reader, [other])
     assert (
@@ -264,7 +267,7 @@ def test_attachment_context_stays_inside_the_same_file_after_replacement(
 @pytest.mark.parametrize(
     "kind", ["document", "restricted", "article", "article_preview"]
 )
-@pytest.mark.parametrize("fmt", ["eml", "msg"])
+@pytest.mark.parametrize("fmt", ["eml", "msg", "mbox"])
 def test_pdf_attached_to_mail_has_its_own_original_and_page(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch, kind: str, fmt: str
 ) -> None:
@@ -279,11 +282,14 @@ def test_pdf_attached_to_mail_has_its_own_original_and_page(
     )
     raw = (
         mail.as_bytes()
-        if fmt == "eml"
+        if fmt != "msg"
         else outlook_files.message(
             [("Intro.txt", b"First"), ("Rates.pdf", SOURCE.read_bytes())]
         )
     )
+    if fmt == "mbox":
+        separator = b"From transport@example.com Tue Mar 17 08:00:00 2026\n"
+        raw = separator + document("eml") + b"\n" + separator + mail.as_bytes() + b"\n"
     if kind.startswith("article"):
         draft = start(owner, org, markdown="Policy")
         if kind == "article_preview":
@@ -312,7 +318,11 @@ def test_pdf_attached_to_mail_has_its_own_original_and_page(
     drain()
     base = org + "/documents/" + doc
     passages = owner.get(base + "/passages").raise_for_status().json()
+    if fmt == "mbox":
+        assert len(passages) == 20 and all(p["body"] != TARGET for p in passages)
+        passages = owner.get(base + "/passages?offset=20").raise_for_status().json()
     proof = next(p for p in passages if p["body"] == TARGET)
+    assert proof["location"]["mail"]["message"] == (2 if fmt == "mbox" else 1)
     if kind.startswith("article"):
         assert proof["origin"]["attachment"]["id"] == slot
     assert proof["page"] == 2 and proof["location"]["mail"]["attachment"] == {

@@ -1179,6 +1179,20 @@ export const fr: Task[] = [
     fix: "Demandez au contributeur un original corrigé. Si le message contient des données à masquer, expurgez-le avant le dépôt ou choisissez Aperçu seul.",
   },
   {
+    id: "mailbox-source",
+    role: "member",
+    title: "Vérifier le numéro du message dans une boîte MBOX",
+    first:
+      "Dans Documents, cochez Support · MBOX. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Repérez Message 2 et Pièce jointe 2 avant de lire Délais.txt.",
+    caption:
+      "La pièce du deuxième message indique 15 minutes pour la France et le ticket INC-0427. Le premier message concerne la Suisse.",
+    result:
+      "Le numéro du message suit l’ordre du fichier, même quand les objets, les auteurs et les dates sont identiques. Vérifiez aussi le numéro de la pièce.",
+    fix: "Si la boîte est refusée, demandez un export MBOX avec séparateurs From ou des fichiers EML séparés. Si les destinataires autorisés diffèrent, publiez les courriels séparément après vérification des pièces.",
+  },
+  {
     id: "mail-attachment",
     role: "member",
     title: "Identifier la bonne pièce jointe d’un courriel",
@@ -3688,6 +3702,20 @@ export const en: Task[] = [
     result:
       "Only explicit approval allows the readable passages to be indexed. Each affected source keeps the list of skipped attachments.",
     fix: "Ask the contributor for a corrected original. If the message contains private details, redact it before upload or choose Preview only.",
+  },
+  {
+    id: "mailbox-source",
+    role: "member",
+    title: "Check the message number in an MBOX mailbox",
+    first:
+      "In Documents select Support · MBOX. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Check Message 2 and Attachment 2 before reading Délais.txt.",
+    caption:
+      "The file in the second message shows 15 minutes for France and ticket INC-0427. The first message concerns Switzerland.",
+    result:
+      "Message numbers follow file order even when subjects, authors and dates match. Check the attachment number too.",
+    fix: "If the mailbox is rejected, request an MBOX export with From separators or separate EML files. If audiences differ, publish messages separately after reviewing attachments.",
   },
   {
     id: "mail-attachment",

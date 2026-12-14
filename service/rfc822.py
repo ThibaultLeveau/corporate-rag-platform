@@ -137,6 +137,8 @@ def read(data: bytes) -> Envelope:
     root = BytesParser(_class=EmailMessage, policy=policy.default).parsebytes(data)
     if not isinstance(root, EmailMessage):
         raise TypeError("invalid_file")
+    if root.get_unixfrom() is not None:
+        raise ValueError("invalid_file")
     check(root)
     if (
         not (root["Subject"] or root["From"])

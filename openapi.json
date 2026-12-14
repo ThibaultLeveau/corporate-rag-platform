@@ -2600,6 +2600,7 @@
               "htm",
               "eml",
               "msg",
+              "mbox",
               "epub",
               "xhtml",
               "rtf",
@@ -4068,6 +4069,7 @@
                 "htm",
                 "eml",
                 "msg",
+                "mbox",
                 "epub",
                 "xhtml",
                 "rtf",
@@ -5319,6 +5321,7 @@
               "htm",
               "eml",
               "msg",
+              "mbox",
               "epub",
               "xhtml",
               "rtf",
@@ -7178,6 +7181,7 @@
               "htm",
               "eml",
               "msg",
+              "mbox",
               "epub",
               "xhtml",
               "rtf",
@@ -7307,6 +7311,7 @@
               "htm",
               "eml",
               "msg",
+              "mbox",
               "epub",
               "xhtml",
               "rtf",
@@ -10066,6 +10071,7 @@
               "htm",
               "eml",
               "msg",
+              "mbox",
               "epub",
               "xhtml",
               "rtf",
@@ -10487,6 +10493,7 @@
               "htm",
               "eml",
               "msg",
+              "mbox",
               "epub",
               "xhtml",
               "rtf",
@@ -19093,6 +19100,7 @@
                     "htm",
                     "eml",
                     "msg",
+                    "mbox",
                     "epub",
                     "xhtml",
                     "rtf",
@@ -32184,6 +32192,33 @@
             "supports_ocr": true
           },
           {
+            "adapter": "mail",
+            "citation": {
+              "en": "Message, part, attachment number and name, then the source location",
+              "fr": "Message, partie, num\u00e9ro et nom de la pi\u00e8ce, puis rep\u00e8re interne"
+            },
+            "container": "message",
+            "dependencies": [
+              "defusedxml",
+              "tinycss2"
+            ],
+            "excluded": {
+              "en": "Transport envelopes and recipients excluded. Length-based mailboxes and ambiguous separators rejected. Export as EML when unsure.",
+              "fr": "Enveloppes de transport et destinataires exclus. Bo\u00eetes \u00e0 longueur d\u00e9clar\u00e9e ou s\u00e9parateurs ambigus refus\u00e9s. Exportez en EML en cas de doute."
+            },
+            "extensions": [
+              "mbox"
+            ],
+            "group": "web",
+            "included": {
+              "en": "MBOX with From separators, up to 100 messages, 24 attachments per message and 64 overall. Subject, author, date, body and readable attachments.",
+              "fr": "MBOX avec s\u00e9parateurs From, jusqu\u2019\u00e0 100 messages, 24 pi\u00e8ces par message et 64 au total. Objet, auteur, date, corps et pi\u00e8ces lisibles."
+            },
+            "media_type": "application/mbox",
+            "preview": "text",
+            "supports_ocr": true
+          },
+          {
             "adapter": "epub",
             "citation": {
               "en": "Chapter, section, block, lines and cell",
@@ -33710,6 +33745,7 @@
                     "htm",
                     "eml",
                     "msg",
+                    "mbox",
                     "epub",
                     "xhtml",
                     "rtf",

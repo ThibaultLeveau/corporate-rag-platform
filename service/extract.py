@@ -78,9 +78,7 @@ def chunks(
     elif fmt in MAIL_FORMATS and isinstance(data, bytes):
         from service import correspondence
 
-        yield from correspondence.message_chunks(
-            correspondence.read(fmt, data), 1, settings
-        )
+        yield from correspondence.chunks(fmt, data, settings)
     elif fmt in IMAGE_TYPES:
         yield from scan_images(fmt, data, settings)
     elif fmt in OFFICE_IMAGES and isinstance(data, bytes):

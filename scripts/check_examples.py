@@ -589,7 +589,7 @@ def exercise(folder: Path) -> None:
         run("download", 404)
         run("delete_document")
         run("cited_section", 404)
-    for fmt in ("eml", "msg"):
+    for fmt in ("eml", "msg", "mbox"):
         env.update(
             SOURCE_FORMAT=fmt,
             VERSION="1",
@@ -601,11 +601,11 @@ def exercise(folder: Path) -> None:
         ready()
         shown = run("preview_document")
         assert (
-            len(shown) == 7
+            len(shown) == (14 if fmt == "mbox" else 7)
             and "MASKED" not in str(shown)
             and "hidden@atlas" not in str(shown)
         )
-        env["PASSAGE_ID"] = shown[5]["id"]
+        env["PASSAGE_ID"] = shown[12 if fmt == "mbox" else 5]["id"]
         proof = run("get_citation")
         context = run("cited_section")
         loc = context["anchor"]
@@ -615,8 +615,8 @@ def exercise(folder: Path) -> None:
             "end": 1,
         }
         origin = loc["mail"]
-        assert origin["message"] == 1 and origin["sent"] == (
-            "2026-03-17T09:00:00+01:00" if fmt == "eml" else "2026-03-17T08:00:00+00:00"
+        assert origin["message"] == (2 if fmt == "mbox" else 1) and origin["sent"] == (
+            "2026-03-17T09:00:00+01:00" if fmt != "msg" else "2026-03-17T08:00:00+00:00"
         )
         assert origin["attachment"] == {
             "number": 2,

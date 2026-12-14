@@ -64,9 +64,13 @@ function evidence(fmt: string, t: typeof fr) {
       view: t.viewSection,
       value: "France · Support P1 sous 15 minutes.",
     };
-  if (fmt === "eml" || fmt === "msg")
+  if (fmt === "eml" || fmt === "msg" || fmt === "mbox")
     return {
-      address: t.mailMessage + " 1 · " + t.mailFile + " 2 · Délais.txt",
+      address:
+        t.mailMessage +
+        (fmt === "mbox" ? " 2 · " : " 1 · ") +
+        t.mailFile +
+        " 2 · Délais.txt",
       range: t.line + " 1",
       view: t.viewSection,
       value: "France · Support P1 sous 15 minutes.",
@@ -125,7 +129,11 @@ for (const [account, title, types] of [
   [
     "mailparts",
     "Identify the second attachment even when both files have the same name",
-    { eml: "message/rfc822", msg: "application/vnd.ms-outlook" },
+    {
+      eml: "message/rfc822",
+      msg: "application/vnd.ms-outlook",
+      mbox: "application/mbox",
+    },
   ],
   [
     "valuesources",
@@ -243,7 +251,7 @@ for (const [account, title, types] of [
         ).toContainText("ticket[1]");
         await save("xml-element");
       }
-      if (fmt === "eml" || fmt === "msg") {
+      if (fmt === "eml" || fmt === "msg" || fmt === "mbox") {
         const message = dialog.getByRole("region", { name: t.mailSource });
         await expect(message).toContainText("Atlas · Permanence");
         await expect(message).toContainText(
@@ -251,15 +259,21 @@ for (const [account, title, types] of [
         );
         await expect(message.locator("time")).toHaveAttribute(
           "datetime",
-          fmt === "eml"
+          fmt !== "msg"
             ? "2026-03-17T09:00:00+01:00"
             : "2026-03-17T08:00:00+00:00",
         );
         await expect(dialog.locator(".sectionEvidence > div")).toHaveCount(2);
         await expect(dialog).not.toContainText(
-          /MAIL-782|hidden@atlas|INC-0472/,
+          /MAIL-782|hidden@atlas|INC-0472|INC-0008|30 minutes|transport@/,
         );
-        await save(fmt === "eml" ? "mail-attachment" : "outlook-attachment");
+        await save(
+          fmt === "mbox"
+            ? "mailbox-source"
+            : fmt === "eml"
+              ? "mail-attachment"
+              : "outlook-attachment",
+        );
       }
       if (codeLines[fmt]) {
         const panel = dialog.getByRole("group", { name: t.codeFormat });
