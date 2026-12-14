@@ -1,0 +1,43 @@
+"""Page-based recognition of drawings within an office file, including for attachments."""
+
+from collections.abc import Iterator
+from zipfile import ZipFile
+
+from service.blocks import CaptureSettings, Chunk, ExtractedPage
+from service.packages import office_package
+from service.slide_images import Layout
+
+
+def layout(archive: ZipFile, fmt: str, number: int) -> Layout:
+    if fmt == "pptx":
+        from service import presentation_xml
+
+        return presentation_xml.layout(archive, number)
+    raise ValueError("invalid_file")
+
+
+def read(
+    fmt: str, data: bytes, number: int, policy: CaptureSettings, used: int
+) -> ExtractedPage:
+    with office_package(data) as archive:
+        return layout(archive, fmt, number).read(policy, used)
+
+
+def complete(fmt: str, data: bytes, policy: CaptureSettings) -> Iterator[Chunk]:
+    # Attachments do not offer partial approval. All their visible graphics
+    # must be accounted for before accepting even the native text.
+    number = 1
+    used = 0
+    with office_package(data) as archive:
+        while True:
+            page = layout(archive, fmt, number).read(policy, used)
+            if page.status in {"disabled", "unreadable", "failed"}:
+                raise ValueError(
+                    page.error
+                    or ("ocr_disabled" if page.status == "disabled" else "ocr_failed")
+                )
+            yield from page.chunks
+            if number == page.total:
+                return
+            used += page.scanned
+            number += 1

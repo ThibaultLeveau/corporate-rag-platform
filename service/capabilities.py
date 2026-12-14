@@ -76,9 +76,9 @@ def read(db: Session, rights: Visibility) -> IngestionCapabilities:
             reason = "dependency_missing"
         elif rule.supports_ocr and not enabled:
             reason = "ocr_missing" if policy.enabled else "ocr_disabled"
-        # A text PDF can still be read when recognition is unavailable.
+        # Mixed formats can still carry native text when OCR is unavailable.
         available = (
-            reason is None or rule.adapter == "pdf" and reason != "dependency_missing"
+            reason is None or rule.adapter != "image" and reason != "dependency_missing"
         )
         max_size = (
             MAX_BINARY_SIZE if rule.extensions[0] in LARGE_FORMATS else INLINE_SIZE

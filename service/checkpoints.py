@@ -31,7 +31,9 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
     schema = b"extraction-v2\0"
     if job.format == "article":
         schema = b"article-anchors-v2\0"
-    elif job.format in {"odp", "pptx"}:
+    elif job.format == "pptx":
+        schema = b"picture-slides-v1\0"
+    elif job.format == "odp":
         schema = b"visible-slides-v2\0"
     elif job.format in {"xls", "xlsx", "xlsb", "numbers", "ods"}:
         schema = b"sheet-notices-v3\0"

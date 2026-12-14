@@ -1,14 +1,22 @@
-"""Read native PowerPoint text only from visible shapes and cell text bodies."""
+"""Map active PowerPoint slides to text, tables and visible image placements."""
 
 from collections.abc import Iterator
 from functools import partial
 from xml.etree.ElementTree import Element
 from zipfile import ZipFile
 
-from service import slides
-from service.blocks import Chunk
-from service.packages import part
+from service import ooxml, slides
+from service.packages import part, valid_path
 from service.segments import MAX_COL, Row
+from service.slide_images import (
+    FULL,
+    Bounds,
+    Layout,
+    Picture,
+    Shape,
+    clip,
+    intersection,
+)
 
 NS = "http://schemas.openxmlformats.org/"
 P = "{" + NS + "presentationml/2006/main}"
@@ -58,44 +66,200 @@ def grid(table: Element, block: int) -> Iterator[Row]:
         yield row_index, values
 
 
-def shapes(tree: Element, depth: int = 0) -> Iterator[str | slides.Table]:
+def one(node: Element, path: str) -> Element:
+    found = node.findall(path)
+    if len(found) != 1:
+        raise ValueError("invalid_file")
+    return found[0]
+
+
+def asset(archive: ZipFile, path: str, ref: str) -> bytes:
+    directory, _, filename = path.rpartition("/")
+    links = part(archive, directory + "/_rels/" + filename + ".rels")
+    matches = [rel for rel in links if rel.get("Id") == ref]
+    if len(matches) != 1:
+        raise ValueError("invalid_file")
+    rel = matches[0]
+    target = rel.attrib["Target"]
+    if (
+        rel.get("Type") != ooxml.REL + "/image"
+        or rel.get("TargetMode", "Internal") != "Internal"
+    ):
+        raise ValueError("invalid_file")
+    # Standard PowerPoint pictures use one level up from ppt/slides.
+    if target.startswith("../media/") and directory == "ppt/slides":
+        target = "ppt/" + target[3:]
+    elif target.startswith("/ppt/media/"):
+        target = target[1:]
+    else:
+        raise ValueError("invalid_file")
+    if not valid_path(target) or target.count("/") != 2 or "%" in target:
+        raise ValueError("invalid_file")
+    return archive.read(target)
+
+
+def picture(archive: ZipFile, path: str, item: Element) -> Picture:
+    fill = one(item, P + "blipFill")
+    blip = one(fill, A + "blip")
+    geometry = one(item, P + "spPr")
+    transform = one(geometry, A + "xfrm")
+    if (
+        blip.get(REL + "link") is not None
+        or any(child.tag != A + "extLst" for child in blip)
+        or any(el.tag.endswith(("}svgBlip", "}imgLayer")) for el in blip.iter())
+        or any(
+            child.tag not in (A + "blip", A + "stretch", A + "srcRect")
+            for child in fill
+        )
+        or len(fill.findall(A + "srcRect")) > 1
+        or any(
+            int(v) != 0
+            for v in one(fill, A + "stretch/" + A + "fillRect").attrib.values()
+        )
+        or one(geometry, A + "prstGeom").get("prst") != "rect"
+        or geometry.find(A + "custGeom") is not None
+        or any(
+            el.tag in {A + "videoFile", A + "audioFile", A + "quickTimeFile"}
+            for el in item.iter()
+        )
+    ):
+        raise ValueError("invalid_file")
+    crop = fill.find(A + "srcRect")
+    left, top, right, bottom = [
+        int(crop.get(k, "0")) / 100000 if crop is not None else 0.0 for k in "ltrb"
+    ]
+    if min(left, top, right, bottom) < 0 or left + right >= 1 or top + bottom >= 1:
+        raise ValueError("invalid_file")
+    return Picture(
+        partial(asset, archive, path, blip.attrib[REL + "embed"]),
+        (left, top, 1 - right, 1 - bottom),
+        flag(transform.get("flipH", "0")),
+        flag(transform.get("flipV", "0")),
+    )
+
+
+def coordinates(transform: Element, *, child: bool = False) -> Bounds:
+    start = one(transform, A + ("chOff" if child else "off"))
+    size = one(transform, A + ("chExt" if child else "ext"))
+    x, y = int(start.attrib["x"]), int(start.attrib["y"])
+    w, h = int(size.attrib["cx"]), int(size.attrib["cy"])
+    if max(map(abs, (x, y, w, h))) > 2**40 or min(w, h) < 0:
+        raise ValueError("invalid_file")
+    return x, y, x + w, y + h
+
+
+def project(box: Bounds, frame: Bounds) -> Bounds:
+    x, y, r, d = frame
+    return (
+        x + box[0] * (r - x),
+        y + box[1] * (d - y),
+        x + box[2] * (r - x),
+        y + box[3] * (d - y),
+    )
+
+
+def shapes(
+    archive: ZipFile,
+    path: str,
+    tree: Element,
+    local: Bounds | None,
+    frame: Bounds = FULL,
+    depth: int = 0,
+) -> Iterator[Shape]:
     if depth > 32:
         raise ValueError("parser_limit")
     for item in tree:
-        if any(
+        if item.tag in {P + "nvGrpSpPr", P + "grpSpPr", P + "extLst"} or any(
             flag(prop.get("hidden", "0"))
             for meta in item
             if meta.tag.startswith(P + "nv")
             for prop in meta.findall(P + "cNvPr")
         ):
             continue
-        if item.tag == P + "grpSp":
-            yield from shapes(item, depth + 1)
+        group = item.tag == P + "grpSp"
+        # A bitmap in a shape fill or an alternate representation is not
+        # necessarily what the application displays. Reject an unknown mask.
+        if (
+            not group
+            and item.tag != P + "pic"
+            and (
+                item.find(".//" + P + "pic") is not None
+                or item.find(".//" + A + "blip") is not None
+            )
+        ):
+            raise ValueError("invalid_file")
+        selector = P + ("grpSpPr" if group else "spPr") + "/" + A + "xfrm"
+        if item.tag == P + "graphicFrame":
+            selector = P + "xfrm"
+        transform = item.find(selector)
+        box = None
+        if local is not None and transform is not None:
+            if len(item.findall(selector)) != 1:
+                raise ValueError("invalid_file")
+            if int(transform.get("rot", "0")) % 21600000:
+                raise ValueError("invalid_file")
+            box = project(clip(coordinates(transform), local), frame)
+            if not intersection(box, FULL):
+                continue
+        if group:
+            child = None
+            if local and transform is not None:
+                if flag(transform.get("flipH", "0")) or flag(
+                    transform.get("flipV", "0")
+                ):
+                    raise ValueError("invalid_file")
+                child = coordinates(transform, child=True)
+                if child[0] >= child[2] or child[1] >= child[3]:
+                    raise ValueError("invalid_file")
+            yield from shapes(archive, path, item, child, box or frame, depth + 1)
+            continue
+        value: str | slides.Table | Picture | None = None
+        if item.tag == P + "pic":
+            if box is None:
+                raise ValueError("invalid_file")
+            value = picture(archive, path, item)
         elif item.tag in (P + "sp", P + "cxnSp"):
             body = item.find(P + "txBody")
             if body is not None:
-                yield content(body)
+                value = content(body)
         elif item.tag == P + "graphicFrame":
             table = item.find(A + "graphic/" + A + "graphicData/" + A + "tbl")
             if table is not None:
-                yield slides.Table(partial(grid, table))
+                value = slides.Table(partial(grid, table))
+        yield Shape(box, value)
 
 
-def presentation(
-    archive: ZipFile, root: Element, references: dict[str, str]
-) -> Iterator[Chunk]:
-    seen: set[str] = set()
-    for number, slide in enumerate(root.findall(P + "sldIdLst/" + P + "sldId"), 1):
-        if number > 300:
+def layout(archive: ZipFile, number: int) -> Layout:
+    name = ooxml.checked_main(archive, "pptx")
+    root = part(archive, name, P + "presentation")
+    references = ooxml.relationships(archive, name, "slide")
+    order = [
+        references[s.attrib[REL + "id"]]
+        for s in root.findall(P + "sldIdLst/" + P + "sldId")
+    ]
+    total = len(order)
+    if total > 300:
+        raise ValueError("parser_limit")
+    if not 1 <= number <= total or len(set(order)) != total:
+        raise ValueError("invalid_file")
+    path = order[number - 1]
+    page = part(archive, path, P + "sld")
+    if not flag(page.get("show", "1")):
+        return Layout(number, total, (1, 1), [])
+    tree = one(page, P + "cSld/" + P + "spTree")
+    size = (1, 1)
+    local: Bounds | None = None
+    if tree.find(".//" + P + "pic") is not None:
+        dims = one(root, P + "sldSz")
+        w, h = int(dims.attrib["cx"]), int(dims.attrib["cy"])
+        if not 0 < min(w, h) <= max(w, h) <= 2**31:
+            raise ValueError("invalid_file")
+        local = (0, 0, w, h)
+        scale = 2600 / max(w, h)
+        size = (max(1, round(w * scale)), max(1, round(h * scale)))
+    visible: list[Shape] = []
+    for shape in shapes(archive, path, tree, local):
+        if len(visible) >= 1200:
             raise ValueError("parser_limit")
-        path = references[slide.attrib[REL + "id"]]
-        if path in seen:
-            raise ValueError("invalid_file")
-        seen.add(path)
-        page = part(archive, path, P + "sld")
-        if not flag(page.get("show", "1")):
-            continue
-        tree = page.find(P + "cSld/" + P + "spTree")
-        if tree is None:
-            raise ValueError("invalid_file")
-        yield from slides.ordered(number, shapes(tree))
+        visible.append(shape)
+    return Layout(number, total, size, visible)

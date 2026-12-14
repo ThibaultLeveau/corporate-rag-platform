@@ -100,6 +100,13 @@ def sheet_name(value: str, names: set[str]) -> None:
     names.add(key)
 
 
+def cell_prefix(
+    section: str | None, table: str | None, label: str | None, heading: str | None
+) -> str:
+    context = " · ".join(item for item in (section, table, label, heading) if item)
+    return context + "\n" if context else ""
+
+
 def cells(
     rows: Iterable[Row],
     sheet: str | None = None,
@@ -130,10 +137,7 @@ def cells(
             if not headings and len(values) == 1:
                 heading = single.get(column)
             address = column_name(column) + str(number)
-            context = " · ".join(
-                item for item in (section or sheet, table, label, heading) if item
-            )
-            prefix = context + "\n" if context else ""
+            prefix = cell_prefix(section or sheet, table, label, heading)
             if len(prefix) > 370:
                 raise ValueError("parser_limit")
             for i, (start, part) in enumerate(windows(value, 550 - len(prefix))):

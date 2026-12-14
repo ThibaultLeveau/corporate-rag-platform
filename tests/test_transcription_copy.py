@@ -172,7 +172,12 @@ def test_private_copy_preserves_exclusions_edits_and_old_source(
     editor.delete(doc).raise_for_status()
     with engine.begin() as conn:
         assert not conn.scalar(
-            text("SELECT 1 FROM versions WHERE review_copy_id IS NOT NULL")
+            # Other tests can keep their own review copies. Deleting this
+            # document must remove all of its versions and its receipt.
+            text(
+                "SELECT 1 FROM versions WHERE document_id=:doc OR review_copy_id=:receipt"
+            ),
+            {"doc": doc.rsplit("/", 1)[1], "receipt": copies[0].json()["id"]},
         )
 
 

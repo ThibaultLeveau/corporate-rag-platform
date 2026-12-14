@@ -11,7 +11,8 @@ from service import checkpoints, diagnostics, originals, parsers
 from service import schemas as s
 from service.blocks import (
     IMAGE_TYPES,
-    LARGE_FORMATS,
+    OFFICE_IMAGES,
+    PAGED_FORMATS,
     CaptureSettings,
     Chunk,
     ExtractedPage,
@@ -44,8 +45,18 @@ def parse_image(
     return parsers.run(fmt, raw, policy, PAGE, "page", str(number))
 
 
+def parse_office(
+    fmt: str, raw: originals.Original, policy: CaptureSettings, number: int, used: int
+) -> ExtractedPage:
+    if fmt not in OFFICE_IMAGES:
+        raise Problem("invalid_file", 422)
+    return parsers.run(fmt, raw, policy, PAGE, "page", str(number), str(used))
+
+
 def fingerprint(job: Job, policy: CaptureSettings) -> bytes:
     family = b"pdf-v1" if job.format == "pdf" else b"image-v1"
+    if job.format in OFFICE_IMAGES:
+        family = b"office-images-v1"
     return hashlib.sha256(family + checkpoints.profile(job, policy)).digest()
 
 
@@ -232,7 +243,7 @@ class Coverage(BaseModel):
 def report(
     db: Session, rights: Visibility, doc: UUID, version: int, offset: int, limit: int
 ) -> Coverage:
-    if diagnostics.diagnose(db, rights, doc, version).format not in LARGE_FORMATS:
+    if diagnostics.diagnose(db, rights, doc, version).format not in PAGED_FORMATS:
         raise Problem()
     result = (
         db.execute(

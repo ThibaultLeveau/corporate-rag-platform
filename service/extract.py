@@ -21,6 +21,8 @@ from service.blocks import (
     INLINE_SIZE,
     LARGE_FORMATS,
     MAX_BINARY_SIZE,
+    OFFICE_IMAGES,
+    PAGED_FORMATS,
     CaptureSettings,
     Chunk,
     PageSettings,
@@ -106,6 +108,10 @@ def chunks(
         yield from read_pdf(data, settings)
     elif fmt in IMAGE_TYPES:
         yield from scan_images(fmt, data, settings)
+    elif fmt in OFFICE_IMAGES and isinstance(data, bytes):
+        from service import office_images
+
+        yield from office_images.complete(fmt, data, settings)
     elif isinstance(data, bytes):
         yield from document_chunks(fmt, data)
     else:
@@ -239,6 +245,12 @@ def image_preview(
                 image = render(page)
             finally:
                 page.close()
+    elif fmt in OFFICE_IMAGES and isinstance(data, bytes):
+        from service import office_images
+        from service.packages import office_package
+
+        with office_package(data) as archive:
+            image = office_images.layout(archive, fmt, number).preview()
     else:
         _, _, image = next(frames(fmt, data, 100, only=number))
     return highlight(image, region, enhanced=enhanced)
@@ -246,7 +258,7 @@ def image_preview(
 
 if __name__ == "__main__":
     preview = sys.argv[2] == "preview"
-    visual = sys.argv[1] == "pdf" or sys.argv[1] in IMAGE_TYPES
+    visual = sys.argv[1] in PAGED_FORMATS
     budget = 8 if preview or not visual else 42
     resource.setrlimit(resource.RLIMIT_CPU, (budget, budget + 1))
     if sys.platform == "linux":
@@ -276,7 +288,7 @@ if __name__ == "__main__":
     sys.addaudithook(restrict)
     try:
         data: bytes | BinaryIO
-        if sys.stdin.buffer.seekable() and visual:
+        if sys.stdin.buffer.seekable() and sys.argv[1] in LARGE_FORMATS:
             if not 0 < sys.stdin.buffer.seek(0, 2) <= MAX_BINARY_SIZE:
                 raise ValueError("parser_limit")
             sys.stdin.buffer.seek(0)
@@ -317,6 +329,19 @@ if __name__ == "__main__":
             print(
                 image_page(
                     sys.argv[1], data, settings, int(sys.argv[4])
+                ).model_dump_json(exclude_none=True)
+            )
+        elif (
+            sys.argv[1] in OFFICE_IMAGES
+            and sys.argv[3:4] == ["page"]
+            and isinstance(data, bytes)
+        ):
+            from service import office_images
+
+            settings = PageSettings.model_validate_json(sys.argv[2])
+            print(
+                office_images.read(
+                    sys.argv[1], data, int(sys.argv[4]), settings, int(sys.argv[5])
                 ).model_dump_json(exclude_none=True)
             )
         elif sys.argv[1] == "pdf" and sys.argv[3:4] == ["page"]:

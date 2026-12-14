@@ -23,7 +23,7 @@ MAIN = {
 }
 
 
-def open_xml(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
+def checked_main(archive: ZipFile, fmt: str) -> str:
     name, media = MAIN[fmt]
     types = part(archive, "[Content_Types].xml")
     expected = "application/vnd.openxmlformats-officedocument." + media + ".main+xml"
@@ -31,6 +31,11 @@ def open_xml(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
         item.get("PartName") for item in types if item.get("ContentType") == expected
     ] != ["/" + name]:
         raise ValueError("invalid_file")
+    return name
+
+
+def open_xml(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
+    name = checked_main(archive, fmt)
     if fmt == "docx":
         yield from document(part(archive, name, W + "document"))
     elif fmt == "xlsx":
@@ -39,13 +44,7 @@ def open_xml(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
             workbook(archive, part(archive, name, S + "workbook"), issues)
         )
     else:
-        from service.presentation_xml import presentation
-
-        yield from presentation(
-            archive,
-            part(archive, name, P + "presentation"),
-            relationships(archive, name, "slide"),
-        )
+        raise ValueError("invalid_file")
 
 
 def relationships(archive: ZipFile, base: str, kind: str) -> dict[str, str]:

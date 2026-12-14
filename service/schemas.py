@@ -777,6 +777,11 @@ class ReadingRecovery(BaseModel):
 
 
 class ReviewPage(BaseModel):
+    image_pages: list[int] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Office pages containing picture pixels eligible for a new OCR pass. An empty list means no picture can be reread.",
+    )
     recovery: ReadingRecovery | None = None
     value_alerts: list[ValueAlert] = Field(
         default_factory=list, exclude_if=lambda items: not items

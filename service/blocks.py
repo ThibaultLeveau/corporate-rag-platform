@@ -13,6 +13,8 @@ IMAGE_TYPES = formats.IMAGE_TYPES
 PACKAGES = formats.PACKAGES
 COMPOUND_TYPES = formats.COMPOUND_TYPES
 LARGE_FORMATS = formats.LARGE_FORMATS
+OFFICE_IMAGES = frozenset({"pptx"})
+PAGED_FORMATS = LARGE_FORMATS | OFFICE_IMAGES
 MAX_BINARY_SIZE = 64 * 1024**2
 INLINE_SIZE = 8 * 1024**2
 COMPOUND = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
@@ -80,6 +82,12 @@ class ScanAdjustment(Source):
 
 
 class Region(Source):
+    slide: int | None = Field(
+        default=None, ge=1, le=300, exclude_if=lambda value: value is None
+    )
+    block: int | None = Field(
+        default=None, ge=1, le=1200, exclude_if=lambda value: value is None
+    )
     adjustment: ScanAdjustment | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -96,6 +104,8 @@ class Region(Source):
     corrected: bool = False
 
     def model_post_init(self, context: object) -> None:
+        if (self.slide is None) != (self.block is None):
+            raise ValueError("Incomplete slide location")
         if self.left >= self.right or self.top >= self.bottom:
             raise ValueError("Invalid bounds")
 
@@ -210,6 +220,12 @@ class Chunk(Source):
     body: str = Field(min_length=1, max_length=550)
 
     def model_post_init(self, context: object) -> None:
+        if (
+            isinstance(self.location, Region)
+            and self.location.slide is not None
+            and self.location.slide != self.page
+        ):
+            raise ValueError("Invalid slide number")
         if not self.uncertain_values:
             return
         if (

@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from service import originals
-from service.blocks import IMAGE_TYPES, CaptureSettings
+from service.blocks import PAGED_FORMATS, CaptureSettings
 from service.errors import Problem
 
 
@@ -35,7 +35,7 @@ def run[T](
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 env={"PYTHONDONTWRITEBYTECODE": "1"},
-                timeout=55 if fmt == "pdf" or fmt in IMAGE_TYPES else 12,
+                timeout=55 if fmt in PAGED_FORMATS else 12,
                 check=True,
             )
         result = json.loads(proc.stdout)
