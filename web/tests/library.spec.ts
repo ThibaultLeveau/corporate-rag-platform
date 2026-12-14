@@ -250,6 +250,8 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await button(t.previewAccess).press("Enter");
   await expect(dialog.locator("dd")).toHaveText(["1", "0"]);
   await expect(dialog).toContainText(t.planUntil);
+  await expect(dialog).toContainText(t.incomingLinks);
+  await expect(dialog).not.toContainText(t.outgoingLinks);
   await button(t.confirmAudience).focus();
   await expect(button(t.confirmAudience)).toBeFocused();
   await expect(button(t.confirmAudience)).toBeInViewport({ ratio: 1 });

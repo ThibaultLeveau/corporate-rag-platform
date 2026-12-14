@@ -6097,6 +6097,12 @@
             "title": "Originals",
             "type": "integer"
           },
+          "outgoing_links": {
+            "description": "Count of outbound internal links on selected publications. No destination is resolved. Omitted when zero.",
+            "minimum": 0.0,
+            "title": "Outgoing Links",
+            "type": "integer"
+          },
           "removed_notes": {
             "title": "Removed Notes",
             "type": "integer"

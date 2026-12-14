@@ -446,7 +446,14 @@ function Transfer({
                 {t.attachmentOriginals} · {number(preview.originals ?? 0)}
               </p>
             )}
+            {!!preview.outgoing_links && (
+              <p>
+                {t.outgoingLinks} · {number(preview.outgoing_links)}.{" "}
+                {t.separateAccess}
+              </p>
+            )}
             <p>{preview.changes_audience ? t.moveWarning : t.scopeUnchanged}</p>
+            {preview.changes_audience && <p>{t.incomingLinks}</p>}
             <small>{t.planUntil}</small>
           </div>
         )}

@@ -483,8 +483,8 @@ operations = {
     ),
     "preview_transfer": (
         "contributor",
-        "Simuler un déplacement ou un transfert d’audience pour dix minutes",
-        "Preview a move or audience transfer for ten minutes",
+        "Vérifier les lecteurs, les liens et les pièces avant transfert pendant dix minutes",
+        "Review readers, links and attachments before a transfer for ten minutes",
         '{intent:(env.MOVE_INTENT // "relocate"),source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID}}',
     ),
     "move_resources": (

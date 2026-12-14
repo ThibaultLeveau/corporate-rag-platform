@@ -205,6 +205,7 @@ def publish_version(
     reused: int = 0,
     layout: str | None = None,
     pointers: list[dita_references.Reference] | None = None,
+    outgoing_links: int = 0,
 ) -> None:
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
@@ -262,7 +263,9 @@ def publish_version(
             ],
         )
         if pointers:
-            dita_links.persist(db, job.org, job.doc, job.number, chunks, pointers)
+            outgoing_links = dita_links.persist(
+                db, job.org, job.doc, job.number, chunks, pointers
+            )
         windows.additional(db, job.org, ids, inputs, groups)
         current(db, job, publish=True)
         if isinstance(raw, bytes):
@@ -271,12 +274,13 @@ def publish_version(
             raise Problem("integrity_failed", 503)
         if not db.scalar(
             text("""UPDATE versions SET state='ready',profile=:profile,pending=NULL,lease=NULL,error=NULL,
-            working_copy=NULL,window_count=:windows,passage_count=:count,reused_count=:reused,ocr_count=:ocr_count,corrected_count=:corrected_count
+            working_copy=NULL,outgoing_links=:outgoing_links,window_count=:windows,passage_count=:count,reused_count=:reused,ocr_count=:ocr_count,corrected_count=:corrected_count
             WHERE org_id=:org AND document_id=:doc AND number=:number AND lease=:lease AND available>clock_timestamp() RETURNING number"""),
             {
                 **job.model_dump(),
                 "profile": model.fingerprint(),
                 "count": len(chunks),
+                "outgoing_links": outgoing_links,
                 "windows": sum(len(group) for group in groups),
                 "reused": reused,
                 **review.summary(chunks),
@@ -743,6 +747,11 @@ def ingest_version(job: Job) -> str:
         chunks = scanned_tables.contextualize(chunks)
     # Keep private references out of public chunks, previews, checkpoints
     # and model inputs. Run this bounded, offline pass on the verified bytes.
+    outgoing_links = (
+        parsers.run("article-links", raw, policy, TypeAdapter(int))
+        if job.format == "article"
+        else 0
+    )
     pointers = (
         parsers.run(
             job.format,
@@ -770,6 +779,7 @@ def ingest_version(job: Job) -> str:
         reused=reused,
         layout=json.dumps(layout) if layout is not None else None,
         pointers=pointers,
+        outgoing_links=outgoing_links,
     )
     return "ready"
 

@@ -141,6 +141,22 @@ test("Link a publication without copying its contents and lose access while it i
   await expect(
     page.locator(".docRow").filter({ hasText: title }),
   ).toContainText(t.ready, { timeout: 18000 });
+  const pick = label(t.pickFile + " · " + title);
+  await pick.press("Space");
+  await button(t.changeAudience).press("Enter");
+  await label(t.audience).selectOption("t" + sales);
+  await button(t.previewAccess).press("Enter");
+  await expect(dialog).toContainText(t.outgoingLinks + " · 1");
+  await expect(dialog).toContainText(t.separateAccess);
+  await expect(dialog).toContainText(t.incomingLinks);
+  await expect(dialog).not.toContainText(target);
+  await expect(dialog).not.toContainText(reference);
+  await button(t.confirmAudience).focus();
+  await expect(button(t.confirmAudience)).toBeInViewport({ ratio: 1 });
+  await capture("transfer-links");
+  await page.keyboard.press("Escape");
+  await expect(pick).toBeChecked();
+  await pick.uncheck();
   await button(title).click();
   await button(t.articleOpen).click();
   await expect(button(t.referenceOpen)).toBeVisible();
