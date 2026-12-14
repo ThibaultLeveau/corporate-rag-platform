@@ -7,7 +7,12 @@ export const maximumSize = 8388608;
 const binaryCap = 64 * 1024 ** 2;
 export type SelectionPolicy = Pick<
   Model["ImportPage"],
-  "formats" | "large_formats" | "limits" | "inline_mib"
+  | "formats"
+  | "large_formats"
+  | "limits"
+  | "inline_mib"
+  | "archives"
+  | "archive_mib"
 >;
 
 function safe(path: string) {
@@ -69,9 +74,9 @@ export function evaluateFiles(selection: LocalSet, policy: SelectionPolicy) {
     }
     const name = item.path.toLowerCase();
     const extension = name.includes(".") ? name.split(".").pop() : "";
-    const allowed = selection.zip ? ["zip"] : policy.formats;
+    const allowed = selection.zip ? policy.archives : policy.formats;
     const maximum = selection.zip
-      ? maximumSize
+      ? policy.archive_mib * 1024 ** 2
       : (extension && policy.large_formats.includes(extension)
           ? policy.limits.file_mib
           : policy.inline_mib) *

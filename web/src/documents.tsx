@@ -168,13 +168,14 @@ export function Documents({
   const canEdit = folder ? current?.editable : editors.length > 0;
   const work = useWork();
   useEffect(() => {
+    if (filter.trim() === title) return;
     const timer = setTimeout(() => {
       apply(filter.trim());
       move(0);
       pick([]);
     }, 225);
     return () => clearTimeout(timer);
-  }, [filter]);
+  }, [filter, title]);
   const query = {
     ...scopeOf(scope),
     folder_id: folder || undefined,

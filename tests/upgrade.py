@@ -1189,6 +1189,23 @@ def upgrade_originals(org: UUID) -> None:
         )
     command.downgrade(config, "0073")
     command.upgrade(config, "0074")
+    command.upgrade(config, "0075")
+    with engine.begin() as conn:
+        assert not conn.scalar(
+            text(
+                "SELECT count(*) FROM import_batches WHERE expanded OR archive_format IS NOT NULL"
+            )
+        )
+        trial = conn.execute(
+            text("""INSERT INTO import_batches(org_id,user_id,request_id,source,fingerprint,archive_format)
+           VALUES(:org,:user,gen_random_uuid(),'files',sha256('container'),'zip') RETURNING id"""),
+            keys,
+        ).scalar_one()
+    with pytest.raises(DBAPIError, match="binary archives"):
+        command.downgrade(config, "0074")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM import_batches WHERE id=:id"), {"id": trial})
+    command.downgrade(config, "0074")
     with engine.begin() as conn:
         old_tex_format = conn.scalar(
             text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),

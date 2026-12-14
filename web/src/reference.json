@@ -1468,7 +1468,7 @@
     "en": "Track your own accessible batches",
     "route": "GET /api/v1/organizations/{org_id}/imports",
     "status": "200",
-    "output": "ImportPage · formats, inline_mib, items, large_formats, limits, total",
+    "output": "ImportPage · archive_mib, archives, formats, inline_mib, items, large_formats, limits, total",
     "inputs": [
       {
         "name": "org_id",
@@ -1517,7 +1517,7 @@
     "en": "Prepare a directory with paths and checksums",
     "route": "POST /api/v1/organizations/{org_id}/imports",
     "status": "201",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, archive_format, branch_id, created, expanded, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -1584,13 +1584,123 @@
     "curl": "jq -nc '{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,files:[{path:\"Equipe/Guide.txt\",size:5,sha256:\"9dee1c0ed39ef4e2686f974b5d574531fa5091be91e7ea72875e763278293ad4\"}]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $REQUEST_ID\" --json @-"
   },
   {
+    "id": "create_archive_import",
+    "role": "contributor",
+    "fr": "Préparer le transfert binaire d’une archive en aperçu seul",
+    "en": "Prepare a binary archive transfer in preview-only mode",
+    "route": "POST /api/v1/organizations/{org_id}/imports/archives",
+    "status": "201",
+    "output": "BatchDetails · appendable, archive_format, branch_id, created, expanded, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "archive",
+        "source": "body",
+        "type": "Entry",
+        "required": true
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "preview_only",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "request_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{team_id:env.TEAM_ID,preview_only:true,archive:{path:env.ARCHIVE_NAME,size:(env.ARCHIVE_BYTES|tonumber),sha256:env.ARCHIVE_SHA256}}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/archives\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $REQUEST_ID\" --json @-"
+  },
+  {
+    "id": "expand_archive",
+    "role": "contributor",
+    "fr": "Ouvrir son archive vérifiée et contrôler chaque entrée avant simulation",
+    "en": "Open your verified archive and check each entry before preview",
+    "route": "PUT /api/v1/organizations/{org_id}/imports/{batch_id}/expand",
+    "status": "200",
+    "output": "BatchDetails · appendable, archive_format, branch_id, created, expanded, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "batch_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/expand\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
     "id": "import_zip",
     "role": "contributor",
-    "fr": "Réserver le contenu d’une archive ZIP en aperçu seul",
-    "en": "Reserve the contents of a ZIP archive in preview-only mode",
+    "fr": "Importer un ZIP en base64 en aperçu seul (compatibilité)",
+    "en": "Import a base64 ZIP in preview-only mode (legacy)",
     "route": "POST /api/v1/organizations/{org_id}/imports/zip",
     "status": "201",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, archive_format, branch_id, created, expanded, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -1669,7 +1779,7 @@
     "en": "Append files to a batch that is still receiving items",
     "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/items",
     "status": "201",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, archive_format, branch_id, created, expanded, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -1718,7 +1828,7 @@
     "en": "Remove an entry before confirming the upload",
     "route": "DELETE /api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}",
     "status": "200",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, archive_format, branch_id, created, expanded, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -1902,7 +2012,7 @@
     "en": "Read batch files, conflicts and live states",
     "route": "GET /api/v1/organizations/{org_id}/imports/{batch_id}",
     "status": "200",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, archive_format, branch_id, created, expanded, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -2191,7 +2301,7 @@
     "en": "Confirm the preview and track the batch using Location",
     "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/commit",
     "status": "202",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, archive_format, branch_id, created, expanded, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",
@@ -2313,7 +2423,7 @@
     "en": "Discard pending uploads and optionally stop your running indexing jobs",
     "route": "POST /api/v1/organizations/{org_id}/imports/{batch_id}/cancel",
     "status": "200",
-    "output": "BatchDetails · appendable, branch_id, created, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
+    "output": "BatchDetails · appendable, archive_format, branch_id, created, expanded, failed, first_path, folder_id, id, items, preview_only, processing, ready, remaining, review, skipped, source, status, team_id, total",
     "inputs": [
       {
         "name": "org_id",

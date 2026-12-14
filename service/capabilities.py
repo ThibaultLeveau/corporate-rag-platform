@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from service import formats, quotas, review, scans
 from service.blocks import INLINE_SIZE, LARGE_FORMATS, MAX_BINARY_SIZE
+from service.manifest import ARCHIVES
 from service.segments import MAX_CHARS, MAX_PASSAGES
 from service.visibility import Visibility
 
@@ -103,8 +104,8 @@ def read(db: Session, rights: Visibility) -> IngestionCapabilities:
         max_passages=MAX_PASSAGES,
         formats=responses,
         refused=list(formats.REFUSED),
-        archives=["zip"],
-        archive_mib=INLINE_SIZE // quotas.MIB,
+        archives=list(ARCHIVES),
+        archive_mib=min(limits.file_mib, limits.batch_mib),
         native=["article"],
         ocr_languages=requested if enabled else [],
         ocr_page_limit=policy.page_limit,

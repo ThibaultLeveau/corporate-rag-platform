@@ -40,6 +40,8 @@ class Slot(BaseModel):
     size: int
     path: str
     storage: UUID
+    archive_format: str | None
+    expanded: bool
     digest: bytes
     verified: bool
 
@@ -76,7 +78,7 @@ def load(db: Session, rights: Visibility, ident: UUID) -> Slot:
     import_views.summary(db, rights, batch)
     row = (
         db.execute(
-            text("""SELECT u.id,u.position,u.storage,u.verified,i.size,i.path,i.digest,
+            text("""SELECT u.id,u.position,u.storage,u.verified,i.size,i.path,i.digest,b.archive_format,b.expanded,
         b.created+interval '24 hours' AS expires_at
         FROM upload_sessions u JOIN import_items i USING(org_id,batch_id,position)
         JOIN import_batches b ON (b.org_id,b.id)=(i.org_id,i.batch_id)
@@ -118,7 +120,7 @@ def start(db: Session, rights: Visibility, batch: UUID, position: int) -> Upload
     item = import_views.items(db, rights, batch, position)[0]
     if item.upload_id:
         return status(db, rights, load(db, rights, item.upload_id))
-    if item.state != "waiting" or info.source != "files":
+    if item.state != "waiting" or info.source != "files" or info.expanded:
         raise Problem("conflict", 409)
     quotas.reserve(db, rights.org, [item.size])
     ident = db.execute(
@@ -210,6 +212,10 @@ def verify(slot: Slot) -> None:
         raise Problem("unavailable", 503) from None
     if digest.digest() != slot.digest:
         raise Problem("checksum_mismatch", 422)
+    if slot.archive_format and not slot.expanded:
+        if slot.archive_format == "zip" and not header.startswith(b"PK\x03\x04"):
+            raise Problem("invalid_file", 422)
+        return
     signatures.validate_signature(file_type(slot.path), header, has_null=has_null)
 
 
@@ -241,7 +247,10 @@ def complete(db: Session, rights: Visibility, ident: UUID) -> UploadStatus | Non
 
 
 def abandon(db: Session, rights: Visibility, ident: UUID) -> None:
-    load(db, rights, ident)
+    if load(db, rights, ident).expanded:
+        # Only the archive has a resumable external source. Removing extracted
+        # bytes would leave a waiting row that can never be reattached.
+        raise Problem("conflict", 409)
     db.execute(
         text("DELETE FROM upload_sessions WHERE org_id=:org AND id=:id"),
         {"org": rights.org, "id": ident},

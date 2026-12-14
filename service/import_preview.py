@@ -145,6 +145,8 @@ def simulate(
     batch: manifest.BatchDetails,
     selection: ImportSelection,
 ) -> tuple[ImportPlan, bytes]:
+    if batch.archive_format and not batch.expanded:
+        raise Problem("upload_incomplete", 409)
     path = folders.trail(db, rights, s.Selection(folder_id=batch.folder_id))
     destination = [*path.audience_path, *(f.name for f in path.trail if not f.root)]
     lookup = {i.position: i for i in batch.items}

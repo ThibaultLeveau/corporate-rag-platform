@@ -337,9 +337,34 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(label(t.audience)).toBeInViewport({ ratio: 1 });
   await expect(protectedBatch).toBeInViewport({ ratio: 1 });
   await expect(label(t.pickDirectory)).toHaveCount(0);
+  let legacyUsed = false;
+  page.on("request", (req) => {
+    if (req.url().endsWith("/imports/zip")) legacyUsed = true;
+  });
   await capture("import-zip");
   await page.keyboard.press("Enter");
   await expect(page.locator(".batchSummary")).toContainText(t.batchPreviewOnly);
+  await expect(label(t.batchAction + " · Support.zip")).toHaveCount(0);
+  await button(t.transferArchive).focus();
+  await capture("archive-transfer");
+  // A verified upload must be reopenable without retransferring local bytes.
+  let parts = 0;
+  page.on("request", (req) => {
+    if (req.url().includes("/parts/") && req.method() === "PUT") parts++;
+  });
+  await page.route(
+    "**/imports/*/expand",
+    (route) => route.fulfill({ status: 503, json: { code: "unavailable" } }),
+    { times: 1 },
+  );
+  await button(t.transferArchive).press("Enter");
+  await expect(button(t.openArchive)).toBeEnabled();
+  expect(parts).toBeGreaterThan(0);
+  const completed = parts;
+  await button(t.openArchive).press("Enter");
+  await expect(button(t.previewBatch + " (4)")).toBeVisible();
+  expect(parts).toBe(completed);
+  expect(legacyUsed).toBe(false);
   const zipPreview = button(t.previewBatch + " (4)");
   const replace = label(t.batchAction + " · Support/Agents.txt");
   const duplicate = label(t.batchAction + " · Support/Copie.txt");

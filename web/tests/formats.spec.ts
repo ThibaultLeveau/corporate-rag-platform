@@ -39,6 +39,7 @@ test("Structured evidence opens the exact cell and slide within a selection", as
         animations: "disabled",
       });
   }
+  await page.clock.install();
   await page.goto("/");
   await label(t.email).fill(
     "lea@" + info.project.name + ".formats.atlas.example.com",
@@ -283,6 +284,12 @@ test("Structured evidence opens the exact cell and slide within a selection", as
     // Enter replaces the library, so the button disappears before keyup.
     await button(t.askFrom).focus();
     await expect(button(t.askFrom)).toBeFocused();
+    if (title === "Consignes") {
+      // A quick selection after returning must survive the search debounce.
+      await page.clock.fastForward(250);
+      await page.clock.resume();
+      await expect(button(t.askFrom)).toBeFocused();
+    }
     await page.keyboard.press("Enter");
     await expect(button(t.chooseDocuments + " (1)")).toBeVisible();
     await label(t.question).fill(
@@ -384,6 +391,8 @@ test("Structured evidence opens the exact cell and slide within a selection", as
     }
     await page.keyboard.press("Escape");
     await expect(button(t.seeSource + " 1")).toBeFocused();
+    if (title === "Astreinte")
+      await page.clock.pauseAt(new Date(Date.now() + 2000));
     await documents();
   }
 });

@@ -1349,12 +1349,26 @@ export const fr: Task[] = [
     first:
       "Dans Documents, ouvrez Centre d’import, Nouveau lot. Vérifiez l’Audience et la destination. Ne mélangez pas les audiences dans une archive.",
     second:
-      "Cliquez sur Choisir un ZIP, sélectionnez une archive et cochez Aperçu seul pour tout le lot pour garder les originaux privés. Choisissez Préparer le lot et vérifiez les noms et les décisions. Cliquez sur Simuler, puis sur Confirmer l’import.",
+      "Cliquez sur Choisir un ZIP, sélectionnez une archive et cochez Aperçu seul pour tout le lot pour garder les originaux privés. Choisissez Préparer le lot.",
     caption:
       "L’option choisie pour Support.zip conserve les fichiers de l’archive en aperçu seul.",
     result:
-      "Le serveur vérifie l’archive et réserve temporairement les fichiers valables. Vous pouvez reprendre sans joindre le ZIP. Annuler les fichiers restants libère la réservation.",
-    fix: "Limitez chaque ZIP à 8 Mio et son contenu à 32 Mio. Retirez les liens, le chiffrement, les archives imbriquées et les chemins ambigus. Fractionnez le lot si nécessaire.",
+      "Le centre affiche le nom du ZIP et sa taille. Le transfert commence à votre demande.",
+    fix: "Vérifiez les deux limites affichées. Fractionnez l’archive si elle dépasse la taille maximale ou si son contenu dépasse le plafond du lot.",
+  },
+  {
+    id: "archive-transfer",
+    role: "contributor",
+    title: "Transférer et ouvrir un ZIP privé",
+    first:
+      "Dans Centre d’import, ouvrez le lot que vous avez préparé. Vérifiez le nom et la destination. Si la page a été fermée pendant l’envoi, choisissez à nouveau le même fichier.",
+    second:
+      "Cliquez sur Déposer et ouvrir le ZIP. Si le transfert est déjà vérifié, choisissez Ouvrir le ZIP. Le serveur lit chaque entrée sans publier de document.",
+    caption:
+      "Support.zip est prêt pour le transfert. Le lot conserve l’option Aperçu seul.",
+    result:
+      "Vérifiez chaque chemin, les fichiers écartés et les conflits. Choisissez les actions puis Simuler et Confirmer l’import. Vous pouvez aussi annuler les fichiers restants.",
+    fix: "Après une interruption, rouvrez le lot sous le même compte dans les 24 heures. Retirez liens, chiffrement et chemins ambigus avant de préparer une nouvelle archive. Un ZIP inclus dans un autre reste refusé.",
   },
   {
     id: "import-conflicts",
@@ -3872,12 +3886,26 @@ export const en: Task[] = [
     first:
       "In Documents, open Import center and select New batch. Check Audience and destination. Use a separate archive for each audience.",
     second:
-      "Click Choose ZIP, select an archive and check Preview only for the entire batch to keep originals private. Choose Prepare batch and review the names and actions. Click Preview, then Confirm import.",
+      "Click Choose ZIP, select an archive and check Preview only for the entire batch to keep originals private. Choose Prepare batch.",
     caption:
       "The option chosen for Support.zip keeps all files in the archive in preview-only mode.",
     result:
-      "The server checks the archive and temporarily reserves space for valid files. You can resume without attaching the ZIP. Cancel remaining files releases this reservation.",
-    fix: "Limit each ZIP to 8 MiB compressed and 32 MiB expanded. Remove links, encryption, nested archives and ambiguous paths. Split the batch if necessary.",
+      "The center shows the ZIP name and size. Transfer starts when you request it.",
+    fix: "Check both displayed limits. Split the archive if it exceeds the file limit or its contents exceed the batch limit.",
+  },
+  {
+    id: "archive-transfer",
+    role: "contributor",
+    title: "Transfer and open a private ZIP",
+    first:
+      "In Import center, open the batch you prepared. Check the name and destination. If you closed the page during upload, select the same file again.",
+    second:
+      "Choose Transfer and open ZIP. For an already verified transfer, choose Open ZIP. The server reads each entry without publishing any documents.",
+    caption:
+      "Support.zip is ready for transfer. The batch retains the Preview only setting.",
+    result:
+      "Check each path, skipped file and conflict. Choose actions, then Preview and Confirm import. You can also cancel the remaining files.",
+    fix: "After an interruption, reopen the batch with the same account within 24 hours. Remove links, encryption and ambiguous paths before preparing a new archive. A ZIP inside another archive remains rejected.",
   },
   {
     id: "import-conflicts",
