@@ -8,9 +8,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from service import embeddings, generation, ingestion
-from service.blocks import IMAGE_TYPES, Cell, FileType, Lines, Slide
+from service.blocks import IMAGE_TYPES, Cell, FileType, Section, Slide
 from service.errors import Problem
 from service.extract import parse
+from service.formats import ProgramType
 from tests import fixtures, xlsb
 from tests.corpus import pdf, scan
 from tests.excel import binary
@@ -71,17 +72,7 @@ SAMPLES = {
     "rst": b"Atlas\n=====",
     "adoc": b"= Atlas",
     "asciidoc": document("asciidoc"),
-    "sh": b"echo Atlas",
-    "py": b'raise RuntimeError("Atlas")',
-    "sql": b"SELECT 'Atlas';",
-    "go": b"package Atlas",
-    "css": b".Atlas { display: flex }",
-    "php": b"<?php echo 'Atlas';",
-    "rb": b"puts 'Atlas'",
-    **{
-        ext: b"// Atlas\n"
-        for ext in ["ts", "js", "jsx", "tsx", "c", "h", "cpp", "cs", "java", "rs"]
-    },
+    **{ext: document(ext) for ext in get_args(ProgramType)},
 }
 
 
@@ -114,12 +105,20 @@ def test_source_boundaries() -> None:
     assert parse("dita", SAMPLES["dita"])[0].section == "Atlas"
     assert parse("eml", SAMPLES["eml"])[0].section == "Atlas"
     lines = parse(
-        "py", ("\r\n# Cafe\u0301\r\n" + "name = 1\r\n" * 80 + "last").encode()
+        "py", ('\r\ntitle = "# Cafe\u0301"\r\n' + "name = 1\r\n" * 80 + "last").encode()
     )
-    assert lines[0].body.startswith("# Café\n") and lines[-1].body.endswith("last")
+    assert lines[0].body.startswith('title = "# Café"\n') and lines[-1].body.endswith(
+        "last"
+    )
     a, b = lines[0].location, lines[-1].location
     assert (
-        isinstance(a, Lines) and isinstance(b, Lines) and a.start == 2 and b.end == 83
+        isinstance(a, Section)
+        and isinstance(b, Section)
+        and a.program == b.program == "py"
+        and a.lines is not None
+        and b.lines is not None
+        and a.lines.start == 2
+        and b.lines.end == 83
     )
     assert "MASKED" not in parse("html", SAMPLES["html"])[0].body
     assert "24" in parse("csv", SAMPLES["csv"])[-1].body

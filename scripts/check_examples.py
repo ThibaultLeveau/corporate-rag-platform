@@ -532,6 +532,57 @@ def exercise(folder: Path) -> None:
     run("download", 404)
     run("delete_document")
     run("cited_section", 404)
+    for fmt in (
+        "py",
+        "js",
+        "ts",
+        "tsx",
+        "jsx",
+        "sql",
+        "java",
+        "sh",
+        "css",
+        "go",
+        "rs",
+        "c",
+        "cpp",
+        "h",
+        "cs",
+        "php",
+        "rb",
+    ):
+        env.update(
+            SOURCE_FORMAT=fmt,
+            VERSION="1",
+            PREVIEW_ONLY="true",
+            SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / ("support." + fmt)),
+        )
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
+        ready()
+        shown = run("preview_document")
+        assert "MASKED" not in str(shown) and "999 minutes" not in str(shown)
+        (target,) = (row for row in shown if "INC-0427" in row["body"])
+        env["PASSAGE_ID"] = target["id"]
+        proof = run("get_citation")
+        context = run("cited_section")
+        loc = context["anchor"]
+        assert loc == proof["location"] and loc["program"] == fmt
+        assert loc["path"] == [
+            ".support_france::after" if fmt == "css" else "support_france"
+        ]
+        assert loc["lines"]["start"] == {
+            "sql": 4,
+            "java": 7,
+            "cs": 7,
+            "go": 8,
+            "php": 8,
+        }.get(fmt, 6)
+        assert [x["text"] for x in context["items"]] == [proof["body"]]
+        assert "15 minutes" in str(context) and "45 minutes" not in str(context)
+        run("download", 404)
+        run("delete_document")
+        run("cited_section", 404)
     for fmt in ("json", "jsonl", "yaml", "yml", "toml", "ini"):
         env.update(
             SOURCE_FORMAT=fmt,

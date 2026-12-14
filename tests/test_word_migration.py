@@ -8,6 +8,7 @@ from sqlalchemy import text
 
 from service import embeddings, generation
 from service.db import engine
+from service.formats import GRAMMARS
 from tests import fixtures
 from tests.office import word
 from tests.test_access import organization
@@ -35,6 +36,8 @@ def withdraw(fmt: str = "docx") -> None:
         module = "0066_handbooks"
     if fmt in ("json", "jsonl", "yaml", "yml", "toml", "ini"):
         module = "0067_data_paths"
+    if fmt in GRAMMARS:
+        module = "0068_source_code"
     migration = import_module("migrations.versions." + module)
     with engine.begin() as conn:
         migration.recheck(conn)
@@ -59,6 +62,7 @@ def withdraw(fmt: str = "docx") -> None:
         "ini",
         "json",
         "jsonl",
+        *GRAMMARS,
     ],
 )
 def test_restore_from_bytes_cannot_restore_old_evidence(
@@ -114,7 +118,8 @@ def test_restore_from_bytes_cannot_restore_old_evidence(
 
 
 @pytest.mark.parametrize(
-    "fmt", ["rtf", "odt", "md", "html", "epub", "rst", "adoc", "yaml", "json"]
+    "fmt",
+    ["rtf", "odt", "md", "html", "epub", "rst", "adoc", "yaml", "json", "py", "ts"],
 )
 @pytest.mark.parametrize("downloadable", [True, False])
 def test_withdraw_sealed_and_unsealed_word_files(
@@ -167,6 +172,21 @@ def test_withdraw_sealed_and_unsealed_word_files(
         ).raise_for_status()
     drain()
     assert owner.get(draft).json()["state"] == "ready"
+
+
+def test_simple_static_program_stays_available_after_migration(
+    operator: TestClient,
+) -> None:
+    owner, org = organization(operator)
+    source = b'title = "Atlas"'
+    kept = upload(owner, org, "Atlas", source, "py")
+    drain()
+    base = org + "/documents/" + kept
+    before = owner.get(base + "/passages").raise_for_status().json()
+    assert before
+    withdraw("py")
+    assert owner.get(base + "/passages").json() == before
+    assert owner.get(base + "/versions/1/file?original=true").content == source
 
 
 def test_simple_html_stays_available_after_migration(operator: TestClient) -> None:

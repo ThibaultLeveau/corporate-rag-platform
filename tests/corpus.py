@@ -6,6 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfWriter
 from pypdf.generic import ContentStream, DictionaryObject, NameObject
 
+from service.formats import GRAMMARS
 from tests.ocr_checks import animation, encode, photo
 
 
@@ -90,6 +91,7 @@ if __name__ == "__main__":
         "asciidoc",
         "rst",
         "log",
+        *GRAMMARS,
         "json",
         "jsonl",
         "yaml",

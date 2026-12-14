@@ -11,7 +11,45 @@ const settings = {
   ini: "text/plain",
 };
 
+const codeLines: Record<string, [number, number] | undefined> = {
+  py: [6, 7],
+  js: [6, 8],
+  ts: [6, 8],
+  tsx: [6, 8],
+  jsx: [6, 8],
+  sql: [4, 4],
+  java: [7, 9],
+  sh: [6, 8],
+  css: [6, 8],
+  go: [8, 10],
+  rs: [6, 8],
+  c: [6, 8],
+  cpp: [6, 8],
+  h: [6, 8],
+  cs: [7, 9],
+  php: [8, 10],
+  rb: [6, 8],
+};
+function plain(...extensions: string[]) {
+  return Object.fromEntries(extensions.map((ext) => [ext, "text/plain"]));
+}
+
 for (const [account, title, types] of [
+  [
+    "routines",
+    "Read named Python, JavaScript and TypeScript declarations and CSS rules",
+    plain("py", "js", "ts", "tsx", "jsx", "css"),
+  ],
+  [
+    "methods",
+    "Read Java, C#, Go, Rust, C and C++ declarations",
+    plain("java", "cs", "go", "rs", "c", "cpp"),
+  ],
+  [
+    "statements",
+    "Read a header, SQL statement, shell, PHP and Ruby source",
+    plain("h", "sql", "sh", "php", "rb"),
+  ],
   [
     "valuesources",
     "Open a single value at its data path and keep sibling records out",
@@ -93,8 +131,15 @@ for (const [account, title, types] of [
       const source = button(t.seeSource + " 1");
       await source.press("Enter");
       await expect(dialog).toContainText(name);
+      const program = codeLines[fmt];
       const log = fmt === "log";
-      if (log) await expect(dialog).toContainText(t.logEvent + " 2");
+      if (program)
+        await expect(dialog).toContainText(
+          fmt.toUpperCase() +
+            " · " +
+            (fmt === "css" ? ".support_france::after" : "support_france"),
+        );
+      else if (log) await expect(dialog).toContainText(t.logEvent + " 2");
       else
         await expect(dialog).toContainText(
           t.dataPath + " /Atlas France/Support P1",
@@ -102,11 +147,24 @@ for (const [account, title, types] of [
       if (fmt === "jsonl")
         await expect(dialog).toContainText(t.dataRecord + " 2");
       const line = fmt === "json" ? 7 : fmt === "jsonl" ? 2 : 6;
-      const range = log ? t.lines + " 5–7" : t.line + " " + line;
-      const view = log ? t.viewEvent : t.viewSection;
-      const value = log
-        ? "2026-03-16T08:12:07Z INFO INC-0427 France Support P1 sous 15 minutes. Équipe de Lyon"
-        : 'Support P1 = "15 minutes"';
+      const range = program
+        ? program[0] === program[1]
+          ? t.line + " " + program[0]
+          : t.lines + " " + program.join("–")
+        : log
+          ? t.lines + " 5–7"
+          : t.line + " " + line;
+      const view = program ? t.viewCode : log ? t.viewEvent : t.viewSection;
+      const value = program
+        ? readFileSync(process.env.FILES_DIR + "/support." + fmt, "utf8")
+            .split("\n")
+            .slice(program[0] - 1, program[1])
+            .join("\n")
+            .trim()
+            .replace(/;$/, "")
+        : log
+          ? "2026-03-16T08:12:07Z INFO INC-0427 France Support P1 sous 15 minutes. Équipe de Lyon"
+          : 'Support P1 = "15 minutes"';
       await expect(dialog.locator(".sourceRange")).toHaveText(range);
       await expect(dialog.getByRole("link")).toHaveCount(0);
       await button(view).press("Enter");
@@ -121,6 +179,14 @@ for (const [account, title, types] of [
       await expect(dialog).not.toContainText(
         /VDD_IO|45 minutes|MASKED|Belgique/,
       );
+      if (program) {
+        const panel = dialog.getByRole("group", { name: t.codeFormat });
+        await expect(panel).toBeVisible();
+        await expect(panel.locator("mark")).toHaveCount(1);
+        await expect(panel.locator("a,script,style,iframe,img")).toHaveCount(0);
+        await expect(dialog).not.toContainText(/INC-0472|SYS-0442/);
+        if (fmt === "py") await save("source-code");
+      }
       if (log) {
         await expect(
           dialog.getByRole("group", { name: t.logEvent }),

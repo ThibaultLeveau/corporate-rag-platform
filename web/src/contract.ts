@@ -2744,7 +2744,7 @@ export interface components {
       end: number;
       /**
        * Items
-       * @description Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record. Log events have no neighbors.
+       * @description Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record. Log events and program blocks have no neighbors.
        */
       items: components["schemas"]["SectionLine"][];
       /**
@@ -3441,7 +3441,8 @@ export interface components {
         | "rst"
         | "data"
         | "log"
-        | "plain";
+        | "plain"
+        | "program";
       citation: components["schemas"]["Label"];
       /**
        * Container
@@ -5307,6 +5308,31 @@ export interface components {
       lines?: components["schemas"]["Lines"] | null;
       /** Path */
       path: string[];
+      /**
+       * Program
+       * @description Static source file extension. A single path element names the declaration when available.
+       */
+      program?:
+        | (
+            | "py"
+            | "js"
+            | "ts"
+            | "tsx"
+            | "jsx"
+            | "sql"
+            | "java"
+            | "sh"
+            | "css"
+            | "go"
+            | "rs"
+            | "c"
+            | "cpp"
+            | "h"
+            | "cs"
+            | "php"
+            | "rb"
+          )
+        | null;
       /**
        * Role
        * @enum {string}
@@ -25974,35 +26000,375 @@ export const documentFormats = [
     supports_ocr: false,
   },
   {
-    adapter: "plain",
-    citation: { en: "Line range", fr: "Plage de lignes" },
-    container: "text",
-    dependencies: [],
-    excluded: {
-      en: "Execution, rendering and external references",
-      fr: "Exécution, rendu et références externes",
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
     },
-    extensions: [
-      "py",
-      "js",
-      "ts",
-      "tsx",
-      "jsx",
-      "sql",
-      "java",
-      "sh",
-      "css",
-      "go",
-      "rs",
-      "c",
-      "cpp",
-      "h",
-      "cs",
-      "php",
-      "rb",
-    ],
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_python"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["py"],
     group: "code",
-    included: { en: "Text and line numbers", fr: "Texte et numéros de ligne" },
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_javascript"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["js"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_typescript"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["ts"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_typescript"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["tsx"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_javascript"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["jsx"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_sql"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["sql"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_java"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["java"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_bash"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["sh"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_css"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["css"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_go"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["go"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_rust"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["rs"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_c"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["c"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_cpp"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["cpp"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_c"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["h"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_c_sharp"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["cs"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_php"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["php"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
+    media_type: "text/plain",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "program",
+    citation: {
+      en: "Physical lines and declaration name when available",
+      fr: "Lignes physiques et nom de la déclaration si disponible",
+    },
+    container: "text",
+    dependencies: ["tree_sitter", "tree_sitter_ruby"],
+    excluded: {
+      en: "Comments, unrecognized syntax, execution and external dependencies.",
+      fr: "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+    },
+    extensions: ["rb"],
+    group: "code",
+    included: {
+      en: "Static code and string literals, split by declaration when the structure allows.",
+      fr: "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+    },
     media_type: "text/plain",
     preview: "lines",
     supports_ocr: false,

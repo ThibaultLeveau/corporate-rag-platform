@@ -58,6 +58,11 @@ class DataAddress(Source):
 
 
 class Section(Source):
+    program: formats.ProgramType | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Static source file extension. A single path element names the declaration when available.",
+    )
     data: DataAddress | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
@@ -105,7 +110,22 @@ class Section(Source):
                 )
             )
             or self.heading > self.block
-            or (self.data is None and bool(self.heading) != bool(self.path))
+            or (
+                self.program is not None
+                and (
+                    self.role != "code"
+                    or self.data is not None
+                    or self.chapter is not None
+                    or self.lines is None
+                    or self.heading != 0
+                    or len(self.path) > 1
+                )
+            )
+            or (
+                self.data is None
+                and self.program is None
+                and bool(self.heading) != bool(self.path)
+            )
             or (
                 self.data is not None
                 and (

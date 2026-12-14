@@ -7,7 +7,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import review
+from service import formats, review
 from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk
 from service.errors import Problem
 from service.segments import bounded
@@ -37,6 +37,8 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
         schema = b"structured-values-v1\0"
     elif job.format in {"rst", "asciidoc", "adoc"}:
         schema = b"static-handbook-v1\0"
+    elif job.format in formats.GRAMMARS:
+        schema = b"static-source-v1\0"
     elif job.format == "log":
         schema = b"log-event-lines-v1\0"
     elif job.format == "md":

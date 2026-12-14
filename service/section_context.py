@@ -38,7 +38,7 @@ class CitedSection(BaseModel):
     items: list[SectionLine] = Field(
         min_length=1,
         max_length=9,
-        description="Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record. Log events have no neighbors.",
+        description="Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record. Log events and program blocks have no neighbors.",
     )
 
 
@@ -59,6 +59,7 @@ def read(db: Session, rights: Visibility, passage: UUID) -> CitedSection:
           AND (b.location->'data' IS NULL)=(a.location->'data' IS NULL)
           AND b.location->'data'->'record' IS NOT DISTINCT FROM a.location->'data'->'record'
           AND (a.location->>'role'<>'event' OR b.id=a.block_id)
+          AND (a.location->'program' IS NULL OR b.id=a.block_id)
           AND b.location->'heading'=a.location->'heading'
           AND b.location->'path'=a.location->'path'
           AND CAST(b.location->>'block' AS int) BETWEEN :target-4 AND :target+4

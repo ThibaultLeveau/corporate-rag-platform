@@ -282,6 +282,14 @@ export function sourceLabel(
       .filter(Boolean)
       .join(" · ");
   if (loc?.kind === "section") {
+    if (loc.program)
+      return [
+        loc.program.toUpperCase(),
+        loc.path[0] || t.codeFormat,
+        !separateLines && loc.lines && sourceLines(loc.lines, language),
+      ]
+        .filter(Boolean)
+        .join(" · ");
     if (loc.role === "event")
       return [
         t.logEvent + "\u00a0" + number(loc.block),
