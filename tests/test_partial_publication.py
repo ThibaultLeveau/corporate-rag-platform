@@ -3,6 +3,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -116,15 +117,27 @@ def test_confirmation_is_exact_search_and_history_follow_the_source(
     ).raise_for_status()
     assert editor.post(review, json=approval).status_code == 409
     approval["revision"] = rev + 1
+    headers = {"Idempotency-Key": str(uuid4())}
     with ThreadPoolExecutor(2) as pool:
         results = list(
             pool.map(
-                lambda client: client.post(review, json=approval).status_code,
+                lambda client: (
+                    client.post(review, json=approval, headers=headers).status_code
+                ),
                 [editor, reader],
             )
         )
     # A serialized second submit no longer sees a pending review.
     assert sorted(results) == [200, 404]
+    winner = next(
+        client
+        for client, status in zip([editor, reader], results, strict=True)
+        if status == 200
+    )
+    assert winner.post(review, json=approval, headers=headers).status_code == 200
+    assert winner.post(
+        review, json={**approval, "excluded_pages": [1]}, headers=headers
+    ).json() == {"code": "conflict"}
     with (
         patch.object(page_jobs, "parse_page") as reread,
         patch.object(embeddings, "remote", wraps=fixtures.vectors) as vectors,

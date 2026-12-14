@@ -13813,7 +13813,10 @@ export interface operations {
   confirm_review_api_v1_organizations__org_id__documents__document_id__maintenance_confirm_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID to recover the current result for the same decision. Changes to the target, revision or decision conflict. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         document_id: string;
@@ -16991,7 +16994,10 @@ export interface operations {
   submit_review_api_v1_organizations__org_id__documents__document_id__versions__version__review_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID to recover the current result for the same decision. Changes to the target, revision or decision conflict. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         document_id: string;

@@ -114,6 +114,8 @@ def exercise(folder: Path) -> None:
     def run(name: str, expected: int | None = None, *, replay: bool = False) -> Any:
         entry = entries[name]
         if not replay and name in {
+            "submit_review",
+            "confirm_review",
             "create_folder",
             "create_search_check",
             "run_search_check",
@@ -1082,6 +1084,10 @@ def exercise(folder: Path) -> None:
                 CORRECTION_REASON="wording",
             )
             assert run("submit_review")["latest"]["details"]["state"] == "review"
+            assert (
+                run("submit_review", replay=True)["latest"]["details"]["state"]
+                == "review"
+            )
             assert run("submit_review", 409)["code"] == "review_conflict"
             del env["CORRECTION_TEXT"], env["CORRECTION_REASON"]
             entry = run("list_corrections")["items"][0]
@@ -1637,6 +1643,7 @@ def exercise(folder: Path) -> None:
     env["POLICY_REVISION"] = str(assigned["revision"])
     checked = run("confirm_review")
     assert checked["reviewed_version"] == 1
+    assert run("confirm_review", replay=True) == checked
     env["POLICY_REVISION"] = str(checked["revision"])
     expired = run("expire_document")
     assert expired["expired"]

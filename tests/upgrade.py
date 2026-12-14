@@ -84,6 +84,20 @@ def check_reader_upgrade(
 def check_library_requests(config: Config, org: UUID, user: UUID) -> None:
     command.upgrade(config, "0081")
     params = {"org": org, "user": user, "key": uuid4()}
+    command.upgrade(config, "0082")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO document_requests(org_id,user_id,operation,request_id)
+            VALUES (:org,:user,'review',:key),(:org,:user,'confirm',:key)"""),
+            params,
+        )
+    with pytest.raises(DBAPIError, match="review receipts"):
+        command.downgrade(config, "0081")
+    with engine.begin() as conn:
+        conn.execute(
+            text("DELETE FROM document_requests WHERE request_id=:key"), params
+        )
+    command.downgrade(config, "0081")
     insert = text("""INSERT INTO library_requests(org_id,user_id,operation,request_id,folder_id,fingerprint)
         VALUES (:org,:user,'folder',:key,:folder,sha256('input'))""")
     with pytest.raises(DBAPIError), engine.begin() as conn:
