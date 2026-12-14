@@ -2247,6 +2247,20 @@ export const fr: Task[] = [
     fix: "Si le modèle a changé, consultez Documents et attendez la nouvelle indexation ou traitez la version plus récente en attente. En cas de conflit, actualisez la fiche.",
   },
   {
+    id: "renew-recovery",
+    role: "contributor",
+    title: "Retrouver une décision après une coupure",
+    first:
+      "Dans Révisions, si la réponse manque après Enregistrer, Faire expirer ou Renouveler, gardez la fenêtre ouverte. Vérifiez le titre et attendez le retour de la connexion.",
+    second:
+      "Reprenez la même action sans changer la saisie. Dans la confirmation de renouvellement, sélectionnez à nouveau Renouveler.",
+    caption:
+      "La confirmation reste ouverte pour reprendre le renouvellement de la procédure d’astreinte",
+    result:
+      "L’application confirme l’enregistrement sans créer de seconde version ni décaler l’expiration. Ouvrez la fiche pour vérifier les échéances en vigueur.",
+    fix: "Si la fiche a changé, fermez la confirmation et sélectionnez Actualiser la fiche. Si l’accès a été retiré, demandez à un contributeur de l’audience de vérifier la publication.",
+  },
+  {
     id: "audience-roots",
     role: "member",
     title: "Interroger les publications communes",
@@ -4920,6 +4934,19 @@ export const en: Task[] = [
     result:
       "With a compatible version and index, authorized readers can reopen the source and associated answers. Archived content remains in the archive. Deletion also removes versions and dependent answers.",
     fix: "If the model changed, check Documents and wait for reindexing or handle the newer pending version. Reload the details after a conflict.",
+  },
+  {
+    id: "renew-recovery",
+    role: "contributor",
+    title: "Recover a decision after a lost connection",
+    first:
+      "In Reviews, if you receive no response after Save, Expire now or Renew, leave the dialog open. Check the title and wait for the connection to return.",
+    second:
+      "Repeat the same action without editing the form. In the renewal confirmation, select Renew again.",
+    caption: "The dialog stays open to resume renewal of the on-call procedure",
+    result:
+      "The application confirms the decision without creating another version or shifting the expiry time. Open the details and check the current dates.",
+    fix: "If the details have changed, close the confirmation and select Reload details. If access was withdrawn, ask a contributor to that audience to check the publication.",
   },
   {
     id: "audience-roots",

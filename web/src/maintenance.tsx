@@ -355,8 +355,9 @@ function Settings({
   >();
   const [next, setNext] = useState(item.due ? "" : asInput(item.review_at));
   const work = useWork();
-  const confirmReview = useRequestKey();
-  const [recovering, resume] = useState(false);
+  const request = useRequestKey();
+  type Decision = "save" | "renew" | "expire" | "confirm";
+  const [pending, hold] = useState<Decision>();
   const revision = item.revision;
   const params = { path: target };
   const stale =
@@ -369,25 +370,45 @@ function Settings({
     instant(review, item.review_at) !== item.review_at ||
     instant(until, item.expires_at) !== item.expires_at;
   const dismiss = () => {
-    resume(false);
+    hold(undefined);
     show(undefined);
   };
-  const save = async () => {
-    await read(
-      api.PUT(policy, {
-        params,
-        body: {
-          revision,
-          steward_id: owner?.id ?? null,
-          review_at: instant(review, item.review_at),
-          expires_at: instant(until, item.expires_at),
-          renew: item.expired,
-        },
-      }),
-    );
-    done(item.expired ? "policyRestored" : "policySaved");
+  // A refresh may observe the first write before its response arrives.
+  // Keep the accepted form frozen until the same decision can be recovered.
+  const decide = async (
+    decision: Decision,
+    body: object,
+    send: (header: { "Idempotency-Key": string }) => Promise<unknown>,
+    success: Result,
+  ) => {
+    hold(decision);
+    try {
+      await request(decision, { target, body }, send);
+    } catch (error) {
+      if (!(error instanceof Failure && error.message === "deliveryUnknown"))
+        hold(undefined);
+      throw error;
+    }
+    done(success);
   };
-  const locked = work.busy || stale;
+  const save = async () => {
+    const body = {
+      revision,
+      steward_id: owner?.id ?? null,
+      review_at: instant(review, item.review_at),
+      expires_at: instant(until, item.expires_at),
+      renew: item.expired,
+    };
+    await decide(
+      item.expired ? "renew" : "save",
+      body,
+      (header) =>
+        read(api.PUT(policy, { params: { ...params, header }, body })),
+      item.expired ? "policyRestored" : "policySaved",
+    );
+  };
+  const locked = work.busy || stale || !!pending;
+  const conflict = (stale && !pending) || work.error === "policy_conflict";
   return (
     <Modal title={t.policy} close={close} busy={work.busy}>
       <div className="reviewInfo">
@@ -428,7 +449,13 @@ function Settings({
           <p>{current.archived ? t.policyArchiveInfo : t.policyExpiredInfo}</p>
         )}
       </div>
-      <Form submit={() => (item.expired ? show("renew") : void work.run(save))}>
+      <Form
+        submit={() => {
+          if (!dirty || (locked && pending !== "save")) return;
+          if (item.expired) show("renew");
+          else void work.run(save);
+        }}
+      >
         <label>
           {t.policySteward}
           <button
@@ -462,28 +489,34 @@ function Settings({
           />
         </div>
         <p className="policyHint">{t.policyTime}</p>
-        {stale ? (
+        {conflict ? (
           <p role="alert" className="error">
             {t.policy_conflict}
           </p>
         ) : (
           <Feedback work={work} />
         )}
-        {stale || work.error === "policy_conflict" ? (
+        {conflict ? (
           <button type="button" onClick={reload}>
             {t.policyReload}
           </button>
         ) : (
           <div className="reviewActions">
-            <button
-              type="button"
-              disabled={locked}
-              className="textDanger"
-              onClick={() => show(item.expired ? "delete" : "expire")}
-            >
-              {item.expired ? <Trash2 /> : <CalendarClock />}
-              {item.expired ? t.delete : t.policyNow}
-            </button>
+            {pending === "save" ? (
+              <button type="button" disabled={work.busy} onClick={reload}>
+                {t.policyReload}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={locked}
+                className="textDanger"
+                onClick={() => show(item.expired ? "delete" : "expire")}
+              >
+                {item.expired ? <Trash2 /> : <CalendarClock />}
+                {item.expired ? t.delete : t.policyNow}
+              </button>
+            )}
             {current.can_confirm && !dirty ? (
               <button
                 type="button"
@@ -495,7 +528,10 @@ function Settings({
                 {t.policyConfirm}
               </button>
             ) : (
-              <button className="primary" disabled={!dirty || locked}>
+              <button
+                className="primary"
+                disabled={!dirty || work.busy || (locked && pending !== "save")}
+              >
                 {item.expired ? t.policyRestore : t.save}
               </button>
             )}
@@ -515,7 +551,7 @@ function Settings({
       )}
       {action === "confirm" &&
         (!stale ||
-          (recovering &&
+          (pending === "confirm" &&
             item.published === current.published &&
             item.steward?.id === current.steward?.id)) &&
         current.can_confirm &&
@@ -537,6 +573,7 @@ function Settings({
                     label={t.policyReview}
                     value={next}
                     update={setNext}
+                    disabled={!!pending}
                   />
                 </span>
               </>
@@ -548,30 +585,22 @@ function Settings({
                 expected_version: item.published,
                 review_at: instant(next, item.review_at),
               };
-              try {
-                await confirmReview("confirm", { target, body }, (header) =>
+              await decide(
+                "confirm",
+                body,
+                (header) =>
                   read(
                     api.POST(
                       "/api/v1/organizations/{org_id}/documents/{document_id}/maintenance/confirm",
-                      {
-                        params: { ...params, header },
-                        body,
-                      },
+                      { params: { ...params, header }, body },
                     ),
                   ),
-                );
-              } catch (error) {
-                resume(
-                  error instanceof Failure &&
-                    error.message === "deliveryUnknown",
-                );
-                throw error;
-              }
-              done("policyReviewed");
+                "policyReviewed",
+              );
             }}
           />
         )}
-      {action === "renew" && !stale && (
+      {action === "renew" && (!stale || pending === "renew") && (
         <Confirm
           title={t.policyRestoreAsk}
           description={
@@ -587,7 +616,7 @@ function Settings({
           submit={save}
         />
       )}
-      {action === "expire" && !stale && (
+      {action === "expire" && (!stale || pending === "expire") && (
         <Confirm
           title={t.policyNowAsk}
           description={
@@ -600,13 +629,19 @@ function Settings({
           close={dismiss}
           label={t.policyNow}
           submit={async () => {
-            await read(
-              api.POST(
-                "/api/v1/organizations/{org_id}/documents/{document_id}/maintenance/expire",
-                { params, body: { revision } },
-              ),
+            const body = { revision };
+            await decide(
+              "expire",
+              body,
+              (header) =>
+                read(
+                  api.POST(
+                    "/api/v1/organizations/{org_id}/documents/{document_id}/maintenance/expire",
+                    { params: { ...params, header }, body },
+                  ),
+                ),
+              "policyRetired",
             );
-            done("policyRetired");
           }}
         />
       )}
