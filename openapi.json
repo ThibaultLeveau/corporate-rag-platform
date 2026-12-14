@@ -2435,6 +2435,7 @@
               "numbers",
               "xls",
               "pptx",
+              "ppt",
               "odt",
               "ods",
               "odp",
@@ -3712,6 +3713,7 @@
             "enum": [
               "pdf",
               "ooxml",
+              "ppt",
               "rtf",
               "xls",
               "xlsb",
@@ -3767,6 +3769,7 @@
                 "numbers",
                 "xls",
                 "pptx",
+                "ppt",
                 "odt",
                 "ods",
                 "odp",
@@ -6579,6 +6582,7 @@
               "numbers",
               "xls",
               "pptx",
+              "ppt",
               "odt",
               "ods",
               "odp",
@@ -6695,6 +6699,7 @@
               "numbers",
               "xls",
               "pptx",
+              "ppt",
               "odt",
               "ods",
               "odp",
@@ -8950,6 +8955,7 @@
               "numbers",
               "xls",
               "pptx",
+              "ppt",
               "odt",
               "ods",
               "odp",
@@ -9348,6 +9354,7 @@
               "numbers",
               "xls",
               "pptx",
+              "ppt",
               "odt",
               "ods",
               "odp",
@@ -17605,6 +17612,7 @@
                     "numbers",
                     "xls",
                     "pptx",
+                    "ppt",
                     "odt",
                     "ods",
                     "odp",
@@ -30061,6 +30069,32 @@
             "supports_ocr": false
           },
           {
+            "adapter": "ppt",
+            "citation": {
+              "en": "Slide, block and table cell",
+              "fr": "Diapositive, bloc et cellule du tableau"
+            },
+            "container": "ole",
+            "dependencies": [
+              "olefile"
+            ],
+            "excluded": {
+              "en": "Hidden slides and shapes, notes, masters, images and embedded objects. Ambiguous grids are rejected.",
+              "fr": "Diapositives et formes masqu\u00e9es, notes, masques, images et objets incorpor\u00e9s. Grilles ambigu\u00ebs refus\u00e9es."
+            },
+            "extensions": [
+              "ppt"
+            ],
+            "group": "office",
+            "included": {
+              "en": "PowerPoint 97\u20132003, visible text and rectangular tables in the latest edit",
+              "fr": "PowerPoint 97\u20132003, textes visibles et tableaux rectangulaires de la derni\u00e8re \u00e9dition"
+            },
+            "media_type": "application/vnd.ms-powerpoint",
+            "preview": "slide",
+            "supports_ocr": false
+          },
+          {
             "adapter": "odf",
             "citation": {
               "en": "Section and passage",
@@ -31437,6 +31471,7 @@
                     "numbers",
                     "xls",
                     "pptx",
+                    "ppt",
                     "odt",
                     "ods",
                     "odp",

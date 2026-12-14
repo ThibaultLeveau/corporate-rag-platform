@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { fr, en } from "../src/i18n";
 
-test("Recover ODP and read the exact slide table in an ODP and a PPTX", async ({
+test("Recover ODP and read the exact slide table in ODP, PPTX and PPT", async ({
   page,
 }, info) => {
   test.setTimeout(80000);
@@ -53,25 +53,36 @@ test("Recover ODP and read the exact slide table in an ODP and a PPTX", async ({
   await expect(page.locator(".docRow .green")).toHaveCount(1, {
     timeout: 16000,
   });
-  await button(t.import).press("Enter");
-  await label(t.audience).selectOption({ label: t.team + " · Réseau" });
-  await label(t.files).setInputFiles({
-    name: "Atlas · PPTX.pptx",
-    mimeType:
-      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    buffer: readFileSync(process.env.FILES_DIR + "/rates.pptx"),
-  });
-  await dialog.getByRole("checkbox", { name: t.previewOnly }).press("Space");
-  await expect(
-    dialog.getByRole("button", { name: t.import, exact: true }),
-  ).toBeEnabled();
-  await dialog
-    .getByRole("button", { name: t.import, exact: true })
-    .press("Enter");
-  await expect(page.locator(".docRow .green")).toHaveCount(2, {
-    timeout: 16000,
-  });
-  for (const name of ["Atlas · ODP", "Atlas · PPTX"]) {
+  for (const kind of ["pptx", "ppt"] as const) {
+    await button(t.import).press("Enter");
+    await label(t.audience).selectOption({ label: t.team + " · Réseau" });
+    await label(t.files).setInputFiles({
+      name: "Atlas · " + kind.toUpperCase() + "." + kind,
+      mimeType:
+        kind === "ppt"
+          ? "application/vnd.ms-powerpoint"
+          : "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      buffer: readFileSync(process.env.FILES_DIR + "/rates." + kind),
+    });
+    const protect = dialog.getByRole("checkbox", { name: t.previewOnly });
+    await protect.press("Space");
+    await expect(protect).toBeChecked();
+    const publish = dialog.getByRole("button", { name: t.import, exact: true });
+    await expect(publish).toBeEnabled();
+    if (kind === "ppt") {
+      await publish.focus();
+      await expect(publish).toBeInViewport({ ratio: 1 });
+      await save("slide-ppt");
+    }
+    await publish.press("Enter");
+    await expect(page.locator(".docRow .green")).toHaveCount(
+      kind === "ppt" ? 3 : 2,
+      {
+        timeout: 16000,
+      },
+    );
+  }
+  for (const name of ["Atlas · ODP", "Atlas · PPTX", "Atlas · PPT"]) {
     await label(t.pickFile + " · " + name).check();
     // Enter replaces the library, so the button disappears before keyup.
     await button(t.askFrom).focus();

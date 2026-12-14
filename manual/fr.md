@@ -244,6 +244,12 @@ La migration 0018 ajoute quatre formats aux versions. Le parseur isolé applique
 <!-- excel -->
 ## Classeurs Excel et Numbers
 
+**PowerPoint binaire et migration 0053.** Arrêter l’API et les workers, sauvegarder la base et les originaux ensemble, appliquer `alembic upgrade head`, redémarrer les services sur les mêmes images et vérifier la santé puis une citation B2. Le retour à 0052 est refusé pour une version PPT, un import PPT en attente ou préparé et une pièce jointe PPT. Si nécessaire, restaurer les deux sauvegardes avec les images précédentes. Les présentations PPT ne nécessitent aucune reprise de la migration 0052 qui concernait PPTX et ODP.
+
+Le worker utilise olefile 0.47 dans le processus isolé pour lire les deux flux de contrôle et de présentation d’un fichier PowerPoint 97–2003 de 8 Mio au plus. Il remonte au maximum 256 éditions et 50 000 entrées de répertoire depuis la dernière sauvegarde. Il garde la référence la plus récente de chaque objet puis l’ordre des diapositives du document actif. Un conteneur admet 20 000 enregistrements et les groupes sont limités à 24 niveaux imbriqués. Le plafond de 300 diapositives complète les limites de passages, de texte, de mémoire et de durée.
+
+Le lecteur suit les zones de texte et leurs renvois dans la diapositive, conserve les cases vides et vérifie que les coordonnées décrivent un rectangle complet. Il écarte les notes, masques, objets incorporés, diapositives masquées et formes supprimées ou cachées. Les images seules et les animations ne fournissent pas de preuve. Aucune macro n’est lancée. L’original peut conserver toutes ces données. Choisir **Aperçu seul** ou préparer une copie expurgée. Pour `invalid_file`, vérifier les adresses de cellules, les fusions et l’intégrité du fichier puis exporter en PPTX. Pour `encrypted`, fournir une copie déchiffrée autorisée. Pour `parser_limit`, fractionner le diaporama. Si le lecteur manque, reconstruire l’image avec le verrou de dépendances.
+
 **Présentations et migration 0052.** Avant migration, suspendre les écritures, l’API et les workers. Faire une sauvegarde cohérente de la base et des originaux. Sur une copie isolée, compter les documents et pièces ODP ou PPTX. Un ancien aperçu peut inclure une diapositive qu’un style de page rend invisible ou une colonne de largeur nulle. Les destinataires des anciennes réponses ont pu la lire. Examiner l’historique des accès autorisés et appliquer la procédure interne de confidentialité si nécessaire.
 
 ```sql

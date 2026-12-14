@@ -71,7 +71,7 @@ if __name__ == "__main__":
     (target / "guide.epub").write_bytes(book())
     (target / "steps.dita").write_bytes(DITA)
     (target / "rates.xls").write_bytes(binary(mac=True))
-    for fmt in ("pptx", "odp"):
+    for fmt in ("pptx", "odp", "ppt"):
         (target / ("rates." + fmt)).write_bytes(
             Path(__file__).with_name("data").joinpath("atlas." + fmt).read_bytes()
         )

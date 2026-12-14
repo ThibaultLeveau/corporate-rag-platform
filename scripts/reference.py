@@ -497,7 +497,7 @@ operations = {
         "contributor",
         "Publier un fichier encodé en base64 dans une équipe",
         "Publish a base64-encoded file to a team",
-        '{title:"Incident P1",team_id:env.TEAM_ID} + (if env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:env.SOURCE_BASE64} elif env.XLS_BASE64 then {format:"xls",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:"png",content:env.IMAGE_BASE64} else {'
+        '{title:"Incident P1",team_id:env.TEAM_ID} + (if env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:env.SOURCE_BASE64,preview_only:((env.PREVIEW_ONLY // "false")|fromjson)} elif env.XLS_BASE64 then {format:"xls",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:"png",content:env.IMAGE_BASE64} else {'
         + example_file("txt", "Incident P1 : 15 minutes.")
         + "} end)",
     ),

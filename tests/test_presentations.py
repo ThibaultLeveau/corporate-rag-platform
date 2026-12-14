@@ -28,7 +28,7 @@ def deck(fmt: str) -> bytes:
     return Path(__file__).with_name("data").joinpath("atlas." + fmt).read_bytes()
 
 
-@pytest.mark.parametrize("fmt", ["pptx", "odp"])
+@pytest.mark.parametrize("fmt", ["pptx", "odp", "ppt"])
 def test_visible_blocks_and_duplicate_coordinates(fmt: str) -> None:
     chunks = ingestion.extract(fmt, deck(fmt))
     assert "MASKED" not in str(chunks) and "809 €" not in str(chunks)
@@ -131,7 +131,7 @@ def test_invalid_slide_relationship_and_repetition() -> None:
         ingestion.extract("odp", repeated)
 
 
-@pytest.mark.parametrize("fmt", ["pptx", "odp"])
+@pytest.mark.parametrize("fmt", ["pptx", "odp", "ppt"])
 @pytest.mark.parametrize("question", [FR, EN])
 def test_scoped_slide_table(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str, fmt: str

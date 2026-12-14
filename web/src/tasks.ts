@@ -551,6 +551,20 @@ export const fr: Task[] = [
     fix: "Vérifiez que le texte est visible sur la diapositive. Les images seules et les notes n’apportent pas de preuve textuelle dans une présentation.",
   },
   {
+    id: "slide-ppt",
+    role: "contributor",
+    title: "Partager une présentation PowerPoint 97–2003",
+    first:
+      "Dans Documents, choisissez Importer, sélectionnez l’audience et ajoutez le fichier PPT. Vérifiez que le tableau visible contient bien les prix à partager.",
+    second:
+      "Si les anciennes éditions ou les notes sont privées, cochez Aperçu seul avant de choisir Importer.",
+    caption:
+      "Avec Aperçu seul, les lecteurs peuvent consulter les passages sans télécharger le fichier PowerPoint.",
+    result:
+      "Une fois la présentation prête, ouvrez la diapositive citée pour contrôler le montant. Les notes et les diapositives masquées restent hors de la recherche.",
+    fix: "Si la grille est irrégulière ou le fichier protégé, préparez une copie PPTX sans mot de passe, vérifiez les cellules et importez-la.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Contrôler le tableau cité dans une présentation",
@@ -561,7 +575,7 @@ export const fr: Task[] = [
     caption:
       "Diapositive 3, bloc 3. La ligne Pro France affiche 149 € HT pour 12 mois.",
     result:
-      "Vous voyez les valeurs du même tableau PPTX ou ODP. Une diapositive masquée conserve sa place dans la numérotation.",
+      "Vous voyez les valeurs du même tableau PPTX, PPT ou ODP. Une diapositive masquée conserve sa place dans la numérotation.",
     fix: "Si le montant diffère, vérifiez l’offre et le numéro du bloc. Plusieurs tableaux peuvent avoir une cellule B2.",
   },
   {
@@ -2327,6 +2341,20 @@ export const en: Task[] = [
     fix: "Check that the text is visible on the slide. Images alone and presenter notes do not supply text evidence in a presentation.",
   },
   {
+    id: "slide-ppt",
+    role: "contributor",
+    title: "Share a PowerPoint 97–2003 presentation",
+    first:
+      "In Documents, choose Upload, select the audience and add the PPT file. Check that the visible table contains the prices you want to share.",
+    second:
+      "If previous edits or speaker notes are private, select Preview only before choosing Upload.",
+    caption:
+      "With Preview only, readers can see the passages without downloading the PowerPoint file.",
+    result:
+      "When the presentation is ready, open the cited slide to check the amount. Search excludes notes and hidden slides.",
+    fix: "For an irregular grid or a protected file, prepare a PPTX copy without a password, check the cells and import the copy.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Check a table cited in a presentation",
@@ -2337,7 +2365,7 @@ export const en: Task[] = [
     caption:
       "Slide 3, block 3. The Pro France row shows 149 € HT for 12 months.",
     result:
-      "You see values from the same PPTX or ODP table. A hidden slide keeps its place in the numbering.",
+      "You see values from the same PPTX, PPT or ODP table. A hidden slide keeps its place in the numbering.",
     fix: "If the amount differs, check the plan and block number. Several tables can have a cell B2.",
   },
   {
