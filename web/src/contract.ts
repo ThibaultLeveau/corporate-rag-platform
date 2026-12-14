@@ -2530,6 +2530,11 @@ export interface components {
       address: string;
       /** Block */
       block?: number | null;
+      /**
+       * Chapter
+       * @description One-based EPUB chapter among linear reading-order documents, excluding navigation.
+       */
+      chapter?: number | null;
       /** Heading */
       heading?: string | null;
       /**
@@ -5258,6 +5263,11 @@ export interface components {
        * @description One-based visible block in this version or attachment.
        */
       block: number;
+      /**
+       * Chapter
+       * @description One-based EPUB chapter among linear reading-order documents, excluding navigation.
+       */
+      chapter?: number | null;
       /**
        * Heading
        * @description Nearest heading block or zero before the first heading.
@@ -25554,18 +25564,21 @@ export const documentFormats = [
   },
   {
     adapter: "html",
-    citation: { en: "Section and passage", fr: "Section et passage" },
+    citation: {
+      en: "Section, block, lines and cell",
+      fr: "Section, bloc, lignes et cellule",
+    },
     container: "text",
-    dependencies: ["defusedxml"],
+    dependencies: ["defusedxml", "tinycss2"],
     excluded: {
-      en: "Scripts, styles and remote resources",
-      fr: "Scripts, styles et ressources distantes",
+      en: "Recognized hidden blocks, scripts and images. External or ambiguous styles rejected",
+      fr: "Blocs masqués reconnus, scripts et images. Styles externes ou ambigus refusés",
     },
     extensions: ["html", "htm"],
     group: "web",
     included: {
-      en: "Headings and visible text",
-      fr: "Titres et texte visible",
+      en: "Static text, lists, quotes and simple tables",
+      fr: "Texte statique, listes, citations et tableaux simples",
     },
     media_type: "text/html",
     preview: "text",
@@ -25573,18 +25586,21 @@ export const documentFormats = [
   },
   {
     adapter: "xhtml",
-    citation: { en: "Section and passage", fr: "Section et passage" },
+    citation: {
+      en: "Section, block, lines and cell",
+      fr: "Section, bloc, lignes et cellule",
+    },
     container: "text",
-    dependencies: ["defusedxml"],
+    dependencies: ["defusedxml", "tinycss2"],
     excluded: {
-      en: "Scripts, styles and remote resources",
-      fr: "Scripts, styles et ressources distantes",
+      en: "Recognized hidden blocks, scripts and images. External or ambiguous styles rejected",
+      fr: "Blocs masqués reconnus, scripts et images. Styles externes ou ambigus refusés",
     },
     extensions: ["xhtml"],
     group: "web",
     included: {
-      en: "Headings and visible text",
-      fr: "Titres et texte visible",
+      en: "Static text, lists, quotes and simple tables",
+      fr: "Texte statique, listes, citations et tableaux simples",
     },
     media_type: "application/xhtml+xml",
     preview: "text",
@@ -25630,18 +25646,21 @@ export const documentFormats = [
   },
   {
     adapter: "epub",
-    citation: { en: "Chapter and passage", fr: "Chapitre et passage" },
+    citation: {
+      en: "Chapter, section, block, lines and cell",
+      fr: "Chapitre, section, bloc, lignes et cellule",
+    },
     container: "package",
-    dependencies: ["defusedxml"],
+    dependencies: ["defusedxml", "tinycss2"],
     excluded: {
-      en: "Images and encrypted content",
-      fr: "Images et contenu chiffré",
+      en: "Navigation, non-linear supplements, images and encrypted content",
+      fr: "Navigation, annexes hors séquence, images et contenu chiffré",
     },
     extensions: ["epub"],
     group: "web",
     included: {
-      en: "XHTML chapters in book order",
-      fr: "Chapitres XHTML dans l’ordre du livre",
+      en: "XHTML chapters in reading order, simple tables and declared local styles",
+      fr: "Chapitres XHTML dans l’ordre de lecture, tableaux simples et styles locaux déclarés",
     },
     media_type: "application/epub+zip",
     preview: "text",

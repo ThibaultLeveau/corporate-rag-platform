@@ -242,12 +242,17 @@ TIFF = Coverage(
     citation=describe("Page et zone OCR", "Page and OCR region"),
 )
 HTML = Coverage(
-    included=describe("Titres et texte visible", "Headings and visible text"),
-    excluded=describe(
-        "Scripts, styles et ressources distantes",
-        "Scripts, styles and remote resources",
+    included=describe(
+        "Texte statique, listes, citations et tableaux simples",
+        "Static text, lists, quotes and simple tables",
     ),
-    citation=describe("Section et passage", "Section and passage"),
+    excluded=describe(
+        "Blocs masqués reconnus, scripts et images. Styles externes ou ambigus refusés",
+        "Recognized hidden blocks, scripts and images. External or ambiguous styles rejected",
+    ),
+    citation=describe(
+        "Section, bloc, lignes et cellule", "Section, block, lines and cell"
+    ),
 )
 MESSAGE = Coverage(
     included=describe("Objet et corps texte ou HTML", "Subject and plain or HTML body"),
@@ -258,10 +263,17 @@ MESSAGE = Coverage(
 )
 EPUB = Coverage(
     included=describe(
-        "Chapitres XHTML dans l’ordre du livre", "XHTML chapters in book order"
+        "Chapitres XHTML dans l’ordre de lecture, tableaux simples et styles locaux déclarés",
+        "XHTML chapters in reading order, simple tables and declared local styles",
     ),
-    excluded=describe("Images et contenu chiffré", "Images and encrypted content"),
-    citation=describe("Chapitre et passage", "Chapter and passage"),
+    excluded=describe(
+        "Navigation, annexes hors séquence, images et contenu chiffré",
+        "Navigation, non-linear supplements, images and encrypted content",
+    ),
+    citation=describe(
+        "Chapitre, section, bloc, lignes et cellule",
+        "Chapter, section, block, lines and cell",
+    ),
 )
 XML = Coverage(
     included=describe("Texte des éléments XML", "XML element text"),
@@ -728,7 +740,7 @@ RULES = (
         media_type="text/html",
         container="text",
         preview="text",
-        dependencies=("defusedxml",),
+        dependencies=("defusedxml", "tinycss2"),
         supports_ocr=False,
         **HTML.model_dump(),
     ),
@@ -739,7 +751,7 @@ RULES = (
         media_type="application/xhtml+xml",
         container="text",
         preview="text",
-        dependencies=("defusedxml",),
+        dependencies=("defusedxml", "tinycss2"),
         supports_ocr=False,
         **HTML.model_dump(),
     ),
@@ -775,7 +787,7 @@ RULES = (
         media_type="application/epub+zip",
         container="package",
         preview="text",
-        dependencies=("defusedxml",),
+        dependencies=("defusedxml", "tinycss2"),
         supports_ocr=False,
         **EPUB.model_dump(),
     ),

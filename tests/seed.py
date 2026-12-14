@@ -129,6 +129,8 @@ def seed() -> None:
                 "desktop.columns",
                 "mobile.sections",
                 "desktop.sections",
+                "mobile.web",
+                "desktop.web",
                 "mobile.slides",
                 "desktop.slides",
                 "desktop.notes",

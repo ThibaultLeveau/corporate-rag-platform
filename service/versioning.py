@@ -133,7 +133,7 @@ def copy_original(
        WHERE v.org_id=:org AND number>=first_visible AND document_id=:doc AND number=:number AND (state='ready' OR
             (state='failed' AND profile IS NOT NULL AND (
               (error='presentation_review' AND format IN ('odp','pptx'))
-              OR (error='document_review' AND NOT d.article AND format IN ('odt','docx','rtf','xml','dita','ditamap','md')))))"""),
+              OR (error='document_review' AND NOT d.article AND format IN ('odt','docx','rtf','xml','dita','ditamap','md','html','htm','xhtml','epub')))))"""),
         {"org": rights.org, "doc": doc, "number": version},
     ).one_or_none()
     if not row:

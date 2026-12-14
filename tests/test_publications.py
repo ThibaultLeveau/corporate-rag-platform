@@ -27,10 +27,12 @@ def test_topics_in_reading_order() -> None:
     ]
     assert parse("ditamap", MAP)[0].body == "Atlas\nSupport"
     chapters = ingestion.extract("epub", book())
-    assert [c.section for c in chapters] == ["Atlas", "Contacts"]
+    assert [c.section for c in chapters] == ["Atlas", "Atlas", "Contacts", "Contacts"]
+    assert [c.model_dump()["location"]["chapter"] for c in chapters] == [1, 1, 2, 2]
     assert "MASKED" not in str(chapters)
     assert [c.body for c in parse("xhtml", XHTML)] == [
-        "Atlas\nIncident P1 : 15 minutes."
+        "Atlas",
+        "Incident P1 : 15 minutes.",
     ]
     assert (
         "\n".join(chunk.body for chunk in parse("rtf", RTF))

@@ -92,7 +92,22 @@ def changed(fmt: str, filename: str, before: str, after: str) -> bytes:
 
 
 @pytest.mark.parametrize(
-    "fmt", ["docx", "odt", "rtf", "doc", "pages", "tex", "latex", "txt", "md"]
+    "fmt",
+    [
+        "docx",
+        "odt",
+        "rtf",
+        "doc",
+        "pages",
+        "tex",
+        "latex",
+        "txt",
+        "md",
+        "html",
+        "htm",
+        "xhtml",
+        "epub",
+    ],
 )
 @pytest.mark.parametrize("question", [FR, EN])
 def test_scoped_section(
@@ -155,10 +170,16 @@ def test_scoped_section(
     context = reader.get(proof + "/section").raise_for_status().json()
     assert [item["block"] for item in context["items"]] == [5, 6, 7, 8, 9, 10]
     assert context["items"][1]["text"] == PROOF
-    if fmt in ("txt", "md"):
+    if fmt in ("txt", "md", "html", "htm", "xhtml", "epub"):
         assert data["location"]["lines"] == {"kind": "lines", "start": 11, "end": 11}
         assert context["items"][2]["lines"]["start"] == 13
         assert "VDD_IO" not in str(context)
+    if fmt == "epub":
+        assert context["anchor"]["chapter"] == 2
+        assert "OPS-001" not in str(context)
+        assert all(
+            it["text"] != "Introduction au référentiel." for it in context["items"]
+        )
     if fmt in ("tex", "latex"):
         lines = {"kind": "lines", "start": 13, "end": 14}
         assert data["location"]["lines"] == context["anchor"]["lines"] == lines

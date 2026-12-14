@@ -29,12 +29,16 @@ def withdraw(fmt: str = "docx") -> None:
     module = {"rtf": "0057_visible_rtf", "md": "0064_visible_markdown"}.get(
         fmt, "0056_visible_sections"
     )
+    if fmt in ("html", "htm", "xhtml", "epub"):
+        module = "0065_web_chapters"
     migration = import_module("migrations.versions." + module)
     with engine.begin() as conn:
         migration.recheck(conn)
 
 
-@pytest.mark.parametrize("fmt", ["odt", "docx", "rtf", "md"])
+@pytest.mark.parametrize(
+    "fmt", ["odt", "docx", "rtf", "md", "html", "htm", "xhtml", "epub"]
+)
 def test_restore_from_bytes_cannot_restore_old_evidence(
     operator: TestClient, fmt: str
 ) -> None:
@@ -74,12 +78,15 @@ def test_restore_from_bytes_cannot_restore_old_evidence(
     drain()
     assert owner.get(base).json()["published"] == 2
     new = owner.get(base + "/passages").raise_for_status().json()
+    if fmt == "epub":
+        new += owner.get(base + "/passages?offset=20").raise_for_status().json()
+        assert len(new) == 34
     assert "MASKED" not in str(new) and PROOF in str(new)
     assert owner.get(citation).status_code == 404
     assert owner.get(org + "/conversations").json() == []
 
 
-@pytest.mark.parametrize("fmt", ["rtf", "odt", "md"])
+@pytest.mark.parametrize("fmt", ["rtf", "odt", "md", "html", "epub"])
 @pytest.mark.parametrize("downloadable", [True, False])
 def test_withdraw_sealed_and_unsealed_word_files(
     operator: TestClient, downloadable: bool, fmt: str
@@ -131,6 +138,20 @@ def test_withdraw_sealed_and_unsealed_word_files(
         ).raise_for_status()
     drain()
     assert owner.get(draft).json()["state"] == "ready"
+
+
+def test_simple_html_stays_available_after_migration(operator: TestClient) -> None:
+    owner, org = organization(operator)
+    raw = b"<!DOCTYPE html><h1>Atlas</h1><p>Support</p>"
+    kept = upload(owner, org, "Atlas", raw, "htm")
+    drain()
+    base = org + "/documents/" + kept
+    before = owner.get(base + "/passages").raise_for_status().json()
+    assert before
+    withdraw("htm")
+    assert owner.get(base + "/passages").raise_for_status().json() == before
+    assert owner.get(base + "/versions/1/file").content == b"Atlas\n\nSupport"
+    assert owner.get(base + "/versions/1/file?original=true").content == raw
 
 
 def test_plain_markdown_and_native_articles_keep_their_ids(

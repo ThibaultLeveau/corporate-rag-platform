@@ -37,6 +37,13 @@ class Lines(Source):
 
 
 class Section(Source):
+    chapter: int | None = Field(
+        default=None,
+        ge=1,
+        le=500,
+        exclude_if=lambda value: value is None,
+        description="One-based EPUB chapter among linear reading-order documents, excluding navigation.",
+    )
     kind: Literal["section"] = "section"
     lines: Lines | None = Field(
         default=None,
@@ -63,7 +70,8 @@ class Section(Source):
 
     def model_post_init(self, context: object) -> None:
         if (
-            (self.lines is not None and self.lines.end < self.lines.start)
+            (self.chapter is not None and self.lines is None)
+            or (self.lines is not None and self.lines.end < self.lines.start)
             or self.heading > self.block
             or bool(self.heading) != bool(self.path)
             or (self.heading == self.block) != (self.role == "heading")
@@ -239,6 +247,13 @@ class Region(Source):
 
 
 class Cell(Source):
+    chapter: int | None = Field(
+        default=None,
+        ge=1,
+        le=500,
+        exclude_if=lambda value: value is None,
+        description="One-based EPUB chapter among linear reading-order documents, excluding navigation.",
+    )
     lines: Lines | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
@@ -258,6 +273,8 @@ class Cell(Source):
     kind: Literal["cell"] = "cell"
 
     def model_post_init(self, context: object) -> None:
+        if self.chapter is not None and not self.lines:
+            raise ValueError("Missing chapter lines")
         if self.lines and (
             self.lines.end < self.lines.start
             or self.sheet is not None

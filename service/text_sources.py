@@ -34,14 +34,11 @@ PUBLIC = re.compile(
 )
 
 
-def structured(text: str, *, xhtml: bool = False) -> Element:
+def structured(text: str) -> Element:
     declaration = PUBLIC.match(text)
     if declaration:
-        name, public = declaration[2], declaration[3] or ""
-        if xhtml:
-            if name != "html" or (public and "W3C//DTD XHTML" not in public):
-                raise ValueError("invalid_file")
-        elif "OASIS//DTD DITA" not in public:
+        public = declaration[3] or ""
+        if "OASIS//DTD DITA" not in public:
             raise ValueError("invalid_file")
         text = declaration[1] + text[declaration.end() :]
     root = fromstring(text, forbid_dtd=True, forbid_entities=True, forbid_external=True)

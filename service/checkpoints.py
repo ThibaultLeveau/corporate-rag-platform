@@ -31,6 +31,8 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
     schema = b"extraction-v2\0"
     if job.format == "article":
         schema = b"article-anchors-v2\0"
+    elif job.format in {"html", "htm", "xhtml", "epub"}:
+        schema = b"static-web-chapters-v1\0"
     elif job.format == "md":
         schema = b"markdown-visible-v1\0"
     elif job.format == "txt":

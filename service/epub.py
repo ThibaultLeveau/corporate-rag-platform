@@ -1,43 +1,21 @@
 """Follow the EPUB reading order in memory. Never open external resources."""
 
 from collections.abc import Iterator
+from functools import partial
 from urllib.parse import unquote
-from xml.etree import ElementTree
 from zipfile import ZipFile
 
-from service import markup
+from service import web_content, web_tree
 from service.blocks import Chunk
 from service.packages import part, valid_path
-from service.text_sources import decode, structured
+from service.text_sources import decode
 
 CONTAINER = "{urn:oasis:names:tc:opendocument:xmlns:container}"
 OPF = "{http://www.idpf.org/2007/opf}"
-XHTML = "{http://www.w3.org/1999/xhtml}"
 
 
 def xhtml(text: str) -> Iterator[Chunk]:
-    root = structured(text, xhtml=True)
-    if root.tag != XHTML + "html":
-        raise ValueError("invalid_file")
-    title = (root.findtext(XHTML + "head/" + XHTML + "title") or "").strip()[:160]
-    body = root.find(XHTML + "body")
-    if body is None:
-        raise ValueError("invalid_file")
-    # Keep the HTML reader's rule set for hidden and active markup. Exclude
-    # foreign XML namespaces rather than accepting arbitrary embedded payloads.
-    for node in body.iter():
-        node.tag = node.tag.removeprefix(XHTML)
-        for child in list(node):
-            if not child.tag.startswith(XHTML):
-                node.remove(child)
-    for chunk in markup.html(
-        ElementTree.tostring(body, encoding="unicode", method="html")
-    ):
-        yield (
-            chunk
-            if chunk.section or not title
-            else chunk.model_copy(update={"section": title})
-        )
+    yield from web_content.content(web_tree.xhtml(text))
 
 
 def local(href: str) -> str:
@@ -64,16 +42,45 @@ def chapters(archive: ZipFile) -> Iterator[Chunk]:
     filename = local(books[0].attrib["full-path"])
     base = filename.rpartition("/")[0]
     package = part(archive, filename, OPF + "package")
+    if (
+        len(package.findall(OPF + "manifest")) != 1
+        or len(package.findall(OPF + "spine")) != 1
+    ):
+        raise ValueError("invalid_file")
     items = {}
+    sheets: set[str] = set()
     for item in package.findall(OPF + "manifest/" + OPF + "item"):
         key = item.attrib["id"]
         if key in items:
             raise ValueError("invalid_file")
         items[key] = item
+        if item.get("media-type") == "text/css":
+            href = local(item.attrib["href"])
+            sheets.add(f"{base}/{href}" if base else href)
     order = package.findall(OPF + "spine/" + OPF + "itemref")
     if not order or len(order) > 500:
         raise ValueError("parser_limit" if order else "invalid_file")
     seen = set()
+    chapter = 0
+    size = 0
+    # Only an explicitly declared local stylesheet may affect a chapter.
+    # Cache it by package path, never resolve a URL or access the host.
+    cached: dict[str, str] = {}
+
+    def stylesheet(relative: str, href: str) -> str:
+        nonlocal size
+        directory = relative.rpartition("/")[0]
+        name = local(href)
+        key = f"{directory}/{name}" if directory else name
+        if key not in sheets:
+            raise ValueError("invalid_file")
+        if key not in cached:
+            size += archive.getinfo(key).file_size
+            if size > 262144:
+                raise ValueError("parser_limit")
+            cached[key] = decode(archive.read(key))
+        return cached[key]
+
     for ref in order:
         item = items[ref.attrib["idref"]]
         props = item.get("properties", "").split()
@@ -86,4 +93,6 @@ def chapters(archive: ZipFile) -> Iterator[Chunk]:
         if path in seen:
             raise ValueError("invalid_file")
         seen.add(path)
-        yield from xhtml(decode(archive.read(path)))
+        chapter += 1
+        tree = web_tree.xhtml(decode(archive.read(path)), partial(stylesheet, path))
+        yield from web_content.content(tree, chapter)

@@ -1273,6 +1273,20 @@
             ],
             "title": "Block"
           },
+          "chapter": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One-based EPUB chapter among linear reading-order documents, excluding navigation.",
+            "title": "Chapter"
+          },
           "heading": {
             "anyOf": [
               {
@@ -8753,6 +8767,20 @@
             "minimum": 1.0,
             "title": "Block",
             "type": "integer"
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One-based EPUB chapter among linear reading-order documents, excluding navigation.",
+            "title": "Chapter"
           },
           "heading": {
             "description": "Nearest heading block or zero before the first heading.",
@@ -31325,16 +31353,17 @@
           {
             "adapter": "html",
             "citation": {
-              "en": "Section and passage",
-              "fr": "Section et passage"
+              "en": "Section, block, lines and cell",
+              "fr": "Section, bloc, lignes et cellule"
             },
             "container": "text",
             "dependencies": [
-              "defusedxml"
+              "defusedxml",
+              "tinycss2"
             ],
             "excluded": {
-              "en": "Scripts, styles and remote resources",
-              "fr": "Scripts, styles et ressources distantes"
+              "en": "Recognized hidden blocks, scripts and images. External or ambiguous styles rejected",
+              "fr": "Blocs masqu\u00e9s reconnus, scripts et images. Styles externes ou ambigus refus\u00e9s"
             },
             "extensions": [
               "html",
@@ -31342,8 +31371,8 @@
             ],
             "group": "web",
             "included": {
-              "en": "Headings and visible text",
-              "fr": "Titres et texte visible"
+              "en": "Static text, lists, quotes and simple tables",
+              "fr": "Texte statique, listes, citations et tableaux simples"
             },
             "media_type": "text/html",
             "preview": "text",
@@ -31352,24 +31381,25 @@
           {
             "adapter": "xhtml",
             "citation": {
-              "en": "Section and passage",
-              "fr": "Section et passage"
+              "en": "Section, block, lines and cell",
+              "fr": "Section, bloc, lignes et cellule"
             },
             "container": "text",
             "dependencies": [
-              "defusedxml"
+              "defusedxml",
+              "tinycss2"
             ],
             "excluded": {
-              "en": "Scripts, styles and remote resources",
-              "fr": "Scripts, styles et ressources distantes"
+              "en": "Recognized hidden blocks, scripts and images. External or ambiguous styles rejected",
+              "fr": "Blocs masqu\u00e9s reconnus, scripts et images. Styles externes ou ambigus refus\u00e9s"
             },
             "extensions": [
               "xhtml"
             ],
             "group": "web",
             "included": {
-              "en": "Headings and visible text",
-              "fr": "Titres et texte visible"
+              "en": "Static text, lists, quotes and simple tables",
+              "fr": "Texte statique, listes, citations et tableaux simples"
             },
             "media_type": "application/xhtml+xml",
             "preview": "text",
@@ -31431,24 +31461,25 @@
           {
             "adapter": "epub",
             "citation": {
-              "en": "Chapter and passage",
-              "fr": "Chapitre et passage"
+              "en": "Chapter, section, block, lines and cell",
+              "fr": "Chapitre, section, bloc, lignes et cellule"
             },
             "container": "package",
             "dependencies": [
-              "defusedxml"
+              "defusedxml",
+              "tinycss2"
             ],
             "excluded": {
-              "en": "Images and encrypted content",
-              "fr": "Images et contenu chiffr\u00e9"
+              "en": "Navigation, non-linear supplements, images and encrypted content",
+              "fr": "Navigation, annexes hors s\u00e9quence, images et contenu chiffr\u00e9"
             },
             "extensions": [
               "epub"
             ],
             "group": "web",
             "included": {
-              "en": "XHTML chapters in book order",
-              "fr": "Chapitres XHTML dans l\u2019ordre du livre"
+              "en": "XHTML chapters in reading order, simple tables and declared local styles",
+              "fr": "Chapitres XHTML dans l\u2019ordre de lecture, tableaux simples et styles locaux d\u00e9clar\u00e9s"
             },
             "media_type": "application/epub+zip",
             "preview": "text",

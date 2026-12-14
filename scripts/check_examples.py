@@ -373,7 +373,18 @@ def exercise(folder: Path) -> None:
         env["DOCUMENT_ID"] = run("upload_document")["id"]
         ready()
         passages = run("preview_document")
-        assert "15 minutes" in passages[0]["body"] and "MASKED" not in str(passages)
+        if source == "guide.epub":
+            assert [p["body"] for p in passages] == [
+                "Atlas",
+                "Incident P1 : 15 minutes.",
+                "Contacts",
+                "On call",
+            ]
+            assert [p["location"]["chapter"] for p in passages] == [1, 1, 2, 2]
+            assert passages[1]["location"]["block"] == 2
+        else:
+            assert "15 minutes" in passages[0]["body"]
+        assert "MASKED" not in str(passages)
         run("delete_document")
     for fmt in ("xlsx", "xlsb", "numbers"):
         env["SOURCE_FORMAT"] = fmt
@@ -445,7 +456,7 @@ def exercise(folder: Path) -> None:
         ]
         run("delete_document")
     del env["SOURCE_BASE64"]
-    for fmt in ("txt", "md"):
+    for fmt in ("txt", "md", "html", "htm", "xhtml", "epub"):
         env.update(
             SOURCE_FORMAT=fmt,
             VERSION="1",
@@ -455,8 +466,12 @@ def exercise(folder: Path) -> None:
         env["DOCUMENT_ID"] = run("upload_document")["id"]
         del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
         ready()
+        env["PASSAGE_OFFSET"] = "17" if fmt == "epub" else "0"
         shown = run("preview_document")
-        assert len(shown) == (12 if fmt == "txt" else 16) and "MASKED" not in str(shown)
+        del env["PASSAGE_OFFSET"]
+        assert len(shown) == {"txt": 12, "md": 16}.get(fmt, 17) and "MASKED" not in str(
+            shown
+        )
         env["PASSAGE_ID"] = shown[5]["id"]
         proof = run("get_citation")
         assert proof["body"] == "Support P1 sous 15 minutes."
@@ -464,7 +479,7 @@ def exercise(folder: Path) -> None:
         assert result["anchor"] == proof["location"]
         assert result["anchor"]["lines"] == {"kind": "lines", "start": 11, "end": 11}
         assert [row["lines"]["start"] for row in result["items"]] == [
-            9,
+            9 if fmt in ("txt", "md") else 10,
             11,
             13,
             15,
@@ -472,14 +487,19 @@ def exercise(folder: Path) -> None:
             19,
         ]
         assert "Belgique" not in str(result) and "VDD_IO" not in str(result)
-        if fmt == "md":
+        if fmt == "epub":
+            assert result["anchor"]["chapter"] == 2 and "OPS-001" not in str(result)
+        if fmt != "txt":
             assert result["items"][-1]["role"] == "quote"
             original = env["PASSAGE_ID"]
-            env["PASSAGE_ID"] = shown[15]["id"]
+            env["PASSAGE_ID"] = shown[15 if fmt == "md" else 13]["id"]
             row = run("cited_row")
             target = row["items"][row["target"]]["cell"]
             assert row["range"] == "A2:B2" and target["value"] == "12 heures"
-            assert target["lines"] == {"kind": "lines", "start": 30, "end": 30}
+            line = 30 if fmt == "md" else 22
+            assert target["lines"] == {"kind": "lines", "start": line, "end": line}
+            if fmt == "epub":
+                assert target["chapter"] == 2 and "48 heures" not in str(row)
             env["PASSAGE_ID"] = original
         run("download", 404)
         run("delete_document")

@@ -100,6 +100,7 @@ def describe(chunk: Chunk, *, article: bool) -> tuple[BlockType, ReadingMethod]:
         isinstance(loc, Section)
         and loc.lines
         and not loc.heading
+        and not loc.chapter
         and loc.role == "paragraph"
     ):
         return "paragraph", method
