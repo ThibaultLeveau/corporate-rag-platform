@@ -44,6 +44,8 @@ def withdraw(fmt: str = "docx") -> None:
         module = "0070_dita_sections"
     if fmt == "eml":
         module = "0072_mail_parts"
+    if fmt == "msg":
+        module = "0073_outlook_parts"
     migration = import_module("migrations.versions." + module)
     with engine.begin() as conn:
         migration.recheck(conn)
@@ -73,6 +75,7 @@ def withdraw(fmt: str = "docx") -> None:
         "dita",
         "ditamap",
         "eml",
+        "msg",
     ],
 )
 def test_restore_from_bytes_cannot_restore_old_evidence(
@@ -145,6 +148,7 @@ def test_restore_from_bytes_cannot_restore_old_evidence(
         "dita",
         "ditamap",
         "eml",
+        "msg",
     ],
 )
 @pytest.mark.parametrize("downloadable", [True, False])

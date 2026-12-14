@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from service import originals
-from service.blocks import PAGED_FORMATS, WORD_IMAGES, CaptureSettings
+from service.blocks import MAIL_FORMATS, PAGED_FORMATS, WORD_IMAGES, CaptureSettings
 from service.errors import Problem
 
 
@@ -22,7 +22,7 @@ def run[T](
     # Preserve the bounded, offline 0056 preflight when OCR is disabled.
     timed_ocr = (
         fmt in PAGED_FORMATS and (fmt not in WORD_IMAGES or policy.enabled)
-    ) or (fmt == "eml" and policy.enabled)
+    ) or (fmt in MAIL_FORMATS and policy.enabled)
     try:
         with originals.input_stream(raw) as stream:
             proc = subprocess.run(

@@ -17,6 +17,7 @@ from service.blocks import (
     IMAGE_TYPES,
     INLINE_SIZE,
     LARGE_FORMATS,
+    MAIL_FORMATS,
     MAX_BINARY_SIZE,
     OFFICE_IMAGES,
     PAGED_FORMATS,
@@ -74,10 +75,12 @@ def chunks(
         from service.pdf_regions import read_pdf
 
         yield from read_pdf(data, settings)
-    elif fmt == "eml" and isinstance(data, bytes):
-        from service import correspondence, rfc822
+    elif fmt in MAIL_FORMATS and isinstance(data, bytes):
+        from service import correspondence
 
-        yield from correspondence.message_chunks(rfc822.read(data), 1, settings)
+        yield from correspondence.message_chunks(
+            correspondence.read(fmt, data), 1, settings
+        )
     elif fmt in IMAGE_TYPES:
         yield from scan_images(fmt, data, settings)
     elif fmt in OFFICE_IMAGES and isinstance(data, bytes):
@@ -110,10 +113,6 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
         from service import drawio
 
         yield from drawio.chunks(data)
-    elif adapter == "msg":
-        from service import outlook
-
-        yield from outlook.message(data)
     elif adapter == "xlsb":
         from service import xlsb
 
@@ -266,7 +265,7 @@ def image_preview(
 
 if __name__ == "__main__":
     preview = sys.argv[2] == "preview"
-    visual = sys.argv[1] in PAGED_FORMATS or sys.argv[1] == "eml"
+    visual = sys.argv[1] in PAGED_FORMATS or sys.argv[1] in MAIL_FORMATS
     budget = 8 if preview or not visual else 42
     resource.setrlimit(resource.RLIMIT_CPU, (budget, budget + 1))
     if sys.platform == "linux":
@@ -335,7 +334,7 @@ if __name__ == "__main__":
             sys.stdout.buffer.write(SPANS.dump_json(edition.outline(data.decode())))
         elif preview:
             kind = sys.argv[1]
-            if kind == "eml" and isinstance(data, bytes):
+            if kind in MAIL_FORMATS and isinstance(data, bytes):
                 from service import correspondence
 
                 kind, data = correspondence.preview_part(

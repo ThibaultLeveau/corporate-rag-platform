@@ -388,7 +388,8 @@ def exercise(folder: Path) -> None:
                 and passages[2]["location"]["dita"]["step"] == 1
             )
         else:
-            assert "15 minutes" in passages[0]["body"]
+            assert "15 minutes" in passages[1]["body"]
+            assert passages[1]["location"]["mail"]["part"] == "body"
         assert "MASKED" not in str(passages)
         run("delete_document")
     for fmt in ("xlsx", "xlsb", "numbers"):
@@ -588,41 +589,48 @@ def exercise(folder: Path) -> None:
         run("download", 404)
         run("delete_document")
         run("cited_section", 404)
-    env.update(
-        SOURCE_FORMAT="eml",
-        VERSION="1",
-        PREVIEW_ONLY="true",
-        SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / "support.eml"),
-    )
-    env["DOCUMENT_ID"] = run("upload_document")["id"]
-    del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
-    ready()
-    shown = run("preview_document")
-    assert (
-        len(shown) == 7
-        and "MASKED" not in str(shown)
-        and "hidden@atlas" not in str(shown)
-    )
-    env["PASSAGE_ID"] = shown[5]["id"]
-    proof = run("get_citation")
-    context = run("cited_section")
-    loc = context["anchor"]
-    assert loc == proof["location"] and loc["lines"] == {
-        "kind": "lines",
-        "start": 1,
-        "end": 1,
-    }
-    origin = loc["mail"]
-    assert origin["message"] == 1 and origin["sent"] == "2026-03-17T09:00:00+01:00"
-    assert origin["attachment"] == {"number": 2, "name": "Délais.txt", "format": "txt"}
-    assert [row["text"] for row in context["items"]] == [
-        "France · Support P1 sous 15 minutes.",
-        "INC-0427",
-    ]
-    assert "45 minutes" not in str(context)
-    run("download", 404)
-    run("delete_document")
-    run("cited_section", 404)
+    for fmt in ("eml", "msg"):
+        env.update(
+            SOURCE_FORMAT=fmt,
+            VERSION="1",
+            PREVIEW_ONLY="true",
+            SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / ("support." + fmt)),
+        )
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
+        ready()
+        shown = run("preview_document")
+        assert (
+            len(shown) == 7
+            and "MASKED" not in str(shown)
+            and "hidden@atlas" not in str(shown)
+        )
+        env["PASSAGE_ID"] = shown[5]["id"]
+        proof = run("get_citation")
+        context = run("cited_section")
+        loc = context["anchor"]
+        assert loc == proof["location"] and loc["lines"] == {
+            "kind": "lines",
+            "start": 1,
+            "end": 1,
+        }
+        origin = loc["mail"]
+        assert origin["message"] == 1 and origin["sent"] == (
+            "2026-03-17T09:00:00+01:00" if fmt == "eml" else "2026-03-17T08:00:00+00:00"
+        )
+        assert origin["attachment"] == {
+            "number": 2,
+            "name": "Délais.txt",
+            "format": "txt",
+        }
+        assert [row["text"] for row in context["items"]] == [
+            "France · Support P1 sous 15 minutes.",
+            "INC-0427",
+        ]
+        assert "45 minutes" not in str(context)
+        run("download", 404)
+        run("delete_document")
+        run("cited_section", 404)
     env.update(
         SOURCE_FORMAT="xml",
         VERSION="1",

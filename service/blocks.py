@@ -13,6 +13,7 @@ IMAGE_TYPES = formats.IMAGE_TYPES
 PACKAGES = formats.PACKAGES
 COMPOUND_TYPES = formats.COMPOUND_TYPES
 LARGE_FORMATS = formats.LARGE_FORMATS
+MAIL_FORMATS = frozenset({"eml", "msg"})
 WORD_IMAGES = frozenset({"docx", "odt", "rtf", "doc", "pages"})
 OFFICE_IMAGES = frozenset({"pptx", "odp", "ppt", "key"}) | WORD_IMAGES
 PAGED_FORMATS = LARGE_FORMATS | OFFICE_IMAGES
@@ -55,6 +56,7 @@ class MailFailure(Source):
         "ocr_failed",
         "unresolved_cells",
         "image_sequence",
+        "attachment_hidden",
     ]
 
 
