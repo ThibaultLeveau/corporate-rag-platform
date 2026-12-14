@@ -81,22 +81,6 @@ test("bilingual guides, links, screenshots and operator isolation", async ({
     "404 not_found",
   ])
     await expect(page.locator("article")).toContainText(text);
-  for (const op of operations) {
-    await page.locator("aside nav a[href='#" + op.id + "']").click();
-    await expect(page.locator("article h1")).toContainText(op[lang]);
-    await expect(page.locator("article pre")).toHaveText(op.curl);
-    await expect(page.locator("article [data-field]")).toHaveCount(
-      op.inputs.length,
-    );
-    await expect(page.locator("article .guideLinks a").first()).toBeVisible();
-    await expect(page.locator('article a[href="#guide-errors"]')).toBeVisible();
-    expect(
-      await page
-        .locator("article")
-        .evaluate((el) => el.scrollWidth <= el.clientWidth),
-      op.id,
-    ).toBe(true);
-  }
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -114,6 +98,41 @@ test("bilingual guides, links, screenshots and operator isolation", async ({
         "/docs/technique",
       );
 });
+// Give each group the same time budget as the reference grows.
+const groupSize = 48;
+for (let start = 0; start < operations.length; start += groupSize) {
+  const group = operations.slice(start, start + groupSize);
+  test(`API examples, fields and links ${start + 1}–${start + group.length}`, async ({
+    page,
+  }, info) => {
+    const lang = info.project.name.startsWith("fr") ? "fr" : "en";
+    await page.goto("/docs/api");
+    for (const op of group) {
+      await page.locator("aside nav a[href='#" + op.id + "']").click();
+      await expect(page.locator("article h1")).toContainText(op[lang]);
+      await expect(page.locator("article pre")).toHaveText(op.curl);
+      await expect(page.locator("article [data-field]")).toHaveCount(
+        op.inputs.length,
+      );
+      await expect(page.locator("article .guideLinks a").first()).toBeVisible();
+      await expect(
+        page.locator('article a[href="#guide-errors"]'),
+      ).toBeVisible();
+      expect(
+        await page
+          .locator("article")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        op.id,
+      ).toBe(true);
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+  });
+}
+
 test("recoverable error and keyboard navigation", async ({ page }, info) => {
   await page.goto("/");
   const login = page.locator("input[name=email]");
