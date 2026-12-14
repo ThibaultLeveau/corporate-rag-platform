@@ -895,8 +895,8 @@ operations = {
     ),
     "cited_row": (
         "member",
-        "Afficher les cellules visibles de la ligne citée, par segments",
-        "Read visible cells of the cited row by segment",
+        "Lire les cellules visibles de la ligne citée dans le même tableau, par segments",
+        "Read visible cells of the cited row within the same table, by segment",
         "",
     ),
     "get_citation": (

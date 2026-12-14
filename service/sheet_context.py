@@ -21,6 +21,12 @@ class CellSegment(BaseModel):
 
 class CitedRow(BaseModel):
     sheet: str | None
+    table: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=96,
+        exclude_if=lambda value: value is None,
+    )
     row: int
     range: str = Field(
         description="First and last visible addresses, possibly with gaps."
@@ -59,6 +65,7 @@ def read(
               AND p.attachment_id IS NOT DISTINCT FROM a.attachment_id
               AND p.article_index IS NOT DISTINCT FROM a.article_index
               AND p.location->>'sheet' IS NOT DISTINCT FROM a.location->>'sheet'
+              AND p.location->>'table' IS NOT DISTINCT FROM a.location->>'table'
           WHERE a.org_id=:org AND a.id=:passage AND a.document_id=:doc AND a.version=:version
             AND p.location->>'kind'='cell' AND p.location->>'address' ~ :pattern
         )
@@ -86,6 +93,7 @@ def read(
         offset = target // limit * limit
     result = CitedRow(
         sheet=anchor.sheet,
+        table=anchor.table,
         row=int(row),
         range=items[0].cell.address + ":" + items[-1].cell.address,
         target=target,

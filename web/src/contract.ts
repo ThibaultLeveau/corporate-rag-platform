@@ -2516,6 +2516,8 @@ export interface components {
       label?: string | null;
       /** Sheet */
       sheet?: string | null;
+      /** Table */
+      table?: string | null;
       /** Value */
       value: string;
     };
@@ -2532,6 +2534,8 @@ export interface components {
       reason: "missing" | "error";
       /** Sheet */
       sheet: string;
+      /** Table */
+      table?: string | null;
     };
     /** CellIssues */
     CellIssues: {
@@ -2667,6 +2671,8 @@ export interface components {
       row: number;
       /** Sheet */
       sheet: string | null;
+      /** Table */
+      table?: string | null;
       /**
        * Target
        * @description Zero-based position of the citation in the entire row.
@@ -2875,6 +2881,7 @@ export interface components {
         | "docx"
         | "xlsx"
         | "xlsb"
+        | "numbers"
         | "xls"
         | "pptx"
         | "odt"
@@ -3285,6 +3292,7 @@ export interface components {
         | "rtf"
         | "xls"
         | "xlsb"
+        | "numbers"
         | "odf"
         | "delimited"
         | "image"
@@ -3312,6 +3320,7 @@ export interface components {
         | "docx"
         | "xlsx"
         | "xlsb"
+        | "numbers"
         | "xls"
         | "pptx"
         | "odt"
@@ -4314,6 +4323,7 @@ export interface components {
         | "docx"
         | "xlsx"
         | "xlsb"
+        | "numbers"
         | "xls"
         | "pptx"
         | "odt"
@@ -4397,6 +4407,7 @@ export interface components {
         | "docx"
         | "xlsx"
         | "xlsb"
+        | "numbers"
         | "xls"
         | "pptx"
         | "odt"
@@ -5230,6 +5241,7 @@ export interface components {
         | "docx"
         | "xlsx"
         | "xlsb"
+        | "numbers"
         | "xls"
         | "pptx"
         | "odt"
@@ -5428,6 +5440,7 @@ export interface components {
         | "docx"
         | "xlsx"
         | "xlsb"
+        | "numbers"
         | "xls"
         | "pptx"
         | "odt"
@@ -11350,6 +11363,7 @@ export interface operations {
               | "docx"
               | "xlsx"
               | "xlsb"
+              | "numbers"
               | "xls"
               | "pptx"
               | "odt"
@@ -20586,6 +20600,7 @@ export interface operations {
               | "docx"
               | "xlsx"
               | "xlsb"
+              | "numbers"
               | "xls"
               | "pptx"
               | "odt"
@@ -24610,6 +24625,28 @@ export const documentFormats = [
       fr: "Valeurs enregistrées, libellés, dates et unités usuelles",
     },
     media_type: "application/vnd.ms-excel",
+    preview: "cell",
+    supports_ocr: false,
+  },
+  {
+    adapter: "numbers",
+    citation: {
+      en: "Sheet, table and cell.",
+      fr: "Feuille, tableau et cellule.",
+    },
+    container: "package",
+    dependencies: ["defusedxml"],
+    excluded: {
+      en: "Hidden data, charts and comments. Encrypted documents and complex tables are unsupported.",
+      fr: "Éléments masqués, graphiques et commentaires. Documents chiffrés ou tableaux complexes non pris en charge.",
+    },
+    extensions: ["numbers"],
+    group: "office",
+    included: {
+      en: "Visible tables, headers, saved values, dates and common units in modern Numbers files.",
+      fr: "Tableaux visibles, en-têtes, valeurs enregistrées, dates et unités courantes des fichiers Numbers récents.",
+    },
+    media_type: "application/vnd.apple.numbers",
     preview: "cell",
     supports_ocr: false,
   },

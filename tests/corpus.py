@@ -63,6 +63,9 @@ if __name__ == "__main__":
     target = Path(os.environ["FILES_DIR"])
     (target / "schedule.xlsx").write_bytes(spreadsheet())
     (target / "prices.xlsx").write_bytes(workbook())
+    (target / "prices.numbers").write_bytes(
+        Path(__file__).with_name("data").joinpath("atlas.numbers").read_bytes()
+    )
     (target / "prices.xlsb").write_bytes(xlsb.workbook())
     (target / "notice.msg").write_bytes(msg())
     (target / "guide.epub").write_bytes(book())

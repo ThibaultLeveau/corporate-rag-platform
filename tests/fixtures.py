@@ -76,12 +76,12 @@ async def reply(
                 if not years or not all(year in context for year in years):
                     continue
                 labels = context.split(" · ")
-                if (
-                    len(labels) != 3
-                    or labels[1].casefold() not in prompt["question"].casefold()
+                if len(labels) not in (3, 4) or any(
+                    label.casefold() not in prompt["question"].casefold()
+                    for label in labels[1:-1]
                 ):
                     continue
-                match = re.fullmatch(r"\d+(?:\.\d+)? € (?:HT|TTC)", value)
+                match = re.fullmatch(r"\d+(?:\.\d+)? €(?: (?:HT|TTC))?", value)
                 if match:
                     prefix = "The price is " if english else "Le tarif est de "
                     claims.append(

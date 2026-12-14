@@ -99,7 +99,9 @@ def sheet_name(value: str, names: set[str]) -> None:
     names.add(key)
 
 
-def cells(rows: Iterable[Row], sheet: str | None = None) -> Iterator[Chunk]:
+def cells(
+    rows: Iterable[Row], sheet: str | None = None, *, table: str | None = None
+) -> Iterator[Chunk]:
     if sheet is not None:
         sheet = clean(sheet)
     headings: dict[int, str] = {}
@@ -121,13 +123,16 @@ def cells(rows: Iterable[Row], sheet: str | None = None) -> Iterator[Chunk]:
             if not headings and len(values) == 1:
                 heading = single.get(column)
             address = column_name(column) + str(number)
-            context = " · ".join(item for item in (sheet, label, heading) if item)
+            context = " · ".join(
+                item for item in (sheet, table, label, heading) if item
+            )
             prefix = context + "\n" if context else ""
             if len(prefix) > 370:
                 raise ValueError("parser_limit")
             for i, (start, part) in enumerate(windows(value, 550 - len(prefix))):
                 cell = Cell(
                     sheet=sheet,
+                    table=table,
                     address=address,
                     label=label,
                     heading=heading,

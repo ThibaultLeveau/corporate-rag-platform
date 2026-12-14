@@ -1293,6 +1293,19 @@
             ],
             "title": "Sheet"
           },
+          "table": {
+            "anyOf": [
+              {
+                "maxLength": 96,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table"
+          },
           "value": {
             "maxLength": 550,
             "minLength": 1,
@@ -1340,6 +1353,19 @@
             "minLength": 1,
             "title": "Sheet",
             "type": "string"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "maxLength": 96,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table"
           }
         },
         "required": [
@@ -1776,6 +1802,19 @@
               }
             ],
             "title": "Sheet"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "maxLength": 96,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table"
           },
           "target": {
             "description": "Zero-based position of the citation in the entire row.",
@@ -2315,6 +2354,7 @@
               "docx",
               "xlsx",
               "xlsb",
+              "numbers",
               "xls",
               "pptx",
               "odt",
@@ -3597,6 +3637,7 @@
               "rtf",
               "xls",
               "xlsb",
+              "numbers",
               "odf",
               "delimited",
               "image",
@@ -3645,6 +3686,7 @@
                 "docx",
                 "xlsx",
                 "xlsb",
+                "numbers",
                 "xls",
                 "pptx",
                 "odt",
@@ -6456,6 +6498,7 @@
               "docx",
               "xlsx",
               "xlsb",
+              "numbers",
               "xls",
               "pptx",
               "odt",
@@ -6571,6 +6614,7 @@
               "docx",
               "xlsx",
               "xlsb",
+              "numbers",
               "xls",
               "pptx",
               "odt",
@@ -8812,6 +8856,7 @@
               "docx",
               "xlsx",
               "xlsb",
+              "numbers",
               "xls",
               "pptx",
               "odt",
@@ -9209,6 +9254,7 @@
               "docx",
               "xlsx",
               "xlsb",
+              "numbers",
               "xls",
               "pptx",
               "odt",
@@ -17465,6 +17511,7 @@
                     "docx",
                     "xlsx",
                     "xlsb",
+                    "numbers",
                     "xls",
                     "pptx",
                     "odt",
@@ -29871,6 +29918,32 @@
             "supports_ocr": false
           },
           {
+            "adapter": "numbers",
+            "citation": {
+              "en": "Sheet, table and cell.",
+              "fr": "Feuille, tableau et cellule."
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Hidden data, charts and comments. Encrypted documents and complex tables are unsupported.",
+              "fr": "\u00c9l\u00e9ments masqu\u00e9s, graphiques et commentaires. Documents chiffr\u00e9s ou tableaux complexes non pris en charge."
+            },
+            "extensions": [
+              "numbers"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Visible tables, headers, saved values, dates and common units in modern Numbers files.",
+              "fr": "Tableaux visibles, en-t\u00eates, valeurs enregistr\u00e9es, dates et unit\u00e9s courantes des fichiers Numbers r\u00e9cents."
+            },
+            "media_type": "application/vnd.apple.numbers",
+            "preview": "cell",
+            "supports_ocr": false
+          },
+          {
             "adapter": "ooxml",
             "citation": {
               "en": "Slide number",
@@ -31270,6 +31343,7 @@
                     "docx",
                     "xlsx",
                     "xlsb",
+                    "numbers",
                     "xls",
                     "pptx",
                     "odt",

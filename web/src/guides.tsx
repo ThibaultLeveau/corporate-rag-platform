@@ -129,6 +129,8 @@ const copy = {
       "À l’import ou au remplacement, sha256 est facultatif pour les clients V1. Calculez le SHA-256 des octets du fichier avant encodage, puis envoyez ses 64 chiffres hexadécimaux. Une réponse 422 invalid signale un format incorrect. Une réponse 422 checksum_mismatch rejette le transfert sans créer de version. Vérifiez le fichier avant de le renvoyer. Si latest.error vaut integrity_failed, envoyez une nouvelle version fiable. La relance de ces octets renvoie 409. Un téléchargement altéré renvoie 503 integrity_failed sans fichier. Seule la version publiée et autorisée est téléchargeable, sinon le serveur renvoie 404.",
     originalPolicy:
       "Pour POST documents, POST versions, POST imports ou POST imports/zip, utilisez le booléen preview_only. La valeur initiale false conserve l’accès à l’original. true protège tous les éléments du lot, ajouts compris. Relisez le lot avant une reprise. Un changement de choix avec la même clé renvoie 409. Les remplacements et restaurations conservent une restriction existante. Consultez published_preview_only sur le document et preview_only sur la version et le passage concernés. Ces indicateurs sont absents si faux. Vérifiez le passage via GET citations et la cellule via GET row. En aperçu seul, GET file avec ou sans original et GET regions après publication renvoient 404. La revue OCR avant publication reste réservée aux contributeurs autorisés. La politique de chaque pièce d’article reste distincte.",
+    numbersWorkbook:
+      "Pour contrôler Numbers, utilisez prices.numbers du même corpus, SOURCE_FORMAT=numbers et SOURCE_BASE64. Après indexation, fixez PASSAGE_OFFSET=20 et cherchez dans preview_document la cellule D12 de Tarifs 2026 où location.table vaut France. Avec son id dans PASSAGE_ID, vérifiez que cited_row renvoie table égal à France et une plage A12:F12 contenant 149 €. Le champ optionnel table distingue deux cellules de même adresse dans la même feuille, y compris dans les exemples d’erreur. Une source devenue inaccessible renvoie 404.",
     binaryWorkbook:
       "Pour reproduire le contrôle XLSB, générez prices.xlsb avec python -m tests.corpus sur l’instance de test. Utilisez upload_document avec SOURCE_FORMAT=xlsb et les octets en base64 dans SOURCE_BASE64. Contrôlez latest.details.format et suivez le traitement du 202 jusqu’à ready. Pour la page suivante de preview_document, fixez PASSAGE_OFFSET=20. Relevez l’id de D12 sur Tarifs 2026 dans PASSAGE_ID et appelez cited_row. Le prix enregistré est 149 € HT. La colonne C masquée manque volontairement. En cas de chiffrement (encrypted) ou de composant refusé (invalid_file), demandez un export XLSX des seules valeurs autorisées.",
     cellIssues:
@@ -308,6 +310,8 @@ const copy = {
       "On upload or replacement, sha256 is optional for V1 clients. Compute SHA-256 over the file bytes before encoding and send its 64 hexadecimal digits. A 422 invalid response indicates a malformed value. A 422 checksum_mismatch rejects the transfer without creating a version. Verify the file before sending it again. If latest.error is integrity_failed, submit a trusted replacement. Retrying these bytes returns 409. A damaged download returns 503 integrity_failed without a file. Only an authorized, published version can be downloaded. Other versions return 404.",
     originalPolicy:
       "For POST documents, POST versions, POST imports or POST imports/zip, use the boolean preview_only. The initial false value keeps access to the original. true protects all batch items, including additions. Read the batch again before resuming. Changing the option with the same key returns 409. Replacements and restorations preserve existing restrictions. Read published_preview_only on the document and preview_only on the relevant version and passage. These flags are absent when false. Check the passage via GET citations and the cell via GET row. In preview-only mode GET file with or without original and GET regions after publication return 404. OCR review before release remains restricted to authorized contributors. Each article attachment has its own policy.",
+    numbersWorkbook:
+      "For Numbers, use prices.numbers from the same corpus, SOURCE_FORMAT=numbers and SOURCE_BASE64. After indexing, set PASSAGE_OFFSET=20 and find cell D12 on Tarifs 2026 where location.table is France in preview_document. With its id in PASSAGE_ID, verify that cited_row returns table equal to France and range A12:F12 containing 149 €. The optional table field distinguishes cells with identical addresses on the same sheet, including error samples. A source that is no longer accessible returns 404.",
     binaryWorkbook:
       "Generate prices.xlsb with python -m tests.corpus in the test instance. Run upload_document with SOURCE_FORMAT=xlsb and the base64 bytes in SOURCE_BASE64. Check latest.details.format and follow the 202 response until ready. For the next page of preview_document set PASSAGE_OFFSET=20. Set PASSAGE_ID to the id for D12 on Tarifs 2026 and run cited_row. The saved price is 149 € HT. Hidden column C is intentionally absent. For encrypted or unsupported content (encrypted or invalid_file), request an XLSX export containing only permitted values.",
     cellIssues:
@@ -737,7 +741,15 @@ export IMAGE_SHA256=$(openssl dgst -sha256 -r Atlas.png | cut -d ' ' -f1)`,
       id: "guide-search",
       title: s.retrieval,
       sections: [
-        { text: [c.relevance, c.locations, c.row, c.binaryWorkbook] },
+        {
+          text: [
+            c.relevance,
+            c.locations,
+            c.row,
+            c.binaryWorkbook,
+            c.numbersWorkbook,
+          ],
+        },
         { heading: s.checks, text: [c.checks] },
       ],
       links: [

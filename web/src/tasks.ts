@@ -482,6 +482,20 @@ export const fr: Task[] = [
     fix: "Une adresse peut manquer si la cellule est vide, masquée ou sans valeur enregistrée. Si la source a changé, reposez la question.",
   },
   {
+    id: "numbers-row",
+    role: "member",
+    title: "Distinguer deux tableaux dans Numbers",
+    first:
+      "Dans le périmètre du fichier Tarifs Atlas · Numbers, demandez « Quel est le tarif Pro France 2026 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Vérifiez le nom France entre Tarifs 2026 et la cellule D12. Ouvrez Voir la ligne.",
+    caption:
+      "Dans le tableau France, le prix de 149 € en D12 correspond à une durée de 12 mois.",
+    result:
+      "Seules les cellules visibles de la ligne 12 du tableau France s’affichent. Dans cette même feuille, Belgique possède aussi une cellule D12.",
+    fix: "Si le nom du tableau manque ou diffère, précisez-le dans la question. En cas de refus du fichier, demandez un export des seules valeurs à partager, sans colonnes masquées.",
+  },
+  {
     id: "xlsb-row",
     role: "member",
     title: "Vérifier un montant dans un fichier XLSB",
@@ -2216,6 +2230,20 @@ export const en: Task[] = [
     result:
       "Use the page controls for long rows. Back to cell displays the cited excerpt again.",
     fix: "An address may be absent if a cell is empty, hidden or has no saved value. If the source has changed, ask again.",
+  },
+  {
+    id: "numbers-row",
+    role: "member",
+    title: "Tell two Numbers tables apart",
+    first:
+      "Select a scope containing Atlas rates · Numbers. Ask “What is the France Pro price for 2026?”",
+    second:
+      "Choose Open source 1. Check that France appears between Tarifs 2026 and cell D12. Choose View row.",
+    caption:
+      "In the France table, the price of 149 € in D12 is for a 12-month term.",
+    result:
+      "Only visible cells on row 12 of the France table appear. On this same sheet, Belgique also has a cell D12.",
+    fix: "If the table name is missing or different, include it in the question. If the file is rejected, request an export containing only the values to share, without hidden columns.",
   },
   {
     id: "xlsb-row",
