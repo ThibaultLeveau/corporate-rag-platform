@@ -66,6 +66,8 @@ def seed() -> None:
             for device in (
                 "mobile",
                 "desktop",
+                "mobile.guide",
+                "desktop.guide",
                 "mobile.library",
                 "desktop.library",
                 "mobile.formats",
