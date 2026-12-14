@@ -52,7 +52,7 @@ def test_one_live_catalogue_for_files_and_parsers(operator: TestClient) -> None:
         for field in ("included", "excluded", "citation"):
             assert set(group[field]) == {"fr", "en"} and all(group[field].values())
         assert group["adapter"] and group["media_type"] and group["preview"]
-    assert live["archives"] == ["zip", "tar", "tar.gz", "tgz", "gz"] and live[
+    assert live["archives"] == ["zip", "tar", "tar.gz", "tgz", "gz", "7z"] and live[
         "native"
     ] == ["article"]
     rules = app.openapi()["paths"]["/api/v1/organizations/{org_id}" + PATH]["get"][

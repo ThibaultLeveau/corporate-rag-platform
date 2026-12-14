@@ -151,7 +151,7 @@ function FormatSheet({
   );
   const options = [
     ...policy.formats.flatMap((item) => item.rule.extensions),
-    ...policy.archives,
+    ...policy.archive_rules.flatMap((rule) => rule.extensions),
   ].sort();
   const archive = policy.archive_rules.find((rule) =>
     rule.extensions.includes(selected),
@@ -172,6 +172,11 @@ function FormatSheet({
         </label>
         {archive && (
           <>
+            {!policy.archives.includes(selected) && (
+              <p role="status" className="formatWarning">
+                {t.dependency_missing}
+              </p>
+            )}
             <dl>
               <div>
                 <dt>{t.formatRead}</dt>

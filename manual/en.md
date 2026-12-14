@@ -146,6 +146,14 @@ The service reads Gzip in 64 KiB chunks, checks the CRC and trailing length and 
 
 To return to 0075, finish or cancel affected batches, export their reports and forget them before downgrading. The migration refuses to proceed if these batches remain. To keep them, restore paired database, files and images offline.
 
+### 7Z volume
+
+Revision 0077 adds 7z to the batch constraint. Stop the API and workers and back up the database, originals and images together before running `alembic upgrade head`. Check the revision and registry after restart. The Linux image includes `libarchive13t64` 3.7.4-4+deb13u1. If 7-Zip support is missing, the extension disappears from active choices and creation returns `dependency_missing`. Restore a verified image and restart. Never install a reader at a file’s request.
+
+The isolated process checks the header and total length before reading only the supplied descriptor. It rejects an index over 8 MiB, concatenated volumes, links, special entries, duplicates and encrypted files. No password prompt is used. The maximum ratio of 200 above 64 KiB applies to the whole volume for shared blocks. ZIP reader time, memory, file count and byte limits still apply. A recoverable CRC error rejects the entry and discards its temporary bytes. A structural error rejects the volume without installing any entries. Check the purge queue and distinguish an invalid volume from individual file signatures in the report. Internal files stay private until publication is confirmed.
+
+To return to 0076, finish or cancel 7Z batches, export their reports and forget them. The migration stops if such a batch remains. To retain it, restore paired volumes and images offline.
+
 ### Legacy ZIP in base64
 
 `unpack.py` reads only the supplied bytes in isolated Python mode, without expanding an archive on disk. At most two processes per API instance, 4 CPU seconds, 8 seconds elapsed and 256 MiB of virtual address space on Linux. Unencrypted ZIP with Deflate or stored entries, 8 MiB received, 32 MiB expanded, 1,500 entries including at most 500 files. Above 64 KiB, reject entries expanding beyond 200 times their compressed size. Reject path traversal, links, ambiguous names and paths beyond twelve folder levels. Reading checks the CRC. Ordinary nested ZIP archives cannot become documents. Office packages undergo their own isolated parsing. Keep parser protections during upgrades.

@@ -98,7 +98,11 @@ export function evaluateFiles(selection: LocalSet, policy: SelectionPolicy) {
       : !extension || !allowed.includes(extension)
         ? extension && refusedExtensions.includes(extension)
           ? "macros_refused"
-          : "unsupported_format"
+          : extension &&
+              selection.archive &&
+              archiveExtensions.includes(extension)
+            ? "dependency_missing"
+            : "unsupported_format"
         : !item.file.size
           ? "invalid_file"
           : item.file.size > maximum

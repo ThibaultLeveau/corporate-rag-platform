@@ -146,6 +146,14 @@ Le service lit Gzip par morceaux de 64 Kio, contrôle le CRC et la taille de fin
 
 Pour revenir à 0075, terminer ou annuler les lots concernés, exporter leurs rapports et les oublier avant la migration inverse. En présence de tels lots, la migration refuse le retour. Pour les conserver, restaurer hors ligne base, fichiers et images appariés.
 
+### Volume 7Z
+
+La révision 0077 ajoute 7z à la contrainte du lot. Arrêter API et workers et sauvegarder base, originaux et images ensemble avant `alembic upgrade head`. Contrôler la révision et le registre après redémarrage. L’image Linux inclut `libarchive13t64` 3.7.4-4+deb13u1. Si le symbole 7-Zip manque, l’extension disparaît des choix actifs et la création renvoie `dependency_missing`. Restaurer une image vérifiée et relancer, sans installer de lecteur sur demande du fichier.
+
+Le processus isolé vérifie l’en-tête et la longueur totale avant lecture du seul descripteur transmis. Il refuse un index supérieur à 8 Mio, les volumes concaténés, liens, entrées spéciales, doublons et fichiers chiffrés. Pas de demande de mot de passe. Le rapport maximal de 200 après 64 Kio porte sur le volume entier pour les blocs partagés. Les plafonds de temps, de mémoire, de fichiers et d’octets du lecteur ZIP restent en place. Une erreur de CRC récupérable rejette l’entrée et efface ses octets temporaires. Une erreur de structure rejette le volume sans installer d’entrées. Vérifier la file de purge et distinguer le volume invalide des signatures individuelles dans le rapport. Les fichiers internes restent privés tant que leur publication n’est pas confirmée.
+
+Pour revenir à 0076, terminer ou annuler les lots 7Z, exporter leurs rapports puis les oublier. La migration bloque en présence d’un tel lot. Pour le conserver, restaurer les volumes et images appariés hors ligne.
+
 ### Compatibilité ZIP en base64
 
 `unpack.py` ouvre uniquement les octets transmis, en mode Python isolé, sans déployer l’archive sur le système de fichiers. Deux processus au plus par instance API, 4 secondes CPU, 8 secondes au total, 256 Mio d’espace virtuel sous Linux. ZIP non chiffré, compression Deflate ou stockage simple, 8 Mio à réception, 32 Mio après décompression, 1 500 entrées dont au plus 500 fichiers. Au-delà de 64 Kio, refuser une expansion supérieure à 200 fois la taille compressée par fichier. Refuser les redirections de chemin, les liens, les noms ambigus et les chemins au-delà de douze niveaux de dossiers. La lecture contrôle le CRC. Un ZIP interne ordinaire ne devient pas un document. Les paquets bureautiques passent leur propre analyse isolée. Conserver les protections des parseurs lors des mises à jour.

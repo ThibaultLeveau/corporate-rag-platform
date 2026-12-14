@@ -7,12 +7,12 @@ import sys
 import zipfile
 import zlib
 from pathlib import Path
-from typing import IO, BinaryIO
+from typing import BinaryIO
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from service import tar_stream
+from service import seven_zip, tar_stream
 from service.packages import valid_path
 
 BLOCK = 1024**2
@@ -28,7 +28,7 @@ class Stream:
         self.count = count
         self.files = 0
 
-    def append(self, name: str, size: int, source: IO[bytes]) -> None:
+    def append(self, name: str, size: int, source: tar_stream.Readable) -> None:
         self.files += 1
         if self.files > self.count or size > self.remaining:
             raise ValueError("import_limit")
@@ -102,6 +102,8 @@ def main() -> None:
     stream = Stream(sys.stdout.buffer, maximum, int(count))
     if kind == "zip":
         read_zip(sys.stdin.buffer, stream)
+    elif kind == "7z":
+        seven_zip.read(sys.stdin.buffer, stream.append)
     elif kind in {"tar", "tar.gz", "tgz", "gz"}:
         tar_stream.read(sys.stdin.buffer, kind, maximum, stream.append)
     if not stream.files:
@@ -116,5 +118,10 @@ if __name__ == "__main__":
         sys.exit(5)
     except Exception as exc:  # noqa: BLE001 - never echo names or parser diagnostics
         sys.exit(
-            {"parser_limit": 2, "encrypted": 3, "import_limit": 4}.get(str(exc), 1)
+            {
+                "parser_limit": 2,
+                "encrypted": 3,
+                "import_limit": 4,
+                "dependency_missing": 6,
+            }.get(str(exc), 1)
         )

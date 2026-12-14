@@ -115,6 +115,8 @@ def read_container(
                 timeout=10,
                 env={},
             )
+            if proc.returncode == 6:
+                raise Problem("dependency_missing", 503)
             if proc.returncode == 5:
                 raise Problem("unavailable", 503)
             if proc.returncode == 4:

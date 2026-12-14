@@ -10,7 +10,7 @@ RUN npm run build && chmod -R a+rX dist/guide
 FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr=5.5.0-1* tesseract-ocr-eng=1:4.1.0-2 tesseract-ocr-fra=1:4.1.0-2 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends libarchive13t64=3.7.4-4+deb13u1 tesseract-ocr=5.5.0-1* tesseract-ocr-eng=1:4.1.0-2 tesseract-ocr-fra=1:4.1.0-2 && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml uv.lock ./
 # Each isolated page starts a new Python process on a read-only filesystem.
 RUN uv sync --frozen --no-dev --no-install-project --compile-bytecode

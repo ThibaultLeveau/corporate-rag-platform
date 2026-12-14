@@ -31923,6 +31923,28 @@
             "preview": "entries",
             "reader": "zlib",
             "supports_ocr": false
+          },
+          {
+            "citation": {
+              "en": "Relative path, then the published file\u2019s own location. Scan support depends on each file.",
+              "fr": "Chemin relatif puis rep\u00e8re du fichier publi\u00e9. La lecture des scans d\u00e9pend de chaque fichier."
+            },
+            "excluded": {
+              "en": "Links, encryption and split archives are rejected. A block failure can prevent reading the batch.",
+              "fr": "Liens, chiffrement et archives en plusieurs volumes refus\u00e9s. Une erreur de bloc peut emp\u00eacher la lecture du lot."
+            },
+            "extensions": [
+              "7z"
+            ],
+            "included": {
+              "en": "Files and folders from one 7Z volume, including solid blocks.",
+              "fr": "Fichiers et dossiers d\u2019un seul volume 7Z, y compris les blocs solid."
+            },
+            "max_ratio": 200,
+            "media_type": "application/x-7z-compressed",
+            "preview": "entries",
+            "reader": "libarchive",
+            "supports_ocr": false
           }
         ],
         "x-document-formats": [

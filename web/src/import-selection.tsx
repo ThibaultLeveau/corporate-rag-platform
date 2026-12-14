@@ -133,6 +133,7 @@ export function Selection({
             <PickFiles
               onPick={(value) => choose(() => value)}
               disabled={work.busy}
+              archives={archives}
               resume={append || hasSelection}
             />
             <small>

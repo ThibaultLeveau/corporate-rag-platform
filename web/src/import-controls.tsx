@@ -117,10 +117,12 @@ export function PickFiles({
   onPick,
   disabled,
   resume = false,
+  archives = archiveExtensions,
 }: {
   onPick: (selection: LocalSet) => void;
   disabled: boolean;
   resume?: boolean;
+  archives?: readonly string[];
 }) {
   const { t } = useText();
   return (
@@ -145,7 +147,7 @@ export function PickFiles({
               multiple={type !== "archive"}
               accept={
                 type === "archive"
-                  ? archiveExtensions.map((ext) => "." + ext).join(",")
+                  ? archives.map((ext) => "." + ext).join(",")
                   : undefined
               }
               ref={(node) => {

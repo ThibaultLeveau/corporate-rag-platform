@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from service import diagnostics, folders, quotas
 from service.blocks import INLINE_SIZE, LARGE_FORMATS
 from service.errors import Problem
-from service.formats import ARCHIVES
+from service.formats import available_archives
 from service.manifest import (
     FORMATS,
     BatchDetails,
@@ -159,7 +159,7 @@ def listing(
     ).mappings()
     return ImportPage(
         formats=sorted(FORMATS),
-        archives=list(ARCHIVES),
+        archives=available_archives(),
         archive_mib=min(policy.file_mib, policy.batch_mib),
         large_formats=sorted(LARGE_FORMATS),
         inline_mib=min(policy.file_mib, INLINE_SIZE // quotas.MIB),

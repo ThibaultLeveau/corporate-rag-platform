@@ -105,7 +105,7 @@ def read(db: Session, rights: Visibility) -> IngestionCapabilities:
         max_passages=MAX_PASSAGES,
         formats=responses,
         refused=list(formats.REFUSED),
-        archives=list(formats.ARCHIVES),
+        archives=formats.available_archives(),
         archive_rules=list(formats.ARCHIVE_RULES),
         archive_mib=min(limits.file_mib, limits.batch_mib),
         native=["article"],

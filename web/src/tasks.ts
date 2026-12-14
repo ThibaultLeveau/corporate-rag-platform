@@ -1385,6 +1385,20 @@ export const fr: Task[] = [
     fix: "Si le conteneur entier est refusé, recréez une archive avec des fichiers ordinaires sans liens. Utilisez un seul flux Gzip. Pour une erreur sur une ligne, corrigez le fichier indiqué et importez-le dans un autre lot.",
   },
   {
+    id: "archive-seven",
+    role: "contributor",
+    title: "Distinguer deux homonymes dans un 7Z",
+    first:
+      "Dans Centre d’import, choisissez Nouveau lot puis Choisir une archive. Sélectionnez un fichier 7Z non chiffré, vérifiez l’Audience et cliquez sur Préparer le lot puis Déposer et ouvrir.",
+    second:
+      "Comparez les chemins complets. Dans Action, choisissez Ignorer pour la copie inutile et conservez Importer pour le fichier voulu. Cliquez sur Simuler.",
+    caption:
+      "Dans support.7z, le fichier du dossier Copies est ignoré et celui du dossier Équipe donnera une seule publication.",
+    result:
+      "Vérifiez les créations, les éléments ignorés et les refus. Cliquez sur Confirmer l’import. Une fois le traitement terminé, vérifiez la citation et le rapport du lot.",
+    fix: "Si les fichiers partagent un bloc endommagé, recréez l’archive depuis les originaux. Pour un fichier protégé ou en plusieurs volumes, demandez une copie autorisée dans un seul volume sans chiffrement.",
+  },
+  {
     id: "import-conflicts",
     role: "contributor",
     title: "Résoudre un doublon ou remplacer une version",
@@ -3934,6 +3948,20 @@ export const en: Task[] = [
     result:
       "Choose Preview and Confirm import. Once indexed, a citation opens the published file’s passage. The Gzip header name is ignored.",
     fix: "If the entire container is rejected, rebuild the archive using regular files without links. Use a single Gzip stream. For a row error, correct the specified file and import it in another batch.",
+  },
+  {
+    id: "archive-seven",
+    role: "contributor",
+    title: "Distinguish two files with the same name in a 7Z",
+    first:
+      "In Import center, choose New batch and Choose archive. Select an unencrypted 7Z file, check Audience and choose Prepare batch followed by Transfer and open.",
+    second:
+      "Compare the full paths. In Action, choose Skip for the unnecessary copy and keep Upload for the file you need. Choose Preview.",
+    caption:
+      "In support.7z the file under Copies is skipped and the one under Équipe will create a single publication.",
+    result:
+      "Check new files, skipped items and rejections. Choose Confirm import. Once processing finishes, verify the citation and batch report.",
+    fix: "If multiple files share a damaged block, rebuild the archive from the originals. For a protected or multi-volume file, request an authorized unencrypted copy in one volume.",
   },
   {
     id: "import-conflicts",
