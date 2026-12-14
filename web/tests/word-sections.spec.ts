@@ -37,7 +37,7 @@ test("Distinguish matching Word and Writer headings, inspect notes and return to
   await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
   await button(t.connect).click();
   await documents();
-  for (const [index, fmt] of ["docx", "odt", "rtf", "doc"].entries()) {
+  for (const [index, fmt] of ["docx", "odt", "rtf", "doc", "pages"].entries()) {
     const name = "Support · " + fmt.toUpperCase();
     await button(t.import).press("Enter");
     await label(t.audience).selectOption({ label: t.team + " · Réseau" });
@@ -46,11 +46,13 @@ test("Distinguish matching Word and Writer headings, inspect notes and return to
       mimeType:
         fmt === "docx"
           ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          : fmt === "doc"
-            ? "application/msword"
-            : fmt === "rtf"
-              ? "application/rtf"
-              : "application/vnd.oasis.opendocument.text",
+          : fmt === "pages"
+            ? "application/vnd.apple.pages"
+            : fmt === "doc"
+              ? "application/msword"
+              : fmt === "rtf"
+                ? "application/rtf"
+                : "application/vnd.oasis.opendocument.text",
       buffer: readFileSync(process.env.FILES_DIR + "/support." + fmt),
     });
     const protect = dialog.getByRole("checkbox", { name: t.previewOnly });
@@ -90,12 +92,15 @@ test("Distinguish matching Word and Writer headings, inspect notes and return to
     await expect(focus).toHaveText("Support P1 sous 15 minutes.");
     await expect(dialog).toContainText("INC-0427");
     await expect(dialog).toContainText(t.sourceFootnote);
-    await expect(dialog).toContainText(t.sourceEndnote);
+    if (fmt === "pages")
+      await expect(dialog).toContainText("Conservation 90 jours");
+    else await expect(dialog).toContainText(t.sourceEndnote);
     await expect(dialog).not.toContainText(/MASKED|45 minutes|Belgique/);
     if (fmt === "docx") await save("word-section");
     if (fmt === "odt") await save("writer-notes");
     if (fmt === "rtf") await save("rtf-section");
     if (fmt === "doc") await save("doc-section");
+    if (fmt === "pages") await save("pages-section");
     await page.keyboard.press("Tab");
     await expect(button(t.closeSection)).toBeFocused();
     await button(t.closeSection).press("Enter");

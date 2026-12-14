@@ -51,6 +51,11 @@ for (const scenario of [
     group: "visualdoc",
     files: ["doc"],
   },
+  {
+    title: "Verify an inline Pages screenshot and its original region",
+    group: "visualpages",
+    files: ["pages"],
+  },
 ] as const)
   test(scenario.title, async ({ page, request }, info) => {
     test.setTimeout(100000);
@@ -130,7 +135,11 @@ for (const scenario of [
     let privateRegion = "";
     for (const [index, kind] of scenario.files.entries()) {
       const word =
-        kind === "docx" || kind === "odt" || kind === "rtf" || kind === "doc";
+        kind === "docx" ||
+        kind === "odt" ||
+        kind === "rtf" ||
+        kind === "doc" ||
+        kind === "pages";
       const source = word
         ? "Support Atlas · " + t.illustration + " 1 · " + t.logicalPart + " 2"
         : t.slide + " 1 · " + t.slideBlock + " 2";
@@ -146,6 +155,7 @@ for (const scenario of [
         mimeType: {
           rtf: "application/rtf",
           doc: "application/msword",
+          pages: "application/vnd.apple.pages",
           docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           odt: "application/vnd.oasis.opendocument.text",
           ppt: "application/vnd.ms-powerpoint",
