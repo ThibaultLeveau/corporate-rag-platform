@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 const group = process.env.RAG_BROWSER_GROUP ?? "all";
-if (!["all", "core", "browsers"].includes(group)) {
+if (!["all", "core", "examples", "browsers"].includes(group)) {
   throw new Error("Unknown browser group");
 }
 const projects = ["fr", "en"].flatMap((locale) =>
@@ -21,8 +21,10 @@ export default defineConfig({
   // Generate guide images sequentially to stabilize measured processing times.
   workers: process.env.CAPTURE || process.env.CAPTURE_GUIDES ? 1 : 2,
   use: { baseURL: process.env.BASE_URL, timezoneId: "Europe/Paris" },
-  projects: projects.filter(
-    ({ name }) =>
-      group === "all" || (name === "fr-mobile") === (group === "core"),
-  ),
+  projects: projects.filter(({ name }) => {
+    if (group === "all") return true;
+    if (group === "examples") return name === "fr-mobile";
+    if (group === "core") return name === "en-mobile";
+    return name.endsWith("-desktop");
+  }),
 });

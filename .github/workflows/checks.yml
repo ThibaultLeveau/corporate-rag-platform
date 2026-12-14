@@ -7,7 +7,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [core, browsers]
+        suite: [core, examples, browsers]
+    outputs:
+      core: ${{ steps.passed.outputs.core }}
+      examples: ${{ steps.passed.outputs.examples }}
+      browsers: ${{ steps.passed.outputs.browsers }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -25,6 +29,10 @@ jobs:
       - run: make install
       - run: cd web && npx playwright install-deps chromium
       - run: make check-${{ matrix.suite }}
+      - id: passed
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: echo "$SUITE=success" >> "$GITHUB_OUTPUT"
 
   verify:
     needs: tests
@@ -45,7 +53,14 @@ jobs:
           python-version: "3.12"
       - run: make install
       - run: make lint audit
-      - name: Require both test stacks
+      - name: Require all three test stacks
         env:
           RESULT: ${{ needs.tests.result }}
-        run: test "$RESULT" = success
+          CORE: ${{ needs.tests.outputs.core }}
+          EXAMPLES: ${{ needs.tests.outputs.examples }}
+          BROWSERS: ${{ needs.tests.outputs.browsers }}
+        run: |
+          test "$RESULT" = success
+          test "$CORE" = success
+          test "$EXAMPLES" = success
+          test "$BROWSERS" = success

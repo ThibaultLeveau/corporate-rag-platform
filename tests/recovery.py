@@ -19,7 +19,7 @@ TRANSFER = (b"A" * PART_SIZE) + SOURCE
 
 def sign_in(client: httpx2.Client, account: str, *, group: str = "") -> str:
     project = os.environ.get("RECOVERY_PROJECT", "fr-mobile")
-    assert project in ("fr-mobile", "fr-desktop")
+    assert project in ("fr-mobile", "fr-desktop", "en-mobile")
     credentials = {
         "email": f"{account}@{project}.{group}atlas.example.com",
         "password": os.environ["TEST_PASSWORD"],
@@ -85,12 +85,17 @@ def verify_article(
         independent[0]["folder_id"]
         and independent[0]["folder_id"] == independent[1]["folder_id"]
     )
+    copy_title = (
+        "Atlas incident"
+        if os.environ.get("RECOVERY_PROJECT") == "en-mobile"
+        else "Incident Atlas"
+    )
     for item in independent:
         private = drafts + "/" + item["id"]
-        expected = "15 minutes" if item["title"] == "Incident Atlas" else "30 minutes"
+        expected = "15 minutes" if item["title"] == copy_title else "30 minutes"
         assert expected in author.get(private).raise_for_status().json()["markdown"]
         assert outsider.get(private).status_code == 404
-    assert sum(item["title"] == "Incident Atlas" for item in independent) == 1
+    assert sum(item["title"] == copy_title for item in independent) == 1
     draft = drafts + "/" + entry["id"]
     resumed = author.get(draft).raise_for_status().json()
     assert (
@@ -161,7 +166,12 @@ def verify_attachment(
         value = (
             result.text if path.endswith("/file") else result.json()["items"][0]["body"]
         )
-        assert value == "Canal API. Prévenir le responsable après 12 minutes."
+        expected = (
+            "API channel. Notify the lead after 12 minutes."
+            if os.environ.get("RECOVERY_PROJECT") == "en-mobile"
+            else "Canal API. Prévenir le responsable après 12 minutes."
+        )
+        assert value == expected
     for client in (author, outsider):
         client.delete("session").raise_for_status()
 

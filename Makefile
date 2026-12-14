@@ -31,8 +31,8 @@ test:
 	bash scripts/test.sh
 check: lint audit test
 
-.PHONY: check-core check-browsers
-check-core check-browsers:
+.PHONY: check-core check-examples check-browsers
+check-core check-examples check-browsers:
 	bash scripts/test.sh $(@:check-%=%)
 
 .PHONY: measure-presentations

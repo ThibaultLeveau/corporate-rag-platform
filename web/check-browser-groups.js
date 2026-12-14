@@ -22,5 +22,6 @@ for (const project of ["fr-mobile", "fr-desktop", "en-mobile", "en-desktop"]) {
   );
 }
 assert.equal(new Set(all).size, all.length);
-assert.deepEqual([...inventory("core"), ...inventory("browsers")].sort(), all);
-console.log(`Verified ${all.length} browser tests across both jobs`);
+const jobs = ["core", "examples", "browsers"];
+assert.deepEqual(jobs.flatMap(inventory).sort(), all);
+console.log(`Verified ${all.length} browser tests across all three jobs`);

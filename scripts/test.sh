@@ -3,13 +3,14 @@ set -euo pipefail
 suite="${1:-all}"
 if (( $# > 1 )); then echo "Expected one test suite" >&2; exit 2; fi
 case "$suite" in
-  all|core|browsers|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
+  all|core|examples|browsers|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
   *) echo "Unknown test suite" >&2; exit 2 ;;
 esac
 export RECOVERY_PROJECT=fr-mobile
-if [[ "$suite" == browsers ]]; then
-  export RECOVERY_PROJECT=fr-desktop
-fi
+case "$suite" in
+  core) export RECOVERY_PROJECT=en-mobile ;;
+  browsers) export RECOVERY_PROJECT=fr-desktop ;;
+esac
 export AI_PROVIDERS='["OpenAI","Mistral","Claude"]' EMBEDDING_ENCRYPTION_KEY=$(openssl rand -hex 32)
 export EMBEDDING_MODELS='["fixture","alternate"]' EMBEDDING_MODEL=fixture EMBEDDING_ENDPOINT=https://embed.example.com/v1/embeddings EMBEDDING_KEY=synthetic
 export FILES_DIR=$(mktemp -d)
@@ -64,7 +65,7 @@ if [[ "$suite" == measure-imports ]]; then
   done
   exit 0
 fi
-if [[ "$suite" == browsers ]]; then
+if [[ "$suite" == browsers || "$suite" == examples ]]; then
   python -c 'import os; from service.bootstrap import bootstrap; bootstrap("operator@example.com", "Operator", os.environ["TEST_PASSWORD"])'
 else
   alembic downgrade base
@@ -75,7 +76,7 @@ else
   pytest -q
 fi
 stack build app worker
-if [[ "$suite" != browsers ]]; then
+if [[ "$suite" == all || "$suite" == core ]]; then
   # Copy the host sandbox before starting either writer. Otherwise the worker
   # can acknowledge a pending purge on an empty volume, then receive the file.
   COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$FILES_DIR" . |
@@ -84,7 +85,7 @@ fi
 stack up --no-build --wait || { stack logs --tail 20 app; exit 1; }
 curl --fail --silent --max-time 10 "$BASE_URL/api/v1/health"
 python -m tests.corpus
-if [[ "$suite" != browsers ]]; then
+if [[ "$suite" == all || "$suite" == examples ]]; then
   stack exec -T worker python - < tests/ocr_checks.py
   python scripts/check_examples.py
 fi
@@ -92,7 +93,7 @@ fi
 EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python examples/administration.py
 python -m tests.seed
 python -m tests.slide_seed
-if [[ "$suite" != browsers ]]; then
+if [[ "$suite" == all || "$suite" == examples ]]; then
   python -m tests.legacy
   npm --prefix web run legacy
   # Interrupt only the worker of this disposable Compose project.
