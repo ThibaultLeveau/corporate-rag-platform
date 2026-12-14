@@ -155,6 +155,13 @@ class Diagram:
             8,
             "response",
         ),
+        Diagram(
+            "vsdx",
+            Path(__file__).with_name("data").joinpath("support.vsdx").read_bytes(),
+            2,
+            6,
+            "5",
+        ),
     ],
     ids=lambda d: d.fmt,
 )

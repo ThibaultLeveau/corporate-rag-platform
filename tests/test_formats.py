@@ -29,6 +29,7 @@ def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
 
 SAMPLES = {
     "drawio": Path(__file__).with_name("data").joinpath("support.drawio").read_bytes(),
+    "vsdx": Path(__file__).with_name("data").joinpath("support.vsdx").read_bytes(),
     "svg": Path(__file__).with_name("data").joinpath("support.svg").read_bytes(),
     "docx": word(),
     "doc": document("doc"),
@@ -133,6 +134,8 @@ def test_source_boundaries() -> None:
         ("ditamap", b"<task/>"),
         ("drawio", SAMPLES["svg"]),
         ("xml", SAMPLES["drawio"]),
+        ("vsdx", SAMPLES["pptx"]),
+        ("pptx", SAMPLES["vsdx"]),
         ("xml", SAMPLES["svg"]),
         ("svg", SAMPLES["xml"]),
         ("xml", b"<x>" * 70 + b"</x>" * 70),

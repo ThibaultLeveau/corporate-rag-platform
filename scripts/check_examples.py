@@ -448,6 +448,7 @@ def exercise(folder: Path) -> None:
     for fmt, page, position, shape in [
         ("svg", 1, 5, "fr-escalation"),
         ("drawio", 2, 8, "response"),
+        ("vsdx", 2, 6, "5"),
     ]:
         env.update(
             SOURCE_FORMAT=fmt,
