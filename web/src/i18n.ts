@@ -681,6 +681,10 @@ export const fr = {
   moved: "Déplacement effectué",
   moveWarning:
     "Seule l’édition publiée est transférée à la nouvelle audience. Les versions antérieures ne seront plus consultables.",
+  outgoingLinks: "Liens internes sortants",
+  separateAccess: "Chaque cible garde ses propres droits.",
+  incomingLinks:
+    "Les liens vers ces documents restent valides pour les lecteurs autorisés.",
   gainAccess: "Gagnent l’accès",
   loseAccess: "Perdent l’accès",
   scopeUnchanged: "L’audience reste inchangée.",
@@ -1941,6 +1945,9 @@ export const en: typeof fr = {
   moved: "Move complete",
   moveWarning:
     "Only the published edition transfers to the new audience. Earlier versions will no longer be accessible.",
+  outgoingLinks: "Outgoing internal links",
+  separateAccess: "Each target keeps its own permissions.",
+  incomingLinks: "Links to these documents still work for authorized readers.",
   gainAccess: "Gain access",
   loseAccess: "Lose access",
   scopeUnchanged: "The audience stays the same.",

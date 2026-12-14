@@ -2325,6 +2325,20 @@ export const fr: Task[] = [
     fix: "Si la réponse est interrompue, gardez la fenêtre ouverte et confirmez à nouveau. Si le délai est dépassé ou les droits ont changé, vérifiez de nouveau les accès. Corrigez les fichiers en échec avant le transfert.",
   },
   {
+    id: "transfer-links",
+    role: "contributor",
+    title: "Vérifier les liens avant de transférer un article",
+    first:
+      "Dans Documents, cochez Gestion des incidents puis choisissez Changer d’audience. Sélectionnez Équipe · Ventes. Vous devez pouvoir publier dans les deux équipes.",
+    second:
+      "Choisissez Vérifier les accès. Repérez Liens internes sortants et contrôlez les lecteurs qui gagnent ou perdent l’accès. En cas de doute, choisissez Annuler.",
+    caption:
+      "L’article contient un lien interne. Le nom de la cible reste privé.",
+    result:
+      "Chaque lien est compté à chaque occurrence, y compris si sa cible est indisponible. Après Confirmer le transfert, les lecteurs doivent toujours avoir accès à la cible pour l’ouvrir. Les liens vers l’article fonctionnent pour sa nouvelle audience.",
+    fix: "Si Document lié est indisponible dans Lire l’article, faites vérifier la publication de la cible et vos droits dans son audience. Le transfert ne les modifie pas.",
+  },
+  {
     id: "archive",
     role: "contributor",
     title: "Archiver et rétablir",
@@ -4875,6 +4889,20 @@ export const en: Task[] = [
     result:
       "The folder, its descendants and their documents change audience together. Only the published version remains visible when the audience changes.",
     fix: "If the connection drops, keep the dialog open and confirm again. After ten minutes or a permission change, review access again. Resolve failed uploads before transferring files.",
+  },
+  {
+    id: "transfer-links",
+    role: "contributor",
+    title: "Review links before transferring an article",
+    first:
+      "In Documents, check Incident response and choose Change audience. Select Team · Ventes. You need publishing rights in both teams.",
+    second:
+      "Choose Review access. Find Outgoing internal links and check readers gaining or losing access. If in doubt, choose Cancel.",
+    caption:
+      "The article includes one internal link. The target name stays private.",
+    result:
+      "Each occurrence counts, even when the target is unavailable. After Confirm transfer, readers still need access to the target to open it. Links to the article work for its new audience.",
+    fix: "If Linked document is unavailable in Read article, ask the contributor to check the target publication and your rights in its audience. The transfer leaves those rights unchanged.",
   },
   {
     id: "archive",
