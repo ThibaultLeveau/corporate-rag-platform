@@ -607,6 +607,20 @@ export const fr: Task[] = [
     fix: "Si le délai correspond à une autre région, précisez le pays dans la question. Si le DOC est refusé, demandez un export DOCX expurgé, sans macros.",
   },
   {
+    id: "pages-section",
+    role: "member",
+    title: "Vérifier une procédure Pages",
+    first:
+      "Dans Documents, cochez Support · PAGES et choisissez Interroger la sélection. Demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1, puis Voir la section. Contrôlez le paragraphe surligné et la note INC-0427 sous Atlas France › Escalade.",
+    caption:
+      "La section française indique 15 minutes. La deuxième note précise la durée de conservation.",
+    result:
+      "Choisissez Revenir à l’extrait pour vérifier la version du fichier.",
+    fix: "Si un autre délai apparaît, précisez le pays dans la question. Si le fichier est refusé, résolvez les révisions et enregistrez le document Pages dans un seul fichier.",
+  },
+  {
     id: "slide-source",
     role: "member",
     title: "Vérifier une diapositive",
@@ -754,6 +768,20 @@ export const fr: Task[] = [
       "Dans Documents, sélectionnez Atlas · DOC, choisissez Interroger la sélection et demandez « Quel délai pour P1 ? ».",
     second:
       "Choisissez Consulter la source 1. Cherchez Illustration 1 · Partie 2 dans la section Support Atlas.",
+    caption:
+      "L’image montre le délai de 15 minutes dans la zone conservée par l’auteur.",
+    result:
+      "Pour lire les chiffres, choisissez Agrandir la zone. La partie indique l’ordre de lecture dans le document.",
+    fix: "Si vous ne voyez que le texte, demandez au contributeur si le fichier a été publié en aperçu seul. Précisez la version et le numéro de l’illustration.",
+  },
+  {
+    id: "pages-capture-source",
+    role: "member",
+    title: "Vérifier une capture dans un document Pages",
+    first:
+      "Dans Documents, sélectionnez Atlas · PAGES, choisissez Interroger la sélection et demandez « Quel délai pour P1 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Sous Support Atlas, repérez Illustration 1 · Partie 2.",
     caption:
       "L’image montre le délai de 15 minutes dans la zone conservée par l’auteur.",
     result:
@@ -1213,6 +1241,20 @@ export const fr: Task[] = [
     result:
       "Comparez avec Texte reconnu. Au besoin, choisissez Relire des illustrations, sélectionnez Partie 2 puis lancez la lecture. Vérifiez le résultat avant de valider la version.",
     fix: "Si le fichier est refusé, remplacez les dessins flottants par des images PNG ou JPEG alignées sur le texte, ou envoyez un PDF vérifié.",
+  },
+  {
+    id: "pages-capture-review",
+    role: "contributor",
+    title: "Relire une image dans un fichier Pages",
+    first:
+      "Dans Documents, importez le fichier Pages. Choisissez Aperçu seul si les lecteurs ne doivent pas recevoir l’original avec ses anciennes révisions.",
+    second:
+      "Avec la validation des scans activée, choisissez Vérifier le texte pour Atlas · PAGES. Sélectionnez le passage 3. Sur mobile, ouvrez Zone d’origine.",
+    caption:
+      "Le passage 3 montre la zone visible de la première illustration dans la partie 2.",
+    result:
+      "Comparez avec Texte reconnu. Au besoin, choisissez Relire des illustrations, sélectionnez Partie 2 puis lancez la lecture. Vérifiez le résultat avant de valider la version.",
+    fix: "Si le fichier contient un masque ou des effets, exportez uniquement la zone visible en PNG et insérez-la dans le texte avant de réessayer.",
   },
   {
     id: "heif-review",
@@ -2717,6 +2759,19 @@ export const en: Task[] = [
     fix: "If the timing is for a different region, include the country in your question. If the DOC is rejected, request a redacted DOCX export without macros.",
   },
   {
+    id: "pages-section",
+    role: "member",
+    title: "Check a Pages procedure",
+    first:
+      "In Documents select Support · PAGES and choose Ask about selection. Ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Check the highlighted paragraph and note INC-0427 under Atlas France › Escalade.",
+    caption:
+      "The French section specifies 15 minutes. The second footnote gives the retention period.",
+    result: "Choose Back to excerpt to check the file version.",
+    fix: "If another response time appears, include the country in your question. If the file is rejected, resolve tracked changes and save Pages as a single file.",
+  },
+  {
     id: "slide-source",
     role: "member",
     title: "Check a slide",
@@ -2863,6 +2918,20 @@ export const en: Task[] = [
       "In Documents select Atlas · DOC, choose Ask about selection and ask “P1 response time?”",
     second:
       "Choose Open source 1. Find Illustration 1 · Part 2 in the Support Atlas section.",
+    caption:
+      "The picture shows the 15 minute delay within the area retained by the author.",
+    result:
+      "Choose Enlarge region to read the digits. Part numbers follow the reading order.",
+    fix: "If only text is available, ask the contributor whether the file was published as preview only. Include the version and the illustration number.",
+  },
+  {
+    id: "pages-capture-source",
+    role: "member",
+    title: "Check a screenshot in a Pages document",
+    first:
+      "In Documents select Atlas · PAGES, choose Ask about selection and ask “P1 response time?”",
+    second:
+      "Choose Open source 1. Look for Illustration 1 · Part 2 under Support Atlas.",
     caption:
       "The picture shows the 15 minute delay within the area retained by the author.",
     result:
@@ -3318,6 +3387,20 @@ export const en: Task[] = [
     result:
       "Compare it with Recognized text. If needed, choose Reread pictures, select Part 2 and start reading. Check the result before approving the version.",
     fix: "If the file is rejected, replace floating shapes with inline PNG or JPEG pictures, or upload a verified PDF.",
+  },
+  {
+    id: "pages-capture-review",
+    role: "contributor",
+    title: "Review a picture in a Pages file",
+    first:
+      "In Documents upload the Pages file. Choose Preview only if readers should not receive the original with its earlier revisions.",
+    second:
+      "With scan approval enabled, choose Review text for Atlas · PAGES. Select passage 3. On mobile open Original region.",
+    caption:
+      "Passage 3 shows the visible area of the first illustration in part 2.",
+    result:
+      "Compare it with Recognized text. If needed, choose Reread pictures, select Part 2 and start reading. Check the result before approving the version.",
+    fix: "If the file uses a mask or effects, export only the visible area as PNG and insert it inline before retrying.",
   },
   {
     id: "heif-review",

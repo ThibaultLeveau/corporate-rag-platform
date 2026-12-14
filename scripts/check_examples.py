@@ -444,7 +444,7 @@ def exercise(folder: Path) -> None:
             "12 mois",
         ]
         run("delete_document")
-    for fmt in ("docx", "odt", "rtf", "doc"):
+    for fmt in ("docx", "odt", "rtf", "doc", "pages"):
         env["SOURCE_FORMAT"] = fmt
         env["SOURCE_BASE64"] = base64.b64encode(
             (Path(os.environ["FILES_DIR"]) / ("support." + fmt)).read_bytes()
@@ -481,8 +481,8 @@ def exercise(folder: Path) -> None:
         ).decode(),
         VERSION="1",
     )
-    for fmt in ("pptx", "odp", "ppt", "key", "docx", "odt", "rtf", "doc"):
-        word = fmt in ("docx", "odt", "rtf", "doc")
+    for fmt in ("pptx", "odp", "ppt", "key", "docx", "odt", "rtf", "doc", "pages"):
+        word = fmt in ("docx", "odt", "rtf", "doc", "pages")
         index = 2 if word else 1
         env.update(
             SOURCE_FORMAT=fmt,

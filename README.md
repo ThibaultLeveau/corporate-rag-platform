@@ -384,6 +384,12 @@ La migration 0058 autorise les DOC binaires. Avant de partager un ancien fichier
 
 Migration 0058 enables binary DOC. Before sharing an older file, remove revisions and private data or use **Preview only**. In **View section** check the delay and note from `support.doc`. In **Review text** compare passage 3 of `capture.doc` with its original region. Encrypted files, macros and free-floating drawings require a new verified export. Rolling back to 0057 refuses any DOC version, attachment or pending import. In that case restore the paired database and original file backups. [Procedure and comparison](docs/validation/doc-en.md).
 
+### Apple Pages
+
+Après migration 0059, importez un fichier Pages récent en un seul fichier, révisions acceptées ou refusées. Comparez les deux rubriques Escalade dans `support.pages` avec **Voir la section** et vérifiez la zone du passage 3 de `capture.pages`. Pour préserver les commentaires privés, choisissez **Aperçu seul** ou publiez un export expurgé. Le retour à 0058 refuse les versions, pièces et imports Pages en cours. Si nécessaire, restaurez les volumes appariés. [Procédure et limites](docs/validation/pages-fr.md).
+
+After migration 0059, upload a modern single-file Pages document after accepting or rejecting its tracked changes. Compare the Escalade headings in `support.pages` with **View section** and check the region for passage 3 in `capture.pages`. To keep comments private, choose **Preview only** or share a redacted export. Rollback to 0058 refuses Pages versions, attachments and pending imports. If needed, restore the paired volumes. [Procedure and limits](docs/validation/pages-en.md).
+
 ### Présentations et tableurs · Presentations and spreadsheets
 
 **Keynote · 0054.** Pour une capture PNG ou JPEG, contrôler la zone sur la diapositive citée. Exécuter `make measure-presentations` pour vérifier les quatre formats de présentation. Pour un fichier KEY en un seul paquet iWork, contrôler la diapositive, le bloc et la cellule. Choisir **Aperçu seul** pour empêcher le téléchargement du fichier qui contient encore les notes. Sauvegarder la base et les fichiers avant migration. Le retour à 0053 refuse les versions, pièces ou imports en attente au format KEY. [Exemple, mesures et limites](docs/validation/keynote-fr.md).

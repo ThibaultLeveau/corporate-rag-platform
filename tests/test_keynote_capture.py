@@ -22,7 +22,7 @@ def graph() -> Archive:
 
 def change(source: Archive, ident: int, before: bytes, after: bytes) -> None:
     obj = source.objects[ident]
-    assert obj.body and before in obj.body
+    assert obj.body is not None and before in obj.body
     source.objects[ident] = replace(obj, body=obj.body.replace(before, after, 1))
 
 

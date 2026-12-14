@@ -2940,6 +2940,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "doc"
+        | "pages"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -3364,6 +3365,7 @@ export interface components {
         | "keynote"
         | "rtf"
         | "doc"
+        | "pages"
         | "xls"
         | "xlsb"
         | "numbers"
@@ -3393,6 +3395,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "doc"
+        | "pages"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -4413,6 +4416,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "doc"
+        | "pages"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -4503,6 +4507,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "doc"
+        | "pages"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -5404,6 +5409,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "doc"
+        | "pages"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -5619,6 +5625,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "doc"
+        | "pages"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -11671,6 +11678,7 @@ export interface operations {
               | "pdf"
               | "docx"
               | "doc"
+              | "pages"
               | "xlsx"
               | "xlsb"
               | "numbers"
@@ -20914,6 +20922,7 @@ export interface operations {
               | "pdf"
               | "docx"
               | "doc"
+              | "pages"
               | "xlsx"
               | "xlsb"
               | "numbers"
@@ -24897,6 +24906,28 @@ export const documentFormats = [
       fr: "Titres, listes, paragraphes, notes appelées, cellules et images PNG ou JPEG alignées sur le texte",
     },
     media_type: "application/msword",
+    preview: "text",
+    supports_ocr: true,
+  },
+  {
+    adapter: "pages",
+    citation: {
+      en: "Section, block, cell or illustration region",
+      fr: "Section, bloc, cellule ou zone d’illustration",
+    },
+    container: "package",
+    dependencies: ["defusedxml"],
+    excluded: {
+      en: "Modern single-file Pages. Comments and previews excluded. Pending changes, floating shapes, effects and encrypted content are rejected.",
+      fr: "Pages récent en fichier unique. Commentaires et aperçus exclus. Révisions en attente, dessins flottants, effets et contenus chiffrés refusés.",
+    },
+    extensions: ["pages"],
+    group: "office",
+    included: {
+      en: "Headings, lists, paragraphs, referenced notes, cells and inline PNG or JPEG images",
+      fr: "Titres, listes, paragraphes, notes appelées, cellules et images PNG ou JPEG alignées sur le texte",
+    },
+    media_type: "application/vnd.apple.pages",
     preview: "text",
     supports_ocr: true,
   },

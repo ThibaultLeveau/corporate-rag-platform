@@ -88,6 +88,8 @@ def seed() -> None:
                 "mobile.visualrtf",
                 "desktop.visualdoc",
                 "mobile.visualdoc",
+                "desktop.visualpages",
+                "mobile.visualpages",
                 "mobile.visualodt",
                 "desktop.visualodt",
                 "desktop.partial",

@@ -249,6 +249,10 @@ For a missing picture, check `version_pages` by number and `read_review.image_pa
 
 The isolated reader follows WordDocument, the active table and current text pieces. It checks formatting runs and inherited styles before following note references, simple cells and inline PNG or JPEG pictures. Other fields are excluded. Limits are 8 MiB, 2,048 compound entries, 500,000 character positions across all stories and 100 illustrations. For `invalid_file` check for macros, embedded objects, complex tables and floating shapes. For `parser_limit` split the document. For `encrypted` request an authorized unencrypted copy. Use only verified exports free of sensitive data. Downloading the original can reveal removed revisions.
 
+**Pages, migration 0059.** Pause writes and back up the database and originals. Run `alembic upgrade head`, restart matching service revisions and verify health and capabilities. In isolation upload `support.pages` and check the footnote in block 7 and 12 hours in B2. Verify illustration 1 in part 2 of `capture.pages`. A rollback with `alembic downgrade 0058` is blocked by Pages versions, attachments and pending imports. In that case restore the paired volumes and previous images offline.
+
+The reader follows the active body from Document.iwa. UTF-16 code unit offsets tie styles, notes and objects to their positions. Running headers, previews, comments and unreferenced objects stay outside the index. The original can retain them. Limits are 8 MiB per file, 32 MiB after Snappy decompression, 50,000 objects, 250,000 checked links and 100 illustrations. For `parser_limit`, split the file into self-contained documents. For `invalid_file`, check revisions, dynamic fields, floating objects and masks. Request an authorized unencrypted export for `encrypted`. Use inline PNG or JPEG pictures only. For complex layouts verify a PDF export before publishing.
+
 <!-- publications -->
 ## Manuals and correspondence
 

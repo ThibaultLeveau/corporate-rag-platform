@@ -2486,6 +2486,7 @@
               "pdf",
               "docx",
               "doc",
+              "pages",
               "xlsx",
               "xlsb",
               "numbers",
@@ -3782,6 +3783,7 @@
               "keynote",
               "rtf",
               "doc",
+              "pages",
               "xls",
               "xlsb",
               "numbers",
@@ -3832,6 +3834,7 @@
                 "pdf",
                 "docx",
                 "doc",
+                "pages",
                 "xlsx",
                 "xlsb",
                 "numbers",
@@ -6664,6 +6667,7 @@
               "pdf",
               "docx",
               "doc",
+              "pages",
               "xlsx",
               "xlsb",
               "numbers",
@@ -6786,6 +6790,7 @@
               "pdf",
               "docx",
               "doc",
+              "pages",
               "xlsx",
               "xlsb",
               "numbers",
@@ -9220,6 +9225,7 @@
               "pdf",
               "docx",
               "doc",
+              "pages",
               "xlsx",
               "xlsb",
               "numbers",
@@ -9634,6 +9640,7 @@
               "pdf",
               "docx",
               "doc",
+              "pages",
               "xlsx",
               "xlsb",
               "numbers",
@@ -18056,6 +18063,7 @@
                     "pdf",
                     "docx",
                     "doc",
+                    "pages",
                     "xlsx",
                     "xlsb",
                     "numbers",
@@ -30393,6 +30401,32 @@
             "supports_ocr": true
           },
           {
+            "adapter": "pages",
+            "citation": {
+              "en": "Section, block, cell or illustration region",
+              "fr": "Section, bloc, cellule ou zone d\u2019illustration"
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Modern single-file Pages. Comments and previews excluded. Pending changes, floating shapes, effects and encrypted content are rejected.",
+              "fr": "Pages r\u00e9cent en fichier unique. Commentaires et aper\u00e7us exclus. R\u00e9visions en attente, dessins flottants, effets et contenus chiffr\u00e9s refus\u00e9s."
+            },
+            "extensions": [
+              "pages"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Headings, lists, paragraphs, referenced notes, cells and inline PNG or JPEG images",
+              "fr": "Titres, listes, paragraphes, notes appel\u00e9es, cellules et images PNG ou JPEG align\u00e9es sur le texte"
+            },
+            "media_type": "application/vnd.apple.pages",
+            "preview": "text",
+            "supports_ocr": true
+          },
+          {
             "adapter": "rtf",
             "citation": {
               "en": "Section, block, cell or illustration region",
@@ -32056,6 +32090,7 @@
                     "pdf",
                     "docx",
                     "doc",
+                    "pages",
                     "xlsx",
                     "xlsb",
                     "numbers",

@@ -92,12 +92,24 @@
   form:has(> .formats[open]) > .stack {
     gap: 5px;
   }
+  form:has(> .formats[open]) > .filePicker span {
+    padding-block: 12px;
+  }
   .formats[open] {
     line-height: 1.4;
   }
-  .formats dl {
-    gap: 6px;
-    margin: 7px 0;
+  .formats > dl {
+    gap: 7px;
+    margin: 8px 0;
+  }
+  .formats > dl > div {
+    line-height: 1.35;
+  }
+  .formats > dl :is(dt, dd) {
+    display: inline;
+  }
+  .formats > dl dt {
+    margin-inline-end: 6px;
   }
 }
 

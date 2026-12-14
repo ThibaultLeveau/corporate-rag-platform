@@ -30,6 +30,7 @@ def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
 SAMPLES = {
     "docx": word(),
     "doc": document("doc"),
+    "pages": document("pages"),
     "epub": book(),
     "rtf": RTF,
     "msg": msg(),

@@ -21,7 +21,8 @@ export function wordParts(format: string | undefined) {
     format === "docx" ||
     format === "odt" ||
     format === "rtf" ||
-    format === "doc"
+    format === "doc" ||
+    format === "pages"
   );
 }
 
