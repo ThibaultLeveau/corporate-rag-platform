@@ -14,6 +14,8 @@ Recherchez ensuite `examples.article` et ouvrez [le parcours](../../examples/art
 
 Dans `/docs/api?lang=fr#guide-interface`, vérifiez les 158 opérations. Choisissez **Action utilisateur** et recherchez `Idempotency-Key` sur [ordinateur](interface-map-fr-desktop.png) et [mobile](interface-map-fr-mobile.png). Remplacez la recherche par **Envoyer la question** et appuyez sur Entrée. Comparez l’identifiant de `ask` au contrat, puis revenez au tableau. Le filtre doit rester en place. Contrôlez séparément les cinq opérations **API uniquement** et la lecture automatique de `health`.
 
+Dans `/aide?lang=fr#library-ingestion`, parcourir les neuf chapitres au clavier. Vérifier le [sommaire sur ordinateur](library-guide-fr-desktop.png) et [sur mobile](library-guide-fr-mobile.png). Rechercher « importer un repertoire » sans accents et comparer les étapes sur [ordinateur](library-import-fr-desktop.png) et [mobile](library-import-fr-mobile.png). Ouvrir la simulation, puis recharger et passer en anglais. Le chapitre, l’étape et le rôle demeurent les mêmes. Vérifier l’image de la nouvelle langue et le retour à l’étape des doublons avec Précédent.
+
 ## 1. Rejouer les requêtes de la version 1.2
 
 Connectez-vous, publiez un TXT sans métadonnées et posez une question P1. Retrouvez le fil et ouvrez sa source. Un client strict accepte le document sans champ de classement vide. Une session fermée ne peut plus le lire. Dans la pile de test, vérifiez également la [compilation du client V1](../../web/check-v1.js) et son [exécution](../../web/compat/consumer.ts). Le même catalogue contient un XLSX lu en texte avec 149 € HT et un scan en attente dont le téléchargement est refusé. Dans l’application actuelle, le classeur conserve son format et ses octets.

@@ -4161,7 +4161,7 @@ export const en: Task[] = [
       "In Import center, open the batch, review all conflicts and choose Preview. Match the destination and volume against your limits. Check remaining or rejected files and likely OCR. Previewing never calls the model.",
     second:
       "Read each action and target version. Choose Review choices to change a row. Select Confirm import to start indexing. If every row is skipped, choose Confirm exclusions.",
-    caption: "Two new files, a version of Agents and a skipped duplicate",
+    caption: "Two new files, a new version of Agents and a skipped duplicate",
     result:
       "Confirmation queues your choices together. The current version stays available until its replacement is ready.",
     fix: "If the response is lost, click Retry or reopen the batch. After ten minutes or a change to the destination or current version, refresh and preview again.",

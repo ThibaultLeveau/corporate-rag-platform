@@ -4,6 +4,7 @@ import operations from "./reference.json";
 export const referenceText = {
   fr: {
     topics: "Guides pratiques",
+    library: "Parcours illustrés · Bibliothèque et ingestion",
     interfaceMap: "Interface et API",
     mapText:
       "Retrouvez l’opération d’un écran ou d’une commande. Ouvrez sa fiche pour vérifier les paramètres, les conditions de reprise et l’exemple cURL.",
@@ -38,7 +39,6 @@ export const referenceText = {
     acceptedAttachment:
       "Avec waiting, vérifiez l’envoi. Attendez pendant pending ou checking. Seul ready permet de publier. Avec review ou failed, vérifiez le fichier et remplacez-le ou retirez-le.",
     related: "Opérations associées",
-    guide: "Guide",
     path: "Chemin",
     query: "Requête",
     body: "Corps JSON",
@@ -69,6 +69,7 @@ export const referenceText = {
   },
   en: {
     topics: "Practical guides",
+    library: "Illustrated workflows · Library and ingestion",
     interfaceMap: "Interface and API",
     mapText:
       "Find the operation behind a screen or control. Open its entry to check parameters, retry conditions and the cURL example.",
@@ -103,7 +104,6 @@ export const referenceText = {
     acceptedAttachment:
       "For waiting, check the upload. Wait during pending or checking. Only ready allows publication. For review or failed, check the file and replace or remove it.",
     related: "Related operations",
-    guide: "Guide",
     path: "Path",
     query: "Query",
     body: "JSON body",
@@ -186,6 +186,9 @@ export function TopicPage({ topic }: { topic: Topic }) {
       ))}
       <section className="guideSection">
         <h2>{c.related}</h2>
+        {(topic.id === "setup" || topic.id === "guide-imports") && (
+          <a href={"/aide?lang=" + lang + "#library-ingestion"}>{c.library}</a>
+        )}
         <ul className="guideLinks">
           {topic.links.map((id) => {
             const op = operations.find((item) => item.id === id);
