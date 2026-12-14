@@ -5,11 +5,16 @@ import tarfile
 import tempfile
 import zlib
 from collections.abc import Callable
-from typing import IO, BinaryIO
+from typing import BinaryIO, Protocol
 
 from service.packages import valid_path
 
-type Append = Callable[[str, int, IO[bytes]], None]
+
+class Readable(Protocol):
+    def read(self, size: int, /) -> bytes: ...
+
+
+type Append = Callable[[str, int, Readable], None]
 CHUNK = 1024**2
 BLOCK = tarfile.BLOCKSIZE
 

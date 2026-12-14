@@ -1202,6 +1202,20 @@ def upgrade_originals(org: UUID) -> None:
             keys,
         ).scalar_one()
     command.upgrade(config, "0076")
+    command.upgrade(config, "0077")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE import_batches SET archive_format='7z' WHERE id=:id"),
+            {"id": trial},
+        )
+    with pytest.raises(DBAPIError, match="7z archives"):
+        command.downgrade(config, "0076")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE import_batches SET archive_format='tgz' WHERE id=:id"),
+            {"id": trial},
+        )
+    command.downgrade(config, "0076")
     with engine.begin() as conn:
         conn.execute(
             text("UPDATE import_batches SET archive_format='tar.gz' WHERE id=:id"),

@@ -4,6 +4,8 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict
 
+from service import seven_zip
+
 ProgramType = Literal[
     "py",
     "js",
@@ -257,8 +259,27 @@ ARCHIVE_RULES = (
         ),
         citation=ENTRY_POINTER,
     ),
+    ArchiveRule(
+        extensions=("7z",),
+        media_type="application/x-7z-compressed",
+        reader="libarchive",
+        included=describe(
+            "Fichiers et dossiers d’un seul volume 7Z, y compris les blocs solid.",
+            "Files and folders from one 7Z volume, including solid blocks.",
+        ),
+        excluded=describe(
+            "Liens, chiffrement et archives en plusieurs volumes refusés. Une erreur de bloc peut empêcher la lecture du lot.",
+            "Links, encryption and split archives are rejected. A block failure can prevent reading the batch.",
+        ),
+        citation=ENTRY_POINTER,
+    ),
 )
 ARCHIVES = tuple(ext for rule in ARCHIVE_RULES for ext in rule.extensions)
+
+
+def available_archives() -> list[str]:
+    return [ext for ext in ARCHIVES if ext != "7z" or seven_zip.available()]
+
 
 DATA = Coverage(
     included=describe(

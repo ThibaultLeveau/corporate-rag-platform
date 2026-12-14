@@ -12,7 +12,15 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import import_views, library, manifest, originals, quotas, signatures
+from service import (
+    import_views,
+    library,
+    manifest,
+    originals,
+    quotas,
+    seven_zip,
+    signatures,
+)
 from service.blocks import FileType
 from service.errors import Problem
 from service.formats import refusal
@@ -213,9 +221,13 @@ def verify(slot: Slot) -> None:
     if digest.digest() != slot.digest:
         raise Problem("checksum_mismatch", 422)
     if slot.archive_format and not slot.expanded:
-        if (slot.archive_format == "zip" and not header.startswith(b"PK\x03\x04")) or (
-            slot.archive_format in ("gz", "tar.gz", "tgz")
-            and not header.startswith(b"\x1f\x8b\x08")
+        if (
+            (slot.archive_format == "7z" and not header.startswith(seven_zip.SIGNATURE))
+            or (slot.archive_format == "zip" and not header.startswith(b"PK\x03\x04"))
+            or (
+                slot.archive_format in ("gz", "tar.gz", "tgz")
+                and not header.startswith(b"\x1f\x8b\x08")
+            )
         ):
             raise Problem("invalid_file", 422)
         return

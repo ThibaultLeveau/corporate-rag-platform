@@ -97,6 +97,7 @@ if __name__ == "__main__":
         "eml",
         "msg",
         "mbox",
+        "7z",
         "xml",
         "json",
         "jsonl",

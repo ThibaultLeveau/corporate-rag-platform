@@ -1320,6 +1320,7 @@ def exercise(folder: Path) -> None:
         ("Atlas.tar.gz", "tar.gz"),
         ("Atlas.tgz", "tgz"),
         ("Notice.txt.gz", "gz"),
+        ("support.7z", "7z"),
     ]:
         package = (Path(os.environ["FILES_DIR"]) / name).read_bytes()
         source_path.write_bytes(package)
@@ -1337,9 +1338,15 @@ def exercise(folder: Path) -> None:
         assert run("complete_upload")["verified"]
         result = run("expand_archive")
         assert result["archive_format"] == kind and result["expanded"]
-        assert result["items"][0]["path"] == (
-            "Notice.txt" if kind == "gz" else "Équipe/Échéances.txt"
+        paths = {i["path"]: i["state"] for i in result["items"]}
+        assert (
+            paths["Notice.txt" if kind == "gz" else "Équipe/Échéances.txt"] == "staged"
         )
+        if kind == "7z":
+            assert (
+                paths["Copies/Échéances.txt"] == "staged"
+                and paths["Équipe/Note.pdf"] == "rejected"
+            )
         assert result["failed"] == (0 if kind == "gz" else 1)
         run("cancel_import")
         run("forget_import")

@@ -27119,5 +27119,6 @@ export const archiveExtensions: readonly string[] = [
   "tar.gz",
   "tgz",
   "gz",
+  "7z",
 ];
 export const refusedExtensions: readonly string[] = ["docm", "xlsm", "pptm"];
