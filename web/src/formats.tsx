@@ -179,7 +179,7 @@ function FormatSheet({
                   </dd>
                 </div>
               )}
-              {rule.adapter === "pdf" && !match.ocr && (
+              {rule.supports_ocr && rule.adapter !== "image" && !match.ocr && (
                 <div>
                   <dt>{t.formatOCR}</dt>
                   <dd>{t.formatNative}</dd>
@@ -219,11 +219,16 @@ export function sourceLabel(
   { t, number }: ReturnType<typeof useText>,
 ) {
   const loc = value.location;
-  if (loc?.kind === "cell" || loc?.kind === "slide") {
+  if (
+    loc?.kind === "cell" ||
+    loc?.kind === "slide" ||
+    (loc?.kind === "region" && loc.slide)
+  ) {
     const slide = loc.kind === "slide" ? loc.number : loc.slide;
     return [
       slide ? t.slide + " " + number(slide) : undefined,
       loc.block ? t.slideBlock + " " + number(loc.block) : undefined,
+      loc.kind === "region" && loc.corrected ? t.reviewCorrected : undefined,
       ...(loc.kind === "cell"
         ? [loc.sheet, loc.table, t.cell + " " + loc.address]
         : []),
