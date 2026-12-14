@@ -21339,6 +21339,25 @@
               "title": "Document Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Reuse this UUID to recover the current result for the same decision. Changes to the target, revision or decision conflict.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this UUID to recover the current result for the same decision. Changes to the target, revision or decision conflict.",
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -21877,6 +21896,25 @@
               "format": "uuid",
               "title": "Document Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Reuse this UUID to recover the current result for the same decision. Changes to the target, revision or decision conflict.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this UUID to recover the current result for the same decision. Changes to the target, revision or decision conflict.",
+              "title": "Idempotency-Key"
             }
           }
         ],

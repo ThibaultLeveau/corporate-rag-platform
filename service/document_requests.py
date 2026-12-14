@@ -178,3 +178,50 @@ def confirm(
     result = maintenance.confirm(db, rights, doc, data)
     receipt.record(db, doc, data.expected_version, digest)
     return result
+
+
+def schedule(
+    db: Session,
+    rights: Visibility,
+    key: UUID | None,
+    doc: UUID,
+    data: maintenance.Schedule,
+) -> s.Done:
+    if key is None:
+        return maintenance.schedule(db, rights, doc, data)
+    receipt = Request(rights.org, rights.user, "schedule", key)
+    digest = hashlib.sha256(f"{doc}/{data.model_dump_json()}".encode()).digest()
+    if saved := receipt.previous(db):
+        ident, _, previous = saved
+        maintenance.latest(db, rights, ident)
+        if previous != digest:
+            raise Problem("conflict", 409)
+        return s.Done()
+    result = maintenance.schedule(db, rights, doc, data)
+    # A change in the embedding profile can create an additional version.
+    receipt.record(db, doc, maintenance.latest(db, rights, doc), digest)
+    return result
+
+
+def expire(
+    db: Session,
+    rights: Visibility,
+    key: UUID | None,
+    doc: UUID,
+    data: maintenance.PolicyRevision,
+) -> maintenance.Policy:
+    if key is None:
+        return maintenance.expire(db, rights, doc, data.revision)
+    receipt = Request(rights.org, rights.user, "expire", key)
+    digest = hashlib.sha256(f"{doc}/{data.model_dump_json()}".encode()).digest()
+    if saved := receipt.previous(db):
+        ident, _, previous = saved
+        current, _ = maintenance.details(db, rights, ident)
+        if previous != digest:
+            raise Problem("conflict", 409)
+        if not current.expired:
+            raise Problem("policy_conflict", 409)
+        return current
+    result = maintenance.expire(db, rights, doc, data.revision)
+    receipt.record(db, doc, result.latest, digest)
+    return result

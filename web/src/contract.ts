@@ -13768,7 +13768,10 @@ export interface operations {
   schedule_maintenance_api_v1_organizations__org_id__documents__document_id__maintenance_put: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID to recover the current result for the same decision. Changes to the target, revision or decision conflict. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         document_id: string;
@@ -14149,7 +14152,10 @@ export interface operations {
   expire_document_api_v1_organizations__org_id__documents__document_id__maintenance_expire_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID to recover the current result for the same decision. Changes to the target, revision or decision conflict. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         document_id: string;

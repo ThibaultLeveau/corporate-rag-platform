@@ -127,6 +127,8 @@ def exercise(folder: Path) -> None:
             "cancel_import",
             "submit_review",
             "confirm_review",
+            "schedule_maintenance",
+            "expire_document",
             "create_folder",
             "create_search_check",
             "run_search_check",
@@ -1670,7 +1672,8 @@ def exercise(folder: Path) -> None:
     assert people["total"] == 2
     assert {row["id"] for row in people["items"]} == {env["USER_ID"], peer}
     env.update(POLICY_REVISION=str(run("read_maintenance")["revision"]), RENEW="false")
-    run("schedule_maintenance")
+    planned = run("schedule_maintenance")
+    assert run("schedule_maintenance", replay=True) == planned
     run("schedule_maintenance", 409)
     assigned = run("list_maintenance")["items"][0]
     assert assigned["id"] == env["DOCUMENT_ID"]
@@ -1681,11 +1684,13 @@ def exercise(folder: Path) -> None:
     env["POLICY_REVISION"] = str(checked["revision"])
     expired = run("expire_document")
     assert expired["expired"]
+    assert run("expire_document", replay=True) == expired
     run("get_document", 404)
     run("article_illustration", 404)
     run("get_citation", 404)
     env.update(POLICY_REVISION=str(expired["revision"]), RENEW="true")
-    run("schedule_maintenance")
+    planned = run("schedule_maintenance")
+    assert run("schedule_maintenance", replay=True) == planned
     env.pop("RENEW")
     run("article_illustration")
     current = run("edit_article")

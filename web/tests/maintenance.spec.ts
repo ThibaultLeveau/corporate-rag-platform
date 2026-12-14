@@ -19,13 +19,18 @@ test("Steward assignment, version review, expiry in an open session and explicit
     modal.getByRole("button", { name, exact: true });
   async function capture(name: string) {
     await page.evaluate(() => document.fonts.ready);
-    for (const node of await page
-      .locator("html,dialog[open],.reviewQueue,.reviewDates,.reviewLine")
-      .all()) {
-      expect(
-        await node.evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
-      ).toBe(true);
-    }
+    const layout = page.locator(
+      "html,dialog[open],.reviewQueue,.reviewDates,.reviewLine",
+    );
+    // Refreshing a policy can remove its row from the underlying filtered list.
+    // Measure the whole layout in a single frame.
+    expect(
+      await layout.evaluateAll((nodes) =>
+        nodes
+          .filter((n) => n.scrollWidth > n.clientWidth + 1)
+          .map((n) => n.className),
+      ),
+    ).toEqual([]);
     if (process.env.CAPTURE)
       await page.screenshot({
         path: "public/guide/" + name + "-" + info.project.name + ".png",
@@ -100,8 +105,44 @@ test("Steward assignment, version review, expiry in an open session and explicit
   await expect(page.getByRole("alert")).toContainText(t.invalid_deadline);
   await label(t.policyEnd).fill("2035-09-01T14:00");
   await expect(label(t.policyReview)).toHaveValue(/^2026-03-01T10:00/);
+  const schedules: string[] = [];
+  const renewals: string[] = [];
+  const withdrawals: string[] = [];
+  const loseFirst = async (
+    target: string,
+    method: string,
+    attempts: string[],
+  ) => {
+    await page.route("**" + target, async (route) => {
+      if (route.request().method() !== method) return route.continue();
+      attempts.push(route.request().headers()["idempotency-key"] ?? "");
+      if (attempts.length > 1) return route.continue();
+      expect((await route.fetch()).status()).toBe(200);
+      await route.abort("connectionreset");
+    });
+  };
+  const refreshed = async () => {
+    await expect(page.getByText(t.deliveryUnknown)).toBeVisible();
+    const update = page.waitForResponse(
+      (r) => r.url().endsWith(policy) && r.request().method() === "GET",
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    expect((await update).status()).toBe(200);
+    await expect(page.getByText(t.deliveryUnknown)).toBeVisible();
+  };
+  const sameKey = (attempts: string[]) => {
+    expect(attempts[0]).toMatch(/^[a-f0-9-]{36}$/);
+    expect(attempts).toEqual([attempts[0], attempts[0]]);
+  };
+  await loseFirst(policy, "PUT", schedules);
+  await button(t.save).press("Enter");
+  await refreshed();
+  await expect(label(t.policyEnd)).toHaveValue(/^2035-09-01T14:00/);
+  await expect(label(t.policyEnd)).toBeDisabled();
   await button(t.save).press("Enter");
   await expect(page.getByText(t.policySaved)).toBeVisible();
+  sameKey(schedules);
+  await page.unroute("**" + policy);
   await button(t.more + " · " + titles[0]).click();
   await button(t.policy).click();
   await expect(button(t.policySteward)).toContainText("Camille Durand");
@@ -127,25 +168,23 @@ test("Steward assignment, version review, expiry in an open session and explicit
   await confirm(t.policyConfirm).focus();
   await capture("review-confirm");
   const confirmations: string[] = [];
-  await page.route("**/maintenance/confirm", async (route) => {
-    confirmations.push(route.request().headers()["idempotency-key"] ?? "");
-    if (confirmations.length > 1) return route.continue();
-    expect((await route.fetch()).status()).toBe(200);
-    await route.abort("connectionreset");
-  });
+  await loseFirst(policy + "/confirm", "POST", confirmations);
   await page.keyboard.press("Enter");
-  await expect(page.getByText(t.deliveryUnknown)).toBeVisible();
+  await refreshed();
   await confirm(t.policyConfirm).press("Enter");
   await expect(page.getByText(t.policyReviewed)).toBeVisible();
-  expect(confirmations[0]).toMatch(/^[a-f0-9-]{36}$/);
-  expect(confirmations).toEqual([confirmations[0], confirmations[0]]);
+  sameKey(confirmations);
   await expect(row).toContainText(t.policyCurrent);
   await row.click();
   await button(t.policyNow).click();
   await confirm(t.policyNow).focus();
   await capture("review-expire");
+  await loseFirst(policy + "/expire", "POST", withdrawals);
   await page.keyboard.press("Enter");
+  await refreshed();
+  await confirm(t.policyNow).press("Enter");
   await expect(page.getByText(t.policyRetired)).toBeVisible();
+  sameKey(withdrawals);
   await expect(row).toContainText(t.policyOver);
   expect((await request.get(source)).status()).toBe(404);
   expect((await request.get(path)).status()).toBe(404);
@@ -163,8 +202,18 @@ test("Steward assignment, version review, expiry in an open session and explicit
   await button(t.policyRestore).click();
   await confirm(t.policyRestore).focus();
   await capture("review-renew");
+  await loseFirst(policy, "PUT", renewals);
+  await page.keyboard.press("Enter");
+  await refreshed();
+  await expect(row).toHaveCount(0);
+  await confirm(t.policyRestore).focus();
+  await capture("renew-recovery");
   await page.keyboard.press("Enter");
   await expect(page.getByText(t.policyRestored)).toBeVisible();
+  sameKey(renewals);
+  expect(
+    new Set([renewals[0], withdrawals[0], confirmations[0], schedules[0]]).size,
+  ).toBe(4);
   await expect(page.getByText(t.policyEmpty)).toBeVisible();
   expect((await request.get(source)).status()).toBe(200);
   await label(t.policyFilter).selectOption("all");

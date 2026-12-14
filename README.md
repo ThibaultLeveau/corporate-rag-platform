@@ -98,6 +98,10 @@ For a 202, the cURL example saves headers in `$OUT.headers`. Use a private direc
 
 ### Versions et restauration / Versions and restoration
 
+**0087.** Dans **Révisions**, après une coupure, répétez **Enregistrer**, **Faire expirer** ou **Renouveler** dans la fenêtre ouverte. L’API accepte `Idempotency-Key` avec le même corps. Vérifiez les échéances et une seule version supplémentaire en cas de réindexation. Après sauvegarde appariée et arrêt des écritures, appliquer `alembic upgrade head`. Retour par `alembic downgrade 0086` avant tout reçu de calendrier ou de retrait, puis par restauration de la sauvegarde avec les images précédentes.
+
+**0087.** In **Reviews**, retry **Save**, **Expire now** or **Renew** in the open dialog after a connection loss. The API accepts `Idempotency-Key` with the same body. Check the deadlines and a single additional version when reindexing. After a paired backup and stopping writes, apply `alembic upgrade head`. Roll back with `alembic downgrade 0086` before any schedule or withdrawal receipt, then by restoring the backup with the previous images.
+
 **0082.** Si une correction, une décision de relecture ou une confirmation de révision reste sans réponse, recommencez dans la même fenêtre sans changement. Pour l’API, conservez la même `Idempotency-Key` par décision. Après le premier reçu de revue, le retour à 0081 exige les images et volumes de sa sauvegarde.
 
 **0082.** If a correction, review decision or review confirmation receives no response, retry in the same dialog without making changes. With the API, reuse the same `Idempotency-Key` for one decision. After the first review receipt, returning to 0081 requires the matching images and backup volumes.

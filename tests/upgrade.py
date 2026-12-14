@@ -83,6 +83,21 @@ def check_reader_upgrade(
 
 def check_archive_actions(config: Config, org: UUID, user: UUID) -> None:
     command.upgrade(config, "0086")
+    command.upgrade(config, "0087")
+    request = {"org": org, "user": user, "key": uuid4()}
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO document_requests(org_id,user_id,operation,request_id)
+            VALUES (:org,:user,'schedule',:key),(:org,:user,'expire',:key)"""),
+            request,
+        )
+    with pytest.raises(DBAPIError, match="policy receipts"):
+        command.downgrade(config, "0086")
+    with engine.begin() as conn:
+        conn.execute(
+            text("DELETE FROM document_requests WHERE request_id=:key"), request
+        )
+    command.downgrade(config, "0086")
     params = {"org": org, "user": user, "key": uuid4(), "digest": bytes(32)}
     insert = text("""INSERT INTO archive_actions(org_id,user_id,operation,request_id,fingerprint,audiences)
         VALUES(:org,:user,'purge',:key,:digest,CAST(:audiences AS jsonb))""")
