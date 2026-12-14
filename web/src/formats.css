@@ -85,6 +85,22 @@
 .formats p {
   margin: 0;
 }
+@media (min-width: 641px) {
+  .formats > dl {
+    grid-template-columns: 31% minmax(0, 1fr);
+    gap: 7px 14px;
+    line-height: 1.4;
+  }
+  .formats > dl > div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+  }
+  .formats > dl dd {
+    margin: 0;
+  }
+}
 @media (max-width: 640px) {
   form:has(> .formats[open]) {
     gap: 8px;

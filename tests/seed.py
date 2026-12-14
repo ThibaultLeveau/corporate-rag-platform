@@ -115,6 +115,8 @@ def seed() -> None:
                 "mobile.appleprices",
                 "mobile.pdfscans",
                 "desktop.pdfscans",
+                "mobile.flow",
+                "desktop.flow",
                 "mobile.pdffields",
                 "desktop.pdffields",
                 "mobile.pdftables",

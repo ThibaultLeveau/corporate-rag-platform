@@ -127,6 +127,17 @@ class GridPosition(Source):
 
 
 class Region(Source):
+    diagram: Literal[True] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="The authorized preview shows the entire diagram, with this region outlined.",
+    )
+    shape: str | None = Field(
+        default=None,
+        pattern=r"^[-A-Za-z0-9_.:]{1,128}$",
+        exclude_if=lambda value: value is None,
+        description="Original visible shape or group identifier on this diagram page, when present.",
+    )
     grid: GridPosition | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
@@ -180,6 +191,18 @@ class Region(Source):
     corrected: bool = False
 
     def model_post_init(self, context: object) -> None:
+        if self.shape is not None and not self.diagram:
+            raise ValueError("A shape requires a diagram")
+        if self.diagram and (
+            self.confidence is not None
+            or self.corrected
+            or self.grid is not None
+            or self.field is not None
+            or self.slide is not None
+            or self.illustration is not None
+            or self.column is not None
+        ):
+            raise ValueError("Ambiguous diagram shape")
         if self.grid is not None and (
             self.confidence is None
             or self.rotation
@@ -227,6 +250,7 @@ class Cell(Source):
             or self.sheet is not None
             or not self.table
             or self.region.field is not None
+            or self.region.diagram
             or self.region.slide is not None
             or self.region.illustration is not None
             or (self.region.confidence is not None and self.region.grid is None)
@@ -387,6 +411,12 @@ class Chunk(Source):
             raise ValueError("A PDF cell requires a physical page")
         if isinstance(self.location, Region) and self.location.grid and not self.page:
             raise ValueError("A scanned cell requires a physical page")
+        if (
+            isinstance(self.location, Region)
+            and self.location.diagram
+            and self.page is None
+        ):
+            raise ValueError("A shape requires a page")
         if isinstance(self.location, Region) and self.location.field is not None:
             control = self.location.field
             if self.page is None or self.body != control.label + "\n" + control.value:

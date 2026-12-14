@@ -444,6 +444,27 @@ def exercise(folder: Path) -> None:
             "12 mois",
         ]
         run("delete_document")
+    del env["SOURCE_BASE64"]
+    env.update(
+        SOURCE_FORMAT="svg",
+        VERSION="1",
+        SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / "support.svg"),
+    )
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    del env["SOURCE_FILE"], env["SOURCE_FORMAT"]
+    ready()
+    proof = run("preview_document")[4]
+    assert proof["body"] == "France · Support P1 sous 15 minutes."
+    assert proof["page"] == 1 and proof["position"] == 5
+    assert (
+        proof["location"]["diagram"] and proof["location"]["shape"] == "fr-escalation"
+    )
+    env.update(PASSAGE_ID=proof["id"], POSITION=str(proof["position"]))
+    assert run("get_citation") == proof
+    run("show_region")
+    run("delete_document")
+    run("show_region", 404)
+    run("get_citation", 404)
     env.update(
         SOURCE_FORMAT="pdf",
         VERSION="1",

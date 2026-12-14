@@ -149,6 +149,15 @@ def mail(data: bytes) -> Iterator[Chunk]:
 
 def xml(text: str) -> Iterator[Chunk]:
     root = fromstring(text, forbid_dtd=True)
+    # Never route a diagram through the generic XML text walker:
+    # inactive or covered labels require the visual evidence checks.
+    if root.tag.split("}")[-1] == "svg":
+        raise ValueError("invalid_file")
+    for n in root.iter():
+        if n.tag.split("}")[-1] == "svg":
+            tail = n.tail
+            n.clear()
+            n.tail = tail
     section = None
     paragraphs: list[str] = []
 

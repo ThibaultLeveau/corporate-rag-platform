@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "diagram-svg",
+    role: "member",
+    title: "Retrouver une consigne dans un schéma SVG",
+    first:
+      "Dans Documents, cochez Atlas · SVG puis choisissez Interroger la sélection. Demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Ouvrez Consulter la source 1. Repérez la forme fr-escalation sous Page 1 et vérifiez le texte encadré dans le schéma.",
+    caption:
+      "Le cadre indique la branche France et ses 15 minutes. La branche Belgique, juste au-dessus, indique 45 minutes.",
+    result:
+      "Choisissez Agrandir la zone pour lire le détail. Avec le clavier, revenez à l’image avec Maj + Tab, puis utilisez les flèches pour examiner le tracé.",
+    fix: "Si l’image est réservée, vérifiez le libellé et la version cités. Si un libellé manque dans la recherche, demandez un export PDF lisible au contributeur.",
+  },
+  {
     id: "pdf-scan-review",
     role: "contributor",
     title: "Relire un tarif numérisé",
@@ -2614,6 +2628,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "diagram-svg",
+    role: "member",
+    title: "Find an instruction in an SVG diagram",
+    first:
+      "In Documents select Atlas · SVG, choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1. Locate shape fr-escalation under Page 1 and check the outlined label in the diagram.",
+    caption:
+      "The outline marks the French branch and its 15 minutes. The Belgian branch just above gives 45 minutes.",
+    result:
+      "Choose Enlarge region to read the detail. Press Shift + Tab to return to the image and use the arrow keys to inspect the diagram.",
+    fix: "If the image is restricted, check the quoted label and version. If a label is missing from search, ask the contributor for a readable PDF export.",
   },
   {
     id: "pdf-scan-review",

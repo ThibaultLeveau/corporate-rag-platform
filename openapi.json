@@ -2508,6 +2508,7 @@
           },
           "format": {
             "enum": [
+              "svg",
               "pdf",
               "docx",
               "doc",
@@ -3849,6 +3850,7 @@
         "properties": {
           "adapter": {
             "enum": [
+              "svg",
               "pdf",
               "ooxml",
               "ppt",
@@ -3903,6 +3905,7 @@
           "extensions": {
             "items": {
               "enum": [
+                "svg",
                 "pdf",
                 "docx",
                 "doc",
@@ -3976,6 +3979,7 @@
           "group": {
             "enum": [
               "office",
+              "diagram",
               "image",
               "web",
               "text",
@@ -6773,6 +6777,7 @@
           },
           "format": {
             "enum": [
+              "svg",
               "pdf",
               "docx",
               "doc",
@@ -6896,6 +6901,7 @@
           },
           "format": {
             "enum": [
+              "svg",
               "pdf",
               "docx",
               "doc",
@@ -7575,6 +7581,19 @@
             "title": "Corrected",
             "type": "boolean"
           },
+          "diagram": {
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The authorized preview shows the entire diagram, with this region outlined.",
+            "title": "Diagram"
+          },
           "field": {
             "anyOf": [
               {
@@ -7665,6 +7684,19 @@
             "minimum": -360.0,
             "title": "Rotation",
             "type": "number"
+          },
+          "shape": {
+            "anyOf": [
+              {
+                "pattern": "^[-A-Za-z0-9_.:]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Original visible shape or group identifier on this diagram page, when present.",
+            "title": "Shape"
           },
           "slide": {
             "anyOf": [
@@ -9381,6 +9413,7 @@
           },
           "format": {
             "enum": [
+              "svg",
               "pdf",
               "docx",
               "doc",
@@ -9796,6 +9829,7 @@
         "properties": {
           "format": {
             "enum": [
+              "svg",
               "pdf",
               "docx",
               "doc",
@@ -18219,6 +18253,7 @@
               "anyOf": [
                 {
                   "enum": [
+                    "svg",
                     "pdf",
                     "docx",
                     "doc",
@@ -30480,6 +30515,34 @@
         "summary": "Ingestion Capabilities",
         "x-document-formats": [
           {
+            "adapter": "svg",
+            "citation": {
+              "en": "Page, shape ID when available and highlighted region.",
+              "fr": "Page, identifiant de forme si disponible et zone surlign\u00e9e."
+            },
+            "container": "text",
+            "dependencies": [
+              "defusedxml",
+              "pillow",
+              "resvg_py"
+            ],
+            "excluded": {
+              "en": "Scripts, links, images, masks and complex styles rejected. Export to PDF if needed. Hidden or clipped labels are omitted.",
+              "fr": "Scripts, liens, images, masques et styles complexes refus\u00e9s. Exportez en PDF si n\u00e9cessaire. Les libell\u00e9s masqu\u00e9s ou coup\u00e9s sont \u00e9cart\u00e9s."
+            },
+            "extensions": [
+              "svg"
+            ],
+            "group": "diagram",
+            "included": {
+              "en": "Visible Latin labels and simple vector shapes on one page. PNG preview using Inter.",
+              "fr": "Libell\u00e9s latins visibles et formes vectorielles simples sur une page. Aper\u00e7u PNG avec la police Inter."
+            },
+            "media_type": "image/svg+xml",
+            "preview": "region",
+            "supports_ocr": false
+          },
+          {
             "adapter": "pdf",
             "citation": {
               "en": "Physical page, label and column when available, region, field and value or table and cell",
@@ -32246,6 +32309,7 @@
               "anyOf": [
                 {
                   "enum": [
+                    "svg",
                     "pdf",
                     "docx",
                     "doc",

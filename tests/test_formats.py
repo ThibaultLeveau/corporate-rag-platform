@@ -28,6 +28,7 @@ def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 SAMPLES = {
+    "svg": Path(__file__).with_name("data").joinpath("support.svg").read_bytes(),
     "docx": word(),
     "doc": document("doc"),
     "pages": document("pages"),
@@ -129,6 +130,8 @@ def test_source_boundaries() -> None:
         ("xml", b'<!DOCTYPE x [<!ENTITY z SYSTEM "file:///untrusted">]><x>&z;</x>'),
         ("dita", b"<html/>"),
         ("ditamap", b"<task/>"),
+        ("xml", SAMPLES["svg"]),
+        ("svg", SAMPLES["xml"]),
         ("xml", b"<x>" * 70 + b"</x>" * 70),
         ("tsv", b"not a table"),
         ("csv", b"one,two\n3"),

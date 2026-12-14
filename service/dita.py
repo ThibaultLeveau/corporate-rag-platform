@@ -21,6 +21,7 @@ TOPICS = {
     "learningOverview",
 }
 SKIP = {
+    "svg",
     "script",
     "style",
     "metadata",

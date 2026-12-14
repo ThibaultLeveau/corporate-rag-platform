@@ -5,6 +5,7 @@ from typing import Literal, get_args
 from pydantic import BaseModel, ConfigDict
 
 FileType = Literal[
+    "svg",
     "pdf",
     "docx",
     "doc",
@@ -89,8 +90,9 @@ class Coverage(BaseModel):
 
 class FormatRule(Coverage):
     extensions: tuple[FileType, ...]
-    group: Literal["office", "image", "web", "text", "code"]
+    group: Literal["office", "diagram", "image", "web", "text", "code"]
     adapter: Literal[
+        "svg",
         "pdf",
         "ooxml",
         "ppt",
@@ -294,6 +296,28 @@ LINES = Coverage(
 
 
 RULES = (
+    FormatRule(
+        extensions=("svg",),
+        group="diagram",
+        adapter="svg",
+        media_type="image/svg+xml",
+        container="text",
+        preview="region",
+        dependencies=("defusedxml", "pillow", "resvg_py"),
+        supports_ocr=False,
+        included=describe(
+            "Libellés latins visibles et formes vectorielles simples sur une page. Aperçu PNG avec la police Inter.",
+            "Visible Latin labels and simple vector shapes on one page. PNG preview using Inter.",
+        ),
+        excluded=describe(
+            "Scripts, liens, images, masques et styles complexes refusés. Exportez en PDF si nécessaire. Les libellés masqués ou coupés sont écartés.",
+            "Scripts, links, images, masks and complex styles rejected. Export to PDF if needed. Hidden or clipped labels are omitted.",
+        ),
+        citation=describe(
+            "Page, identifiant de forme si disponible et zone surlignée.",
+            "Page, shape ID when available and highlighted region.",
+        ),
+    ),
     FormatRule(
         extensions=("pdf",),
         group="office",
