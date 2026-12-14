@@ -551,6 +551,34 @@ export const fr: Task[] = [
     fix: "Utilisez Télécharger le fichier pour vérifier un format inhabituel. Pour corriger une ancienne extraction, demandez au contributeur d’enregistrer un classeur recalculé et de remplacer la version.",
   },
   {
+    id: "word-section",
+    role: "member",
+    title: "Distinguer deux sections portant le même titre",
+    first:
+      "Dans Documents, cochez Support · DOCX. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1, puis Voir la section. Lisez le chemin Atlas France › Escalade et le paragraphe surligné.",
+    caption:
+      "Le passage cité indique 15 minutes dans la section française. La section belge porte le même nom.",
+    result:
+      "La section montre les paragraphes voisins de la même version. Utilisez Revenir à l’extrait pour retrouver la citation seule.",
+    fix: "Si le chemin manque dans un ancien document, demandez une nouvelle lecture au contributeur. Si la source ne s’ouvre plus, actualisez la conversation avant de réessayer.",
+  },
+  {
+    id: "writer-notes",
+    role: "member",
+    title: "Retrouver une note dans un fichier Writer",
+    first:
+      "Dans Documents, cochez Support · ODT. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Ouvrez Consulter la source 1 puis Voir la section. Repérez la Note de bas de page après le délai.",
+    caption:
+      "INC-0427 est la référence de la note. La Note de fin précise la durée de conservation.",
+    result:
+      "Les notes appelées sont identifiées près de leur paragraphe. Une cellule citée s’ouvre avec Voir la ligne.",
+    fix: "Si l’information est dans une image ou un champ dynamique, demandez au contributeur une copie PDF vérifiée.",
+  },
+  {
     id: "slide-source",
     role: "member",
     title: "Vérifier une diapositive",
@@ -2493,6 +2521,34 @@ export const en: Task[] = [
     result:
       "XLS and XLSX workbooks retain common percentage formats, dates in year-month-day order and codes with leading zeroes. Formulas use the last saved result.",
     fix: "Choose Download file to check an unusual format. To correct an older extraction, ask the contributor to save a recalculated workbook and replace the version.",
+  },
+  {
+    id: "word-section",
+    role: "member",
+    title: "Distinguish two sections with the same title",
+    first:
+      "In Documents, select Support · DOCX. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1, then View section. Read the Atlas France › Escalade path and the highlighted paragraph.",
+    caption:
+      "The cited text gives 15 minutes in the French section. The Belgian section has the same title.",
+    result:
+      "The section shows nearby paragraphs in this version. Choose Back to excerpt to return to the citation alone.",
+    fix: "If the path is missing from an older document, ask the contributor to read it again. If the source stops opening, refresh the conversation before retrying.",
+  },
+  {
+    id: "writer-notes",
+    role: "member",
+    title: "Find a note in a Writer file",
+    first:
+      "In Documents, select Support · ODT. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Find the Footnote after the response time.",
+    caption:
+      "The note references INC-0427. The Endnote gives the retention period.",
+    result:
+      "Referenced notes appear next to their paragraph. For a cited cell, choose View row.",
+    fix: "If the information is in a picture or a dynamic field, ask the contributor for a verified PDF copy.",
   },
   {
     id: "slide-source",

@@ -1257,7 +1257,8 @@ function Details({
                     {doc.editable &&
                       !browsing &&
                       !doc.article &&
-                      v.error === "presentation_review" &&
+                      (v.error === "presentation_review" ||
+                        v.error === "document_review") &&
                       ["ready", "failed"].includes(
                         versionDetails(doc.latest).state,
                       ) && (

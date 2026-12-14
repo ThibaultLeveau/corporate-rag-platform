@@ -20,6 +20,7 @@ import {
   type Model,
   type Org,
 } from "./client";
+import { SectionContext } from "./section-context";
 import { RowContext } from "./sheet-row";
 import { AttachmentLink } from "./article-attachments";
 import { ArticleLink } from "./articles";
@@ -382,6 +383,13 @@ export function Passage({
         ) : (
           <CellEvidence value={value.location} />
         )
+      ) : value.location?.kind === "section" && orgId && value.origin ? (
+        <SectionContext
+          key={value.id}
+          id={value.id}
+          org={orgId}
+          text={value.body}
+        />
       ) : (
         <blockquote>{value.body}</blockquote>
       )}
