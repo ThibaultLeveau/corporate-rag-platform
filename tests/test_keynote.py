@@ -7,10 +7,10 @@ from zipfile import ZipFile
 import pytest
 
 from service import ingestion
-from service.blocks import Cell, Slide
+from service.blocks import CaptureSettings, Cell, Slide
 from service.errors import Problem
 from service.iwork import Archive, Object
-from service.keynote import Deck, presentation
+from service.keynote import Deck, Presentation
 from tests import xlsb
 from tests.test_presentations import deck
 
@@ -64,7 +64,10 @@ def visible(a: Archive) -> list[str]:
         patch.object(Archive, "load", return_value=a),
         ZipFile(BytesIO(deck("key"))) as package,
     ):
-        return [c.body for c in presentation(package)]
+        return [
+            c.body
+            for c in Presentation(package).layout(2).read(CaptureSettings(), 0).chunks
+        ]
 
 
 @pytest.mark.parametrize(

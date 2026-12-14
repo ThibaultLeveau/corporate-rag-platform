@@ -154,10 +154,6 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
                 from service import numbers
 
                 yield from numbers.workbook(archive)
-            elif adapter == "keynote":
-                from service import keynote
-
-                yield from keynote.presentation(archive)
             elif adapter == "epub":
                 from service import epub
 

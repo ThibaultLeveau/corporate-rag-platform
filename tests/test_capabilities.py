@@ -91,9 +91,10 @@ def test_effective_limits_roles_and_ocr(operator: TestClient) -> None:
         pdf = select(person, path, "pdf")
         assert pdf["available"] and not pdf["ocr"] and pdf["file_mib"] == 40
         assert pdf["direct_mib"] == 8 and select(person, path, "xlsx")["file_mib"] == 8
-        deck = select(person, path, "pptx")
-        assert deck["available"] and not deck["ocr"] and deck["file_mib"] == 8
-        assert select(other, second + PATH, "pptx")["ocr"]
+        for ext in ("pptx", "odp", "ppt", "key"):
+            deck = select(person, path, ext)
+            assert deck["available"] and not deck["ocr"] and deck["file_mib"] == 8
+            assert select(other, second + PATH, ext)["ocr"]
         assert select(other, second + PATH, "png")["ocr"]
         assert other.get(second + PATH).json()["ocr_languages"] == ["fr", "en"]
         owner.put(

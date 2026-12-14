@@ -25,6 +25,12 @@ for (const scenario of [
     group: "visualppt",
     files: ["ppt"],
   },
+  {
+    title:
+      "Recover the visible pixels from a Keynote picture and hide a foreground mask",
+    group: "visualkey",
+    files: ["key"],
+  },
 ] as const)
   test(scenario.title, async ({ page, request }, info) => {
     test.setTimeout(100000);
@@ -104,7 +110,7 @@ for (const scenario of [
     let privateRegion = "";
     for (const [index, kind] of scenario.files.entries()) {
       const shared = kind !== "heic";
-      const presentation = kind === "pptx" || kind === "odp" || kind === "ppt";
+      const presentation = kind !== "heic" && kind !== "gif";
       const capture = (kind === "pptx" ? "slide" : kind) + "-capture";
       const title = "Atlas · " + kind.toUpperCase();
       await nav(t.documents);
@@ -112,14 +118,14 @@ for (const scenario of [
       await label(t.audience).selectOption({ label: t.team + " · API" });
       await label(t.files).setInputFiles({
         name: title + "." + kind,
-        mimeType:
-          kind === "ppt"
-            ? "application/vnd.ms-powerpoint"
-            : kind === "odp"
-              ? "application/vnd.oasis.opendocument.presentation"
-              : presentation
-                ? "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                : "image/" + kind,
+        mimeType: {
+          ppt: "application/vnd.ms-powerpoint",
+          odp: "application/vnd.oasis.opendocument.presentation",
+          pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          key: "application/vnd.apple.keynote",
+          gif: "image/gif",
+          heic: "image/heic",
+        }[kind],
         buffer: readFileSync(
           process.env.FILES_DIR +
             (presentation

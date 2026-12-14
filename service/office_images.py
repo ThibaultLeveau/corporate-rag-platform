@@ -32,7 +32,12 @@ def pages(fmt: str, data: bytes) -> Iterator[Callable[[int], Layout]]:
         yield Presentation(data).layout
     else:
         with office_package(data) as archive:
-            yield partial(layout, archive, fmt)
+            if fmt == "key":
+                from service.keynote import Presentation as Keynote
+
+                yield Keynote(archive).layout
+            else:
+                yield partial(layout, archive, fmt)
 
 
 def preview(fmt: str, data: bytes, number: int) -> Image.Image:

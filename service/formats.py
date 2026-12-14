@@ -166,9 +166,6 @@ ODS = Coverage(
     ),
     citation=describe("Feuille, cellule et ligne", "Sheet, cell and row"),
 )
-SLIDE_CELL = describe(
-    "Diapositive, bloc et cellule du tableau", "Slide, block and table cell"
-)
 SLIDE_PICTURES = Coverage(
     included=describe(
         "Texte, tableaux et reconnaissance des captures intégrées. Jusqu’à 10 images fixes rectangulaires par diapositive.",
@@ -420,17 +417,17 @@ RULES = (
         media_type="application/vnd.apple.keynote",
         container="package",
         preview="slide",
-        dependencies=("defusedxml",),
-        supports_ocr=False,
+        dependencies=("defusedxml", "pillow"),
+        supports_ocr=True,
         included=describe(
-            "Keynote récent en un seul fichier, texte des diapositives et valeurs enregistrées des tableaux",
-            "Modern single-file Keynote presentations, slide text and saved table values",
+            "Keynote récent en un seul fichier, texte, cellules et captures PNG ou JPEG intégrées sans retouche.",
+            "Modern single-file Keynote presentations, text, table cells and unedited embedded PNG or JPEG screenshots.",
         ),
         excluded=describe(
-            "Diapositives ignorées, notes, masques, images, graphiques et commentaires. Documents chiffrés ou anciens refusés.",
-            "Skipped slides, notes, masters, images, charts and comments. Encrypted or legacy documents are rejected.",
+            "Diapositives ignorées, notes, masques, graphiques et commentaires. Documents chiffrés ou anciens, images masquées, transformées ou liées refusés.",
+            "Skipped slides, notes, masters, charts and comments. Encrypted or legacy files and masked, transformed or linked pictures are rejected.",
         ),
-        citation=SLIDE_CELL,
+        citation=SLIDE_PICTURES.citation,
     ),
     FormatRule(
         extensions=("odt",),

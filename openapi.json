@@ -30169,28 +30169,29 @@
           {
             "adapter": "keynote",
             "citation": {
-              "en": "Slide, block and table cell",
-              "fr": "Diapositive, bloc et cellule du tableau"
+              "en": "Slide, block, cell or picture region.",
+              "fr": "Diapositive, bloc, cellule ou zone de l\u2019image."
             },
             "container": "package",
             "dependencies": [
-              "defusedxml"
+              "defusedxml",
+              "pillow"
             ],
             "excluded": {
-              "en": "Skipped slides, notes, masters, images, charts and comments. Encrypted or legacy documents are rejected.",
-              "fr": "Diapositives ignor\u00e9es, notes, masques, images, graphiques et commentaires. Documents chiffr\u00e9s ou anciens refus\u00e9s."
+              "en": "Skipped slides, notes, masters, charts and comments. Encrypted or legacy files and masked, transformed or linked pictures are rejected.",
+              "fr": "Diapositives ignor\u00e9es, notes, masques, graphiques et commentaires. Documents chiffr\u00e9s ou anciens, images masqu\u00e9es, transform\u00e9es ou li\u00e9es refus\u00e9s."
             },
             "extensions": [
               "key"
             ],
             "group": "office",
             "included": {
-              "en": "Modern single-file Keynote presentations, slide text and saved table values",
-              "fr": "Keynote r\u00e9cent en un seul fichier, texte des diapositives et valeurs enregistr\u00e9es des tableaux"
+              "en": "Modern single-file Keynote presentations, text, table cells and unedited embedded PNG or JPEG screenshots.",
+              "fr": "Keynote r\u00e9cent en un seul fichier, texte, cellules et captures PNG ou JPEG int\u00e9gr\u00e9es sans retouche."
             },
             "media_type": "application/vnd.apple.keynote",
             "preview": "slide",
-            "supports_ocr": false
+            "supports_ocr": true
           },
           {
             "adapter": "odf",

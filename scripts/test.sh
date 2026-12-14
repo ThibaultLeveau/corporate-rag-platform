@@ -3,7 +3,7 @@ set -euo pipefail
 suite="${1:-all}"
 if (( $# > 1 )); then echo "Expected one test suite" >&2; exit 2; fi
 case "$suite" in
-  all|core|browsers|measure-imports|measure-ocr|measure-sheets) ;;
+  all|core|browsers|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
   *) echo "Unknown test suite" >&2; exit 2 ;;
 esac
 export RECOVERY_PROJECT=fr-mobile
@@ -33,10 +33,11 @@ recovery() {
   docker compose --env-file /dev/null -p "rag-restore-$$" "${compose_files[@]}" "$@"
 }
 trap 'recovery down --volumes; stack down --volumes; rm -rf "$FILES_DIR"' EXIT
-if [[ "$suite" == measure-sheets ]]; then
+if [[ "$suite" == measure-sheets || "$suite" == measure-presentations ]]; then
   stack build worker
-  python -m tests.measure_sheets fixtures |
-    stack run --rm --no-deps -T worker python -c "$(cat tests/measure_sheets.py)"
+  module="${suite//-/_}"
+  python -m "tests.$module" fixtures |
+    stack run --rm --no-deps -T worker python -c "$(cat "tests/$module.py")"
   exit 0
 fi
 stack up --wait db

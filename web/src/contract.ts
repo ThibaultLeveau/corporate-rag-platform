@@ -24763,24 +24763,24 @@ export const documentFormats = [
   {
     adapter: "keynote",
     citation: {
-      en: "Slide, block and table cell",
-      fr: "Diapositive, bloc et cellule du tableau",
+      en: "Slide, block, cell or picture region.",
+      fr: "Diapositive, bloc, cellule ou zone de l’image.",
     },
     container: "package",
-    dependencies: ["defusedxml"],
+    dependencies: ["defusedxml", "pillow"],
     excluded: {
-      en: "Skipped slides, notes, masters, images, charts and comments. Encrypted or legacy documents are rejected.",
-      fr: "Diapositives ignorées, notes, masques, images, graphiques et commentaires. Documents chiffrés ou anciens refusés.",
+      en: "Skipped slides, notes, masters, charts and comments. Encrypted or legacy files and masked, transformed or linked pictures are rejected.",
+      fr: "Diapositives ignorées, notes, masques, graphiques et commentaires. Documents chiffrés ou anciens, images masquées, transformées ou liées refusés.",
     },
     extensions: ["key"],
     group: "office",
     included: {
-      en: "Modern single-file Keynote presentations, slide text and saved table values",
-      fr: "Keynote récent en un seul fichier, texte des diapositives et valeurs enregistrées des tableaux",
+      en: "Modern single-file Keynote presentations, text, table cells and unedited embedded PNG or JPEG screenshots.",
+      fr: "Keynote récent en un seul fichier, texte, cellules et captures PNG ou JPEG intégrées sans retouche.",
     },
     media_type: "application/vnd.apple.keynote",
     preview: "slide",
-    supports_ocr: false,
+    supports_ocr: true,
   },
   {
     adapter: "odf",

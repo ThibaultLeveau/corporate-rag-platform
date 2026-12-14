@@ -10,7 +10,23 @@ uv run --locked --script docs/validation/fixtures/make_keynote.py table.key
 ```
 
 2. Dans `tests/test_presentations.py`, interroger le tarif Pro France 2026 dans les deux langues. Avant cette modification, KEY était refusé et aucune réponse ne pouvait citer la source. La cellule B2 de la diapositive 2, bloc 2, arrive désormais première en lexical et en hybride. Recall@5 de 2/2 dans chaque mode. Le corpus commun conserve 5/6 et 6/6. La ligne A2:C2 doit associer 149 € HT à 12 mois. Contrôler les refus après révocation et depuis une organisation distincte, y compris les routes de l’original en aperçu seul.
-3. Vérifier dans `tests/test_keynote.py` le rejet des cycles et des références vers une note, un autre composant ou le masque. Les diapositives restent comptées dans l’ordre physique. Les [notes du présentateur](https://support.apple.com/guide/keynote/add-and-view-presenter-notes-tand1a4ee7c/mac) demeurent dans l’original. Si elles sont confidentielles, activer **Aperçu seul** ou les retirer avant import. Une image, un graphique ou un ancien format sans IWA ne constituent pas une preuve prise en charge.
+3. Vérifier dans `tests/test_keynote.py` le rejet des cycles et des références vers une note, un autre composant ou le masque. Les diapositives restent comptées dans l’ordre physique. Les [notes du présentateur](https://support.apple.com/guide/keynote/add-and-view-presenter-notes-tand1a4ee7c/mac) demeurent dans l’original. Si elles sont confidentielles, activer **Aperçu seul** ou les retirer avant import. Les graphiques et les anciens formats sans IWA ne sont pas pris en charge.
+
+## Captures et mesures des quatre formats
+
+1. Reprendre le modèle vide ci-dessus et exécuter `uv run --locked --script docs/validation/fixtures/make_keynote.py table.key capture`. Le fichier `tests/data/capture.key` de 56 678 octets place une image et un cache blanc sur la première diapositive. Le lecteur indépendant `key2raw` retrouve les deux objets dans le bon ordre et le rendu de `key2xhtml` laisse « P1 sous 15 minutes » visible. Contrôle effectué sans ouvrir Keynote sur le Mac.
+2. Exécuter `make check`. Le bloc 2 de la diapositive 1 doit fournir cette ligne. Le 777 recouvert, la description 888, la deuxième diapositive sautée et les notes restent absents. La diapositive 3 contient la cellule B2 à 149 € HT, bloc 2. Vérifier les refus dans `tests/test_keynote_capture.py` et la révocation dans `web/tests/camera-scans.spec.ts`. Sur les deux questions de `tests/test_slide_capture.py`, la source passe de 0/2 à 2/2 parmi les cinq premières et arrive en tête en lexical et hybride.
+3. Exécuter `make measure-presentations`. Mac M5 Pro, worker arm64 de 4 processeurs virtuels, 8 308 359 168 octets disponibles dans la machine virtuelle. Cinq lectures successives de chacun des quatre fichiers de trois diapositives avec OCR français et anglais. Mesure du fichier en mémoire au retour des passages validés par le processus isolé, sans embeddings ni génération. Le p95 utilise le rang entier supérieur.
+
+| Format | Médiane en ms | p95 en ms | Fichiers/s |
+| --- | ---: | ---: | ---: |
+| PPTX | 347,5 | 364,1 | 2,90 |
+| ODP | 364,4 | 388,5 | 2,79 |
+| PPT | 360,1 | 403,5 | 2,75 |
+| KEY | 362,0 | 389,3 | 2,78 |
+| Ensemble | 354,9 | 389,3 | 2,80 |
+
+Les 20 lectures retrouvent chacune la zone P1 exacte et la bonne cellule de prix. Les 18 caractères attendus, dont les chiffres du délai, sont identiques à chaque lecture. Temps processeur du groupe de contrôle de 7 027 ms et pic mémoire de 137 318 400 octets. Ces fichiers nets ne représentent ni les grands diaporamas ni les images dégradées.
 
 ## Comparaison
 

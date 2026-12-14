@@ -117,6 +117,6 @@ def sample(fmt: str) -> bytes:
         return deck()
     if fmt == "odp":
         return odp()
-    if fmt == "ppt":
-        return (Path(__file__).with_name("data") / "capture.ppt").read_bytes()
+    if fmt in ("ppt", "key"):
+        return (Path(__file__).with_name("data") / f"capture.{fmt}").read_bytes()
     raise ValueError(fmt)
