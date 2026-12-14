@@ -2999,6 +2999,8 @@ export interface components {
         | "cs"
         | "php"
         | "rb"
+        | "tex"
+        | "latex"
         | "rst"
         | "adoc"
         | "png"
@@ -3412,6 +3414,7 @@ export interface components {
         | "epub"
         | "xml"
         | "dita"
+        | "latex"
         | "plain";
       citation: components["schemas"]["Label"];
       /**
@@ -3480,6 +3483,8 @@ export interface components {
         | "cs"
         | "php"
         | "rb"
+        | "tex"
+        | "latex"
         | "rst"
         | "adoc"
         | "png"
@@ -4518,6 +4523,8 @@ export interface components {
         | "cs"
         | "php"
         | "rb"
+        | "tex"
+        | "latex"
         | "rst"
         | "adoc"
         | "png"
@@ -4612,6 +4619,8 @@ export interface components {
         | "cs"
         | "php"
         | "rb"
+        | "tex"
+        | "latex"
         | "rst"
         | "adoc"
         | "png"
@@ -5258,6 +5267,8 @@ export interface components {
       kind: "section";
       /** Level */
       level?: number | null;
+      /** @description Inclusive physical line range of this block in the source file, starting at one. */
+      lines?: components["schemas"]["Lines"] | null;
       /** Path */
       path: string[];
       /**
@@ -5272,6 +5283,8 @@ export interface components {
       block: number;
       /** Level */
       level: number | null;
+      /** @description Inclusive physical line range of this block in the source file, starting at one. */
+      lines?: components["schemas"]["Lines"] | null;
       /**
        * Role
        * @enum {string}
@@ -5541,6 +5554,8 @@ export interface components {
         | "cs"
         | "php"
         | "rb"
+        | "tex"
+        | "latex"
         | "rst"
         | "adoc"
         | "png"
@@ -5760,6 +5775,8 @@ export interface components {
         | "cs"
         | "php"
         | "rb"
+        | "tex"
+        | "latex"
         | "rst"
         | "adoc"
         | "png"
@@ -11816,6 +11833,8 @@ export interface operations {
               | "cs"
               | "php"
               | "rb"
+              | "tex"
+              | "latex"
               | "rst"
               | "adoc"
               | "png"
@@ -21063,6 +21082,8 @@ export interface operations {
               | "cs"
               | "php"
               | "rb"
+              | "tex"
+              | "latex"
               | "rst"
               | "adoc"
               | "png"
@@ -25677,6 +25698,28 @@ export const documentFormats = [
     },
     media_type: "text/markdown",
     preview: "text",
+    supports_ocr: false,
+  },
+  {
+    adapter: "latex",
+    citation: {
+      en: "Section, block and source lines.",
+      fr: "Section, bloc et lignes de la source.",
+    },
+    container: "text",
+    dependencies: [],
+    excluded: {
+      en: "Preamble and comments excluded. Dynamic commands, linked files and unsupported packages rejected. Supply a verified PDF if needed.",
+      fr: "Préambule et commentaires exclus. Commandes dynamiques, fichiers liés et extensions non gérées refusés. Fournir un PDF vérifié si nécessaire.",
+    },
+    extensions: ["tex", "latex"],
+    group: "text",
+    included: {
+      en: "Standalone LaTeX, headings, paragraphs, lists, footnotes and static formula text.",
+      fr: "LaTeX autonome, titres, paragraphes, listes, notes et formules en texte statique.",
+    },
+    media_type: "application/x-latex",
+    preview: "lines",
     supports_ocr: false,
   },
   {

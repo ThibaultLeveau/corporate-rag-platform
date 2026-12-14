@@ -445,6 +445,29 @@ def exercise(folder: Path) -> None:
         ]
         run("delete_document")
     del env["SOURCE_BASE64"]
+    for fmt in ("tex", "latex"):
+        env.update(
+            SOURCE_FORMAT=fmt,
+            VERSION="1",
+            PREVIEW_ONLY="true",
+            SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / "support.tex"),
+        )
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
+        ready()
+        shown = run("preview_document")
+        assert "MASKED" not in str(shown) and len(shown) == 13
+        env["PASSAGE_ID"] = shown[5]["id"]
+        source = run("get_citation")
+        assert source["body"] == "Support P1 sous 15 minutes."
+        found = run("cited_section")
+        assert found["anchor"] == source["location"]
+        assert found["anchor"]["lines"] == {"kind": "lines", "start": 13, "end": 14}
+        assert found["items"][2]["text"] == "Référence INC-0427"
+        assert "Belgique" not in str(found)
+        run("download", 404)
+        run("delete_document")
+        run("cited_section", 404)
     for fmt, page, position, shape in [
         ("svg", 1, 5, "fr-escalation"),
         ("drawio", 2, 8, "response"),

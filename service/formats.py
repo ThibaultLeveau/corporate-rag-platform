@@ -60,6 +60,8 @@ FileType = Literal[
     "cs",
     "php",
     "rb",
+    "tex",
+    "latex",
     "rst",
     "adoc",
     "png",
@@ -117,6 +119,7 @@ class FormatRule(Coverage):
         "epub",
         "xml",
         "dita",
+        "latex",
         "plain",
     ]
     media_type: str
@@ -810,6 +813,28 @@ RULES = (
         dependencies=(),
         supports_ocr=False,
         **MD.model_dump(),
+    ),
+    FormatRule(
+        extensions=("tex", "latex"),
+        group="text",
+        adapter="latex",
+        media_type="application/x-latex",
+        container="text",
+        preview="lines",
+        dependencies=(),
+        supports_ocr=False,
+        included=describe(
+            "LaTeX autonome, titres, paragraphes, listes, notes et formules en texte statique.",
+            "Standalone LaTeX, headings, paragraphs, lists, footnotes and static formula text.",
+        ),
+        excluded=describe(
+            "Préambule et commentaires exclus. Commandes dynamiques, fichiers liés et extensions non gérées refusés. Fournir un PDF vérifié si nécessaire.",
+            "Preamble and comments excluded. Dynamic commands, linked files and unsupported packages rejected. Supply a verified PDF if needed.",
+        ),
+        citation=describe(
+            "Section, bloc et lignes de la source.",
+            "Section, block and source lines.",
+        ),
     ),
     FormatRule(
         extensions=(

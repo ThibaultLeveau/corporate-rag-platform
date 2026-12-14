@@ -202,6 +202,10 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
             from service import markup
 
             yield from markup.xml(text)
+        elif adapter == "latex":
+            from service import latex
+
+            yield from latex.chunks(text)
         elif adapter == "plain":
             yield from plain(text, fmt)
         else:

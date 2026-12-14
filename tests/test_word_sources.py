@@ -27,6 +27,8 @@ PROOF = "Support P1 sous 15 minutes."
 
 
 def document(fmt: str) -> bytes:
+    if fmt == "latex":
+        fmt = "tex"
     return Path(__file__).with_name("data").joinpath("support." + fmt).read_bytes()
 
 
@@ -89,7 +91,7 @@ def changed(fmt: str, filename: str, before: str, after: str) -> bytes:
     return xlsb.package(entries)
 
 
-@pytest.mark.parametrize("fmt", ["docx", "odt", "rtf", "doc", "pages"])
+@pytest.mark.parametrize("fmt", ["docx", "odt", "rtf", "doc", "pages", "tex", "latex"])
 @pytest.mark.parametrize("question", [FR, EN])
 def test_scoped_section(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str, fmt: str
@@ -151,6 +153,12 @@ def test_scoped_section(
     context = reader.get(proof + "/section").raise_for_status().json()
     assert [item["block"] for item in context["items"]] == [5, 6, 7, 8, 9, 10]
     assert context["items"][1]["text"] == PROOF
+    if fmt in ("tex", "latex"):
+        lines = {"kind": "lines", "start": 13, "end": 14}
+        assert data["location"]["lines"] == context["anchor"]["lines"] == lines
+        assert context["items"][1]["lines"] == lines
+        assert context["items"][2]["lines"]["start"] == 14
+        assert "Calcul" not in str(context)
     assert "MASKED" not in str(context) and "Belgique" not in str(context)
     assert owner.get(proof + "/section").status_code == 404
     assign(owner, org, reader, [other])

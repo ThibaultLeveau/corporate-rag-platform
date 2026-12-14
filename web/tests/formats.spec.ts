@@ -55,6 +55,7 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText("GIF, HEIC, HEIF");
   await expect(dialog).toContainText("DITAMAP");
   await expect(dialog).toContainText("VSDX, DRAWIO, SVG");
+  await expect(dialog).toContainText("TEX, LATEX");
   await expect(dialog).toContainText("XHTML, EML, MSG, EPUB");
   // Both decision buttons must fit below the expanded list at the guide sizes.
   await expect(
@@ -86,6 +87,13 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText(
     t === fr ? "cellule Draw.io" : "Draw.io cell ID",
   );
+  for (const ext of ["tex", "latex"]) {
+    await formats.selectOption(ext);
+    await expect(dialog).toContainText("LaTeX");
+    await expect(dialog).toContainText(
+      t === fr ? "lignes de la source" : "source lines",
+    );
+  }
   await formats.selectOption("xlsx");
   await expect(dialog).toContainText(t.formatPointer);
   await expect(dialog).toContainText(

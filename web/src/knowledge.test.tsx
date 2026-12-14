@@ -82,11 +82,25 @@ test("accepted files follow OpenAPI and structured evidence stays inert", () => 
       <Passage
         value={{ ...common, location: { kind: "lines", start: 42, end: 48 } }}
       />
+      <Passage
+        value={{
+          ...common,
+          location: {
+            kind: "section",
+            role: "paragraph",
+            heading: 1,
+            path: ["Atlas"],
+            block: 2,
+            lines: { kind: "lines", start: 42, end: 48 },
+          },
+        }}
+      />
       <Passage value={{ ...common, location: { kind: "slide", number: 3 } }} />
     </Language.Provider>,
   );
   expect(markup).toContain("Cell C7");
   expect(markup).toContain("Lines 42–48");
+  expect(markup).toContain('<span class="sourceRange">Lines 42–48</span>');
   expect(markup).toContain("Slide 3");
   expect(markup).not.toMatch(/<(script|img|svg)>/);
 });

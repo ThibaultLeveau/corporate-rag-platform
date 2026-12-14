@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpenText } from "lucide-react";
 import { api, read, useLoad } from "./client";
-import { sectionLabels } from "./formats";
+import { sectionLabels, sourceLines } from "./formats";
 import { useText } from "./i18n";
 import { useRefresh } from "./knowledge";
 import { Loading } from "./shared";
@@ -28,7 +28,8 @@ export function SectionContext({ org, id, text }: Source & { text: string }) {
 }
 
 function Context({ org, id }: Source) {
-  const { t, number } = useText();
+  const language = useText();
+  const { t, number } = language;
   const state = useLoad(
     () =>
       read(
@@ -54,6 +55,13 @@ function Context({ org, id }: Source) {
     <div className="sectionEvidence" aria-label={t.section} role="group">
       {result.items.map((line) => {
         const active = line.block === anchor;
+        const detail = [
+          line.lines && sourceLines(line.lines, language),
+          (line.role === "footnote" || line.role === "endnote") &&
+            t[sectionLabels[line.role]],
+        ]
+          .filter(Boolean)
+          .join(" · ");
         // Offsets on the wire count Unicode code points, not UTF-16 code units.
         const chars = active ? Array.from(line.text) : [];
         return (
@@ -64,9 +72,7 @@ function Context({ org, id }: Source) {
           >
             <span>{number(line.block)}</span>
             <div>
-              {(line.role === "footnote" || line.role === "endnote") && (
-                <small>{t[sectionLabels[line.role]]}</small>
-              )}
+              {detail && <small>{detail}</small>}
               {line.role === "list" && <span aria-hidden="true">• </span>}
               {active ? (
                 <>

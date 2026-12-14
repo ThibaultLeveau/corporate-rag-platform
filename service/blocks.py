@@ -28,8 +28,19 @@ class Source(BaseModel):
 WordRole = Literal["heading", "paragraph", "list", "footnote", "endnote"]
 
 
+class Lines(Source):
+    kind: Literal["lines"] = "lines"
+    start: int = Field(ge=1)
+    end: int = Field(ge=1)
+
+
 class Section(Source):
     kind: Literal["section"] = "section"
+    lines: Lines | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Inclusive physical line range of this block in the source file, starting at one.",
+    )
     block: int = Field(
         ge=1,
         le=1200,
@@ -50,7 +61,8 @@ class Section(Source):
 
     def model_post_init(self, context: object) -> None:
         if (
-            self.heading > self.block
+            (self.lines is not None and self.lines.end < self.lines.start)
+            or self.heading > self.block
             or bool(self.heading) != bool(self.path)
             or (self.heading == self.block) != (self.role == "heading")
             or (self.level is not None) != (self.role in ("heading", "list"))
@@ -64,12 +76,6 @@ class Slide(Source):
     )
     kind: Literal["slide"] = "slide"
     number: int = Field(ge=1, le=300)
-
-
-class Lines(Source):
-    kind: Literal["lines"] = "lines"
-    start: int = Field(ge=1)
-    end: int = Field(ge=1)
 
 
 OcrLanguage = Literal["fr", "en", "fr+en"]
