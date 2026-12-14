@@ -31,6 +31,8 @@ SAMPLES = {
     "drawio": Path(__file__).with_name("data").joinpath("support.drawio").read_bytes(),
     "vsdx": Path(__file__).with_name("data").joinpath("support.vsdx").read_bytes(),
     "svg": Path(__file__).with_name("data").joinpath("support.svg").read_bytes(),
+    "tex": document("tex"),
+    "latex": document("latex"),
     "docx": word(),
     "doc": document("doc"),
     "pages": document("pages"),
@@ -125,6 +127,8 @@ def test_source_boundaries() -> None:
 @pytest.mark.parametrize(
     ("fmt", "payload"),
     [
+        ("tex", b"unstructured text"),
+        ("latex", b"\\begin{document}Atlas"),
         ("docx", spreadsheet()),
         ("xlsx", deck()),
         ("ods", odf("odp")),

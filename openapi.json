@@ -2563,6 +2563,8 @@
               "cs",
               "php",
               "rb",
+              "tex",
+              "latex",
               "rst",
               "adoc",
               "png",
@@ -3875,6 +3877,7 @@
               "epub",
               "xml",
               "dita",
+              "latex",
               "plain"
             ],
             "title": "Adapter",
@@ -3964,6 +3967,8 @@
                 "cs",
                 "php",
                 "rb",
+                "tex",
+                "latex",
                 "rst",
                 "adoc",
                 "png",
@@ -6838,6 +6843,8 @@
               "cs",
               "php",
               "rb",
+              "tex",
+              "latex",
               "rst",
               "adoc",
               "png",
@@ -6964,6 +6971,8 @@
               "cs",
               "php",
               "rb",
+              "tex",
+              "latex",
               "rst",
               "adoc",
               "png",
@@ -8759,6 +8768,17 @@
             ],
             "title": "Level"
           },
+          "lines": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lines"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Inclusive physical line range of this block in the source file, starting at one."
+          },
           "path": {
             "items": {
               "maxLength": 160,
@@ -8808,6 +8828,17 @@
               }
             ],
             "title": "Level"
+          },
+          "lines": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lines"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Inclusive physical line range of this block in the source file, starting at one."
           },
           "role": {
             "enum": [
@@ -9478,6 +9509,8 @@
               "cs",
               "php",
               "rb",
+              "tex",
+              "latex",
               "rst",
               "adoc",
               "png",
@@ -9896,6 +9929,8 @@
               "cs",
               "php",
               "rb",
+              "tex",
+              "latex",
               "rst",
               "adoc",
               "png",
@@ -18322,6 +18357,8 @@
                     "cs",
                     "php",
                     "rb",
+                    "tex",
+                    "latex",
                     "rst",
                     "adoc",
                     "png",
@@ -31503,6 +31540,31 @@
             "supports_ocr": false
           },
           {
+            "adapter": "latex",
+            "citation": {
+              "en": "Section, block and source lines.",
+              "fr": "Section, bloc et lignes de la source."
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Preamble and comments excluded. Dynamic commands, linked files and unsupported packages rejected. Supply a verified PDF if needed.",
+              "fr": "Pr\u00e9ambule et commentaires exclus. Commandes dynamiques, fichiers li\u00e9s et extensions non g\u00e9r\u00e9es refus\u00e9s. Fournir un PDF v\u00e9rifi\u00e9 si n\u00e9cessaire."
+            },
+            "extensions": [
+              "tex",
+              "latex"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Standalone LaTeX, headings, paragraphs, lists, footnotes and static formula text.",
+              "fr": "LaTeX autonome, titres, paragraphes, listes, notes et formules en texte statique."
+            },
+            "media_type": "application/x-latex",
+            "preview": "lines",
+            "supports_ocr": false
+          },
+          {
             "adapter": "plain",
             "citation": {
               "en": "Line range",
@@ -32436,6 +32498,8 @@
                     "cs",
                     "php",
                     "rb",
+                    "tex",
+                    "latex",
                     "rst",
                     "adoc",
                     "png",

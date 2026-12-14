@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
-from service.blocks import Chunk, Section, WordRole
+from service.blocks import Chunk, Lines, Section, WordRole
 from service.segments import Block, Row, cells, clean, split
 from service.sheet_issues import SheetIssues
 from service.slide_images import Picture
@@ -14,6 +14,7 @@ class Paragraph:
     text: str
     role: WordRole = "paragraph"
     level: int | None = None
+    lines: Lines | None = None
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,12 @@ def ordered(parts: Iterable[Part]) -> Iterator[Chunk | Figure]:
         if number > 1200:
             raise ValueError("parser_limit")
         anchor = Section(
-            block=number, role=part.role, heading=current, path=path, level=part.level
+            block=number,
+            role=part.role,
+            lines=part.lines,
+            heading=current,
+            path=path,
+            level=part.level,
         )
         for chunk in split(Block(part.text, label or None)):
             yield chunk.model_copy(update={"location": anchor})

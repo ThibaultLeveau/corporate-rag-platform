@@ -960,6 +960,30 @@ def upgrade_originals(org: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0062")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0063")
+    with engine.begin() as conn:
+        old_tex_format = conn.scalar(
+            text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),
+            keys,
+        )
+        conn.execute(
+            text(
+                "UPDATE versions SET format='tex' WHERE document_id=:doc AND number=2"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="LaTeX"):
+        command.downgrade(config, "0062")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE versions SET format=:previous WHERE document_id=:doc AND number=2"
+            ),
+            {**keys, "previous": old_tex_format},
+        )
+    command.downgrade(config, "0062")
     with engine.begin() as conn:
         old_vsdx_format = conn.scalar(
             text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),

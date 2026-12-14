@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import library
-from service.blocks import Section, WordRole
+from service.blocks import Lines, Section, WordRole
 from service.errors import Problem
 from service.visibility import Visibility
 
@@ -16,6 +16,11 @@ class SectionLine(BaseModel):
     block: int = Field(ge=1, le=1200)
     role: WordRole
     level: int | None
+    lines: Lines | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Inclusive physical line range of this block in the source file, starting at one.",
+    )
     text: str = Field(min_length=1, max_length=160000)
 
 
@@ -78,7 +83,11 @@ def read(db: Session, rights: Visibility, passage: UUID) -> CitedSection:
             raise Problem()
         items.append(
             SectionLine(
-                block=loc.block, role=loc.role, level=loc.level, text=row.normalized
+                block=loc.block,
+                role=loc.role,
+                level=loc.level,
+                lines=loc.lines,
+                text=row.normalized,
             )
         )
     if not found or len(items) > 9:
