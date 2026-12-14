@@ -509,6 +509,36 @@ def exercise(folder: Path) -> None:
         run("download", 404)
         run("delete_document")
         run("cited_section", 404)
+    for fmt in ("json", "jsonl", "yaml", "yml", "toml", "ini"):
+        env.update(
+            SOURCE_FORMAT=fmt,
+            VERSION="1",
+            PREVIEW_ONLY="true",
+            SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / ("support." + fmt)),
+        )
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
+        ready()
+        shown = run("preview_document")
+        assert len(shown) == 5 and "MASKED" not in str(shown)
+        env["PASSAGE_ID"] = shown[2]["id"]
+        proof = run("get_citation")
+        assert proof["body"] == 'Support P1 = "15 minutes"'
+        context = run("cited_section")
+        loc = context["anchor"]
+        assert (
+            loc == proof["location"]
+            and loc["data"]["pointer"] == "/Atlas France/Support P1"
+        )
+        assert loc["data"].get("record") == (2 if fmt == "jsonl" else None)
+        line = {"json": 7, "jsonl": 2}.get(fmt, 6)
+        assert loc["lines"] == {"kind": "lines", "start": line, "end": line}
+        assert [x["block"] for x in context["items"]] == [3, 4]
+        assert context["items"][1]["data"]["pointer"] == "/Atlas France/Ticket"
+        assert "INC-0427" in str(context) and "45 minutes" not in str(context)
+        run("download", 404)
+        run("delete_document")
+        run("cited_section", 404)
     for fmt in ("tex", "latex"):
         env.update(
             SOURCE_FORMAT=fmt,

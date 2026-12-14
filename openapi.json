@@ -1993,7 +1993,7 @@
             "type": "integer"
           },
           "items": {
-            "description": "Cited paragraph and up to four adjacent text blocks on each side under the same heading.",
+            "description": "Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record.",
             "items": {
               "$ref": "#/components/schemas/SectionLine"
             },
@@ -2364,6 +2364,37 @@
           "items"
         ],
         "title": "Coverage",
+        "type": "object"
+      },
+      "DataAddress": {
+        "additionalProperties": false,
+        "properties": {
+          "pointer": {
+            "description": "JSON Pointer to this value in one record. Empty at the root. Array indices start at zero.",
+            "maxLength": 512,
+            "pattern": "^(?:/(?:[^~/]|~[01])*)*$",
+            "title": "Pointer",
+            "type": "string"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "maximum": 1200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One-based JSON Lines record or document number in a multi-document YAML stream.",
+            "title": "Record"
+          }
+        },
+        "required": [
+          "pointer"
+        ],
+        "title": "DataAddress",
         "type": "object"
       },
       "Deadline": {
@@ -3907,6 +3938,7 @@
               "markdown",
               "asciidoc",
               "rst",
+              "data",
               "plain"
             ],
             "title": "Adapter",
@@ -8788,8 +8820,19 @@
             "description": "One-based EPUB chapter among linear reading-order documents, excluding navigation.",
             "title": "Chapter"
           },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataAddress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Logical address of a scalar in a structured data or configuration file."
+          },
           "heading": {
-            "description": "Nearest heading block or zero before the first heading.",
+            "description": "Nearest heading block, or zero for structured values and text before the first heading.",
             "maximum": 1200.0,
             "minimum": 0.0,
             "title": "Heading",
@@ -8865,6 +8908,16 @@
             "minimum": 1.0,
             "title": "Block",
             "type": "integer"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataAddress"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "level": {
             "anyOf": [
@@ -31696,64 +31749,66 @@
             "supports_ocr": false
           },
           {
-            "adapter": "plain",
+            "adapter": "data",
             "citation": {
-              "en": "Line range",
-              "fr": "Plage de lignes"
+              "en": "Record, value path and lines",
+              "fr": "Enregistrement, chemin de la valeur et lignes"
             },
             "container": "text",
             "dependencies": [],
             "excluded": {
-              "en": "Execution, rendering and external references",
-              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+              "en": "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+              "fr": "Commentaires et interpolation. Doublons, alias et balises YAML refus\u00e9s. Les valeurs sensibles restent visibles."
             },
             "extensions": [
               "json"
             ],
             "group": "text",
             "included": {
-              "en": "Text and line numbers",
-              "fr": "Texte et num\u00e9ros de ligne"
+              "en": "Keys, indices and values. Each value has a path and source lines.",
+              "fr": "Cl\u00e9s, indices et valeurs. Un rep\u00e8re par valeur, avec le chemin et les lignes."
             },
             "media_type": "application/json",
             "preview": "lines",
             "supports_ocr": false
           },
           {
-            "adapter": "plain",
+            "adapter": "data",
             "citation": {
-              "en": "Line range",
-              "fr": "Plage de lignes"
+              "en": "Record, value path and lines",
+              "fr": "Enregistrement, chemin de la valeur et lignes"
             },
             "container": "text",
             "dependencies": [],
             "excluded": {
-              "en": "Execution, rendering and external references",
-              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+              "en": "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+              "fr": "Commentaires et interpolation. Doublons, alias et balises YAML refus\u00e9s. Les valeurs sensibles restent visibles."
             },
             "extensions": [
               "jsonl"
             ],
             "group": "text",
             "included": {
-              "en": "Text and line numbers",
-              "fr": "Texte et num\u00e9ros de ligne"
+              "en": "Keys, indices and values. Each value has a path and source lines.",
+              "fr": "Cl\u00e9s, indices et valeurs. Un rep\u00e8re par valeur, avec le chemin et les lignes."
             },
             "media_type": "application/x-ndjson",
             "preview": "lines",
             "supports_ocr": false
           },
           {
-            "adapter": "plain",
+            "adapter": "data",
             "citation": {
-              "en": "Line range",
-              "fr": "Plage de lignes"
+              "en": "Record, value path and lines",
+              "fr": "Enregistrement, chemin de la valeur et lignes"
             },
             "container": "text",
-            "dependencies": [],
+            "dependencies": [
+              "yaml"
+            ],
             "excluded": {
-              "en": "Execution, rendering and external references",
-              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+              "en": "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+              "fr": "Commentaires et interpolation. Doublons, alias et balises YAML refus\u00e9s. Les valeurs sensibles restent visibles."
             },
             "extensions": [
               "yaml",
@@ -31761,56 +31816,56 @@
             ],
             "group": "text",
             "included": {
-              "en": "Text and line numbers",
-              "fr": "Texte et num\u00e9ros de ligne"
+              "en": "Keys, indices and values. Each value has a path and source lines.",
+              "fr": "Cl\u00e9s, indices et valeurs. Un rep\u00e8re par valeur, avec le chemin et les lignes."
             },
-            "media_type": "text/plain",
+            "media_type": "application/yaml",
             "preview": "lines",
             "supports_ocr": false
           },
           {
-            "adapter": "plain",
+            "adapter": "data",
             "citation": {
-              "en": "Line range",
-              "fr": "Plage de lignes"
+              "en": "Record, value path and lines",
+              "fr": "Enregistrement, chemin de la valeur et lignes"
             },
             "container": "text",
             "dependencies": [],
             "excluded": {
-              "en": "Execution, rendering and external references",
-              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+              "en": "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+              "fr": "Commentaires et interpolation. Doublons, alias et balises YAML refus\u00e9s. Les valeurs sensibles restent visibles."
             },
             "extensions": [
               "toml"
             ],
             "group": "text",
             "included": {
-              "en": "Text and line numbers",
-              "fr": "Texte et num\u00e9ros de ligne"
+              "en": "Keys, indices and values. Each value has a path and source lines.",
+              "fr": "Cl\u00e9s, indices et valeurs. Un rep\u00e8re par valeur, avec le chemin et les lignes."
             },
             "media_type": "application/toml",
             "preview": "lines",
             "supports_ocr": false
           },
           {
-            "adapter": "plain",
+            "adapter": "data",
             "citation": {
-              "en": "Line range",
-              "fr": "Plage de lignes"
+              "en": "Record, value path and lines",
+              "fr": "Enregistrement, chemin de la valeur et lignes"
             },
             "container": "text",
             "dependencies": [],
             "excluded": {
-              "en": "Execution, rendering and external references",
-              "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
+              "en": "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+              "fr": "Commentaires et interpolation. Doublons, alias et balises YAML refus\u00e9s. Les valeurs sensibles restent visibles."
             },
             "extensions": [
               "ini"
             ],
             "group": "text",
             "included": {
-              "en": "Text and line numbers",
-              "fr": "Texte et num\u00e9ros de ligne"
+              "en": "Keys, indices and values. Each value has a path and source lines.",
+              "fr": "Cl\u00e9s, indices et valeurs. Un rep\u00e8re par valeur, avec le chemin et les lignes."
             },
             "media_type": "text/plain",
             "preview": "lines",

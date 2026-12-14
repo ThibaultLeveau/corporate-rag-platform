@@ -1,12 +1,10 @@
 """Isolated subprocess. Parse only bytes from stdin and approved package parts."""
 
-import configparser
 import csv
 import io
 import json
 import resource
 import sys
-import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 from typing import BinaryIO
@@ -64,17 +62,7 @@ def plain(text: str, fmt: str) -> Iterator[Chunk]:
 
         yield from plain_text.chunks(text)
         return
-    if fmt == "json":
-        json.loads(text)
-    elif fmt == "jsonl":
-        for line in text.splitlines():
-            if line.strip():
-                json.loads(line)
-    elif fmt == "toml":
-        tomllib.loads(text)
-    elif fmt == "ini":
-        configparser.ConfigParser(interpolation=None).read_string(text)
-    # Source code, logs, YAML and plain text are never compiled or executed.
+    # Logs and source files stay inert.
     yield from split(Block(text, line=1))
 
 
@@ -173,6 +161,11 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
     elif rule.container == "text":
         from service import text_sources
 
+        if adapter == "data":
+            from service import data_sources
+
+            yield from data_sources.read(text_sources.decode(data, preserve=True), fmt)
+            return
         text = text_sources.decode(data, preserve=fmt == "txt")
         if adapter == "delimited":
             yield from cells(delimited(text, fmt))

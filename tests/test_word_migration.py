@@ -33,13 +33,33 @@ def withdraw(fmt: str = "docx") -> None:
         module = "0065_web_chapters"
     if fmt in ("rst", "adoc"):
         module = "0066_handbooks"
+    if fmt in ("json", "jsonl", "yaml", "yml", "toml", "ini"):
+        module = "0067_data_paths"
     migration = import_module("migrations.versions." + module)
     with engine.begin() as conn:
         migration.recheck(conn)
 
 
 @pytest.mark.parametrize(
-    "fmt", ["odt", "docx", "rtf", "md", "html", "htm", "xhtml", "epub", "rst", "adoc"]
+    "fmt",
+    [
+        "odt",
+        "docx",
+        "rtf",
+        "md",
+        "html",
+        "htm",
+        "xhtml",
+        "epub",
+        "rst",
+        "adoc",
+        "yaml",
+        "yml",
+        "toml",
+        "ini",
+        "json",
+        "jsonl",
+    ],
 )
 def test_restore_from_bytes_cannot_restore_old_evidence(
     operator: TestClient, fmt: str
@@ -83,12 +103,19 @@ def test_restore_from_bytes_cannot_restore_old_evidence(
     if fmt == "epub":
         new += owner.get(base + "/passages?offset=20").raise_for_status().json()
         assert len(new) == 34
-    assert "MASKED" not in str(new) and PROOF in str(new)
+    assert "MASKED" not in str(new)
+    if fmt in ("yaml", "yml", "ini", "toml", "json", "jsonl"):
+        assert new[2]["location"]["data"]["pointer"] == "/Atlas France/Support P1"
+        assert 'Support P1 = "15 minutes"' == new[2]["body"]
+    else:
+        assert PROOF in str(new)
     assert owner.get(citation).status_code == 404
     assert owner.get(org + "/conversations").json() == []
 
 
-@pytest.mark.parametrize("fmt", ["rtf", "odt", "md", "html", "epub", "rst", "adoc"])
+@pytest.mark.parametrize(
+    "fmt", ["rtf", "odt", "md", "html", "epub", "rst", "adoc", "yaml", "json"]
+)
 @pytest.mark.parametrize("downloadable", [True, False])
 def test_withdraw_sealed_and_unsealed_word_files(
     operator: TestClient, downloadable: bool, fmt: str

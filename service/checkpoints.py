@@ -33,6 +33,8 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
         schema = b"article-anchors-v2\0"
     elif job.format in {"html", "htm", "xhtml", "epub"}:
         schema = b"static-web-chapters-v1\0"
+    elif job.format in {"json", "jsonl", "yaml", "yml", "toml", "ini"}:
+        schema = b"structured-values-v1\0"
     elif job.format in {"rst", "asciidoc", "adoc"}:
         schema = b"static-handbook-v1\0"
     elif job.format == "md":
