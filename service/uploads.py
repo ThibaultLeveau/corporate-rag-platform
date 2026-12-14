@@ -42,6 +42,7 @@ class UploadStatus(BaseModel):
 
 
 class Slot(BaseModel):
+    batch_id: UUID
     id: UUID
     position: int
     expires_at: datetime
@@ -86,7 +87,7 @@ def load(db: Session, rights: Visibility, ident: UUID) -> Slot:
     import_views.summary(db, rights, batch)
     row = (
         db.execute(
-            text("""SELECT u.id,u.position,u.storage,u.verified,i.size,i.path,i.digest,b.archive_format,b.expanded,
+            text("""SELECT u.id,u.batch_id,u.position,u.storage,u.verified,i.size,i.path,i.digest,b.archive_format,b.expanded,
         b.created+interval '24 hours' AS expires_at
         FROM upload_sessions u JOIN import_items i USING(org_id,batch_id,position)
         JOIN import_batches b ON (b.org_id,b.id)=(i.org_id,i.batch_id)

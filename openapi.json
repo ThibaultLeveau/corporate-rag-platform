@@ -29878,6 +29878,25 @@
               "title": "Include Processing",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "responses": {
@@ -30224,6 +30243,25 @@
               "format": "uuid",
               "title": "Batch Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -30927,6 +30965,25 @@
               "title": "Position",
               "type": "integer"
             }
+          },
+          {
+            "description": "Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -31102,6 +31159,25 @@
               "minimum": 1,
               "title": "Position",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -39354,6 +39430,25 @@
               "format": "uuid",
               "title": "Upload Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+              "title": "Idempotency-Key"
             }
           }
         ],

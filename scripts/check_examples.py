@@ -114,6 +114,11 @@ def exercise(folder: Path) -> None:
     def run(name: str, expected: int | None = None, *, replay: bool = False) -> Any:
         entry = entries[name]
         if not replay and name in {
+            "start_upload",
+            "complete_upload",
+            "expand_archive",
+            "submit_item",
+            "cancel_import",
             "submit_review",
             "confirm_review",
             "create_folder",
@@ -1270,9 +1275,10 @@ def exercise(folder: Path) -> None:
     assert run("add_import_items")["remaining"] == 1
     env["POSITION"] = "1"
     env["UPLOAD_ID"] = run("start_upload")["id"]
-    assert run("start_upload")["id"] == env["UPLOAD_ID"]
+    assert run("start_upload", replay=True)["id"] == env["UPLOAD_ID"]
     assert run("read_upload")["missing"] == [1]
     run("abandon_upload")
+    run("start_upload", 404, replay=True)
     env["UPLOAD_ID"] = run("start_upload")["id"]
     source_path = folder / "part"
     source_path.write_bytes(b"Atlas")
@@ -1285,7 +1291,7 @@ def exercise(folder: Path) -> None:
     assert run("upload_part")["received_bytes"] == 5
     assert run("upload_part")["received"] == [1]
     assert run("complete_upload")["verified"]
-    assert run("complete_upload")["verified"]
+    assert run("complete_upload", replay=True)["verified"]
     assert run("get_import")["items"][0]["state"] == "staged"
     plan = run("preview_import")
     assert plan["created"] == 1 and plan["size"] == 5
@@ -1295,6 +1301,7 @@ def exercise(folder: Path) -> None:
     env["DOCUMENT_ID"] = accepted["items"][0]["document_id"]
     assert run("commit_import")["items"][0]["document_id"] == env["DOCUMENT_ID"]
     assert run("submit_item")["document_id"] == env["DOCUMENT_ID"]
+    assert run("submit_item", replay=True)["document_id"] == env["DOCUMENT_ID"]
     ready()
     assert run("get_import")["ready"] == 1
     report = run("list_import_items")
@@ -1337,7 +1344,7 @@ def exercise(folder: Path) -> None:
     assert run("complete_upload")["verified"]
     expanded = run("expand_archive")
     assert (
-        expanded == run("expand_archive")
+        expanded == run("expand_archive", replay=True)
         and expanded["expanded"]
         and expanded["preview_only"]
     )
@@ -1346,6 +1353,7 @@ def exercise(folder: Path) -> None:
         and expanded["items"][0]["state"] == "staged"
     )
     assert run("cancel_import")["skipped"] == 1
+    assert run("cancel_import", replay=True)["skipped"] == 1
     run("forget_import")
     env.pop("UPLOAD_ID")
     reserved = run("import_zip")
