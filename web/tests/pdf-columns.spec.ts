@@ -1,10 +1,20 @@
 import { readFileSync } from "node:fs";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { fr, en } from "../src/i18n";
 
 test("Read the correct column and physical page of a labeled PDF/A by keyboard", async ({
   page,
 }, info) => {
+  await readPdf(page, info, false);
+});
+
+test("Inspect the cited PDF price on the correct page and table by keyboard", async ({
+  page,
+}, info) => {
+  await readPdf(page, info, true);
+});
+
+async function readPdf(page: Page, info: TestInfo, tables: boolean) {
   test.setTimeout(80000);
   const project = info.project.name;
   const t = project.startsWith("fr") ? fr : en;
@@ -32,13 +42,18 @@ test("Read the correct column and physical page of a labeled PDF/A by keyboard",
   }
   await page.goto("/");
   await label(t.email).fill(
-    "camille@" + project + ".columns.atlas.example.com",
+    "camille@" +
+      project +
+      (tables ? ".pdftables" : ".columns") +
+      ".atlas.example.com",
   );
   await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
   await button(t.connect).click();
   await documents();
-  const name = "Permanence Atlas";
-  const original = readFileSync(process.env.FILES_DIR + "/columns.pdf");
+  const name = tables ? "Atlas Pro" : "Permanence Atlas";
+  const original = readFileSync(
+    process.env.FILES_DIR + (tables ? "/tables.pdf" : "/columns.pdf"),
+  );
   await button(t.import).press("Enter");
   await label(t.audience).selectOption({ label: t.team + " · Réseau" });
   await label(t.files).setInputFiles({
@@ -60,26 +75,49 @@ test("Read the correct column and physical page of a labeled PDF/A by keyboard",
   await page.keyboard.press("Enter");
   await expect(button(t.chooseDocuments + " (1)")).toBeVisible();
   await label(t.question).fill(
-    t === fr
-      ? "Quel délai pour le support P1 France ?"
-      : "France P1 support delay?",
+    tables
+      ? t === fr
+        ? "Quel est le tarif Pro France 2026 ?"
+        : "What is the Pro France price for 2026?"
+      : t === fr
+        ? "Quel délai pour le support P1 France ?"
+        : "France P1 support delay?",
   );
   await expect(button(t.send)).toBeEnabled();
   await label(t.question).press("Enter");
   const answer = page.locator(".answer");
-  await expect(answer).toContainText("15 minutes");
-  await expect(answer).not.toContainText("45 minutes");
+  await expect(answer).toContainText(tables ? "149 € HT" : "15 minutes");
+  await expect(answer).not.toContainText(
+    tables ? /(?:159|179|119) €/ : "45 minutes",
+  );
   await expect(page.locator(".cite")).toHaveCount(1);
   const source = button(t.seeSource + " 1");
   await source.press("Enter");
   await expect(dialog).toContainText(name);
   await expect(dialog.locator(".passage strong")).toHaveText(
-    t.page + " 2 · " + t.pageLabel + " A-12 · " + t.sourceColumn + " 2",
+    tables
+      ? [
+          t.page + " 2",
+          t.pageLabel + " T-04",
+          t.pdfTable + " 2",
+          t.cell + " B2",
+        ].join(" · ")
+      : t.page + " 2 · " + t.pageLabel + " A-12 · " + t.sourceColumn + " 2",
   );
-  await expect(dialog.locator("blockquote")).toHaveText(
-    "France Support P1 sous 15 minutes. Référence INC-0427",
+  if (tables) {
+    const evidence = dialog.getByRole("table", { name: t.cell + " B2" });
+    await expect(evidence.getByRole("cell")).toHaveText("149 € HT");
+    await expect(evidence.getByRole("rowheader")).toHaveText("Pro France");
+    await expect(evidence.getByRole("columnheader").last()).toHaveText(
+      "Tarif / Price 2026",
+    );
+  } else
+    await expect(dialog.locator("blockquote")).toHaveText(
+      "France Support P1 sous 15 minutes. Référence INC-0427",
+    );
+  await expect(dialog).not.toContainText(
+    tables ? /(?:159|179|119) €/ : "45 minutes",
   );
-  await expect(dialog).not.toContainText("45 minutes");
   const region = dialog.getByRole("img", { name: t.reviewVisual });
   await expect(region).toBeVisible();
   await region.evaluate((image: HTMLImageElement) => image.decode());
@@ -87,7 +125,25 @@ test("Read the correct column and physical page of a labeled PDF/A by keyboard",
     await region.evaluate((image: HTMLImageElement) => image.naturalWidth),
   ).toBeLessThan(750);
   await expect(button(t.reviewExpand)).toBeInViewport({ ratio: 1 });
-  await save("pdf-columns");
+  await save(tables ? "pdf-table" : "pdf-columns");
+  if (tables) {
+    await button(t.viewRow).press("Enter");
+    const table = dialog.locator(".sheetRow");
+    const target = table.locator("tr[aria-current]");
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport({ ratio: 1 });
+    await expect(table.locator("caption")).toContainText("A2:C2");
+    await expect(target.locator("th,td")).toHaveText([
+      "B2",
+      "Tarif / Price 2026",
+      "149 € HT",
+    ]);
+    await expect(table).toContainText("Pro France");
+    await expect(table).toContainText("12 mois");
+    await expect(dialog).not.toContainText(/(?:159|179|119) €/);
+    await save("pdf-row");
+    await button(t.closeRow).press("Enter");
+  }
   await button(t.reviewExpand).press("Enter");
   await expect(button(t.reviewReduce)).toHaveAttribute("aria-pressed", "true");
   const link = await dialog.getByRole("link").getAttribute("href");
@@ -97,4 +153,4 @@ test("Read the correct column and physical page of a labeled PDF/A by keyboard",
   ).toBe(true);
   await page.keyboard.press("Escape");
   await expect(source).toBeFocused();
-});
+}

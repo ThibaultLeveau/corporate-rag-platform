@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from statistics import median
 
-from service.blocks import CaptureSettings
+from service.blocks import CaptureSettings, Cell
 from service.pdf_regions import pdf_page
 
 
@@ -23,6 +23,20 @@ def measure(path: Path) -> None:
         assert result == page and result.status == "native"
     elapsed = 1000 * (time.process_time() - cpu)
     expected = "France\nSupport P1 sous 15 minutes.\nRéférence INC-0427"
+    if path.name == "tables.pdf":
+        print(
+            "Cells",
+            sum(isinstance(c.location, Cell) for c in page.chunks),
+            "correct price",
+            sum(
+                isinstance(c.location, Cell)
+                and c.location.table == "2"
+                and c.location.address == "B2"
+                and c.location.value == "149 € HT"
+                for c in page.chunks
+            ),
+        )
+        expected = "2 · Pro France · Tarif / Price 2026\n149 € HT"
     print(
         "Passages",
         len(page.chunks),
@@ -30,6 +44,7 @@ def measure(path: Path) -> None:
         sum(c.body == expected for c in page.chunks),
     )
     print("ms median, p95, CPU", median(timings), sorted(timings)[47], elapsed)
+    print("pages/s", len(timings) * 1000 / sum(timings))
     print("peak RSS", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
 
 

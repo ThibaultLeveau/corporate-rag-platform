@@ -22,7 +22,13 @@ import {
 import { Feedback, Loading, Modal, Confirm, type Close } from "./shared";
 import { useText } from "./i18n";
 import { useRefresh } from "./knowledge";
-import { wordParts, CellEvidence, RegionImage, sourceLabel } from "./formats";
+import {
+  wordParts,
+  CellEvidence,
+  RegionImage,
+  sourceRegion,
+  sourceLabel,
+} from "./formats";
 import { CorrectionHistory, reasons, type Reason } from "./corrections";
 import "./review.css";
 
@@ -228,7 +234,7 @@ export function Review({
   const priority = result?.priorities.find(
     (item) => item.position === position,
   );
-  const region = passage?.location?.kind === "region" ? passage.location : null;
+  const region = sourceRegion(passage?.location);
   const scanned = region?.confidence != null;
   const origin =
     passage &&

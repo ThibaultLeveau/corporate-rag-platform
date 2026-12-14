@@ -392,6 +392,10 @@ After migration 0059, upload a modern single-file Pages document after accepting
 
 ### Colonnes et libellés PDF · PDF columns and labels
 
+Pour vérifier la ligne d’un [tarif PDF](docs/validation/pdf-tables-fr.md), lancez `make check`. Dans `tables.pdf`, comparez les quatre cellules B2. Le tarif Pro France 2026 doit ouvrir la page 2, le tableau 2 et la ligne A2:C2 avec 149 € HT.
+
+To check the row of a [PDF price](docs/validation/pdf-tables-en.md), run `make check`. In `tables.pdf`, compare the four B2 cells. The 2026 Pro France price should open page 2, table 2 and row A2:C2 with 149 € HT.
+
 Pour contrôler deux procédures côte à côte dans un PDF ou PDF/A, relancez `make check`. Ouvrez la citation française de [Permanence Atlas](docs/validation/columns-fr.md). Vérifiez la page 2, le libellé A-12 et la colonne 2. L’index existant garde ses anciens repères. Pour bénéficier de cette lecture, envoyez une nouvelle version. Aucune migration après 0059 pour ce changement.
 
 To check side-by-side procedures in a PDF or PDF/A, run `make check`. Open the French procedure citation from [Permanence Atlas](docs/validation/columns-en.md). Check page 2, label A-12 and column 2. Existing indexes keep their previous locations. Upload a new version to use the new reading order. This change requires no migration beyond 0059.

@@ -901,8 +901,8 @@ operations = {
     ),
     "cited_row": (
         "member",
-        "Lire une ligne du même tableau de feuille ou de diapositive, par segments",
-        "Read a row in the same sheet or slide table by segment",
+        "Lire une ligne du même tableau, sur la même feuille, page ou diapositive, par segments",
+        "Read a row of the same table, sheet, page or slide in segments",
         "",
     ),
     "get_citation": (

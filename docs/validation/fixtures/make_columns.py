@@ -134,4 +134,7 @@ def build() -> None:
 
 
 if __name__ == "__main__":
+    from make_pdf_tables import prices
+
     build()
+    prices()

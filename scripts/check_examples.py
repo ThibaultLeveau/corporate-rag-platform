@@ -463,6 +463,26 @@ def exercise(folder: Path) -> None:
     run("delete_document")
     run("show_region", 404)
     run("get_citation", 404)
+    env["SOURCE_BASE64"] = base64.b64encode(
+        (Path(os.environ["FILES_DIR"]) / "tables.pdf").read_bytes()
+    ).decode()
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    ready()
+    env["PASSAGE_OFFSET"] = "40"
+    proof = next(p for p in run("preview_document") if p["body"].endswith("149 € HT"))
+    del env["PASSAGE_OFFSET"]
+    cell = proof["location"]
+    assert cell["region"]["page_label"] == "T-04" and cell["table"] == "2"
+    assert proof["page"] == 2 and cell["address"] == "B2"
+    env.update(PASSAGE_ID=proof["id"], POSITION=str(proof["position"]))
+    assert run("get_citation") == proof
+    row = run("cited_row")
+    assert row["page"] == 2 and row["range"] == "A2:C2" and row["total"] == 3
+    assert row["items"][1]["cell"] == cell
+    run("show_region")
+    run("delete_document")
+    for action in ("show_region", "get_citation", "cited_row"):
+        run(action, 404)
     for fmt in ("docx", "odt", "rtf", "doc", "pages"):
         env["SOURCE_FORMAT"] = fmt
         env["SOURCE_BASE64"] = base64.b64encode(

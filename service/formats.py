@@ -126,15 +126,16 @@ def describe(fr: str, en: str) -> Label:
 
 PDF = Coverage(
     included=describe(
-        "PDF et PDF/A, texte visible, colonnes séparées et zones OCR reconnues",
-        "PDF and PDF/A, visible text, separated columns and recognized OCR regions",
+        "PDF et PDF/A, texte visible, colonnes, tableaux natifs à grille complète et zones OCR reconnues",
+        "PDF and PDF/A, visible text, columns, native tables with a complete grid and recognized OCR regions",
     ),
     excluded=describe(
-        "Annotations et champs interactifs", "Annotations and interactive fields"
+        "Annotations et champs interactifs. Pas d’adresse de cellule pour une grille ambiguë ou scannée.",
+        "Annotations and interactive fields. No cell addresses for ambiguous or scanned grids.",
     ),
     citation=describe(
-        "Page physique, libellé et colonne si disponibles, zone",
-        "Physical page, label and column when available, region",
+        "Page physique, libellé et colonne si disponibles, zone ou tableau et cellule",
+        "Physical page, label and column when available, region or table and cell",
     ),
 )
 DOCUMENT = Coverage(

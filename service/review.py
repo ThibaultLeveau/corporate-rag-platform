@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from service import article_assets, diagnostics, identity, library, originals, uploads
 from service import schemas as s
-from service.blocks import OFFICE_IMAGES, CaptureSettings, Chunk, Region
+from service.blocks import OFFICE_IMAGES, CaptureSettings, Cell, Chunk, Region
 from service.db import engine
 from service.errors import Problem
 from service.segments import MAX_CHARS, clean
@@ -295,9 +295,18 @@ def preview(
             WHERE v.org_id=:org AND v.document_id=:doc AND v.number=:number AND v.state='ready' AND p.position=:position"""),
             params,
         ).one_or_none()
-        if not row or not row.location or row.location["kind"] != "region":
+        if not row or not row.location:
             raise Problem()
-        location, page = Region.model_validate(row.location), row.page
+        if row.location["kind"] == "cell":
+            zone = Cell.model_validate(row.location).region
+            if zone is None:
+                raise Problem()
+            location = zone
+        elif row.location["kind"] == "region":
+            location = Region.model_validate(row.location)
+        else:
+            raise Problem()
+        page = row.page
         attachment = row.attachment_id
         data: originals.Original
         if attachment:
@@ -323,9 +332,14 @@ def preview(
         if position > len(chunks):
             raise Problem()
         chunk = chunks[position - 1]
-        if not isinstance(chunk.location, Region):
+        candidate = (
+            chunk.location.region
+            if isinstance(chunk.location, Cell)
+            else chunk.location
+        )
+        if not isinstance(candidate, Region):
             raise Problem()
-        location, page = chunk.location, chunk.page
+        location, page = candidate, chunk.page
         copy = db.execute(
             text("""SELECT format,pending,size,sha256,disk_original,storage FROM versions WHERE
            org_id=:org AND document_id=:doc AND number=:number AND state='review'"""),

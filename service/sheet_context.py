@@ -20,6 +20,14 @@ class CellSegment(BaseModel):
 
 
 class CitedRow(BaseModel):
+    page: int | None = Field(
+        default=None,
+        ge=1,
+        le=300,
+        exclude_if=lambda value: value is None,
+        description="One-based physical page of a PDF table.",
+    )
+
     slide: int | None = Field(
         default=None, ge=1, le=300, exclude_if=lambda value: value is None
     )
@@ -70,6 +78,7 @@ def read(
               (p.org_id,p.document_id,p.version)=(a.org_id,a.document_id,a.version)
               AND p.attachment_id IS NOT DISTINCT FROM a.attachment_id
               AND p.article_index IS NOT DISTINCT FROM a.article_index
+              AND p.page IS NOT DISTINCT FROM a.page
               AND p.location->>'sheet' IS NOT DISTINCT FROM a.location->>'sheet'
               AND p.location->>'table' IS NOT DISTINCT FROM a.location->>'table'
               AND p.location->>'slide' IS NOT DISTINCT FROM a.location->>'slide'
@@ -100,6 +109,7 @@ def read(
     if offset is None:
         offset = target // limit * limit
     result = CitedRow(
+        page=source.page if anchor.region else None,
         slide=anchor.slide,
         block=anchor.block,
         sheet=anchor.sheet,

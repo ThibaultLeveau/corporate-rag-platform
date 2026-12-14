@@ -1303,6 +1303,17 @@
             ],
             "title": "Label"
           },
+          "region": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Region"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PDF cell value on the physical page. Table numbers restart on each page."
+          },
           "sheet": {
             "anyOf": [
               {
@@ -1860,6 +1871,20 @@
             "minimum": 0.0,
             "title": "Offset",
             "type": "integer"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "maximum": 300.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One-based physical page of a PDF table.",
+            "title": "Page"
           },
           "range": {
             "description": "First and last visible addresses, possibly with gaps.",
@@ -30351,8 +30376,8 @@
           {
             "adapter": "pdf",
             "citation": {
-              "en": "Physical page, label and column when available, region",
-              "fr": "Page physique, libell\u00e9 et colonne si disponibles, zone"
+              "en": "Physical page, label and column when available, region or table and cell",
+              "fr": "Page physique, libell\u00e9 et colonne si disponibles, zone ou tableau et cellule"
             },
             "container": "pdf",
             "dependencies": [
@@ -30361,16 +30386,16 @@
               "pillow"
             ],
             "excluded": {
-              "en": "Annotations and interactive fields",
-              "fr": "Annotations et champs interactifs"
+              "en": "Annotations and interactive fields. No cell addresses for ambiguous or scanned grids.",
+              "fr": "Annotations et champs interactifs. Pas d\u2019adresse de cellule pour une grille ambigu\u00eb ou scann\u00e9e."
             },
             "extensions": [
               "pdf"
             ],
             "group": "office",
             "included": {
-              "en": "PDF and PDF/A, visible text, separated columns and recognized OCR regions",
-              "fr": "PDF et PDF/A, texte visible, colonnes s\u00e9par\u00e9es et zones OCR reconnues"
+              "en": "PDF and PDF/A, visible text, columns, native tables with a complete grid and recognized OCR regions",
+              "fr": "PDF et PDF/A, texte visible, colonnes, tableaux natifs \u00e0 grille compl\u00e8te et zones OCR reconnues"
             },
             "media_type": "application/pdf",
             "preview": "region",

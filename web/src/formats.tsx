@@ -233,11 +233,29 @@ export const sectionLabels = {
   endnote: "sourceEndnote",
 } as const satisfies Record<Model["Section"]["role"], keyof Messages>;
 
+export function sourceRegion(
+  location: Model["Passage"]["location"] | undefined,
+) {
+  if (location?.kind === "region") return location;
+  return location?.kind === "cell" ? location.region : undefined;
+}
+
 export function sourceLabel(
   value: Pick<Model["Passage"], "location" | "page" | "section">,
   { t, number }: ReturnType<typeof useText>,
 ) {
   const loc = value.location;
+  if (loc?.kind === "cell" && loc.region && value.page)
+    return [
+      t.page + " " + number(value.page),
+      loc.region.page_label
+        ? t.pageLabel + " " + loc.region.page_label
+        : undefined,
+      loc.table ? t.pdfTable + " " + loc.table : undefined,
+      t.cell + " " + loc.address,
+    ]
+      .filter(Boolean)
+      .join(" · ");
   if (loc?.kind === "region" && loc.illustration)
     return [
       value.section,
