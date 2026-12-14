@@ -179,6 +179,14 @@ def valid_role(value: object) -> TypeGuard[Role]:
     return value in ("owner", "admin", "member")
 
 
+def require_active_session(db: Session, actor: Actor, org: UUID) -> None:
+    if not db.scalar(
+        text(ACTIVE_SESSION),
+        {"digest": actor.digest, "user": actor.id, "org": org},
+    ):
+        raise Problem()
+
+
 def authorize(
     db: Session,
     actor: Actor,
