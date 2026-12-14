@@ -89,6 +89,29 @@ export function useDiscovery(
   };
 }
 
+export function ConnectionChanged({
+  reload,
+  focus = false,
+}: {
+  reload: () => void;
+  focus?: boolean;
+}) {
+  const { t } = useText();
+  return (
+    <div className="stack">
+      <p className="error" role="alert">
+        {t.provider_changed}
+      </p>
+      <div>
+        <button type="button" onClick={reload} autoFocus={focus}>
+          <RefreshCw />
+          {t.reloadConnection}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Providers({
   orgId,
   generation,
@@ -194,6 +217,22 @@ function ConnectionEditor({
   const title = provider + " · " + t[purpose];
   const active = settings.provider === provider;
   const editing = !connected || replace;
+  if (
+    !editing &&
+    (work.error === "provider_changed" ||
+      discovery.result?.error === "provider_changed")
+  )
+    return (
+      <Modal title={title} close={close}>
+        <ConnectionChanged
+          focus
+          reload={() => {
+            reload();
+            back();
+          }}
+        />
+      </Modal>
+    );
   return (
     <Modal title={title} close={close} busy={work.busy}>
       <div className="row split">
@@ -408,6 +447,16 @@ export function IndexSettings({
     provider !== (saved.provider ?? "") || model !== (saved.model ?? "");
   const disabled = work.busy || !!running;
   const title = job?.provider ?? t.platformDefault;
+  if (!running && discovery.result?.error === "provider_changed")
+    return (
+      <section className="box padded">
+        <h2>
+          <Database />
+          {t.embeddings}
+        </h2>
+        <ConnectionChanged reload={reload} />
+      </section>
+    );
   function reset() {
     choose(saved.provider ?? "");
     select(saved.model ?? "");

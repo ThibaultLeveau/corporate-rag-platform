@@ -1275,6 +1275,9 @@ export const fr = {
     "Aucun modèle approuvé détecté. Vérifiez les accès du projet ou contactez l’opérateur.",
   missingModel:
     "Ce modèle ne figure pas dans la liste du fournisseur. Choisissez un autre modèle ou testez la connexion.",
+  reloadConnection: "Recharger les paramètres",
+  provider_changed:
+    "Les réglages ont changé pendant la vérification. Rechargez-les avant de tester la connexion actuelle.",
   key_refused:
     "Authentification refusée. Vérifiez la clé API et le projet associé.",
   listing_denied:
@@ -2532,6 +2535,9 @@ export const en: typeof fr = {
     "No approved models detected. Check project access or contact the operator.",
   missingModel:
     "This model is missing from the provider list. Choose another model or test the connection.",
+  reloadConnection: "Reload settings",
+  provider_changed:
+    "Settings changed during the check. Reload them before testing the current connection.",
   key_refused: "Authentication failed. Check the API key and its project.",
   listing_denied: "Model list access denied. Check model read permissions.",
   generation_denied:
