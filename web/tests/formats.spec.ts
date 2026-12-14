@@ -131,6 +131,12 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText(
     t === fr ? "Chemin de l’élément" : "Element path",
   );
+  for (const ext of ["dita", "ditamap"]) {
+    await formats.selectOption(ext);
+    await expect(dialog).toContainText(
+      t === fr ? "Sujet ou entrée de carte" : "Topic or map entry",
+    );
+  }
   await formats.selectOption("log");
   await expect(dialog).toContainText(
     t === fr ? "Événement et lignes physiques" : "Event and physical lines",
@@ -333,11 +339,27 @@ test("Structured evidence opens the exact cell and slide within a selection", as
         await expect(dialog).toContainText(
           t.sourceParagraph + " · " + t.slideBlock + " 2",
         );
+      } else if (title === "Atlas") {
+        await expect(dialog).toContainText(
+          "Atlas · " +
+            t.ditaTopic +
+            " atlas · " +
+            t.ditaStep +
+            " 1 · " +
+            t.line +
+            " 5",
+        );
       } else await expect(dialog).toContainText(t.section + " · " + section);
       const excerpt = dialog.locator("blockquote");
       await expect(excerpt).toContainText("Incident P1 : 15 minutes.");
-      if (title === "Atlas")
-        await expect(excerpt).toContainText("Log the result.");
+      if (title === "Atlas") {
+        await button(t.viewSection).press("Enter");
+        const focus = dialog.locator(".sectionEvidence mark");
+        await expect(focus).toBeFocused();
+        await expect(focus).toHaveText("Incident P1 : 15 minutes.");
+        await expect(dialog).toContainText("Call Support.");
+        await expect(dialog).not.toContainText("Log the result.");
+      }
       if (title === "Guide")
         await expect(excerpt).not.toContainText("Contacts");
       await screen(

@@ -282,6 +282,18 @@ export function sourceLabel(
       .filter(Boolean)
       .join(" · ");
   if (loc?.kind === "section") {
+    if (loc.dita)
+      return [
+        loc.path.join(" › "),
+        loc.dita.map
+          ? t.ditaMap
+          : [t.ditaTopic, loc.dita.topic].filter(Boolean).join(" "),
+        loc.dita.id ? "#" + loc.dita.id : undefined,
+        loc.dita.step && t.ditaStep + " " + number(loc.dita.step),
+        !separateLines && loc.lines && sourceLines(loc.lines, language),
+      ]
+        .filter(Boolean)
+        .join(" · ");
     if (loc.element)
       return [
         loc.path.join(" › "),

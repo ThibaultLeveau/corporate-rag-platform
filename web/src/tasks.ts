@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "dita-map",
+    role: "member",
+    title: "Retrouver un délai dans une carte DITA",
+    first:
+      "Dans Documents, cochez Support · DITAMAP, choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Repérez le chemin Atlas › France, la mention Carte DITA et le repère #fr à la ligne 11.",
+    caption:
+      "La carte affiche un délai de 15 minutes pour la France et le ticket voisin INC-0427.",
+    result:
+      "La preuve porte sur le titre de navigation présent dans la carte. Vérifiez le sujet d’origine avant d’appliquer la procédure.",
+    fix: "Si la carte contient seulement des chemins, demandez au contributeur d’ajouter des titres explicites ou de publier les sujets.",
+  },
+  {
     id: "xml-element",
     role: "member",
     title: "Vérifier une valeur XML répétée",
@@ -1116,11 +1130,11 @@ export const fr: Task[] = [
     first:
       "Dans Documents, cochez le sujet Atlas puis choisissez Interroger la sélection. Demandez le délai pour un incident P1.",
     second:
-      "Ouvrez [1]. Vérifiez l’intitulé de section, l’ordre des consignes et le retrait des lignes de code.",
+      "Choisissez Consulter la source 1 puis Voir la section. Vérifiez le sujet atlas, la première étape et la ligne 5.",
     caption:
-      "La procédure Atlas conserve les consignes, le délai et le bloc de code.",
+      "La première étape indique le délai de 15 minutes après la consigne « Call Support. ».",
     result:
-      "Les titres et les étapes proviennent du sujet importé. Une carte DITA fournit ses propres libellés. Elle n’importe pas les fichiers liés.",
+      "Choisissez Revenir à l’extrait pour vérifier la version. Les consignes et le code de l’étape suivante restent séparés.",
     fix: "Si une étape manque, vérifiez l’original. Demandez au contributeur d’importer séparément les sujets référencés avec leur audience.",
   },
   {
@@ -2826,6 +2840,20 @@ export const en: Task[] = [
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
   },
   {
+    id: "dita-map",
+    role: "member",
+    title: "Find a delay in a DITA map",
+    first:
+      "In Documents select Support · DITAMAP, choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Look for Atlas › France, the DITA map label and #fr on line 11.",
+    caption:
+      "The map shows a 15-minute delay for France and the nearby ticket INC-0427.",
+    result:
+      "The evidence covers the navigation title supplied by the map. Check the original topic before following the procedure.",
+    fix: "If the map only contains paths, ask the contributor to add explicit titles or publish the topics.",
+  },
+  {
     id: "xml-element",
     role: "member",
     title: "Check a repeated XML value",
@@ -3556,11 +3584,11 @@ export const en: Task[] = [
     first:
       "In Documents, check the Atlas topic, then choose Ask about selection. Ask for the response time for a P1 incident.",
     second:
-      "Open [1]. Check the section heading, the order of instructions and the indentation in the code sample.",
+      "Choose Open source 1 then View section. Check the atlas topic, first step and line 5.",
     caption:
-      "The Atlas procedure retains the instructions, response time and code block.",
+      "Step one gives a 15-minute response time after the “Call Support.” instruction.",
     result:
-      "Headings and steps come from the uploaded topic. A DITA map supplies its own labels. It does not import linked files.",
+      "Choose Back to excerpt to check the version. Instructions and code for the next step stay separate.",
     fix: "If a step is missing, check the original. Ask the contributor to upload referenced topics separately with the appropriate audience.",
   },
   {
