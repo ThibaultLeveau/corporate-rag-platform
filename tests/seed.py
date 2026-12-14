@@ -84,6 +84,8 @@ def seed() -> None:
                 "mobile.visualkey",
                 "mobile.visualdocx",
                 "desktop.visualdocx",
+                "desktop.visualrtf",
+                "mobile.visualrtf",
                 "mobile.visualodt",
                 "desktop.visualodt",
                 "desktop.partial",

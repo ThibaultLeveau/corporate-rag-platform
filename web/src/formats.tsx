@@ -17,7 +17,7 @@ const names = {
 const rules: readonly Model["FormatRule"][] = documentFormats;
 const supported = rules.flatMap((rule) => rule.extensions);
 export function wordParts(format: string | undefined) {
-  return format === "docx" || format === "odt";
+  return format === "docx" || format === "odt" || format === "rtf";
 }
 
 export const pageFormats: ReadonlySet<string> = new Set(

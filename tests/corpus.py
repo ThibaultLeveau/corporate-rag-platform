@@ -70,7 +70,7 @@ if __name__ == "__main__":
     (target / "notice.msg").write_bytes(msg())
     (target / "guide.epub").write_bytes(book())
     (target / "steps.dita").write_bytes(DITA)
-    for fmt in ("docx", "odt"):
+    for fmt in ("docx", "odt", "rtf"):
         name = "support." + fmt
         (target / name).write_bytes(
             (Path(__file__).with_name("data") / name).read_bytes()
@@ -81,7 +81,7 @@ if __name__ == "__main__":
             Path(__file__).with_name("data").joinpath("atlas." + fmt).read_bytes()
         )
     (target / "guidance.pptx").write_bytes(deck())
-    for fmt in ("pptx", "odp", "ppt", "key", "docx", "odt"):
+    for fmt in ("pptx", "odp", "ppt", "key", "docx", "odt", "rtf"):
         (target / f"capture.{fmt}").write_bytes(slide_capture.sample(fmt))
     (target / "atlas.pdf").write_bytes(pdf())
     (target / "common.pdf").write_bytes(pdf("Incident P1 : 27 minutes."))

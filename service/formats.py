@@ -143,11 +143,6 @@ DOCUMENT = Coverage(
         "Section, block, cell or illustration region",
     ),
 )
-RICH = Coverage(
-    included=describe("Texte et sauts de ligne", "Text and line breaks"),
-    excluded=describe("Objets, champs et images", "Objects, fields and images"),
-    citation=describe("Passage", "Passage"),
-)
 WORKBOOK = Coverage(
     included=describe(
         "Valeurs enregistrées, libellés, dates et unités usuelles",
@@ -324,8 +319,13 @@ RULES = (
         container="rtf",
         preview="text",
         dependencies=(),
-        supports_ocr=False,
-        **RICH.model_dump(),
+        supports_ocr=True,
+        included=DOCUMENT.included,
+        excluded=describe(
+            "Champs, objets, commentaires, suppressions et texte masqué. Grilles imbriquées ou fusionnées, dessins flottants et images ambiguës refusés.",
+            "Fields, objects, comments, deletions and hidden text. Nested or merged grids, floating shapes and ambiguous pictures are rejected.",
+        ),
+        citation=DOCUMENT.citation,
     ),
     FormatRule(
         extensions=("xlsx",),

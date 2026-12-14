@@ -33,7 +33,7 @@ def test_topics_in_reading_order() -> None:
         "Atlas\nIncident P1 : 15 minutes."
     ]
     assert (
-        parse("rtf", RTF)[0].body
+        "\n".join(chunk.body for chunk in parse("rtf", RTF))
         == "Atlas\nIncident P1 : 15 minutes.\nDélai — étape 1."
     )
     assert (

@@ -80,11 +80,11 @@ class Unit:
 
 
 class Document:
-    def __init__(self, archive: ZipFile, fmt: str):
+    def __init__(self, content: Iterator[Part]):
         self.items: list[list[Chunk] | Figure] = []
         native: list[Chunk] = []
         count = chars = 0
-        for item in ordered(parts(archive, fmt)):
+        for item in ordered(content):
             if isinstance(item, Figure):
                 if native:
                     self.items.append(native)

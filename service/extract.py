@@ -134,10 +134,6 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
         from service import outlook
 
         yield from outlook.message(data)
-    elif adapter == "rtf":
-        from service import rtf
-
-        yield from rtf.rich_text(data)
     elif adapter == "xlsb":
         from service import xlsb
 

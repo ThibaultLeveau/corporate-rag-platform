@@ -19,7 +19,7 @@ from service.visibility import VISIBLE, Visibility, visibility
 FILES = Path(os.getenv("FILES_DIR", "/private-files"))
 FIELDS = """d.id,d.title,d.article,d.branch_id,d.team_id,d.published,
     EXISTS(SELECT FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=(d.org_id,d.id,d.published)
-           AND pub.format IN ('docx','odt')) AS published_logical_parts,
+           AND pub.format IN ('docx','odt','rtf')) AS published_logical_parts,
     coalesce((SELECT pub.preview_only FROM versions pub
        WHERE (pub.org_id,pub.document_id,pub.number)=(d.org_id,d.id,d.published)),false) AS published_preview_only,
     coalesce((SELECT pub.excluded_pages FROM versions pub
@@ -43,7 +43,7 @@ ATTACHMENT = """(SELECT jsonb_build_object('id',a.id,'filename',a.filename,'down
 PASSAGE = (
     """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body,
     EXISTS(SELECT FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=(p.org_id,p.document_id,p.version)
-           AND pub.format IN ('docx','odt')) AS logical_parts,
+           AND pub.format IN ('docx','odt','rtf')) AS logical_parts,
     (SELECT pub.preview_only FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=
         (p.org_id,p.document_id,p.version)) AS preview_only,
     (SELECT pub.excluded_pages FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=
