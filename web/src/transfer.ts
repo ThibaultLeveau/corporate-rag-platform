@@ -1,4 +1,4 @@
-import { api, Failure, read, type Model } from "./client";
+import { api, Failure, read, type Model, type useRequestKey } from "./client";
 import { checksum } from "./import-files";
 
 const concurrency = 3;
@@ -10,21 +10,25 @@ export async function uploadFile(
   batch: BatchPath,
   entry: Entry,
   file: File,
+  recover: ReturnType<typeof useRequestKey>,
   paused: () => boolean,
   progress: (receipt: Entry) => void,
 ) {
   if (file.size !== entry.size) throw new Failure("resume_mismatch");
   const org_id = batch.org_id;
+  const target = { ...batch, position: entry.position };
   const slot = entry.upload_id
     ? await read(
         api.GET(session, {
           params: { path: { org_id, upload_id: entry.upload_id } },
         }),
       )
-    : await read(
-        api.PUT(
-          "/api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}/upload",
-          { params: { path: { ...batch, position: entry.position } } },
+    : await recover("open-" + entry.position, target, (header) =>
+        read(
+          api.PUT(
+            "/api/v1/organizations/{org_id}/imports/{batch_id}/items/{position}/upload",
+            { params: { path: target, header } },
+          ),
         ),
       );
   const path = { org_id, upload_id: slot.id };
@@ -78,10 +82,12 @@ export async function uploadFile(
   }
   if (paused()) return;
   received(
-    await read(
-      api.PUT("/api/v1/organizations/{org_id}/uploads/{upload_id}/complete", {
-        params: { path },
-      }),
+    await recover("seal-" + entry.position, path, (header) =>
+      read(
+        api.PUT("/api/v1/organizations/{org_id}/uploads/{upload_id}/complete", {
+          params: { path, header },
+        }),
+      ),
     ),
   );
 }

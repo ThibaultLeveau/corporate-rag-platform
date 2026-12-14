@@ -1454,6 +1454,20 @@ export const fr: Task[] = [
     fix: "Si la réponse se perd, cliquez sur Réessayer ou rouvrez le lot. Après dix minutes ou un changement de destination ou de version, actualisez puis simulez à nouveau.",
   },
   {
+    id: "import-recovery",
+    role: "contributor",
+    title: "Retrouver une annulation après une coupure",
+    first:
+      "Dans Documents, ouvrez le Centre d’import et choisissez un lot avec des fichiers en attente. Cliquez sur Annuler les fichiers restants.",
+    second:
+      "Choisissez Annuler le reste du lot. Si la réponse manque, gardez la fenêtre ouverte et choisissez à nouveau Annuler le reste du lot.",
+    caption:
+      "Après l’interruption, le bouton d’annulation permet de retrouver la décision.",
+    result:
+      "Les fichiers en attente passent dans Ignorés. Les traitements déjà soumis continuent. Une nouvelle tentative de la même annulation ne touche pas les travaux relancés entre-temps.",
+    fix: "Si la fenêtre est fermée, rouvrez le lot et vérifiez les lignes avant d’agir. Lors d’un dépôt interrompu, reprenez avec les mêmes fichiers. Pour une relance interrompue, vérifiez l’état avant de demander une nouvelle indexation.",
+  },
+  {
     id: "import-stop",
     role: "contributor",
     title: "Arrêter les traitements restants",
@@ -4069,6 +4083,20 @@ export const en: Task[] = [
     result:
       "Confirmation queues your choices together. The current version stays available until its replacement is ready.",
     fix: "If the response is lost, click Retry or reopen the batch. After ten minutes or a change to the destination or current version, refresh and preview again.",
+  },
+  {
+    id: "import-recovery",
+    role: "contributor",
+    title: "Recover a cancellation after a connection loss",
+    first:
+      "In Documents, open Import center and choose a batch with pending files. Click Cancel remaining files.",
+    second:
+      "Select Cancel the rest of the batch. If the response is lost, keep the dialog open and select Cancel the rest of the batch again.",
+    caption:
+      "The cancellation button retrieves your decision after the interruption.",
+    result:
+      "Pending files move to Skipped. Submitted jobs continue. Repeating the same cancellation leaves jobs restarted in the meantime alone.",
+    fix: "If you closed the dialog, reopen the batch and check the rows before acting. Resume interrupted uploads with the same files. If a retry was interrupted, check its status before requesting another indexing run.",
   },
   {
     id: "import-stop",

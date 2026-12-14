@@ -21,6 +21,7 @@ import {
   read,
   Failure,
   useLoad,
+  useRequestKey,
   useWork,
   reason,
   type Model,
@@ -565,6 +566,7 @@ function BatchPage({
   );
   const [actions, set] = useState(new Map<number, Choice>());
   const [filter, choose] = useState<(typeof filters)[number]>("allStages");
+  const recover = useRequestKey();
   const [confirm, ask] = useState<"cancel" | "stop" | "forget">();
   const [simulation, showPlan] = useState<Simulation>();
   const previewButton = useRef<HTMLButtonElement>(null);
@@ -708,6 +710,7 @@ function BatchPage({
             path,
             item,
             file,
+            recover,
             () => pause.current || !mounted.current,
             (receipt) => {
               if (mounted.current)
@@ -740,10 +743,15 @@ function BatchPage({
       else if (issues.size) throw new Failure("batchPartial");
       else if (container && mounted.current) {
         processing(undefined);
-        const result = await read(
-          api.PUT("/api/v1/organizations/{org_id}/imports/{batch_id}/expand", {
-            params: { path },
-          }),
+        const result = await recover("expand", path, (header) =>
+          read(
+            api.PUT(
+              "/api/v1/organizations/{org_id}/imports/{batch_id}/expand",
+              {
+                params: { path, header },
+              },
+            ),
+          ),
         );
         if (!mounted.current) return;
         attach(new Map());
@@ -1143,11 +1151,17 @@ function BatchPage({
                   disabled={work.busy}
                   onClick={() =>
                     void work.run(async () => {
-                      const receipt = await read(
-                        api.PUT(submit, {
-                          params: { path: { ...path, position } },
-                          body: { action: "retry" },
-                        }),
+                      const target = { ...path, position };
+                      const receipt = await recover(
+                        "retry-" + position,
+                        target,
+                        (header) =>
+                          read(
+                            api.PUT(submit, {
+                              params: { path: target, header },
+                              body: { action: "retry" },
+                            }),
+                          ),
                       );
                       batch.setValue(
                         (prior) => prior && received(prior, receipt),
@@ -1223,16 +1237,14 @@ function BatchPage({
           }
           submit={async () => {
             if (confirm !== "forget") {
+              const query = { include_processing: confirm === "stop" };
               batch.setValue(
-                await read(
-                  api.POST(
-                    "/api/v1/organizations/{org_id}/imports/{batch_id}/cancel",
-                    {
-                      params: {
-                        path,
-                        query: { include_processing: confirm === "stop" },
-                      },
-                    },
+                await recover("cancel", { path, query }, (header) =>
+                  read(
+                    api.POST(
+                      "/api/v1/organizations/{org_id}/imports/{batch_id}/cancel",
+                      { params: { path, query, header } },
+                    ),
                   ),
                 ),
               );
