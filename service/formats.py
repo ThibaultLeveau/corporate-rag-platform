@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 FileType = Literal[
     "pdf",
     "docx",
+    "doc",
     "xlsx",
     "xlsb",
     "numbers",
@@ -94,6 +95,7 @@ class FormatRule(Coverage):
         "ppt",
         "keynote",
         "rtf",
+        "doc",
         "xls",
         "xlsb",
         "numbers",
@@ -310,6 +312,22 @@ RULES = (
         dependencies=("defusedxml",),
         supports_ocr=True,
         **DOCUMENT.model_dump(),
+    ),
+    FormatRule(
+        extensions=("doc",),
+        group="office",
+        adapter="doc",
+        media_type="application/msword",
+        container="ole",
+        preview="text",
+        dependencies=("olefile",),
+        supports_ocr=True,
+        included=DOCUMENT.included,
+        excluded=describe(
+            "Word 97–2003 uniquement. Champs dynamiques, commentaires et texte masqué exclus. Chiffrement, macros, tableaux complexes et dessins libres refusés.",
+            "Word 97–2003 only. Dynamic fields, comments and hidden text excluded. Encryption, macros, complex tables and free-floating drawings rejected.",
+        ),
+        citation=DOCUMENT.citation,
     ),
     FormatRule(
         extensions=("rtf",),

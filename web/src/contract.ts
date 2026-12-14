@@ -2939,6 +2939,7 @@ export interface components {
       format:
         | "pdf"
         | "docx"
+        | "doc"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -3362,6 +3363,7 @@ export interface components {
         | "ppt"
         | "keynote"
         | "rtf"
+        | "doc"
         | "xls"
         | "xlsb"
         | "numbers"
@@ -3390,6 +3392,7 @@ export interface components {
       extensions: (
         | "pdf"
         | "docx"
+        | "doc"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -4409,6 +4412,7 @@ export interface components {
       format:
         | "pdf"
         | "docx"
+        | "doc"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -4498,6 +4502,7 @@ export interface components {
       format:
         | "pdf"
         | "docx"
+        | "doc"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -5398,6 +5403,7 @@ export interface components {
       format:
         | "pdf"
         | "docx"
+        | "doc"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -5612,6 +5618,7 @@ export interface components {
       format:
         | "pdf"
         | "docx"
+        | "doc"
         | "xlsx"
         | "xlsb"
         | "numbers"
@@ -11663,6 +11670,7 @@ export interface operations {
           | (
               | "pdf"
               | "docx"
+              | "doc"
               | "xlsx"
               | "xlsb"
               | "numbers"
@@ -20905,6 +20913,7 @@ export interface operations {
           | (
               | "pdf"
               | "docx"
+              | "doc"
               | "xlsx"
               | "xlsb"
               | "numbers"
@@ -24866,6 +24875,28 @@ export const documentFormats = [
     },
     media_type:
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    preview: "text",
+    supports_ocr: true,
+  },
+  {
+    adapter: "doc",
+    citation: {
+      en: "Section, block, cell or illustration region",
+      fr: "Section, bloc, cellule ou zone d’illustration",
+    },
+    container: "ole",
+    dependencies: ["olefile"],
+    excluded: {
+      en: "Word 97–2003 only. Dynamic fields, comments and hidden text excluded. Encryption, macros, complex tables and free-floating drawings rejected.",
+      fr: "Word 97–2003 uniquement. Champs dynamiques, commentaires et texte masqué exclus. Chiffrement, macros, tableaux complexes et dessins libres refusés.",
+    },
+    extensions: ["doc"],
+    group: "office",
+    included: {
+      en: "Headings, lists, paragraphs, referenced notes, cells and inline PNG or JPEG images",
+      fr: "Titres, listes, paragraphes, notes appelées, cellules et images PNG ou JPEG alignées sur le texte",
+    },
+    media_type: "application/msword",
     preview: "text",
     supports_ocr: true,
   },

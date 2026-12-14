@@ -30,7 +30,7 @@ def document(fmt: str) -> bytes:
     return Path(__file__).with_name("data").joinpath("support." + fmt).read_bytes()
 
 
-@pytest.mark.parametrize("fmt", ["docx", "odt", "rtf"])
+@pytest.mark.parametrize("fmt", ["docx", "odt", "rtf", "doc"])
 def test_word_sources(fmt: str) -> None:
     chunks = ingestion.extract(fmt, document(fmt))
     assert "MASKED" not in str(chunks)
@@ -89,7 +89,7 @@ def changed(fmt: str, filename: str, before: str, after: str) -> bytes:
     return xlsb.package(entries)
 
 
-@pytest.mark.parametrize("fmt", ["docx", "odt", "rtf"])
+@pytest.mark.parametrize("fmt", ["docx", "odt", "rtf", "doc"])
 @pytest.mark.parametrize("question", [FR, EN])
 def test_scoped_section(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str, fmt: str

@@ -81,7 +81,7 @@ def recognized(
     ) -> tuple[list[scans.Line], float, tuple[int, int]]:
         ink = image.point(lambda x: 255 - x).getbbox()
         assert ink is not None
-        if fmt in ("docx", "odt", "rtf"):
+        if fmt in ("docx", "odt", "rtf", "doc"):
             assert ink[2] < image.width * 0.86
             assert ink[1] > image.height * 0.10
         else:
@@ -94,7 +94,9 @@ def recognized(
 
 
 @pytest.mark.parametrize("question", ["Quel délai pour P1 ?", "P1 response time?"])
-@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt", "key", "docx", "odt", "rtf"])
+@pytest.mark.parametrize(
+    "kind", ["pptx", "odp", "ppt", "key", "docx", "odt", "rtf", "doc"]
+)
 def test_rank_and_revoke(
     kind: str, operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str
 ) -> None:
@@ -154,7 +156,7 @@ def test_rank_and_revoke(
     url = org + "/citations/" + turn["citations"][0]
     citation = reader.get(url).raise_for_status().json()
     assert citation["origin"]["method"] == "ocr"
-    if kind in ("docx", "odt", "rtf"):
+    if kind in ("docx", "odt", "rtf", "doc"):
         assert citation["page"] == 2 and citation["location"]["illustration"] == 1
         assert (
             citation["section"] == "Support Atlas"
@@ -216,7 +218,9 @@ def test_composition_is_identical_in_ocr_and_preview() -> None:
         ingestion.extract("pptx", deck(PICTURE * 11))
 
 
-@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt", "key", "docx", "odt", "rtf"])
+@pytest.mark.parametrize(
+    "kind", ["pptx", "odp", "ppt", "key", "docx", "odt", "rtf", "doc"]
+)
 def test_disabled_to_selective_ocr_correction_and_restore(
     kind: str,
     operator: TestClient,
@@ -224,7 +228,7 @@ def test_disabled_to_selective_ocr_correction_and_restore(
 ) -> None:
     from tests.test_recognitions import key
 
-    word = kind in ("docx", "odt", "rtf")
+    word = kind in ("docx", "odt", "rtf", "doc")
     page_number = 2 if word else 1
     other = 1 if word else 2
     position = 3 if word else 2
