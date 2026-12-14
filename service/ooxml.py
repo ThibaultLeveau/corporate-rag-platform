@@ -8,7 +8,7 @@ from zipfile import ZipFile
 from service import excel
 from service.blocks import CellIssueKind, Chunk
 from service.packages import part, valid_path
-from service.segments import MAX_COL, Block, Row, cells, sheet_name, split
+from service.segments import MAX_COL, Row, cells, sheet_name
 from service.sheet_issues import SheetIssues
 
 NS = "http://schemas.openxmlformats.org/"
@@ -37,7 +37,10 @@ def checked_main(archive: ZipFile, fmt: str) -> str:
 def open_xml(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
     name = checked_main(archive, fmt)
     if fmt == "docx":
-        yield from document(part(archive, name, W + "document"))
+        from service.word_blocks import ordered
+        from service.word_xml import Story
+
+        yield from ordered(Story(archive).read(part(archive, name, W + "document")))
     elif fmt == "xlsx":
         issues = SheetIssues()
         yield from issues.extract(
@@ -67,38 +70,6 @@ def relationships(archive: ZipFile, base: str, kind: str) -> dict[str, str]:
             raise ValueError("invalid_file")
         targets[key] = path
     return targets
-
-
-def strip_nodes(root: Element, tags: set[str], hidden_tag: str) -> None:
-    for container in root.iter():
-        for child in list(container):
-            if child.tag in tags or child.find(hidden_tag) is not None:
-                container.remove(child)
-
-
-def document(root: Element) -> Iterator[Chunk]:
-    strip_nodes(root, {W + "del", W + "moveFrom"}, W + "rPr/" + W + "vanish")
-    section = None
-    paragraphs: list[str] = []
-    for paragraph in root.iter(W + "p"):
-        line = "".join(
-            node.text or ""
-            if node.tag == W + "t"
-            else "\t"
-            if node.tag == W + "tab"
-            else "\n"
-            for node in paragraph.iter()
-            if node.tag in (W + "t", W + "tab", W + "br")
-        )
-        style = paragraph.find(W + "pPr/" + W + "pStyle")
-        if style is not None and style.get(W + "val", "").lower().startswith(
-            ("heading", "titre")
-        ):
-            yield from split(Block("\n".join(paragraphs), section))
-            paragraphs = []
-            section = line
-        paragraphs.append(line)
-    yield from split(Block("\n".join(paragraphs), section))
 
 
 def rich_text(node: Element) -> str:

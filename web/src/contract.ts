@@ -590,6 +590,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/citations/{passage_id}/section": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cited Section */
+    get: operations["cited_section_api_v1_organizations__org_id__citations__passage_id__section_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/conversations": {
     parameters: {
       query?: never;
@@ -2309,6 +2326,7 @@ export interface components {
             | components["schemas"]["Slide"]
             | components["schemas"]["Lines"]
             | components["schemas"]["Region"]
+            | components["schemas"]["Section"]
           )
         | null;
       /** Page */
@@ -2655,6 +2673,7 @@ export interface components {
             | components["schemas"]["Slide"]
             | components["schemas"]["Lines"]
             | components["schemas"]["Region"]
+            | components["schemas"]["Section"]
           )
         | null;
       /** Page */
@@ -2695,6 +2714,25 @@ export interface components {
        * @description Total visible cell segments, including the cited one.
        */
       total: number;
+    };
+    /** CitedSection */
+    CitedSection: {
+      anchor: components["schemas"]["Section"];
+      /**
+       * End
+       * @description Unicode code points in the cited block, exclusive.
+       */
+      end: number;
+      /**
+       * Items
+       * @description Cited paragraph and up to four adjacent text blocks on each side under the same heading.
+       */
+      items: components["schemas"]["SectionLine"][];
+      /**
+       * Start
+       * @description Unicode code points in the cited block, inclusive.
+       */
+      start: number;
     };
     /** Clipboard */
     Clipboard: {
@@ -4125,6 +4163,7 @@ export interface components {
             | components["schemas"]["Slide"]
             | components["schemas"]["Lines"]
             | components["schemas"]["Region"]
+            | components["schemas"]["Section"]
           )
         | null;
       origin?: components["schemas"]["PassageOrigin"] | null;
@@ -5077,6 +5116,47 @@ export interface components {
       /** Version */
       version: number;
     };
+    /** Section */
+    Section: {
+      /**
+       * Block
+       * @description One-based visible block in this version or attachment.
+       */
+      block: number;
+      /**
+       * Heading
+       * @description Nearest heading block or zero before the first heading.
+       */
+      heading: number;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "section";
+      /** Level */
+      level?: number | null;
+      /** Path */
+      path: string[];
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "heading" | "paragraph" | "list" | "footnote" | "endnote";
+    };
+    /** SectionLine */
+    SectionLine: {
+      /** Block */
+      block: number;
+      /** Level */
+      level: number | null;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "heading" | "paragraph" | "list" | "footnote" | "endnote";
+      /** Text */
+      text: string;
+    };
     /** Settings */
     Settings: {
       /** Configured */
@@ -5123,6 +5203,7 @@ export interface components {
             | components["schemas"]["Slide"]
             | components["schemas"]["Lines"]
             | components["schemas"]["Region"]
+            | components["schemas"]["Section"]
           )
         | null;
       /**
@@ -5589,6 +5670,7 @@ export interface components {
             | components["schemas"]["Slide"]
             | components["schemas"]["Lines"]
             | components["schemas"]["Region"]
+            | components["schemas"]["Section"]
           )
         | null;
       /** Page */
@@ -10678,6 +10760,128 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CitedRow"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  cited_section_api_v1_organizations__org_id__citations__passage_id__section_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        passage_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CitedSection"];
         };
       };
       /** @description Bad Request */
@@ -24601,18 +24805,21 @@ export const documentFormats = [
   },
   {
     adapter: "ooxml",
-    citation: { en: "Section and passage", fr: "Section et passage" },
+    citation: {
+      en: "Heading path and block or cell",
+      fr: "Chemin des titres et bloc ou cellule",
+    },
     container: "package",
     dependencies: ["defusedxml"],
     excluded: {
-      en: "Embedded images and comments",
-      fr: "Images intégrées et commentaires",
+      en: "Images, dynamic fields, comments and text hidden by style",
+      fr: "Images, champs dynamiques, commentaires et texte masqué par un style",
     },
     extensions: ["docx"],
     group: "office",
     included: {
-      en: "Headings, paragraphs and table text",
-      fr: "Titres, paragraphes et texte des tableaux",
+      en: "Headings, paragraphs, lists, referenced notes and cells",
+      fr: "Titres, paragraphes, listes, notes appelées et cellules",
     },
     media_type:
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -24784,18 +24991,21 @@ export const documentFormats = [
   },
   {
     adapter: "odf",
-    citation: { en: "Section and passage", fr: "Section et passage" },
+    citation: {
+      en: "Heading path and block or cell",
+      fr: "Chemin des titres et bloc ou cellule",
+    },
     container: "package",
     dependencies: ["defusedxml"],
     excluded: {
-      en: "Embedded images and comments",
-      fr: "Images intégrées et commentaires",
+      en: "Images, dynamic fields, comments and text hidden by style",
+      fr: "Images, champs dynamiques, commentaires et texte masqué par un style",
     },
     extensions: ["odt"],
     group: "office",
     included: {
-      en: "Headings, paragraphs and table text",
-      fr: "Titres, paragraphes et texte des tableaux",
+      en: "Headings, paragraphs, lists, referenced notes and cells",
+      fr: "Titres, paragraphes, listes, notes appelées et cellules",
     },
     media_type: "application/vnd.oasis.opendocument.text",
     preview: "text",

@@ -47,6 +47,7 @@ from service import (
     recognition,
     retrieval,
     review,
+    section_context,
     sheet_context,
     uploads,
     version_notes,
@@ -828,6 +829,14 @@ def preview_document(
 @router.get(org + "/citations/{passage_id}")
 def get_citation(org_id: UUID, passage_id: UUID, db: Db, user: User) -> s.Passage:
     return library.citation(db, visibility(db, org_id, user, lock=True), passage_id)
+
+
+@router.get(org + "/citations/{passage_id}/section")
+def cited_section(
+    org_id: UUID, passage_id: UUID, db: Db, user: User
+) -> section_context.CitedSection:
+    identity.limit("cited_section:" + str(user.id), 90)
+    return section_context.read(db, visibility(db, org_id, user, lock=True), passage_id)
 
 
 @router.get(org + "/citations/{passage_id}/row")

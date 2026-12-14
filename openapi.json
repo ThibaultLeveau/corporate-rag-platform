@@ -764,6 +764,7 @@
                     "cell": "#/components/schemas/Cell",
                     "lines": "#/components/schemas/Lines",
                     "region": "#/components/schemas/Region",
+                    "section": "#/components/schemas/Section",
                     "slide": "#/components/schemas/Slide"
                   },
                   "propertyName": "kind"
@@ -780,6 +781,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/Region"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Section"
                   }
                 ]
               },
@@ -1756,6 +1760,7 @@
                     "cell": "#/components/schemas/Cell",
                     "lines": "#/components/schemas/Lines",
                     "region": "#/components/schemas/Region",
+                    "section": "#/components/schemas/Section",
                     "slide": "#/components/schemas/Slide"
                   },
                   "propertyName": "kind"
@@ -1772,6 +1777,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/Region"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Section"
                   }
                 ]
               },
@@ -1916,6 +1924,43 @@
           "items"
         ],
         "title": "CitedRow",
+        "type": "object"
+      },
+      "CitedSection": {
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/Section"
+          },
+          "end": {
+            "description": "Unicode code points in the cited block, exclusive.",
+            "exclusiveMinimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "items": {
+            "description": "Cited paragraph and up to four adjacent text blocks on each side under the same heading.",
+            "items": {
+              "$ref": "#/components/schemas/SectionLine"
+            },
+            "maxItems": 9,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "start": {
+            "description": "Unicode code points in the cited block, inclusive.",
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "anchor",
+          "start",
+          "end",
+          "items"
+        ],
+        "title": "CitedSection",
         "type": "object"
       },
       "Clipboard": {
@@ -5862,6 +5907,7 @@
                     "cell": "#/components/schemas/Cell",
                     "lines": "#/components/schemas/Lines",
                     "region": "#/components/schemas/Region",
+                    "section": "#/components/schemas/Section",
                     "slide": "#/components/schemas/Slide"
                   },
                   "propertyName": "kind"
@@ -5878,6 +5924,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/Region"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Section"
                   }
                 ]
               },
@@ -8423,6 +8472,119 @@
         "title": "SearchCheck",
         "type": "object"
       },
+      "Section": {
+        "additionalProperties": false,
+        "properties": {
+          "block": {
+            "description": "One-based visible block in this version or attachment.",
+            "maximum": 1200.0,
+            "minimum": 1.0,
+            "title": "Block",
+            "type": "integer"
+          },
+          "heading": {
+            "description": "Nearest heading block or zero before the first heading.",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Heading",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "section",
+            "default": "section",
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "path": {
+            "items": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Path",
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "heading",
+              "paragraph",
+              "list",
+              "footnote",
+              "endnote"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "block",
+          "role",
+          "heading",
+          "path"
+        ],
+        "title": "Section",
+        "type": "object"
+      },
+      "SectionLine": {
+        "properties": {
+          "block": {
+            "maximum": 1200.0,
+            "minimum": 1.0,
+            "title": "Block",
+            "type": "integer"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "role": {
+            "enum": [
+              "heading",
+              "paragraph",
+              "list",
+              "footnote",
+              "endnote"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 160000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "block",
+          "role",
+          "level",
+          "text"
+        ],
+        "title": "SectionLine",
+        "type": "object"
+      },
       "Settings": {
         "properties": {
           "configured": {
@@ -8541,6 +8703,7 @@
                     "cell": "#/components/schemas/Cell",
                     "lines": "#/components/schemas/Lines",
                     "region": "#/components/schemas/Region",
+                    "section": "#/components/schemas/Section",
                     "slide": "#/components/schemas/Slide"
                   },
                   "propertyName": "kind"
@@ -8557,6 +8720,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/Region"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Section"
                   }
                 ]
               },
@@ -9597,6 +9763,7 @@
                     "cell": "#/components/schemas/Cell",
                     "lines": "#/components/schemas/Lines",
                     "region": "#/components/schemas/Region",
+                    "section": "#/components/schemas/Section",
                     "slide": "#/components/schemas/Slide"
                   },
                   "propertyName": "kind"
@@ -9613,6 +9780,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/Region"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Section"
                   }
                 ]
               },
@@ -16669,6 +16839,161 @@
           }
         ],
         "summary": "Cited Row"
+      }
+    },
+    "/api/v1/organizations/{org_id}/citations/{passage_id}/section": {
+      "get": {
+        "operationId": "cited_section_api_v1_organizations__org_id__citations__passage_id__section_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "passage_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Passage Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitedSection"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Cited Section"
       }
     },
     "/api/v1/organizations/{org_id}/conversations": {
@@ -29960,24 +30285,24 @@
           {
             "adapter": "ooxml",
             "citation": {
-              "en": "Section and passage",
-              "fr": "Section et passage"
+              "en": "Heading path and block or cell",
+              "fr": "Chemin des titres et bloc ou cellule"
             },
             "container": "package",
             "dependencies": [
               "defusedxml"
             ],
             "excluded": {
-              "en": "Embedded images and comments",
-              "fr": "Images int\u00e9gr\u00e9es et commentaires"
+              "en": "Images, dynamic fields, comments and text hidden by style",
+              "fr": "Images, champs dynamiques, commentaires et texte masqu\u00e9 par un style"
             },
             "extensions": [
               "docx"
             ],
             "group": "office",
             "included": {
-              "en": "Headings, paragraphs and table text",
-              "fr": "Titres, paragraphes et texte des tableaux"
+              "en": "Headings, paragraphs, lists, referenced notes and cells",
+              "fr": "Titres, paragraphes, listes, notes appel\u00e9es et cellules"
             },
             "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "preview": "text",
@@ -30196,24 +30521,24 @@
           {
             "adapter": "odf",
             "citation": {
-              "en": "Section and passage",
-              "fr": "Section et passage"
+              "en": "Heading path and block or cell",
+              "fr": "Chemin des titres et bloc ou cellule"
             },
             "container": "package",
             "dependencies": [
               "defusedxml"
             ],
             "excluded": {
-              "en": "Embedded images and comments",
-              "fr": "Images int\u00e9gr\u00e9es et commentaires"
+              "en": "Images, dynamic fields, comments and text hidden by style",
+              "fr": "Images, champs dynamiques, commentaires et texte masqu\u00e9 par un style"
             },
             "extensions": [
               "odt"
             ],
             "group": "office",
             "included": {
-              "en": "Headings, paragraphs and table text",
-              "fr": "Titres, paragraphes et texte des tableaux"
+              "en": "Headings, paragraphs, lists, referenced notes and cells",
+              "fr": "Titres, paragraphes, listes, notes appel\u00e9es et cellules"
             },
             "media_type": "application/vnd.oasis.opendocument.text",
             "preview": "text",

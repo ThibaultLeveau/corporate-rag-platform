@@ -502,7 +502,10 @@ def edit(db: Session, rights: Visibility, doc: UUID, expected: int) -> ArticleDr
         ).one()
         if row.author != rights.user:
             raise Problem()
-        if row.error == "presentation_review" and row.profile is not None:
+        if (
+            row.error in {"presentation_review", "document_review"}
+            and row.profile is not None
+        ):
             # Only the submitter with a current grant can recover the article
             # body. Its withdrawn attachment is checked again on the draft.
             raw = originals.read(library.FILES / str(row.storage), row.size, row.sha256)

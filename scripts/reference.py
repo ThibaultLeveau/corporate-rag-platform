@@ -893,6 +893,12 @@ operations = {
         "Ask a question or continue a conversation in its scope",
         '{question:"Quel délai pour un incident P1 REF-4260 ?",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
     ),
+    "cited_section": (
+        "member",
+        "Ouvrir le bloc cité avec au plus quatre voisins de chaque côté sous le même titre",
+        "Open the cited block with up to four neighbors on each side under the same heading",
+        "",
+    ),
     "cited_row": (
         "member",
         "Lire une ligne du même tableau de feuille ou de diapositive, par segments",

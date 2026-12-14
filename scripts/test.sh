@@ -74,13 +74,14 @@ else
   python -m tests.upgrade
   pytest -q
 fi
-stack up --build --wait || { stack logs --tail 20 app; exit 1; }
+stack build app worker
 if [[ "$suite" != browsers ]]; then
-  # Pytest published into the host sandbox. Transfer its files to the matching
-  # database's private volume before introducing the browser fixtures.
+  # Copy the host sandbox before starting either writer. Otherwise the worker
+  # can acknowledge a pending purge on an empty volume, then receive the file.
   COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$FILES_DIR" . |
-    stack exec -T app tar --no-same-owner --no-overwrite-dir -xf - -C /private-files
+    stack run --rm --no-deps -T app tar --no-same-owner --no-overwrite-dir -xf - -C /private-files
 fi
+stack up --no-build --wait || { stack logs --tail 20 app; exit 1; }
 curl --fail --silent --max-time 10 "$BASE_URL/api/v1/health"
 python -m tests.corpus
 if [[ "$suite" != browsers ]]; then
