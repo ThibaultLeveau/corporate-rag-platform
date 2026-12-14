@@ -81,6 +81,7 @@ if __name__ == "__main__":
         "vsdx",
         "tex",
         "txt",
+        "md",
     ):
         name = "support." + fmt
         (target / name).write_bytes(

@@ -961,6 +961,8 @@ export const fr = {
   sourceItem: "Élément de liste",
   sourceFootnote: "Note de bas de page",
   sourceEndnote: "Note de fin",
+  sourceQuote: "Citation",
+  sourceCode: "Code",
   document_review:
     "Le texte de l’ancien aperçu n’a pas pu être vérifié. Relisez le fichier conservé ou renvoyez la pièce depuis le brouillon de l’auteur.",
   document_reupload:
@@ -2181,6 +2183,8 @@ export const en: typeof fr = {
   sourceItem: "List item",
   sourceFootnote: "Footnote",
   sourceEndnote: "Endnote",
+  sourceQuote: "Quote",
+  sourceCode: "Code",
   document_review:
     "The previous preview could not be verified. Read the stored file again or resend the attachment from the author’s draft.",
   document_reupload:

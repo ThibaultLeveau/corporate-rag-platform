@@ -2539,6 +2539,8 @@ export interface components {
       kind: "cell";
       /** Label */
       label?: string | null;
+      /** @description Inclusive source lines of the row in a text table, starting at one. */
+      lines?: components["schemas"]["Lines"] | null;
       /** @description PDF cell value on the physical page. Table numbers restart on each page. */
       region?: components["schemas"]["Region"] | null;
       /** Sheet */
@@ -3415,6 +3417,7 @@ export interface components {
         | "xml"
         | "dita"
         | "latex"
+        | "markdown"
         | "plain";
       citation: components["schemas"]["Label"];
       /**
@@ -5275,7 +5278,14 @@ export interface components {
        * Role
        * @enum {string}
        */
-      role: "heading" | "paragraph" | "list" | "footnote" | "endnote";
+      role:
+        | "heading"
+        | "paragraph"
+        | "list"
+        | "footnote"
+        | "endnote"
+        | "quote"
+        | "code";
     };
     /** SectionLine */
     SectionLine: {
@@ -5289,7 +5299,14 @@ export interface components {
        * Role
        * @enum {string}
        */
-      role: "heading" | "paragraph" | "list" | "footnote" | "endnote";
+      role:
+        | "heading"
+        | "paragraph"
+        | "list"
+        | "footnote"
+        | "endnote"
+        | "quote"
+        | "code";
       /** Text */
       text: string;
     };
@@ -25688,22 +25705,25 @@ export const documentFormats = [
     supports_ocr: false,
   },
   {
-    adapter: "plain",
-    citation: { en: "Section and passage", fr: "Section et passage" },
+    adapter: "markdown",
+    citation: {
+      en: "Heading path, block or cell and source lines",
+      fr: "Chemin des titres, bloc ou cellule et lignes de la source",
+    },
     container: "text",
-    dependencies: [],
+    dependencies: ["markdown_it"],
     excluded: {
-      en: "Encoded images and linked resources",
-      fr: "Images encodées et ressources liées",
+      en: "YAML or TOML front matter, comments, images, struck text and link targets. Active or ambiguous HTML is rejected.",
+      fr: "En-tête YAML ou TOML, commentaires, images, texte barré et destinations de liens. HTML actif ou ambigu refusé.",
     },
     extensions: ["md"],
     group: "text",
     included: {
-      en: "Text and headings starting with #",
-      fr: "Texte et titres précédés de #",
+      en: "Static Markdown, headings, lists, quotations, literal code and pipe table cells",
+      fr: "Markdown statique, titres, listes, citations, code littéral et cellules de tableaux à barres verticales",
     },
     media_type: "text/markdown",
-    preview: "text",
+    preview: "lines",
     supports_ocr: false,
   },
   {

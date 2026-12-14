@@ -57,7 +57,10 @@ function Context({ org, id }: Source) {
         const active = line.block === anchor;
         const detail = [
           line.lines && sourceLines(line.lines, language),
-          (line.role === "footnote" || line.role === "endnote") &&
+          (line.role === "footnote" ||
+            line.role === "endnote" ||
+            line.role === "quote" ||
+            line.role === "code") &&
             t[sectionLabels[line.role]],
         ]
           .filter(Boolean)

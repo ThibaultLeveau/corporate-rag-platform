@@ -1303,6 +1303,17 @@
             ],
             "title": "Label"
           },
+          "lines": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lines"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Inclusive source lines of the row in a text table, starting at one."
+          },
           "region": {
             "anyOf": [
               {
@@ -3878,6 +3889,7 @@
               "xml",
               "dita",
               "latex",
+              "markdown",
               "plain"
             ],
             "title": "Adapter",
@@ -8795,7 +8807,9 @@
               "paragraph",
               "list",
               "footnote",
-              "endnote"
+              "endnote",
+              "quote",
+              "code"
             ],
             "title": "Role",
             "type": "string"
@@ -8846,7 +8860,9 @@
               "paragraph",
               "list",
               "footnote",
-              "endnote"
+              "endnote",
+              "quote",
+              "code"
             ],
             "title": "Role",
             "type": "string"
@@ -31516,27 +31532,29 @@
             "supports_ocr": false
           },
           {
-            "adapter": "plain",
+            "adapter": "markdown",
             "citation": {
-              "en": "Section and passage",
-              "fr": "Section et passage"
+              "en": "Heading path, block or cell and source lines",
+              "fr": "Chemin des titres, bloc ou cellule et lignes de la source"
             },
             "container": "text",
-            "dependencies": [],
+            "dependencies": [
+              "markdown_it"
+            ],
             "excluded": {
-              "en": "Encoded images and linked resources",
-              "fr": "Images encod\u00e9es et ressources li\u00e9es"
+              "en": "YAML or TOML front matter, comments, images, struck text and link targets. Active or ambiguous HTML is rejected.",
+              "fr": "En-t\u00eate YAML ou TOML, commentaires, images, texte barr\u00e9 et destinations de liens. HTML actif ou ambigu refus\u00e9."
             },
             "extensions": [
               "md"
             ],
             "group": "text",
             "included": {
-              "en": "Text and headings starting with #",
-              "fr": "Texte et titres pr\u00e9c\u00e9d\u00e9s de #"
+              "en": "Static Markdown, headings, lists, quotations, literal code and pipe table cells",
+              "fr": "Markdown statique, titres, listes, citations, code litt\u00e9ral et cellules de tableaux \u00e0 barres verticales"
             },
             "media_type": "text/markdown",
-            "preview": "text",
+            "preview": "lines",
             "supports_ocr": false
           },
           {

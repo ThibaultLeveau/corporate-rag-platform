@@ -186,9 +186,9 @@ def duplicate(
                 text("""UPDATE article_attachments a SET
                    state=CASE WHEN content IS NULL THEN 'failed' ELSE 'pending' END,
                    error=CASE WHEN content IS NULL THEN
-                     CASE WHEN lower(a.filename) LIKE ANY(ARRAY['%.docx','%.odt','%.rtf','%.xml','%.dita','%.ditamap']) THEN 'document_review' ELSE 'presentation_review' END END,
+                     CASE WHEN lower(a.filename) LIKE ANY(ARRAY['%.docx','%.odt','%.rtf','%.xml','%.dita','%.ditamap','%.md']) THEN 'document_review' ELSE 'presentation_review' END END,
                    attempts=0,available=clock_timestamp(),lease=NULL,preview=NULL,checksum=NULL
-                   WHERE a.org_id=:org AND a.draft_id=:target AND lower(a.filename) LIKE ANY(ARRAY['%.odp','%.pptx','%.odt','%.docx','%.rtf','%.xml','%.dita','%.ditamap'])
+                   WHERE a.org_id=:org AND a.draft_id=:target AND lower(a.filename) LIKE ANY(ARRAY['%.odp','%.pptx','%.odt','%.docx','%.rtf','%.xml','%.dita','%.ditamap','%.md'])
                      AND EXISTS (SELECT FROM versions WHERE org_id=:org AND document_id=:doc
                        AND number=:version AND error IN ('presentation_review','document_review'))"""),
                 params,

@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "markdown-section",
+    role: "member",
+    title: "Vérifier une consigne Markdown",
+    first:
+      "Dans Documents, cochez Support · MD. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Contrôlez le numéro de ligne et l’intertitre Escalade sous Atlas France.",
+    caption:
+      "Le délai de 15 minutes est surligné à la ligne 11. Le libellé INC-0427, les deux consignes et la citation de la ligne 19 donnent le contexte.",
+    result:
+      "Choisissez Revenir à l’extrait pour vérifier la version. Dans un tableau, la source donne l’adresse de la cellule et la ligne de la rangée dans le fichier.",
+    fix: "Les images et destinations de liens sont écartées. Si une consigne manque, signalez au contributeur le titre et les lignes utiles. Demandez une copie vérifiée avant de partager un original contenant des commentaires.",
+  },
+  {
     id: "txt-section",
     role: "member",
     title: "Repérer une consigne dans un fichier texte",
@@ -2684,6 +2698,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "markdown-section",
+    role: "member",
+    title: "Check an instruction in Markdown",
+    first:
+      "In Documents select Support · MD. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 and then View section. Check the line number and the Escalade subheading under Atlas France.",
+    caption:
+      "The 15-minute response time is highlighted at line 11. The INC-0427 label, two instructions and the quote on line 19 provide context.",
+    result:
+      "Choose Back to excerpt to check the version. For a table the source gives the cell address and the source line of the row in the file.",
+    fix: "The reader skips images and link targets. For a missing instruction, report the heading and relevant lines to the contributor. Request a verified copy before sharing an original with comments.",
   },
   {
     id: "txt-section",

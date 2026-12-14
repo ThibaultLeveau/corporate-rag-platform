@@ -92,7 +92,7 @@ def changed(fmt: str, filename: str, before: str, after: str) -> bytes:
 
 
 @pytest.mark.parametrize(
-    "fmt", ["docx", "odt", "rtf", "doc", "pages", "tex", "latex", "txt"]
+    "fmt", ["docx", "odt", "rtf", "doc", "pages", "tex", "latex", "txt", "md"]
 )
 @pytest.mark.parametrize("question", [FR, EN])
 def test_scoped_section(
@@ -155,7 +155,7 @@ def test_scoped_section(
     context = reader.get(proof + "/section").raise_for_status().json()
     assert [item["block"] for item in context["items"]] == [5, 6, 7, 8, 9, 10]
     assert context["items"][1]["text"] == PROOF
-    if fmt == "txt":
+    if fmt in ("txt", "md"):
         assert data["location"]["lines"] == {"kind": "lines", "start": 11, "end": 11}
         assert context["items"][2]["lines"]["start"] == 13
         assert "VDD_IO" not in str(context)

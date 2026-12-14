@@ -445,28 +445,45 @@ def exercise(folder: Path) -> None:
         ]
         run("delete_document")
     del env["SOURCE_BASE64"]
-    env.update(
-        SOURCE_FORMAT="txt",
-        VERSION="1",
-        PREVIEW_ONLY="true",
-        SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / "support.txt"),
-    )
-    env["DOCUMENT_ID"] = run("upload_document")["id"]
-    del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
-    ready()
-    shown = run("preview_document")
-    assert len(shown) == 12
-    env["PASSAGE_ID"] = shown[5]["id"]
-    proof = run("get_citation")
-    assert proof["body"] == "Support P1 sous 15 minutes."
-    result = run("cited_section")
-    assert result["anchor"] == proof["location"]
-    assert result["anchor"]["lines"] == {"kind": "lines", "start": 11, "end": 11}
-    assert [row["lines"]["start"] for row in result["items"]] == [9, 11, 13, 15, 17, 19]
-    assert "Belgique" not in str(result) and "VDD_IO" not in str(result)
-    run("download", 404)
-    run("delete_document")
-    run("cited_section", 404)
+    for fmt in ("txt", "md"):
+        env.update(
+            SOURCE_FORMAT=fmt,
+            VERSION="1",
+            PREVIEW_ONLY="true",
+            SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / ("support." + fmt)),
+        )
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
+        ready()
+        shown = run("preview_document")
+        assert len(shown) == (12 if fmt == "txt" else 16) and "MASKED" not in str(shown)
+        env["PASSAGE_ID"] = shown[5]["id"]
+        proof = run("get_citation")
+        assert proof["body"] == "Support P1 sous 15 minutes."
+        result = run("cited_section")
+        assert result["anchor"] == proof["location"]
+        assert result["anchor"]["lines"] == {"kind": "lines", "start": 11, "end": 11}
+        assert [row["lines"]["start"] for row in result["items"]] == [
+            9,
+            11,
+            13,
+            15,
+            17,
+            19,
+        ]
+        assert "Belgique" not in str(result) and "VDD_IO" not in str(result)
+        if fmt == "md":
+            assert result["items"][-1]["role"] == "quote"
+            original = env["PASSAGE_ID"]
+            env["PASSAGE_ID"] = shown[15]["id"]
+            row = run("cited_row")
+            target = row["items"][row["target"]]["cell"]
+            assert row["range"] == "A2:B2" and target["value"] == "12 heures"
+            assert target["lines"] == {"kind": "lines", "start": 30, "end": 30}
+            env["PASSAGE_ID"] = original
+        run("download", 404)
+        run("delete_document")
+        run("cited_section", 404)
     for fmt in ("tex", "latex"):
         env.update(
             SOURCE_FORMAT=fmt,
