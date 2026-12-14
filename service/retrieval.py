@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from service import embeddings, identity, windows
 from service.errors import Problem
 from service.library import ACTIVE, ACTIVE_FROM, PASSAGE
-from service.schemas import Passage, Scope, Search
+from service.schemas import Passage, Scope, Search, SearchCheck
 from service.visibility import VISIBLE, Visibility, visibility
 
 CANDIDATES = (
@@ -209,7 +209,10 @@ def search(
             guard()
         if embeddings.configured(db, rights.org) != model:
             raise Problem("reindex_required", 409)
-        return embeddings.encode(db, rights.org, model, inputs)
+        # Search checks use a dedicated worker session, independent of HTTP.
+        return embeddings.encode(
+            db, rights.org, model, inputs, finish_read=isinstance(query, SearchCheck)
+        )
 
     vectors = (
         windows.encode([windows.split(model, query.question)], encode)[0]
@@ -218,6 +221,8 @@ def search(
     )
     if guard is not None:
         guard()
+        if embeddings.configured(db, rights.org) != model:
+            raise Problem("reindex_required", 409)
     tokens = list(
         dict.fromkeys(
             w

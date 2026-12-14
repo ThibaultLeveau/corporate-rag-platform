@@ -2,7 +2,7 @@
 
 import json
 import logging
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -71,7 +71,9 @@ def cancel(db: Session, org: UUID) -> None:
     db.execute(text("DELETE FROM embedding_jobs WHERE org_id=:org"), {"org": org})
 
 
-def activate(db: Session, org: UUID, space: embeddings.Space) -> None:
+def activate(
+    db: Session, org: UUID, space: embeddings.Space, *, lease: UUID | None = None
+) -> None:
     db.execute(
         text(
             """UPDATE organizations SET embedding_provider=:provider,embedding_model=:model WHERE id=:org"""
@@ -82,7 +84,15 @@ def activate(db: Session, org: UUID, space: embeddings.Space) -> None:
             "model": space.model if space.provider else None,
         },
     )
-    cancel(db, org)
+    if lease is None:
+        cancel(db, org)
+    elif not db.scalar(
+        text("""DELETE FROM embedding_jobs WHERE org_id=:org AND lease=:lease
+          AND state='indexing' AND available>clock_timestamp() RETURNING org_id"""),
+        {"org": org, "lease": lease},
+    ):
+        # The profile switch, vectors and check invalidation roll back together.
+        raise Problem("interrupted", 409)
 
 
 def choose(
@@ -139,7 +149,7 @@ def claim() -> Job | None:
             SELECT org_id FROM embedding_jobs WHERE state<>'failed' AND available<=now()
             ORDER BY available FOR UPDATE SKIP LOCKED LIMIT 1)
             UPDATE embedding_jobs j SET lease=gen_random_uuid(),attempts=attempts+1,
-            available=now()+interval '90 seconds',state='indexing' FROM next
+            available=clock_timestamp()+interval '90 seconds',state='indexing' FROM next
             WHERE next.org_id=j.org_id RETURNING j.org_id AS org,lease,model,provider,profile,attempts,dimensions
         """)
             )
@@ -159,7 +169,8 @@ def authorize(db: Session, job: Job, *, lock: bool = False) -> embeddings.Space:
         text(
             """SELECT 1 FROM embedding_jobs j JOIN memberships m
         ON (j.org_id,j.owner_id)=(m.org_id,m.user_id)
-        WHERE j.org_id=:org AND j.lease=:lease AND m.active AND m.role='owner'"""
+        WHERE j.org_id=:org AND j.lease=:lease AND j.state='indexing' AND j.available>clock_timestamp()
+        AND m.active AND m.role='owner'"""
             + (" FOR UPDATE OF j" if lock else "")
         ),
         job.model_dump(),
@@ -176,13 +187,25 @@ REMAINING = (
     ON (d.org_id,d.id,d.published)=(p.org_id,p.document_id,p.version)
     JOIN embedding_jobs j ON j.org_id=p.org_id
     JOIN memberships m ON (m.org_id,m.user_id)=(j.org_id,j.owner_id)
-    WHERE p.org_id=:org AND j.lease=:lease AND m.active AND m.role='owner'
+    WHERE p.org_id=:org AND j.lease=:lease AND j.state='indexing' AND j.available>clock_timestamp()
+        AND m.active AND m.role='owner'
     AND """
     + CURRENT
     + """
     AND NOT EXISTS (SELECT FROM staged_vectors s
         WHERE s.org_id=p.org_id AND s.passage_id=p.id) ORDER BY p.id LIMIT 16"""
 )
+
+
+def renew(db: Session, job: Job) -> None:
+    if not db.scalar(
+        text("""UPDATE embedding_jobs SET available=clock_timestamp()+interval '90 seconds'
+          WHERE org_id=:org AND lease=:lease AND state='indexing'
+            AND available>clock_timestamp() RETURNING org_id"""),
+        job.model_dump(),
+    ):
+        raise Problem("interrupted", 409)
+    db.commit()
 
 
 def batch(job: Job) -> None:
@@ -194,6 +217,7 @@ def batch(job: Job) -> None:
         inputs = [windows.split(space, r.body) for r in rows]
 
         def encode(values: list[str]) -> embeddings.Vectors:
+            renew(db, job)
             authorize(db, job)
             # A deletion must also stop the remaining batches.
             if [r.id for r in rows] != [
@@ -230,11 +254,14 @@ def batch(job: Job) -> None:
                     for i, v in enumerate(group)
                 ],
             )
-            db.execute(
-                text("""UPDATE embedding_jobs SET attempts=0,available=now(),
-                state='pending',lease=NULL,dimensions=:dim WHERE org_id=:org"""),
-                {"org": job.org, "dim": dimension},
-            )
+            if not db.scalar(
+                text("""UPDATE embedding_jobs SET attempts=0,available=clock_timestamp(),
+                state='pending',lease=NULL,dimensions=:dim WHERE org_id=:org
+                AND lease=:lease AND state='indexing' AND available>clock_timestamp()
+                RETURNING org_id"""),
+                {**job.model_dump(), "dim": dimension},
+            ):
+                raise Problem("interrupted", 409)
             return
         if db.execute(text(REMAINING), job.model_dump()).first():
             raise Problem("index_busy", 409)
@@ -279,7 +306,7 @@ def batch(job: Job) -> None:
            lease=NULL,attempts=0,available=now() WHERE org_id=:org"""),
             job.model_dump(),
         )
-        activate(db, job.org, space)
+        activate(db, job.org, space, lease=job.lease)
 
 
 def process() -> bool:
@@ -296,19 +323,22 @@ def process() -> bool:
             changed = conn.scalar(
                 text("""UPDATE embedding_jobs SET state=:state,error=:error,
                 lease=NULL,available=now()+interval '5 seconds'
-                WHERE org_id=:org AND lease=:lease RETURNING org_id"""),
+                WHERE org_id=:org AND lease=:lease AND state='indexing'
+                  AND available>clock_timestamp() RETURNING org_id"""),
                 {
                     **job.model_dump(),
                     "state": "pending" if retry else "failed",
                     "error": None if retry else outcome,
                 },
             )
-            if changed and not retry:
+            if not changed:
+                outcome = "abandoned"
+            elif not retry:
                 conn.execute(
                     text("DELETE FROM staged_vectors WHERE org_id=:org"),
                     job.model_dump(),
                 )
     logging.getLogger("worker").info(
-        "reindex=%s org=%s outcome=%s", job.lease, job.org, outcome
+        "reindex=%s org=%s outcome=%s", uuid4(), job.org, outcome
     )
     return True
