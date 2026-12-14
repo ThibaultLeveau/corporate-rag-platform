@@ -1,0 +1,23 @@
+Atlas Belgique
+==============
+Escalade
+--------
+Support P1 sous 45 minutes.
+
+Atlas France
+============
+Escalade
+--------
+Support P1 sous 15 minutes.
+
+Référence INC-0427
+
+Contacter la permanence.
+
+Archiver le dossier.
+
+Conservation 90 jours
+
+Systèmes
+========
+PDK_3.4 – VDD_IO (3,3 V).

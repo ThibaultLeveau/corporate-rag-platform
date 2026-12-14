@@ -51,7 +51,7 @@ def read(db: Session, rights: Visibility, passage: UUID) -> CitedSection:
         FROM passages a JOIN source_blocks b ON
           (b.org_id,b.document_id,b.version)=(a.org_id,a.document_id,a.version)
         WHERE a.org_id=:org AND a.id=:passage AND a.document_id=:doc AND a.version=:version
-          AND b.kind='section' AND b.location->>'kind'='section'
+          AND b.kind IN ('section','paragraph') AND b.location->>'kind'='section'
           AND b.location->'heading'=a.location->'heading'
           AND b.location->'path'=a.location->'path'
           AND CAST(b.location->>'block' AS int) BETWEEN :target-4 AND :target+4

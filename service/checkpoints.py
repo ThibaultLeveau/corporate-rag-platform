@@ -31,6 +31,8 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
     schema = b"extraction-v2\0"
     if job.format == "article":
         schema = b"article-anchors-v2\0"
+    elif job.format == "txt":
+        schema = b"plain-section-lines-v1\0"
     elif job.format in {"tex", "latex"}:
         schema = b"latex-sections-v1\0"
     elif job.format == "vsdx":

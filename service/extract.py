@@ -61,12 +61,9 @@ def delimited(text: str, fmt: str) -> Iterator[Row]:
 
 def plain(text: str, fmt: str) -> Iterator[Chunk]:
     if fmt == "txt":
-        # A blank line is a structural boundary. Do not lose the original
-        # line endings before measuring normalization and passage offsets.
-        for paragraph in re.split(
-            r"(?:\r\n|\n|\r(?!\n))[ \t]*(?:\r\n|\n|\r(?!\n))", text
-        ):
-            yield from split(Block(paragraph))
+        from service import plain_text
+
+        yield from plain_text.chunks(text)
         return
     if fmt == "md":
         text = re.sub(r"(?i)data:image/[\w.+-]+;base64,[A-Za-z0-9+/=]+", "", text)

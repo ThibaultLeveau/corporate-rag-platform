@@ -406,11 +406,15 @@ Les [deux encodages Draw.io](docs/validation/drawio-fr.md) doivent restituer la 
 
 The [two Draw.io encodings](docs/validation/drawio-en.md) must show the same `response` shape ID on two pages with different values. Check passage 8 and page 2 with `make check`. Apply 0061 offline as for 0060 to withdraw earlier XML readings of drawings. A Draw.io version, attachment or waiting or staged item prevents downgrade. After use restore paired volumes with the earlier images and isolate affected readings.
 
+Pour un [texte brut](docs/validation/text-fr.md), vérifier le chemin et les lignes du bloc cité dans la même version. Les titres explicitement soulignés distinguent les chapitres homonymes. Importer à nouveau les anciens fichiers pour ajouter les repères. Aucun changement de schéma après 0063.
+
 Pour une [source LaTeX](docs/validation/latex-fr.md), importer le document autonome et vérifier les lignes du bloc cité. Choisir **Aperçu seul** si le fichier contient des commentaires privés. Avant 0063, arrêter API et workers et sauvegarder base et fichiers ensemble. Une version, pièce ou entrée .tex ou .latex en attente bloque le retour à 0062. Après utilisation, restaurer cette sauvegarde avec les images précédentes.
 
 Pour un [dessin Visio](docs/validation/visio-fr.md), contrôler la page et la forme dans l’aperçu PNG. Conserver les valeurs des formules dans le VSDX. Exporter les tracés complexes en PDF. Avant 0062, arrêter API et workers et sauvegarder base et fichiers ensemble. Un VSDX conservé ou en attente bloque le retour à 0061. Après utilisation, restaurer cette sauvegarde avec les images précédentes.
 
 Pour vérifier les [tarifs numérisés](docs/validation/pdf-scans-fr.md), lancez `make check`. Dans `scan-tables.pdf`, vérifiez les deux pages, les alertes et la cellule B2 du tableau 2 en page 2 avant et après validation. Les guides couvrent la correction des libellés et la relecture privée. Alignez API et workers et sauvegardez base et fichiers ensemble avant mise à jour.
+
+For a [plain text source](docs/validation/text-en.md), check the path and lines of the cited block in the same version. Explicitly underlined headings distinguish chapters with matching subheadings. Upload older files again to add line numbers. No schema change after 0063.
 
 For a [LaTeX source](docs/validation/latex-en.md), upload a standalone document and check the lines of the cited block. Choose **Preview only** for files with private comments. Before 0063, stop API and workers and back up the database and files together. Any .tex or .latex version, attachment or pending import blocks rollback to 0062. After use, restore that backup with the previous images.
 

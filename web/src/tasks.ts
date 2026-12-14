@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "txt-section",
+    role: "member",
+    title: "Repérer une consigne dans un fichier texte",
+    first:
+      "Dans Documents, cochez Support · TXT. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Vérifiez le chemin Atlas France › Escalade et la ligne 11.",
+    caption:
+      "La ligne 11 mentionne les 15 minutes. La ligne 13 précise la référence INC-0427. Le chapitre belge porte le même intertitre.",
+    result:
+      "Utilisez Revenir à l’extrait pour isoler la consigne. Si vous avez accès au fichier, ouvrez la même version dans un éditeur avec les numéros de ligne.",
+    fix: "Un bloc long peut occuper plusieurs lignes. Repérez le passage surligné. Si les numéros sont absents sur un ancien document, demandez un nouvel import au contributeur.",
+  },
+  {
     id: "latex-section",
     role: "member",
     title: "Retrouver les lignes d’une source LaTeX",
@@ -2670,6 +2684,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "txt-section",
+    role: "member",
+    title: "Find an instruction in a text file",
+    first:
+      "In Documents select Support · TXT. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 and then View section. Check the Atlas France › Escalade path and line 11.",
+    caption:
+      "Line 11 gives the 15-minute response time. Line 13 gives the reference INC-0427. The Belgian chapter uses the same subheading.",
+    result:
+      "Use Back to excerpt to isolate the instruction. If you have file access, open the same version in an editor with line numbers.",
+    fix: "A long block can span several lines. Look for the highlighted passage. For older documents without line numbers, ask a contributor to upload a new version.",
   },
   {
     id: "latex-section",

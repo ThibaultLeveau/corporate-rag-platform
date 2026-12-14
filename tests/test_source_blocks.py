@@ -133,7 +133,7 @@ def test_legacy_and_corrected_ocr_are_distinct(operator: TestClient) -> None:
     with engine.begin() as conn:
         conn.execute(
             text(
-                "UPDATE passages SET block_id=NULL,source_start=NULL,source_end=NULL WHERE document_id=:doc"
+                "UPDATE passages SET location=NULL,block_id=NULL,source_start=NULL,source_end=NULL WHERE document_id=:doc"
             ),
             {"doc": doc},
         )

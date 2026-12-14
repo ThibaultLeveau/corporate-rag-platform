@@ -288,9 +288,15 @@ MD = Coverage(
     citation=describe("Section et passage", "Section and passage"),
 )
 TXT = Coverage(
-    included=describe("Texte par paragraphe", "Plain text by paragraph"),
+    included=describe(
+        "Texte par paragraphe et titres soulignés de signes = ou -",
+        "Plain text paragraphs and headings underlined with = or -",
+    ),
     excluded=describe("Mise en forme et pièces jointes", "Styling and attachments"),
-    citation=describe("Passage", "Passage"),
+    citation=describe(
+        "Chemin des titres, numéro de bloc et lignes de la source",
+        "Heading path, block number and source lines",
+    ),
 )
 LINES = Coverage(
     included=describe("Texte et numéros de ligne", "Text and line numbers"),
@@ -798,7 +804,7 @@ RULES = (
         adapter="plain",
         media_type="text/plain",
         container="text",
-        preview="text",
+        preview="lines",
         dependencies=(),
         supports_ocr=False,
         **TXT.model_dump(),
