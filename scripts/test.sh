@@ -3,12 +3,13 @@ set -euo pipefail
 suite="${1:-all}"
 if (( $# > 1 )); then echo "Expected one test suite" >&2; exit 2; fi
 case "$suite" in
-  all|core|examples|browsers|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
+  all|core|formats|examples|browsers|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
   *) echo "Unknown test suite" >&2; exit 2 ;;
 esac
 export RECOVERY_PROJECT=fr-mobile
 case "$suite" in
   core) export RECOVERY_PROJECT=en-mobile ;;
+  formats) export RECOVERY_PROJECT=en-desktop ;;
   browsers) export RECOVERY_PROJECT=fr-desktop ;;
 esac
 export AI_PROVIDERS='["OpenAI","Mistral","Claude"]' EMBEDDING_ENCRYPTION_KEY=$(openssl rand -hex 32)
@@ -73,10 +74,14 @@ else
   alembic upgrade 0002
   alembic upgrade 0003
   python -m tests.upgrade
-  pytest -q
+  if [[ "$suite" == all ]]; then
+    pytest -q
+  else
+    python -m tests.python_groups "$suite"
+  fi
 fi
 stack build app worker
-if [[ "$suite" == all || "$suite" == core ]]; then
+if [[ "$suite" == all || "$suite" == core || "$suite" == formats ]]; then
   # Copy the host sandbox before starting either writer. Otherwise the worker
   # can acknowledge a pending purge on an empty volume, then receive the file.
   COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$FILES_DIR" . |

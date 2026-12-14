@@ -19,7 +19,7 @@ TRANSFER = (b"A" * PART_SIZE) + SOURCE
 
 def sign_in(client: httpx2.Client, account: str, *, group: str = "") -> str:
     project = os.environ.get("RECOVERY_PROJECT", "fr-mobile")
-    assert project in ("fr-mobile", "fr-desktop", "en-mobile")
+    assert project in ("fr-mobile", "fr-desktop", "en-mobile", "en-desktop")
     credentials = {
         "email": f"{account}@{project}.{group}atlas.example.com",
         "password": os.environ["TEST_PASSWORD"],
@@ -87,7 +87,7 @@ def verify_article(
     )
     copy_title = (
         "Atlas incident"
-        if os.environ.get("RECOVERY_PROJECT") == "en-mobile"
+        if os.environ.get("RECOVERY_PROJECT", "").startswith("en-")
         else "Incident Atlas"
     )
     for item in independent:
@@ -168,7 +168,7 @@ def verify_attachment(
         )
         expected = (
             "API channel. Notify the lead after 12 minutes."
-            if os.environ.get("RECOVERY_PROJECT") == "en-mobile"
+            if os.environ.get("RECOVERY_PROJECT", "").startswith("en-")
             else "Canal API. Prévenir le responsable après 12 minutes."
         )
         assert value == expected

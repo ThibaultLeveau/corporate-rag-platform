@@ -7,9 +7,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [core, examples, browsers]
+        suite: [core, formats, examples, browsers]
     outputs:
       core: ${{ steps.passed.outputs.core }}
+      formats: ${{ steps.passed.outputs.formats }}
+      core_inventory: ${{ steps.checked.outputs.core_inventory }}
+      formats_inventory: ${{ steps.checked.outputs.formats_inventory }}
       examples: ${{ steps.passed.outputs.examples }}
       browsers: ${{ steps.passed.outputs.browsers }}
     runs-on: ubuntu-latest
@@ -28,7 +31,8 @@ jobs:
           python-version: "3.12"
       - run: make install
       - run: cd web && npx playwright install-deps chromium
-      - run: make check-${{ matrix.suite }}
+      - id: checked
+        run: make check-${{ matrix.suite }}
       - id: passed
         env:
           SUITE: ${{ matrix.suite }}
@@ -52,15 +56,26 @@ jobs:
           version: "0.13.13"
           python-version: "3.12"
       - run: make install
-      - run: make lint audit
-      - name: Require all three test stacks
+      - id: reference
+        run: make lint audit
+      - name: Require all four stacks and match each Python test to the full inventory
         env:
           RESULT: ${{ needs.tests.result }}
           CORE: ${{ needs.tests.outputs.core }}
+          FORMATS: ${{ needs.tests.outputs.formats }}
+          CORE_CASES: ${{ needs.tests.outputs.core_inventory }}
+          FORMAT_CASES: ${{ needs.tests.outputs.formats_inventory }}
+          EXPECTED_CORE: ${{ steps.reference.outputs.core_inventory }}
+          EXPECTED_FORMATS: ${{ steps.reference.outputs.formats_inventory }}
           EXAMPLES: ${{ needs.tests.outputs.examples }}
           BROWSERS: ${{ needs.tests.outputs.browsers }}
         run: |
           test "$RESULT" = success
           test "$CORE" = success
+          test "$FORMATS" = success
+          test -n "$CORE_CASES"
+          test "$CORE_CASES" = "$EXPECTED_CORE"
+          test -n "$FORMAT_CASES"
+          test "$FORMAT_CASES" = "$EXPECTED_FORMATS"
           test "$EXAMPLES" = success
           test "$BROWSERS" = success

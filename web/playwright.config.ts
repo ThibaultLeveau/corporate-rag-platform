@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 const group = process.env.RAG_BROWSER_GROUP ?? "all";
-if (!["all", "core", "examples", "browsers"].includes(group)) {
+if (!["all", "core", "formats", "examples", "browsers"].includes(group)) {
   throw new Error("Unknown browser group");
 }
 const projects = ["fr", "en"].flatMap((locale) =>
@@ -25,6 +25,7 @@ export default defineConfig({
     if (group === "all") return true;
     if (group === "examples") return name === "fr-mobile";
     if (group === "core") return name === "en-mobile";
-    return name.endsWith("-desktop");
+    if (group === "formats") return name === "en-desktop";
+    return name === "fr-desktop";
   }),
 });
