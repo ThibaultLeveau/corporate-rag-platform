@@ -92,6 +92,7 @@ if __name__ == "__main__":
         "rst",
         "log",
         *GRAMMARS,
+        "xml",
         "json",
         "jsonl",
         "yaml",

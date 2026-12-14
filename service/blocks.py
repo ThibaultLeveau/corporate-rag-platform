@@ -57,7 +57,17 @@ class DataAddress(Source):
         ]
 
 
+XmlPath = list[Annotated[str, Field(min_length=1, max_length=312)]]
+
+
 class Section(Source):
+    element: XmlPath | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        exclude_if=lambda value: value is None,
+        description="Absolute XML path as expanded names, each followed by its one-based ordinal among siblings of the same name.",
+    )
     program: formats.ProgramType | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
@@ -107,6 +117,16 @@ class Section(Source):
                 self.role == "event"
                 and (
                     self.lines is None or self.chapter is not None or self.heading != 0
+                )
+            )
+            or (
+                self.element is not None
+                and (
+                    self.lines is None
+                    or self.data is not None
+                    or self.program is not None
+                    or self.chapter is not None
+                    or sum(map(len, self.element)) > 1024
                 )
             )
             or self.heading > self.block

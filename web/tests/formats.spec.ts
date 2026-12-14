@@ -127,6 +127,10 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText(
     t === fr ? "Chapitre, section" : "Chapter, section",
   );
+  await formats.selectOption("xml");
+  await expect(dialog).toContainText(
+    t === fr ? "Chemin de l’élément" : "Element path",
+  );
   await formats.selectOption("log");
   await expect(dialog).toContainText(
     t === fr ? "Événement et lignes physiques" : "Event and physical lines",

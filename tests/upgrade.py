@@ -21,6 +21,66 @@ from service.db import engine
 from service.main import app
 
 
+def check_reader_upgrade(
+    config: Config,
+    org: UUID,
+    user: UUID,
+    previous: str,
+    revision: str,
+    reason: str,
+    ext: str,
+    data: bytes,
+) -> None:
+    """Reject missing or corrupt originals, withdraw on upgrade and guard downgrade."""
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    record = {
+        "org": org,
+        "doc": uuid4(),
+        "reason": reason,
+        "ext": ext,
+        "user": user,
+        "storage": uuid4(),
+        "size": len(data),
+        "digest": hashlib.sha256(data).digest(),
+    }
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO documents(org_id,id,title,latest,published)
+                   VALUES(:org,:doc,:reason,1,1)"""),
+            record,
+        )
+        conn.execute(
+            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,
+                         state,profile,storage,sha256) VALUES
+            (:org,:doc,1,:user,:ext,:size,'ready','fixture',:storage,:digest)"""),
+            record,
+        )
+    with pytest.raises(RuntimeError, match="private volume"):
+        command.upgrade(config, revision)
+    fixture = Path(os.environ["FILES_DIR"]) / str(record["storage"])
+    fixture.write_bytes(data.replace(b"Atlas", b"Wrong"))
+    with pytest.raises(RuntimeError, match="private volume"):
+        command.upgrade(config, revision)
+    fixture.write_bytes(data)
+    command.upgrade(config, revision)
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text("""SELECT d.published IS NULL AND v.state='failed'
+            AND v.error='document_review' AND v.disk_original
+            FROM documents d JOIN versions v ON (d.org_id,d.id)=(v.org_id,v.document_id)
+            WHERE d.id=:doc"""),
+            record,
+        )
+    with pytest.raises(DBAPIError, match=reason):
+        command.downgrade(config, previous)
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM documents WHERE id=:doc"), record)
+    fixture.unlink()
+    command.downgrade(config, previous)
+    command.upgrade(config, revision)
+
+
 def upgrade_originals(org: UUID) -> None:
     config = Config("alembic.ini")
     command.upgrade(config, "0004")
@@ -1055,144 +1115,19 @@ def upgrade_originals(org: UUID) -> None:
     fixture.unlink()
     command.downgrade(config, "0064")
     command.upgrade(config, "0065")
-    with TestClient(app) as client:
-        assert client.get("/api/v1/health").status_code == 503
-    guide_bytes = b"= Atlas\n\n// MASKED\nPublic"
-    handbook_doc = {
-        "org": org,
-        "doc": uuid4(),
-        "user": user,
-        "storage": uuid4(),
-        "size": len(guide_bytes),
-        "digest": hashlib.sha256(guide_bytes).digest(),
-    }
-    with engine.begin() as conn:
-        conn.execute(
-            text("""INSERT INTO documents(org_id,id,title,latest,published)
-                   VALUES(:org,:doc,'AsciiDoc',1,1)"""),
-            handbook_doc,
-        )
-        conn.execute(
-            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,
-                         state,profile,storage,sha256) VALUES
-            (:org,:doc,1,:user,'adoc',:size,'ready','fixture',:storage,:digest)"""),
-            handbook_doc,
-        )
-    with pytest.raises(RuntimeError, match="private volume"):
-        command.upgrade(config, "0066")
-    fixture = Path(os.environ["FILES_DIR"]) / str(handbook_doc["storage"])
-    fixture.write_bytes(guide_bytes.replace(b"Atlas", b"Wrong"))
-    with pytest.raises(RuntimeError, match="private volume"):
-        command.upgrade(config, "0066")
-    fixture.write_bytes(guide_bytes)
-    command.upgrade(config, "0066")
-    with engine.begin() as conn:
-        assert conn.scalar(
-            text("""SELECT d.published IS NULL AND v.state='failed'
-            AND v.error='document_review' AND v.disk_original
-            FROM documents d JOIN versions v ON (d.org_id,d.id)=(v.org_id,v.document_id)
-            WHERE d.id=:doc"""),
-            handbook_doc,
-        )
-    with pytest.raises(DBAPIError, match="AsciiDoc"):
-        command.downgrade(config, "0065")
-    with engine.begin() as conn:
-        conn.execute(text("DELETE FROM documents WHERE id=:doc"), handbook_doc)
-    fixture.unlink()
-    command.downgrade(config, "0065")
-    command.upgrade(config, "0066")
-    with TestClient(app) as client:
-        assert client.get("/api/v1/health").status_code == 503
-    settings_bytes = b"support: Atlas # MASKED\n"
-    settings_doc = {
-        "org": org,
-        "doc": uuid4(),
-        "user": user,
-        "storage": uuid4(),
-        "size": len(settings_bytes),
-        "digest": hashlib.sha256(settings_bytes).digest(),
-    }
-    with engine.begin() as conn:
-        conn.execute(
-            text("""INSERT INTO documents(org_id,id,title,latest,published)
-                   VALUES(:org,:doc,'structured data',1,1)"""),
-            settings_doc,
-        )
-        conn.execute(
-            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,
-                         state,profile,storage,sha256) VALUES
-            (:org,:doc,1,:user,'yaml',:size,'ready','fixture',:storage,:digest)"""),
-            settings_doc,
-        )
-    with pytest.raises(RuntimeError, match="private volume"):
-        command.upgrade(config, "0067")
-    fixture = Path(os.environ["FILES_DIR"]) / str(settings_doc["storage"])
-    fixture.write_bytes(settings_bytes.replace(b"Atlas", b"Wrong"))
-    with pytest.raises(RuntimeError, match="private volume"):
-        command.upgrade(config, "0067")
-    fixture.write_bytes(settings_bytes)
-    command.upgrade(config, "0067")
-    with engine.begin() as conn:
-        assert conn.scalar(
-            text("""SELECT d.published IS NULL AND v.state='failed'
-            AND v.error='document_review' AND v.disk_original
-            FROM documents d JOIN versions v ON (d.org_id,d.id)=(v.org_id,v.document_id)
-            WHERE d.id=:doc"""),
-            settings_doc,
-        )
-    with pytest.raises(DBAPIError, match="structured data"):
-        command.downgrade(config, "0066")
-    with engine.begin() as conn:
-        conn.execute(text("DELETE FROM documents WHERE id=:doc"), settings_doc)
-    fixture.unlink()
-    command.downgrade(config, "0066")
-    command.upgrade(config, "0067")
-    with TestClient(app) as client:
-        assert client.get("/api/v1/health").status_code == 503
-    program_bytes = b"title = 'Atlas' # MASKED\n"
-    program_doc = {
-        "org": org,
-        "doc": uuid4(),
-        "user": user,
-        "storage": uuid4(),
-        "size": len(program_bytes),
-        "digest": hashlib.sha256(program_bytes).digest(),
-    }
-    with engine.begin() as conn:
-        conn.execute(
-            text("""INSERT INTO documents(org_id,id,title,latest,published)
-                   VALUES(:org,:doc,'source code files',1,1)"""),
-            program_doc,
-        )
-        conn.execute(
-            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,
-                         state,profile,storage,sha256) VALUES
-            (:org,:doc,1,:user,'py',:size,'ready','fixture',:storage,:digest)"""),
-            program_doc,
-        )
-    with pytest.raises(RuntimeError, match="private volume"):
-        command.upgrade(config, "0068")
-    fixture = Path(os.environ["FILES_DIR"]) / str(program_doc["storage"])
-    fixture.write_bytes(program_bytes.replace(b"Atlas", b"Wrong"))
-    with pytest.raises(RuntimeError, match="private volume"):
-        command.upgrade(config, "0068")
-    fixture.write_bytes(program_bytes)
-    command.upgrade(config, "0068")
-    with engine.begin() as conn:
-        assert conn.scalar(
-            text("""SELECT d.published IS NULL AND v.state='failed'
-            AND v.error='document_review' AND v.disk_original
-            FROM documents d JOIN versions v ON (d.org_id,d.id)=(v.org_id,v.document_id)
-            WHERE d.id=:doc"""),
-            program_doc,
-        )
-    with pytest.raises(DBAPIError, match="source code files"):
-        command.downgrade(config, "0067")
-    with engine.begin() as conn:
-        conn.execute(text("DELETE FROM documents WHERE id=:doc"), program_doc)
-    fixture.unlink()
-    command.downgrade(config, "0067")
-    command.upgrade(config, "0068")
+    for parent_rev, revision, reason, ext, data in (
+        ("0065", "0066", "AsciiDoc", "adoc", b"= Atlas\n\n// MASKED\nPublic"),
+        ("0066", "0067", "structured data", "yaml", b"support: Atlas # MASKED\n"),
+        ("0067", "0068", "source code files", "py", b"title = 'Atlas' # MASKED\n"),
+        (
+            "0068",
+            "0069",
+            "XML files",
+            "xml",
+            b"<guide><title>Atlas<draft-comment>MASKED</draft-comment></title></guide>",
+        ),
+    ):
+        check_reader_upgrade(config, org, user, parent_rev, revision, reason, ext, data)
     with engine.begin() as conn:
         old_tex_format = conn.scalar(
             text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),

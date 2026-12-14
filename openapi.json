@@ -1993,7 +1993,7 @@
             "type": "integer"
           },
           "items": {
-            "description": "Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record. Log events and program blocks have no neighbors.",
+            "description": "Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record or XML element. Log events and program blocks have no neighbors.",
             "items": {
               "$ref": "#/components/schemas/SectionLine"
             },
@@ -8833,6 +8833,25 @@
             ],
             "description": "Logical address of a scalar in a structured data or configuration file."
           },
+          "element": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 312,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absolute XML path as expanded names, each followed by its one-based ordinal among siblings of the same name.",
+            "title": "Element"
+          },
           "heading": {
             "description": "Nearest heading block, or zero for structured values and text before the first heading.",
             "maximum": 1200.0,
@@ -8952,6 +8971,25 @@
                 "type": "null"
               }
             ]
+          },
+          "element": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 312,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absolute XML path as expanded names, each followed by its one-based ordinal among siblings of the same name.",
+            "title": "Element"
           },
           "level": {
             "anyOf": [
@@ -31585,27 +31623,27 @@
           {
             "adapter": "xml",
             "citation": {
-              "en": "Section and passage",
-              "fr": "Section et passage"
+              "en": "Element path, heading and physical lines",
+              "fr": "Chemin de l\u2019\u00e9l\u00e9ment, titre et lignes physiques"
             },
             "container": "text",
             "dependencies": [
               "defusedxml"
             ],
             "excluded": {
-              "en": "External entities and linked resources",
-              "fr": "Entit\u00e9s externes et ressources li\u00e9es"
+              "en": "Metadata, comments, hidden elements and embedded drawings. DTDs, complex styles and inclusions rejected.",
+              "fr": "M\u00e9tadonn\u00e9es, commentaires, \u00e9l\u00e9ments masqu\u00e9s et sch\u00e9mas incorpor\u00e9s. DTD, styles complexes et inclusions refus\u00e9s."
             },
             "extensions": [
               "xml"
             ],
             "group": "web",
             "included": {
-              "en": "XML element text",
-              "fr": "Texte des \u00e9l\u00e9ments XML"
+              "en": "XML element text and headings, namespaces and repeated element positions.",
+              "fr": "Texte et titres des \u00e9l\u00e9ments XML, espaces de noms et rang des \u00e9l\u00e9ments r\u00e9p\u00e9t\u00e9s."
             },
             "media_type": "application/xml",
-            "preview": "text",
+            "preview": "lines",
             "supports_ocr": false
           },
           {

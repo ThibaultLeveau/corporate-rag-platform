@@ -7,12 +7,19 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import library
-from service.blocks import DataAddress, Lines, Section, WordRole
+from service.blocks import DataAddress, Lines, Section, WordRole, XmlPath
 from service.errors import Problem
 from service.visibility import Visibility
 
 
 class SectionLine(BaseModel):
+    element: XmlPath | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        exclude_if=lambda value: value is None,
+        description="Absolute XML path as expanded names, each followed by its one-based ordinal among siblings of the same name.",
+    )
     data: DataAddress | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -38,7 +45,7 @@ class CitedSection(BaseModel):
     items: list[SectionLine] = Field(
         min_length=1,
         max_length=9,
-        description="Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record. Log events and program blocks have no neighbors.",
+        description="Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record or XML element. Log events and program blocks have no neighbors.",
     )
 
 
@@ -60,6 +67,7 @@ def read(db: Session, rights: Visibility, passage: UUID) -> CitedSection:
           AND b.location->'data'->'record' IS NOT DISTINCT FROM a.location->'data'->'record'
           AND (a.location->>'role'<>'event' OR b.id=a.block_id)
           AND (a.location->'program' IS NULL OR b.id=a.block_id)
+          AND ((b.location->'element') - (-1)) IS NOT DISTINCT FROM ((a.location->'element') - (-1))
           AND b.location->'heading'=a.location->'heading'
           AND b.location->'path'=a.location->'path'
           AND CAST(b.location->>'block' AS int) BETWEEN :target-4 AND :target+4
@@ -96,6 +104,7 @@ def read(db: Session, rights: Visibility, passage: UUID) -> CitedSection:
                 level=loc.level,
                 lines=loc.lines,
                 data=loc.data,
+                element=loc.element,
                 text=row.normalized,
             )
         )

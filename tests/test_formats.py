@@ -57,7 +57,7 @@ SAMPLES = {
     "html": b"<html><body><h2>Atlas</h2><p>Support</p><script>MASKED</script><div hidden>MASKED</div></body></html>",
     "htm": b'<p>Atlas<img src="https://example.invalid/ghost"></p><p style="display: none">MASKED</p>',
     "eml": b"Subject: Atlas\r\nContent-Type: multipart/mixed; boundary=X\r\n\r\n--X\r\nContent-Type: text/html\r\n\r\n<p>Support</p>\r\n--X\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=x.txt\r\n\r\nMASKED\r\n--X--\r\n",
-    "xml": b"<manual><code>Atlas</code></manual>",
+    "xml": document("xml"),
     "dita": b'<topic id="a"><title>Atlas</title><body><p>Support</p></body><draft-comment>MASKED</draft-comment></topic>',
     "ditamap": b'<map><topicref navtitle="Atlas" href="https://example.invalid/a.dita"/></map>',
     "json": b'{"team":"Atlas"}',

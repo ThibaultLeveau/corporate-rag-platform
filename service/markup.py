@@ -5,9 +5,6 @@ from collections.abc import Iterator
 from email import policy
 from email.parser import BytesParser
 from html.parser import HTMLParser
-from xml.etree.ElementTree import Element
-
-from defusedxml.ElementTree import fromstring
 
 from service.blocks import Chunk
 from service.segments import Block, clean, split
@@ -147,52 +144,3 @@ def mail(data: bytes) -> Iterator[Chunk]:
         yield from split(
             Block((subject + "\n" if subject else "") + payload, subject or None)
         )
-
-
-DRAWINGS = {"svg", "mxfile", "mxGraphModel"}
-
-
-def xml(text: str) -> Iterator[Chunk]:
-    root = fromstring(text, forbid_dtd=True)
-    # Never route a diagram through the generic XML text walker:
-    # inactive or covered labels require the visual evidence checks.
-    if root.tag.split("}")[-1] in DRAWINGS:
-        raise ValueError("invalid_file")
-    for n in root.iter():
-        if n.tag.split("}")[-1] in DRAWINGS:
-            tail = n.tail
-            n.clear()
-            n.tail = tail
-    section = None
-    paragraphs: list[str] = []
-
-    def walk(node: Element, depth: int) -> Iterator[Chunk]:
-        nonlocal section, paragraphs
-        if depth > 64:
-            raise ValueError("parser_limit")
-        name = node.tag.split("}")[-1]
-        if name in {
-            "script",
-            "style",
-            "metadata",
-            "prolog",
-            "draft-comment",
-            "required-cleanup",
-        }:
-            return
-        if name in {"title", "navtitle"}:
-            yield from split(Block(" ".join(paragraphs), section))
-            section = " ".join(node.itertext()).strip()
-            paragraphs = [section]
-            return
-        if node.get("navtitle"):
-            paragraphs.append(node.attrib["navtitle"])
-        if node.text and node.text.strip():
-            paragraphs.append(name + " " + node.text.strip())
-        for child in node:
-            yield from walk(child, depth + 1)
-            if child.tail and child.tail.strip():
-                paragraphs.append(child.tail.strip())
-
-    yield from walk(root, 0)
-    yield from split(Block(" ".join(paragraphs), section))

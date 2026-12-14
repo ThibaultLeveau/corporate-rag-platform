@@ -166,7 +166,7 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
 
             yield from data_sources.read(text_sources.decode(data, preserve=True), fmt)
             return
-        text = text_sources.decode(data, preserve=fmt == "txt")
+        text = text_sources.decode(data, preserve=fmt in ("txt", "xml"))
         if adapter == "delimited":
             yield from cells(delimited(text, fmt))
         elif adapter == "html":
@@ -182,9 +182,9 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
 
             yield from epub.xhtml(text)
         elif adapter == "xml":
-            from service import markup
+            from service import xml_sources
 
-            yield from markup.xml(text)
+            yield from xml_sources.chunks(text)
         elif adapter == "asciidoc":
             from service import asciidoc, handbook
 
