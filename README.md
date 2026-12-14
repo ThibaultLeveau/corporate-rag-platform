@@ -104,6 +104,10 @@ In Documents, open Actions for a file with two ready versions. A contributor can
 
 ### Bibliothèque / Library
 
+**0081.** Après une coupure pendant la création d’un dossier, l’enregistrement d’une question témoin ou sa relance, réessayez dans la même fenêtre sans changer la saisie. Dans l’API, conservez la même `Idempotency-Key`. Une nouvelle clé démarre une nouvelle opération. Après le premier reçu, un retour à 0080 demande la restauration de la base, des fichiers et des images de la même sauvegarde.
+
+**0081.** If the connection drops while creating a folder, saving a test question or rerunning a check, retry in the same dialog without changing the input. In the API, keep the same `Idempotency-Key`. A new key starts a new operation. After the first receipt, returning to 0080 requires restoring database, files and images from the same backup.
+
 Dans Documents, utilisez **Titre ou contenu** et **Filtres**. Le texte vient uniquement de la version publiée. Les vues **À vérifier** et **À revoir** distinguent une intervention sur l’extraction d’une échéance de révision. Ouvrez **Accès** pour comprendre les droits et, si vous contribuez, déclarer la langue. Après sauvegarde, installez la révision 0021. Le retour à 0020 refuse de perdre une déclaration. Vérifiez le [parcours](http://127.0.0.1:8417/aide?lang=fr#catalogue-filters) et la [référence](http://127.0.0.1:8417/docs/api?lang=fr#list_facets) sur l’instance isolée avec `make check`.
 
 In Documents, use **Title or content** and **Filters**. Text comes exclusively from the published version. **Needs attention** identifies extraction issues and **Due for review** lists review deadlines. Select **Access** to check your rights and, as a contributor, declare the language. Back up before applying revision 0021. Downgrading to 0020 refuses to discard language declarations. Verify the [workflow](http://127.0.0.1:8417/aide?lang=en#catalogue-filters) and [reference](http://127.0.0.1:8417/docs/api?lang=en#list_facets) on the isolated instance with `make check`.

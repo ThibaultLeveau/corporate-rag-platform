@@ -71,13 +71,30 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
     "Atlas / Ingénierie / Plateforme / API",
   );
   await screen("folders");
+  const foldersSent: string[] = [];
+  await page.route(/\/organizations\/[^/]+\/folders$/, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    foldersSent.push(route.request().headers()["idempotency-key"] ?? "");
+    if (foldersSent.length !== 1) return route.continue();
+    expect((await route.fetch()).status()).toBe(201);
+    await route.abort("connectionreset");
+  });
+  await button(t.save).press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText(t.deliveryUnknown);
+  await expect(label(t.folderName)).toHaveValue("Opérations");
+  await button(t.save).focus();
+  await screen("folder-recovery");
   await button(t.save).press("Enter");
   await expect(page.locator(".pathTrail")).toHaveText("APIOpérations");
+  expect(foldersSent[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(foldersSent).toEqual([foldersSent[0], foldersSent[0]]);
   await button(t.newFolder).click();
   await expect(label(t.audience)).toBeDisabled();
   await label(t.folderName).fill("Astreinte");
   await button(t.save).click();
   await expect(page.locator(".pathTrail")).toContainText("Astreinte");
+  expect(foldersSent[2]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(foldersSent[2]).not.toBe(foldersSent[0]);
   await button(t.import).click();
   await expect(label(t.audience)).toBeDisabled();
   await label(t.files).setInputFiles([
