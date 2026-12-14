@@ -210,6 +210,10 @@ def test_rows_across_spreadsheet_readers(
     target = proof["items"][proof["target"] - proof["offset"]]
     assert target["passage_id"] == cited["id"]
     assert target["cell"] == cited["location"] and target["cell"]["value"] == value
+    # The forbidden numeric value can also occur in a random passage UUID.
+    for item in proof["items"]:
+        identifier = item.pop("passage_id")
+        assert str(UUID(identifier)) == identifier
     assert "MASKED" not in str(proof) and "12345" not in str(proof)
 
 
