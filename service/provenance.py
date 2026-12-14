@@ -21,6 +21,7 @@ from service.blocks import (
     Chunk,
     Location,
     ReadingMethod,
+    Section,
 )
 from service.errors import Problem
 from service.segments import MAX_CHARS, clean
@@ -95,6 +96,13 @@ def describe(chunk: Chunk, *, article: bool) -> tuple[BlockType, ReadingMethod]:
             method = "corrected"
         elif region.confidence is not None:
             method = "ocr"
+    if (
+        isinstance(loc, Section)
+        and loc.lines
+        and not loc.heading
+        and loc.role == "paragraph"
+    ):
+        return "paragraph", method
     if loc:
         return loc.kind, method
     return ("section" if chunk.section else "paragraph"), method
@@ -134,7 +142,16 @@ def persist(
             # unlinkable. Number only truly identical siblings, never all rows.
             signature = hashlib.sha256(
                 json.dumps(
-                    [kind, method, chunk.page, chunk.section, location, raw],
+                    # Keep untitled paragraph IDs stable when another paragraph
+                    # is inserted above them, including across version upgrades.
+                    [
+                        kind,
+                        method,
+                        chunk.page,
+                        chunk.section,
+                        None if kind == "paragraph" else location,
+                        raw,
+                    ],
                     ensure_ascii=False,
                 ).encode()
             ).hexdigest()

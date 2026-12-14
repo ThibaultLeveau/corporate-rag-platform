@@ -31494,8 +31494,8 @@
           {
             "adapter": "plain",
             "citation": {
-              "en": "Passage",
-              "fr": "Passage"
+              "en": "Heading path, block number and source lines",
+              "fr": "Chemin des titres, num\u00e9ro de bloc et lignes de la source"
             },
             "container": "text",
             "dependencies": [],
@@ -31508,11 +31508,11 @@
             ],
             "group": "text",
             "included": {
-              "en": "Plain text by paragraph",
-              "fr": "Texte par paragraphe"
+              "en": "Plain text paragraphs and headings underlined with = or -",
+              "fr": "Texte par paragraphe et titres soulign\u00e9s de signes = ou -"
             },
             "media_type": "text/plain",
-            "preview": "text",
+            "preview": "lines",
             "supports_ocr": false
           },
           {

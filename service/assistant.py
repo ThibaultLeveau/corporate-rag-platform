@@ -210,7 +210,7 @@ def answer_question(
                         "text": p.body,
                         **(
                             {"section": p.location.path}
-                            if isinstance(p.location, Section)
+                            if isinstance(p.location, Section) and p.location.path
                             else {}
                         ),
                     }

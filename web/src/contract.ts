@@ -25667,7 +25667,10 @@ export const documentFormats = [
   },
   {
     adapter: "plain",
-    citation: { en: "Passage", fr: "Passage" },
+    citation: {
+      en: "Heading path, block number and source lines",
+      fr: "Chemin des titres, numéro de bloc et lignes de la source",
+    },
     container: "text",
     dependencies: [],
     excluded: {
@@ -25676,9 +25679,12 @@ export const documentFormats = [
     },
     extensions: ["txt"],
     group: "text",
-    included: { en: "Plain text by paragraph", fr: "Texte par paragraphe" },
+    included: {
+      en: "Plain text paragraphs and headings underlined with = or -",
+      fr: "Texte par paragraphe et titres soulignés de signes = ou -",
+    },
     media_type: "text/plain",
-    preview: "text",
+    preview: "lines",
     supports_ocr: false,
   },
   {

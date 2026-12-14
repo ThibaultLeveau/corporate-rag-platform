@@ -91,7 +91,9 @@ def changed(fmt: str, filename: str, before: str, after: str) -> bytes:
     return xlsb.package(entries)
 
 
-@pytest.mark.parametrize("fmt", ["docx", "odt", "rtf", "doc", "pages", "tex", "latex"])
+@pytest.mark.parametrize(
+    "fmt", ["docx", "odt", "rtf", "doc", "pages", "tex", "latex", "txt"]
+)
 @pytest.mark.parametrize("question", [FR, EN])
 def test_scoped_section(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str, fmt: str
@@ -153,6 +155,10 @@ def test_scoped_section(
     context = reader.get(proof + "/section").raise_for_status().json()
     assert [item["block"] for item in context["items"]] == [5, 6, 7, 8, 9, 10]
     assert context["items"][1]["text"] == PROOF
+    if fmt == "txt":
+        assert data["location"]["lines"] == {"kind": "lines", "start": 11, "end": 11}
+        assert context["items"][2]["lines"]["start"] == 13
+        assert "VDD_IO" not in str(context)
     if fmt in ("tex", "latex"):
         lines = {"kind": "lines", "start": 13, "end": 14}
         assert data["location"]["lines"] == context["anchor"]["lines"] == lines
