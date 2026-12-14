@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service.errors import Problem
-from service.identity import digest
+from service.identity import ACTIVE_SESSION, Actor, digest
 from service.schemas import (
     Access,
     Change,
@@ -36,9 +36,7 @@ def nodes(db: Session, org: UUID, kind: Kind) -> list[NodeInfo]:
     ]
 
 
-def members(db: Session, org: UUID, user: UUID | None = None) -> list[Member]:
-    rows = db.execute(
-        text("""
+MEMBER_QUERY = """
         SELECT u.id,u.name,u.email,m.role,m.active,
           ARRAY(SELECT team_id FROM assignments a WHERE a.org_id=:org AND a.user_id=u.id ORDER BY team_id) AS teams,
           json_build_object(
@@ -47,8 +45,15 @@ def members(db: Session, org: UUID, user: UUID | None = None) -> list[Member]:
             'teams', ARRAY(SELECT team_id FROM grants g WHERE g.org_id=:org AND g.user_id=u.id AND team_id IS NOT NULL)
           ) AS grants
         FROM memberships m JOIN users u ON m.user_id=u.id
-        WHERE m.org_id=:org AND (CAST(:user AS uuid) IS NULL OR u.id=:user) ORDER BY u.name,u.id
-    """),
+        WHERE m.org_id=:org"""
+
+
+def members(db: Session, org: UUID, user: UUID | None = None) -> list[Member]:
+    rows = db.execute(
+        text(
+            MEMBER_QUERY
+            + " AND (CAST(:user AS uuid) IS NULL OR u.id=:user) ORDER BY u.name,u.id"
+        ),
         {"org": org, "user": user},
     )
     return [Member.model_validate(row) for row in rows.mappings()]
@@ -108,12 +113,52 @@ def publication_grants(member: Member, allowed: set[UUID]) -> Grants:
 
 
 def access(db: Session, org: UUID, user: UUID) -> Access:
-    personal = members(db, org, user)
-    if not personal or not personal[0].active:
+    """Background work has a principal but no browser session."""
+    return _effective_access(db, org, user, session=None)
+
+
+def session_access(db: Session, org: UUID, actor: Actor) -> Access:
+    if actor.selected != org or not actor.digest:
         raise Problem()
-    member = personal[0]
-    branches = nodes(db, org, "branches")
-    teams = [node for node in nodes(db, org, "teams") if node.id in member.teams]
+    return _effective_access(db, org, actor.id, session=actor.digest)
+
+
+# A team can change parents in the very transaction that removes a reader.
+# Never join an old assignment in memory to a newer organization tree.
+ACCESS_TREE = """
+    ), own_teams AS (
+      SELECT t.id,t.name,t.parent_id FROM teams t, subject s
+      WHERE t.org_id=:org AND t.id=ANY(s.teams)
+    ), ancestors AS (
+      SELECT b.id,b.name,b.parent_id FROM branches b JOIN own_teams t ON t.parent_id=b.id
+      WHERE b.org_id=:org
+      UNION
+      SELECT b.id,b.name,b.parent_id FROM branches b JOIN ancestors a ON a.parent_id=b.id
+      WHERE b.org_id=:org
+    )
+    SELECT row_to_json(s) AS principal,
+      COALESCE((SELECT json_agg(a ORDER BY name,id) FROM ancestors a),'[]') AS branches,
+      COALESCE((SELECT json_agg(t ORDER BY name,id) FROM own_teams t),'[]') AS teams
+    FROM subject s
+"""
+
+
+def _effective_access(
+    db: Session, org: UUID, user: UUID, *, session: str | None
+) -> Access:
+    query = (
+        "WITH RECURSIVE subject AS (" + MEMBER_QUERY + " AND u.id=:user AND m.active"
+    )
+    params: dict[str, object] = {"org": org, "user": user}
+    if session is not None:
+        query += " AND EXISTS (" + ACTIVE_SESSION + ")"
+        params["digest"] = session
+    row = db.execute(text(query + ACCESS_TREE), params).one_or_none()
+    if row is None:
+        raise Problem()
+    member = Member.model_validate(row.principal)
+    branches = [NodeInfo.model_validate(node) for node in row.branches]
+    teams = [NodeInfo.model_validate(node) for node in row.teams]
     allowed = readable(member, scopes(branches, teams))
     return Access(
         branches=[node for node in branches if node.id in allowed],

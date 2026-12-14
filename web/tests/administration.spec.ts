@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 const api = "/api/v1",
   organizations = api + "/organizations";
 const password = process.env.TEST_PASSWORD ?? "";
+const platformModel = process.env.EMBEDDING_MODEL || "fixture";
 async function data(response: APIResponse) {
   expect(response.ok(), response.url() + " " + response.status()).toBeTruthy();
   return response.json();
@@ -64,7 +65,7 @@ test("organization administration and access boundaries", async ({
   await label(t.password).fill(password);
   await button(t.connect).click();
   await nav(t.embeddings);
-  await expect(select(t.embeddings)).toHaveValue("fixture");
+  await expect(select(t.embeddings)).toHaveValue(platformModel);
   await expect(select(t.embeddings)).toBeDisabled();
   await screen("embeddings");
   const manual = await page.context().newPage();
@@ -321,7 +322,7 @@ test("organization administration and access boundaries", async ({
   await button(t.applyIndex).click();
   await button(t.rebuildIndex).click();
   await expect(dialog).toHaveCount(0);
-  await expect(select(t.embeddingModel)).toHaveValue("fixture", {
+  await expect(select(t.embeddingModel)).toHaveValue(platformModel, {
     timeout: 15000,
   });
   expect(

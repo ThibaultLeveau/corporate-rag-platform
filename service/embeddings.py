@@ -26,8 +26,11 @@ DIRECTORY = Path(os.getenv("MODEL_DIR", "/models"))
 type Vectors = list[list[float]]
 
 
+MODEL_NAMES = TypeAdapter(list[Name])
+
+
 def available() -> list[str]:
-    names = TypeAdapter(list[Name]).validate_json(os.getenv("EMBEDDING_MODELS") or "[]")
+    names = MODEL_NAMES.validate_json(os.getenv("EMBEDDING_MODELS") or "[]")
     if (DIRECTORY / "model_quantized.onnx").is_file() and (
         DIRECTORY / "tokenizer.json"
     ).is_file():
@@ -38,6 +41,10 @@ def available() -> list[str]:
 def selected(db: Session, *, exclusive: bool = False) -> str | None:
     lock = " FOR UPDATE" if exclusive else " FOR SHARE"
     value = db.scalar(text("SELECT model FROM embedding_choice WHERE singleton" + lock))
+    return platform_model(value)
+
+
+def platform_model(value: object) -> str | None:
     return str(value or os.getenv("EMBEDDING_MODEL") or "") or None
 
 
@@ -87,24 +94,31 @@ class Space:
 def configured(db: Session, org: UUID) -> Space:
     row = db.execute(
         text(
-            "SELECT embedding_provider,embedding_model FROM organizations WHERE id=:org"
+            # Lock the shared choice only if this organization uses it. Never
+            # fetch ciphertext or fall back when a dedicated key disappears.
+            """SELECT o.embedding_provider,o.embedding_model,
+                 CASE WHEN o.embedding_provider IS NULL THEN
+                   (SELECT model FROM embedding_choice WHERE singleton FOR SHARE)
+                 END AS shared_model,
+                 EXISTS (SELECT FROM provider_keys k WHERE k.org_id=o.id
+                   AND k.purpose='embedding' AND k.provider=o.embedding_provider) AS connected
+               FROM organizations o WHERE o.id=:org"""
         ),
         {"org": org},
     ).one()
     if row.embedding_provider is not None:
         dest = providers.catalog("embedding").get(row.embedding_provider)
-        if (
-            not dest
-            or row.embedding_model not in dest.models
-            or row.embedding_provider not in providers.connected(db, org, "embedding")
-        ):
+        if not dest or row.embedding_model not in dest.models or not row.connected:
             raise Problem("embedding_missing", 503)
         return Space(row.embedding_provider, row.embedding_model)
-    return platform_space(db)
+    return checked_platform(platform_model(row.shared_model))
 
 
 def platform_space(db: Session) -> Space:
-    model = selected(db)
+    return checked_platform(selected(db))
+
+
+def checked_platform(model: str | None) -> Space:
     if not model or model not in available():
         raise Problem("embedding_missing", 503)
     return Space(None, model)
