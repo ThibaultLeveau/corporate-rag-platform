@@ -14,7 +14,7 @@ import pypdfium2 as pdfium  # type: ignore[import-untyped]
 from PIL import Image, ImageChops, ImageDraw
 from pypdf import PdfReader
 
-from service import pdf_layout
+from service import pdf_grids, pdf_layout, pdf_tables
 from service.blocks import (
     CaptureSettings,
     Chunk,
@@ -304,6 +304,7 @@ def inspect_page(
         if isinstance(settings, PageSettings) and settings.force:
             # The rendered page is the only evidence for a forced read.
             texts.clear()
+        grids = pdf_grids.detect(image) if len(texts) >= 4 and not layer.warning else []
         if layer.reread and texts:
             # Text regions that failed validation remain unmasked. A full
             # pass covers suspect lines outside image objects, too.
@@ -319,7 +320,7 @@ def inspect_page(
                 number=number,
                 total=len(document),
                 status=status,
-                chunks=pdf_layout.order(texts, page_label(document, number - 1)),
+                chunks=pdf_tables.order(texts, page_label(document, number - 1), grids),
                 scanned=scanned,
                 error=error,
             )

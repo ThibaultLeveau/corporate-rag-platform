@@ -7350,11 +7350,11 @@
   {
     "id": "cited_row",
     "role": "member",
-    "fr": "Lire une ligne du même tableau de feuille ou de diapositive, par segments",
-    "en": "Read a row in the same sheet or slide table by segment",
+    "fr": "Lire une ligne du même tableau, sur la même feuille, page ou diapositive, par segments",
+    "en": "Read a row of the same table, sheet, page or slide in segments",
     "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}/row",
     "status": "200",
-    "output": "CitedRow · block, items, offset, range, row, sheet, slide, table, target, total",
+    "output": "CitedRow · block, items, offset, page, range, row, sheet, slide, table, target, total",
     "inputs": [
       {
         "name": "org_id",

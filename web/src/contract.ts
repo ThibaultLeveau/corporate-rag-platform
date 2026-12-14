@@ -2539,6 +2539,8 @@ export interface components {
       kind: "cell";
       /** Label */
       label?: string | null;
+      /** @description PDF cell value on the physical page. Table numbers restart on each page. */
+      region?: components["schemas"]["Region"] | null;
       /** Sheet */
       sheet?: string | null;
       /** Slide */
@@ -2696,6 +2698,11 @@ export interface components {
       items: components["schemas"]["CellSegment"][];
       /** Offset */
       offset: number;
+      /**
+       * Page
+       * @description One-based physical page of a PDF table.
+       */
+      page?: number | null;
       /**
        * Range
        * @description First and last visible addresses, possibly with gaps.
@@ -24858,20 +24865,20 @@ export const documentFormats = [
   {
     adapter: "pdf",
     citation: {
-      en: "Physical page, label and column when available, region",
-      fr: "Page physique, libellé et colonne si disponibles, zone",
+      en: "Physical page, label and column when available, region or table and cell",
+      fr: "Page physique, libellé et colonne si disponibles, zone ou tableau et cellule",
     },
     container: "pdf",
     dependencies: ["pypdf", "pypdfium2", "pillow"],
     excluded: {
-      en: "Annotations and interactive fields",
-      fr: "Annotations et champs interactifs",
+      en: "Annotations and interactive fields. No cell addresses for ambiguous or scanned grids.",
+      fr: "Annotations et champs interactifs. Pas d’adresse de cellule pour une grille ambiguë ou scannée.",
     },
     extensions: ["pdf"],
     group: "office",
     included: {
-      en: "PDF and PDF/A, visible text, separated columns and recognized OCR regions",
-      fr: "PDF et PDF/A, texte visible, colonnes séparées et zones OCR reconnues",
+      en: "PDF and PDF/A, visible text, columns, native tables with a complete grid and recognized OCR regions",
+      fr: "PDF et PDF/A, texte visible, colonnes, tableaux natifs à grille complète et zones OCR reconnues",
     },
     media_type: "application/pdf",
     preview: "region",

@@ -58,32 +58,6 @@ class Section(Source):
             raise ValueError("Invalid section anchor")
 
 
-class Cell(Source):
-    slide: int | None = Field(
-        default=None, ge=1, le=300, exclude_if=lambda value: value is None
-    )
-    block: int | None = Field(
-        default=None, ge=1, le=1200, exclude_if=lambda value: value is None
-    )
-    kind: Literal["cell"] = "cell"
-
-    def model_post_init(self, context: object) -> None:
-        if (self.slide is None) != (self.block is None):
-            raise ValueError("A slide table requires both a slide and a block number")
-
-    sheet: str | None = Field(default=None, max_length=160)
-    table: str | None = Field(
-        default=None,
-        min_length=1,
-        max_length=96,
-        exclude_if=lambda value: value is None,
-    )
-    address: str = Field(pattern=r"^[A-Z]{1,3}[1-9][0-9]{0,6}$")
-    heading: str | None = Field(default=None, max_length=96)
-    label: str | None = Field(default=None, max_length=96)
-    value: str = Field(min_length=1, max_length=550)
-
-
 class Slide(Source):
     block: int | None = Field(
         default=None, ge=1, le=1200, exclude_if=lambda value: value is None
@@ -169,6 +143,46 @@ class Region(Source):
             raise ValueError("Ambiguous illustration")
         if self.left >= self.right or self.top >= self.bottom:
             raise ValueError("Invalid bounds")
+
+
+class Cell(Source):
+    region: Region | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="PDF cell value on the physical page. Table numbers restart on each page.",
+    )
+    slide: int | None = Field(
+        default=None, ge=1, le=300, exclude_if=lambda value: value is None
+    )
+    block: int | None = Field(
+        default=None, ge=1, le=1200, exclude_if=lambda value: value is None
+    )
+    kind: Literal["cell"] = "cell"
+
+    def model_post_init(self, context: object) -> None:
+        if self.region is not None and (
+            self.slide is not None
+            or self.sheet is not None
+            or not self.table
+            or self.region.slide is not None
+            or self.region.illustration is not None
+            or self.region.confidence is not None
+        ):
+            raise ValueError("Ambiguous PDF table")
+        if (self.slide is None) != (self.block is None):
+            raise ValueError("A slide table requires both a slide and a block number")
+
+    sheet: str | None = Field(default=None, max_length=160)
+    table: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=96,
+        exclude_if=lambda value: value is None,
+    )
+    address: str = Field(pattern=r"^[A-Z]{1,3}[1-9][0-9]{0,6}$")
+    heading: str | None = Field(default=None, max_length=96)
+    label: str | None = Field(default=None, max_length=96)
+    value: str = Field(min_length=1, max_length=550)
 
 
 class CaptureSettings(Source):
@@ -289,6 +303,12 @@ class Chunk(Source):
             and self.location.slide != self.page
         ):
             raise ValueError("Invalid slide number")
+        if (
+            isinstance(self.location, Cell)
+            and self.location.region is not None
+            and self.page is None
+        ):
+            raise ValueError("A PDF cell requires a physical page")
         if not self.uncertain_values:
             return
         if (

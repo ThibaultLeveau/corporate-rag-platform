@@ -31,6 +31,8 @@ SELECT = (
      WHERE (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
      AND p.body=original.body AND p.section IS NOT DISTINCT FROM original.section
      AND p.location->>'kind' IS NOT DISTINCT FROM original.location->>'kind'
+     AND (original.location->'region' IS NULL OR
+        (p.location->'region' IS NOT NULL AND p.page=original.page))
      AND p.location->>'address' IS NOT DISTINCT FROM original.location->>'address'
      AND p.location->>'sheet' IS NOT DISTINCT FROM original.location->>'sheet'
      AND p.location->>'table' IS NOT DISTINCT FROM original.location->>'table'
