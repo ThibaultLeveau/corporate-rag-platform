@@ -166,17 +166,21 @@ ODS = Coverage(
     ),
     citation=describe("Feuille, cellule et ligne", "Sheet, cell and row"),
 )
-SLIDES = Coverage(
+SLIDE_CELL = describe(
+    "Diapositive, bloc et cellule du tableau", "Slide, block and table cell"
+)
+SLIDE_PICTURES = Coverage(
     included=describe(
-        "Blocs visibles dans l’ordre du diaporama, lignes et cellules de tableau",
-        "Visible blocks in presentation order, table rows and cells",
+        "Texte, tableaux et reconnaissance des captures intégrées. Jusqu’à 10 images fixes rectangulaires par diapositive.",
+        "Text, tables and recognition of embedded screenshots. Up to 10 still rectangular pictures per slide.",
     ),
     excluded=describe(
-        "Diapositives masquées, notes privées et images",
-        "Hidden slides, private notes and images",
+        "Notes, masques, diapositives et formes cachées, zones rognées ou recouvertes. Exportez en PDF les images liées ou à effets complexes.",
+        "Notes, masters, hidden slides and shapes, cropped or covered areas. Export linked pictures or complex effects to PDF.",
     ),
     citation=describe(
-        "Diapositive, bloc et cellule du tableau", "Slide, block and table cell"
+        "Diapositive, bloc, cellule ou zone de l’image.",
+        "Slide, block, cell or picture region.",
     ),
 )
 TABLE = Coverage(
@@ -388,18 +392,7 @@ RULES = (
         preview="slide",
         dependencies=("defusedxml", "pillow"),
         supports_ocr=True,
-        included=describe(
-            "Texte, tableaux et reconnaissance des captures intégrées. Jusqu’à 10 images fixes rectangulaires par diapositive.",
-            "Text, tables and recognition of embedded screenshots. Up to 10 still rectangular pictures per slide.",
-        ),
-        excluded=describe(
-            "Notes, masques, diapositives et formes cachées, zones rognées ou recouvertes. Exportez en PDF les images liées ou à effets complexes.",
-            "Notes, masters, hidden slides and shapes, cropped or covered areas. Export linked pictures or complex effects to PDF.",
-        ),
-        citation=describe(
-            "Diapositive, bloc, cellule ou zone de l’image.",
-            "Slide, block, cell or picture region.",
-        ),
+        **SLIDE_PICTURES.model_dump(),
     ),
     FormatRule(
         extensions=("ppt",),
@@ -418,7 +411,7 @@ RULES = (
             "Diapositives et formes masquées, notes, masques, images et objets incorporés. Grilles ambiguës refusées.",
             "Hidden slides and shapes, notes, masters, images and embedded objects. Ambiguous grids are rejected.",
         ),
-        citation=SLIDES.citation,
+        citation=SLIDE_CELL,
     ),
     FormatRule(
         extensions=("key",),
@@ -437,7 +430,7 @@ RULES = (
             "Diapositives ignorées, notes, masques, images, graphiques et commentaires. Documents chiffrés ou anciens refusés.",
             "Skipped slides, notes, masters, images, charts and comments. Encrypted or legacy documents are rejected.",
         ),
-        citation=SLIDES.citation,
+        citation=SLIDE_CELL,
     ),
     FormatRule(
         extensions=("odt",),
@@ -468,9 +461,9 @@ RULES = (
         media_type="application/vnd.oasis.opendocument.presentation",
         container="package",
         preview="slide",
-        dependencies=("defusedxml",),
-        supports_ocr=False,
-        **SLIDES.model_dump(),
+        dependencies=("defusedxml", "pillow"),
+        supports_ocr=True,
+        **SLIDE_PICTURES.model_dump(),
     ),
     FormatRule(
         extensions=("csv",),

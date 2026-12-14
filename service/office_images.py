@@ -13,6 +13,10 @@ def layout(archive: ZipFile, fmt: str, number: int) -> Layout:
         from service import presentation_xml
 
         return presentation_xml.layout(archive, number)
+    if fmt == "odp":
+        from service import odf_images
+
+        return odf_images.layout(archive, number)
     raise ValueError("invalid_file")
 
 

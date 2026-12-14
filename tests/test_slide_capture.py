@@ -24,7 +24,7 @@ from service.errors import Problem
 from service.schemas import Search
 from service.visibility import visibility
 from tests import fixtures
-from tests.slide_capture import LINK, PICTURE, deck
+from tests.slide_capture import LINK, PICTURE, deck, sample
 from tests.test_access import add, create, organization
 from tests.test_knowledge import assign, configured, drain, file, publish
 
@@ -74,7 +74,7 @@ def test_attachment_cannot_publish_the_heading_without_the_image() -> None:
 
 
 def recognized(
-    raw: bytes, number: int, policy: CaptureSettings, used: int = 0
+    raw: bytes, number: int, policy: CaptureSettings, used: int = 0, fmt: str = "pptx"
 ) -> ExtractedPage:
     def detect(
         image: Image.Image, settings: CaptureSettings
@@ -86,12 +86,13 @@ def recognized(
         return [scans.Line("P1 sous 15 minutes", ink, 96, "fr+en")], 0.0, image.size
 
     with patch.object(scans, "orient", side_effect=detect):
-        return office_images.read("pptx", raw, number, policy, used)
+        return office_images.read(fmt, raw, number, policy, used)
 
 
 @pytest.mark.parametrize("question", ["Quel délai pour P1 ?", "P1 response time?"])
+@pytest.mark.parametrize("kind", ["pptx", "odp"])
 def test_rank_and_revoke(
-    operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str
+    kind: str, operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str
 ) -> None:
     monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
     monkeypatch.setattr(generation, "request_provider", fixtures.reply)
@@ -105,13 +106,13 @@ def test_rank_and_revoke(
     assign(owner, org, author, [tech, sibling])
     assign(owner, org, reader, [tech])
     publish(author, org, "Private", b"SECRET P1 P1 P1 90 minutes", team_id=sibling)
-    doc = publish(author, org, "Atlas", deck(), "pptx", team_id=tech)
+    doc = publish(author, org, "Atlas", sample(kind), kind, team_id=tech)
 
     def parse(
         fmt: str, raw: bytes, policy: CaptureSettings, number: int, used: int
     ) -> ExtractedPage:
-        assert fmt == "pptx"
-        return recognized(raw, number, policy, used)
+        assert fmt == kind
+        return recognized(raw, number, policy, used, fmt)
 
     with patch.object(page_jobs, "parse_office", side_effect=parse):
         drain()
@@ -134,7 +135,7 @@ def test_rank_and_revoke(
                 for i, h in enumerate(hits[:5], 1)
                 if isinstance(h.location, Region) and "15 minutes" in h.body
             ]
-            print("Slide capture", question, hybrid, found)
+            print("Slide capture", kind, question, hybrid, found)
             ranks.append(found)
         assert ranks == [[1], [1]]
     with patch.object(generation, "complete", wraps=generation.complete) as outbound:
@@ -204,7 +205,9 @@ def test_composition_is_identical_in_ocr_and_preview() -> None:
         ingestion.extract("pptx", deck(PICTURE * 11))
 
 
+@pytest.mark.parametrize("kind", ["pptx", "odp"])
 def test_disabled_to_selective_ocr_correction_and_restore(
+    kind: str,
     operator: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -213,7 +216,7 @@ def test_disabled_to_selective_ocr_correction_and_restore(
     monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
     author, org = organization(operator)
     author.put(org + "/capture", json={"enabled": False}).raise_for_status()
-    doc = publish(author, org, "Atlas", deck(), "pptx")
+    doc = publish(author, org, "Atlas", sample(kind), kind)
     base = org + "/documents/" + doc
     v = base + "/versions/1"
     with patch.object(page_jobs, "PAGES_PER_TURN", 1):
@@ -250,7 +253,7 @@ def test_disabled_to_selective_ocr_correction_and_restore(
         v + "/recognitions", json=ticket, headers=key()
     ).raise_for_status()
     status = response.headers["Location"]
-    trial = recognized(deck(), 1, CaptureSettings(languages="fr"))
+    trial = recognized(sample(kind), 1, CaptureSettings(languages="fr"), fmt=kind)
     with patch.object(page_jobs, "parse_office", return_value=trial) as parser:
         drain()
         parser.assert_called_once()

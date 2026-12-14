@@ -14,6 +14,11 @@ for (const scenario of [
     group: "visual",
     files: ["pptx"],
   },
+  {
+    title: "Check the visible part of the P1 picture in an OpenDocument slide",
+    group: "visualodp",
+    files: ["odp"],
+  },
 ] as const)
   test(scenario.title, async ({ page, request }, info) => {
     test.setTimeout(100000);
@@ -93,20 +98,24 @@ for (const scenario of [
     let privateRegion = "";
     for (const [index, kind] of scenario.files.entries()) {
       const shared = kind !== "heic";
-      const presentation = kind === "pptx";
+      const presentation = kind === "pptx" || kind === "odp";
+      const capture = kind === "odp" ? "odp-capture" : "slide-capture";
       const title = "Atlas · " + kind.toUpperCase();
       await nav(t.documents);
       await button(t.import).press("Enter");
       await label(t.audience).selectOption({ label: t.team + " · API" });
       await label(t.files).setInputFiles({
         name: title + "." + kind,
-        mimeType: presentation
-          ? "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-          : "image/" + kind,
+        mimeType:
+          kind === "odp"
+            ? "application/vnd.oasis.opendocument.presentation"
+            : presentation
+              ? "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+              : "image/" + kind,
         buffer: readFileSync(
           process.env.FILES_DIR +
             (presentation
-              ? "/capture.pptx"
+              ? "/capture." + kind
               : kind === "gif"
                 ? "/shift.gif"
                 : "/notice.heic"),
@@ -135,7 +144,7 @@ for (const scenario of [
         await expect(dialog).toContainText(
           t.slide + " 1 · " + t.slideBlock + " 2",
         );
-        await screen("slide-capture-review");
+        await screen(capture + "-review");
         await button(t.readAgain).press("Enter");
         const choices = page.locator(".rereadPages");
         await expect(choices.getByRole("checkbox")).toHaveCount(1);
@@ -179,7 +188,7 @@ for (const scenario of [
       await expect(dialog).not.toContainText(/MASKED|SECRET|777|888|999/);
       if (shared) {
         expect(await visual()).toBe(original);
-        await screen(presentation ? "slide-capture-source" : "gif-source");
+        await screen(presentation ? capture + "-source" : "gif-source");
         privateRegion = original;
       } else {
         await expect(image).toHaveCount(0);
