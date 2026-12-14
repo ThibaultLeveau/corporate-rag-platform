@@ -14418,6 +14418,25 @@
               "title": "Revision",
               "type": "integer"
             }
+          },
+          {
+            "description": "Reuse the same UUID for the same author, organization, operation and input after a lost response. An altered target, revision, caption or file conflicts. A removed result cannot be recovered.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse the same UUID for the same author, organization, operation and input after a lost response. An altered target, revision, caption or file conflicts. A removed result cannot be recovered.",
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -14944,6 +14963,25 @@
               "format": "uuid",
               "title": "Draft Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Reuse the same UUID for the same author, organization, operation and input after a lost response. An altered target, revision, caption or file conflicts. A removed result cannot be recovered.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse the same UUID for the same author, organization, operation and input after a lost response. An altered target, revision, caption or file conflicts. A removed result cannot be recovered.",
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -20707,6 +20745,25 @@
               "format": "uuid",
               "title": "Document Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Reuse the same UUID for the same author, organization, operation and input after a lost response. An altered target, revision, caption or file conflicts. A removed result cannot be recovered.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse the same UUID for the same author, organization, operation and input after a lost response. An altered target, revision, caption or file conflicts. A removed result cannot be recovered.",
+              "title": "Idempotency-Key"
             }
           }
         ],

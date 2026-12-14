@@ -8839,7 +8839,10 @@ export interface operations {
       query: {
         revision: number;
       };
-      header?: never;
+      header?: {
+        /** @description Reuse the same UUID for the same author, organization, operation and input after a lost response. An altered target, revision, caption or file conflicts. A removed result cannot be recovered. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         draft_id: string;
@@ -9224,7 +9227,10 @@ export interface operations {
   upload_illustration_api_v1_organizations__org_id__article_drafts__draft_id__images_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse the same UUID for the same author, organization, operation and input after a lost response. An altered target, revision, caption or file conflicts. A removed result cannot be recovered. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         draft_id: string;
@@ -13313,7 +13319,10 @@ export interface operations {
   edit_article_api_v1_organizations__org_id__documents__document_id__draft_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse the same UUID for the same author, organization, operation and input after a lost response. An altered target, revision, caption or file conflicts. A removed result cannot be recovered. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         document_id: string;

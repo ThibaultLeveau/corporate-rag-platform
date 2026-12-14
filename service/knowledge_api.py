@@ -26,6 +26,7 @@ from service import (
     diagnostics,
     dita_links,
     document_requests,
+    draft_actions,
     draft_comparison,
     embeddings,
     filing,
@@ -78,6 +79,15 @@ VersionNumber = Annotated[int, Path(ge=1, le=2147483647)]
 POLL_SECONDS = 2
 DIAGNOSTIC_TRACKING = "Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action."
 CHECK_TRACKING = "Private search check. Poll while pending or running. Results are hit, miss, changed or failed."
+
+
+EditorKey = Annotated[
+    UUID | None,
+    Header(
+        alias="Idempotency-Key",
+        description="Reuse the same UUID for the same author, organization, operation and input after a lost response. An altered target, revision, caption or file conflicts. A removed result cannot be recovered.",
+    ),
+]
 
 
 ImportKey = Annotated[
@@ -1690,6 +1700,7 @@ def upload_attachment(
     ],
     db: Db,
     user: User,
+    key: EditorKey = None,
 ) -> article_attachments.Status:
     identity.limit("upload-attachment:" + str(user.id), 30)
     track(
@@ -1703,6 +1714,7 @@ def upload_attachment(
         attachment_id,
         revision,
         data,
+        key,
     )
 
 
@@ -1915,16 +1927,22 @@ def discard_draft(
 
 @router.post(draft + "/images", status_code=201)
 def upload_illustration(
-    org_id: UUID, draft_id: UUID, data: articles.ArticleImage, db: Db, user: User
+    org_id: UUID,
+    draft_id: UUID,
+    data: articles.ArticleImage,
+    db: Db,
+    user: User,
+    key: EditorKey = None,
 ) -> articles.ImageReference:
     identity.limit("image:" + str(user.id), 24)
-    articles.read(db, visibility(db, org_id, user), draft_id, data.revision)
+    request = draft_actions.Illustration(draft_id, data, key)
+    if existing := request.replay(db, visibility(db, org_id, user, lock=True)):
+        return existing
     db.close()
     raw = articles.normalized(data)
     with Session(engine) as write, write.begin():
         rights = visibility(write, org_id, user, lock=True)
-        articles.read(write, rights, draft_id, data.revision)
-        return articles.store(write, rights, draft_id, raw, data.alternative)
+        return request.store(write, rights, raw)
 
 
 @router.get(draft + "/images/{digest}", response_class=Response, responses=PNG)
@@ -1970,11 +1988,20 @@ def publish_article(
 
 @router.post(doc + "/draft")
 def edit_article(
-    org_id: UUID, document_id: UUID, data: s.RestoreVersion, db: Db, user: User
+    org_id: UUID,
+    document_id: UUID,
+    data: s.RestoreVersion,
+    db: Db,
+    user: User,
+    key: EditorKey = None,
 ) -> articles.ArticleDraft:
     identity.limit("draft:" + str(user.id), 30)
-    return articles.edit(
-        db, visibility(db, org_id, user, lock=True), document_id, data.expected_latest
+    return draft_actions.edit(
+        db,
+        visibility(db, org_id, user, lock=True),
+        document_id,
+        data.expected_latest,
+        key,
     )
 
 
