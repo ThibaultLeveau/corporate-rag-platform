@@ -130,3 +130,30 @@ test("API topics use stable anchors and link to documented operations in both la
     }
   }
 });
+
+test("The transfer example can be found and run from both API guides", () => {
+  for (const lang of ["fr", "en"] as const) {
+    const topic = topics(lang).find(
+      (item) => item.id === "guide-transfer-python",
+    );
+    expect(topic?.sections[0]?.code).toBe("make example-transfer");
+    expect(topic?.links).toEqual(
+      expect.arrayContaining([
+        "read_upload",
+        "import_report_json",
+        "show_region",
+        "get_citation",
+        "cited_row",
+      ]),
+    );
+    for (const size of ["mobile", "desktop"])
+      expect(
+        existsSync(
+          "../docs/validation/transfer-python-" + lang + "-" + size + ".png",
+        ),
+      ).toBe(true);
+  }
+  expect(readFileSync("../scripts/test.sh", "utf8")).toContain(
+    "python -m examples.transfer",
+  );
+});

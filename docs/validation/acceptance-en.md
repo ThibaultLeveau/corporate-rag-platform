@@ -8,6 +8,8 @@ For each new operation, verify the [access policy](../../tests/test_api_policy.p
 
 In `/docs/api?lang=en`, search for `document_ids /answers` and press Tab followed by Enter. The title receives focus. Verify the path parameter `org_id`, required `question` field and optional `document_ids` selection. Switch to French and check that the operation remains selected. See the [scenario](../../web/tests/api-guide.spec.ts), [desktop view](api-en-desktop.png) and [mobile view](api-en-mobile.png).
 
+In `/docs/api?lang=en`, search for `examples.transfer`, press Tab then Enter. Check the [desktop](transfer-python-en-desktop.png) and [mobile](transfer-python-en-mobile.png) views. After `make install`, run `make example-transfer`. The [script](../../examples/transfer.py) checks that only part two is missing after sign-in, that the report moves from review to two published files and that the citations resolve to the corrected region and Tarifs 2026!D12. Check denials for the report, regions and evidence. Answers and embeddings are deterministic. OCR uses the local engine.
+
 ## 1. Replay version 1.2 requests
 
 Sign in, publish a TXT file without metadata and ask about P1. Find the conversation and open its source. A strict client accepts the document without empty filing fields. A signed-out session can no longer read it. On the test stack also check the [V1 client build](../../web/check-v1.js) and its [execution](../../web/compat/consumer.ts). The same library contains an XLSX rendered as text with 149 € HT and a pending scan which cannot be downloaded. In the current application the workbook retains its format and bytes.

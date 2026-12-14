@@ -8,6 +8,8 @@ Pour toute nouvelle opération, vérifiez [la politique d’accès](../../tests/
 
 Dans `/docs/api?lang=fr`, recherchez `document_ids /answers` et appuyez sur Tab puis Entrée. Le titre reçoit le focus. Vérifiez le chemin `org_id`, le champ obligatoire `question` et la sélection facultative `document_ids`. Basculez en anglais et vérifiez que l’opération reste sélectionnée. Consultez le [scénario](../../web/tests/api-guide.spec.ts), la [vue ordinateur](api-fr-desktop.png) et la [vue mobile](api-fr-mobile.png).
 
+Dans `/docs/api?lang=fr`, recherchez `examples.transfer`, appuyez sur Tab puis Entrée. Consultez la [vue ordinateur](transfer-python-fr-desktop.png) et la [vue mobile](transfer-python-fr-mobile.png). Après `make install`, lancez `make example-transfer`. Le [script](../../examples/transfer.py) vérifie que seule la deuxième partie manque après reconnexion, que le rapport passe de la revue à deux publications et que les citations renvoient à la zone corrigée puis à Tarifs 2026!D12. Contrôlez les refus sur le rapport, les régions et les preuves. Les réponses et les embeddings sont déterministes, l’OCR utilise le moteur local.
+
 ## 1. Rejouer les requêtes de la version 1.2
 
 Connectez-vous, publiez un TXT sans métadonnées et posez une question P1. Retrouvez le fil et ouvrez sa source. Un client strict accepte le document sans champ de classement vide. Une session fermée ne peut plus le lire. Dans la pile de test, vérifiez également la [compilation du client V1](../../web/check-v1.js) et son [exécution](../../web/compat/consumer.ts). Le même catalogue contient un XLSX lu en texte avec 149 € HT et un scan en attente dont le téléchargement est refusé. Dans l’application actuelle, le classeur conserve son format et ses octets.

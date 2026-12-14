@@ -273,6 +273,20 @@ const copy = {
     lists:
       "Documents, versions et conversations acceptent offset (0) et limit (25 par défaut, 100 maximum). Filtrez les documents par title, state, branch_id ou team_id. Les passages sont paginés par 20 avec offset. La recherche hybride renvoie jusqu’à huit passages. Une conversation renvoie les 100 derniers échanges encore autorisés.",
     fail: "Les erreurs renvoient un champ code et un identifiant X-Request-ID. 400 invitation invalide, 401 session ou identifiants, 403 droits ou CSRF, 404 ressource indisponible, 409 conflit, 413 taille, 422 données, 424 refus du fournisseur (key_refused, listing_denied, generation_denied, provider_region, model_unavailable, provider_quota ou provider_limit), 429 fréquence, 502 fournisseur, 503 service. La santé répond par status.",
+    transferExample: {
+      title: "Python · Du dépôt interrompu à la citation",
+      run: "Lancer sur une instance jetable",
+      setup:
+        "Depuis la racine du dépôt, après make install, utilisez Docker Compose et la commande ci-dessous. Elle crée des comptes fictifs, un dossier Procédures dans l’équipe API et un lot de deux fichiers. Le responsable demande la relecture des scans. L’OCR est local. Les modèles de test sont déterministes.",
+      resume: "Retrouver les parties reçues",
+      receipt:
+        "Le contributeur se déconnecte après la première partie de Notice.png. Après reconnexion, read_upload donne received=[1] et missing=[2]. Le script envoie uniquement la deuxième partie, puis Prices.xlsx. Il vérifie les empreintes SHA-256, simule les deux créations et répète commit_import avec le même Idempotency-Key.",
+      verify: "Contrôler deux sources",
+      source:
+        "Le script consulte Location toutes les deux secondes pendant 60 secondes au plus par attente. Le rapport passe de review à published après correction et approbation. Vérifiez la zone de la page 1, le délai de 15 minutes et la cellule D12 de Tarifs 2026 à 149 € HT. Un lecteur extérieur à l’équipe reçoit 404 sur le rapport et les preuves.",
+      retry:
+        "Pour rejouer examples/transfer.py sur la même pile avant son arrêt, utilisez python -m examples.transfer avec BASE_URL, EMAIL et PASSWORD de son opérateur de test. Chaque exécution crée une nouvelle organisation. Sur 409, relisez la révision. Sur 422, vérifiez la partie et son empreinte. Si le délai est dépassé, consultez le rapport et l’état du traitement.",
+    },
     python:
       "Le parcours Python crée une organisation et une équipe fictives, importe, attend l’indexation, interroge le modèle et ouvre le fichier cité. Il vérifie aussi le refus du responsable non membre. make test prépare l’instance jetable et exécute ce parcours. Pour le rejouer sur celle-ci avec EMAIL et PASSWORD de son opérateur, utilisez",
   },
@@ -529,6 +543,20 @@ const copy = {
     lists:
       "Documents, versions and conversations accept offset (0) and limit (25 by default, at most 100). Filter documents by title, state, branch_id or team_id. Passages use offset with pages of 20. Hybrid search returns up to eight passages. A conversation returns the last 100 exchanges the member can still access.",
     fail: "Errors return a code field and an X-Request-ID. 400 invalid invitation, 401 session or credentials, 403 permission or CSRF, 404 unavailable resource, 409 conflict, 413 size, 422 data, 424 provider refusal (key_refused, listing_denied, generation_denied, provider_region, model_unavailable, provider_quota or provider_limit), 429 rate, 502 provider, 503 service. Health returns status.",
+    transferExample: {
+      title: "Python · From interrupted upload to citation",
+      run: "Run on a disposable instance",
+      setup:
+        "From the repository root, after make install, use Docker Compose and the command below. It creates sample accounts, a Procédures folder for the API team and a batch of two files. The owner requires review of scans. OCR runs locally. The test models are deterministic.",
+      resume: "Find the accepted parts",
+      receipt:
+        "The contributor signs out after the first part of Notice.png. After sign-in, read_upload shows received=[1] and missing=[2]. The script sends only the second part, then Prices.xlsx. It checks SHA-256 digests, previews both creations and repeats commit_import with the same Idempotency-Key.",
+      verify: "Check two sources",
+      source:
+        "The script polls Location every two seconds for at most 60 seconds per wait. The report goes from review to published after correction and approval. Check the region on page 1, the 15-minute response time and cell D12 of Tarifs 2026 at 149 € HT. A reader outside the team receives 404 for the report and the evidence.",
+      retry:
+        "To repeat examples/transfer.py on the same stack before shutdown, run python -m examples.transfer with the test operator’s BASE_URL, EMAIL and PASSWORD. Each run creates a new organization. For 409, read the current revision. For 422, check the part and its digest. On timeout, check the report and processing status.",
+    },
     python:
       "The Python walkthrough creates a sample organization and team, uploads, waits for indexing, asks a question and opens the cited file. It also checks denial for the owner outside the team. make test starts the disposable instance and runs the example. To repeat on that instance with its operator EMAIL and PASSWORD, run",
   },
@@ -616,6 +644,44 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`,
         "preview_invitation",
         "accept",
         "access",
+      ],
+    },
+    {
+      id: "guide-transfer-python",
+      title: c.transferExample.title,
+      sections: [
+        {
+          heading: c.transferExample.run,
+          text: [c.transferExample.setup],
+          code: "make example-transfer",
+        },
+        {
+          heading: c.transferExample.resume,
+          text: [c.transferExample.receipt],
+        },
+        {
+          heading: c.transferExample.verify,
+          text: [c.transferExample.source, c.transferExample.retry],
+        },
+      ],
+      links: [
+        "create_folder",
+        "set_capture",
+        "create_import",
+        "start_upload",
+        "read_upload",
+        "upload_part",
+        "complete_upload",
+        "preview_import",
+        "commit_import",
+        "get_import",
+        "import_report_json",
+        "read_review",
+        "show_region",
+        "submit_review",
+        "ask",
+        "get_citation",
+        "cited_row",
       ],
     },
     {
