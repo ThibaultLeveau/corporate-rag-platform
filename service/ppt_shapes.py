@@ -2,11 +2,12 @@
 
 import struct
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import partial
 from itertools import pairwise
 
-from service import slides
+from service import slide_images, slides
+from service.ppt_pictures import Pictures
 from service.ppt_records import Record
 from service.segments import Row
 
@@ -65,6 +66,10 @@ class Shape:
     rows: int | None = None
     box: Box | None = None
     text: str = ""
+    flags: int = 0
+    coordinate_space: Box | None = None
+    picture: dict[int, int] = field(default_factory=dict)
+    rotated: bool = False
 
     def options(self, item: Record) -> None:
         # Simple properties occupy six bytes each. Complex arrays follow
@@ -74,6 +79,12 @@ class Shape:
             raise ValueError("invalid_file")
         for code, value in struct.iter_unpack("<HI", item.data[:start]):
             prop = code & 0x3FFF
+            if 0x0100 <= prop <= 0x013F:
+                if code in self.picture:
+                    raise ValueError("invalid_file")
+                self.picture[code] = value
+            if prop == 4 and value:
+                self.rotated = True
             if prop == 0x03BF and value & 0x0102:
                 self.hidden = True
             if prop == 0x039F and value & 1:
@@ -95,26 +106,31 @@ def shape(item: Record, outlines: list[str]) -> Shape:
     if item.kind != SHAPE:
         raise ValueError("invalid_file")
     box: Record | None = None
-    for field in item.children():
-        if field.kind == FLAGS:
+    for entry in item.children():
+        if entry.kind == FLAGS:
             if result.kind >= 0:
                 raise ValueError("invalid_file")
-            result.kind = field.instance
-            if field.uint(4) & 0x18:  # deleted or embedded OLE object
+            result.kind = entry.instance
+            result.flags = entry.uint(4)
+            if result.flags & 0x18:  # deleted or embedded OLE object
                 result.hidden = True
-        elif field.kind in PROPERTIES:
-            result.options(field)
-        elif field.kind in (ANCHOR, CHILD_ANCHOR):
+        elif entry.kind == 0xF009:
+            if result.coordinate_space is not None:
+                raise ValueError("invalid_file")
+            result.coordinate_space = bounds(entry)
+        elif entry.kind in PROPERTIES:
+            result.options(entry)
+        elif entry.kind in (ANCHOR, CHILD_ANCHOR):
             if result.box is not None:
                 raise ValueError("invalid_file")
-            result.box = bounds(field)
+            result.box = bounds(entry)
             left, top, right, bottom = result.box
             if left >= right or top >= bottom:
                 result.hidden = True
-        elif field.kind == TEXTBOX:
+        elif entry.kind == TEXTBOX:
             if box:
                 raise ValueError("invalid_file")
-            box = field
+            box = entry
     if result.kind < 0:
         raise ValueError("invalid_file")
     if box and not result.hidden:
@@ -157,9 +173,25 @@ def grid(table: Shape, cells: list[Shape], _: int) -> Iterator[Row]:
         yield row, values
 
 
+def project(box: Box, space: Box, frame: slide_images.Bounds) -> slide_images.Bounds:
+    left, top, right, bottom = frame
+    x, y, r, d = slide_images.clip(box, space)
+    return (
+        left + x * (right - left),
+        top + y * (bottom - top),
+        left + r * (right - left),
+        top + d * (bottom - top),
+    )
+
+
 def group(
-    item: Record, outlines: list[str], depth: int = 0
-) -> Iterator[str | slides.Table]:
+    item: Record,
+    outlines: list[str],
+    pictures: Pictures,
+    space: Box,
+    frame: slide_images.Bounds = slide_images.FULL,
+    depth: int = 0,
+) -> Iterator[slide_images.Shape]:
     if depth > 24:
         raise ValueError("parser_limit")
     children = item.children()
@@ -169,14 +201,45 @@ def group(
     parent = shape(first, outlines)
     if parent.hidden:
         return
+    if depth:
+        if parent.box is None:
+            raise ValueError("invalid_file")
+        frame = project(parent.box, space, frame)
+        if not slide_images.intersection(frame, slide_images.FULL):
+            return
+        if parent.rotated or parent.flags & 0xC0:
+            raise ValueError("invalid_file")
     if parent.table:
         cells = [shape(cell, outlines) for cell in children]
-        yield slides.Table(partial(grid, parent, cells))
+        if any(cell.kind == 75 and not cell.hidden for cell in cells):
+            raise ValueError("invalid_file")
+        yield slide_images.Shape(frame, slides.Table(partial(grid, parent, cells)))
         return
+    if depth:
+        local = parent.coordinate_space
+        if local is None or local[2] <= local[0] or local[3] <= local[1]:
+            raise ValueError("invalid_file")
+        space = local
     for child in children:
         if child.kind == GROUP:
-            yield from group(child, outlines, depth + 1)
+            yield from group(child, outlines, pictures, space, frame, depth + 1)
         elif child.kind == SHAPE:
             block = shape(child, outlines)
-            if block.text and block.box:
-                yield block.text
+            if block.hidden:
+                continue
+            bounds = project(block.box, space, frame) if block.box else None
+            if bounds and not slide_images.intersection(bounds, slide_images.FULL):
+                continue
+            if block.kind == 75:
+                if bounds is None or block.rotated or block.text:
+                    raise ValueError("invalid_file")
+                yield slide_images.Shape(
+                    bounds, pictures.picture(block.picture, block.flags)
+                )
+            else:
+                if any(k & 0x3FFF == 0x104 for k in block.picture):
+                    raise ValueError("invalid_file")
+                # Unknown foreground geometry cannot safely uncover an image.
+                yield slide_images.Shape(
+                    None if block.rotated else bounds, block.text if block.box else None
+                )

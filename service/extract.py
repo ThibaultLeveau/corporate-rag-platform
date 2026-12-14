@@ -138,10 +138,6 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
         from service import rtf
 
         yield from rtf.rich_text(data)
-    elif adapter == "ppt":
-        from service import powerpoint
-
-        yield from powerpoint.read(data)
     elif adapter == "xlsb":
         from service import xlsb
 
@@ -247,10 +243,8 @@ def image_preview(
                 page.close()
     elif fmt in OFFICE_IMAGES and isinstance(data, bytes):
         from service import office_images
-        from service.packages import office_package
 
-        with office_package(data) as archive:
-            image = office_images.layout(archive, fmt, number).preview()
+        image = office_images.preview(fmt, data, number)
     else:
         _, _, image = next(frames(fmt, data, 100, only=number))
     return highlight(image, region, enhanced=enhanced)

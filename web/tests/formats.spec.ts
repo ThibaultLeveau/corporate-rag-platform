@@ -79,8 +79,12 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await formats.selectOption("ppt");
   await expect(dialog).toContainText("PowerPoint 97–2003");
   await expect(dialog).toContainText(
-    t === fr ? "Grilles ambiguës refusées" : "Ambiguous grids are rejected",
+    t === fr
+      ? "Grilles ambiguës, effets complexes ou images liées refusés"
+      : "Ambiguous grids, complex effects and linked pictures are rejected",
   );
+  await expect(dialog).toContainText(t === fr ? "PNG ou JPEG" : "PNG or JPEG");
+  await expect(dialog).toContainText("FR + EN");
   await formats.selectOption("key");
   await expect(dialog).toContainText("Keynote");
   await expect(dialog).toContainText(

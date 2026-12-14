@@ -463,7 +463,7 @@ def exercise(folder: Path) -> None:
         ).decode(),
         VERSION="1",
     )
-    for fmt in ("pptx", "odp"):
+    for fmt in ("pptx", "odp", "ppt"):
         env.update(
             SOURCE_FORMAT=fmt,
             PREVIEW_ONLY="true",

@@ -24741,24 +24741,24 @@ export const documentFormats = [
   {
     adapter: "ppt",
     citation: {
-      en: "Slide, block and table cell",
-      fr: "Diapositive, bloc et cellule du tableau",
+      en: "Slide, block, cell or picture region.",
+      fr: "Diapositive, bloc, cellule ou zone de l’image.",
     },
     container: "ole",
-    dependencies: ["olefile"],
+    dependencies: ["olefile", "pillow"],
     excluded: {
-      en: "Hidden slides and shapes, notes, masters, images and embedded objects. Ambiguous grids are rejected.",
-      fr: "Diapositives et formes masquées, notes, masques, images et objets incorporés. Grilles ambiguës refusées.",
+      en: "Hidden slides and shapes, notes, masters and embedded objects. Ambiguous grids, complex effects and linked pictures are rejected.",
+      fr: "Diapositives et formes masquées, notes, masques et objets incorporés. Grilles ambiguës, effets complexes ou images liées refusés.",
     },
     extensions: ["ppt"],
     group: "office",
     included: {
-      en: "PowerPoint 97–2003, visible text and rectangular tables in the latest edit",
-      fr: "PowerPoint 97–2003, textes visibles et tableaux rectangulaires de la dernière édition",
+      en: "PowerPoint 97–2003, visible text, rectangular tables and embedded PNG or JPEG screenshots in the latest edit.",
+      fr: "PowerPoint 97–2003, textes visibles, tableaux rectangulaires et captures intégrées PNG ou JPEG de la dernière édition.",
     },
     media_type: "application/vnd.ms-powerpoint",
     preview: "slide",
-    supports_ocr: false,
+    supports_ocr: true,
   },
   {
     adapter: "keynote",

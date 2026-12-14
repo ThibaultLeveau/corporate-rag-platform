@@ -19,9 +19,12 @@ for (const name of [
 CFB.utils.cfb_gc(file);
 const result = CFB.write(file, { type: "buffer" });
 const compact = CFB.read(result, { type: "buffer" });
-for (const name of ["PowerPoint Document", "Current User"]) {
+const visual = process.argv[4] === "capture";
+const streams = ["PowerPoint Document", "Current User"];
+if (visual) streams.push("Pictures");
+for (const name of streams) {
   const stream = (archive) => Buffer.from(CFB.find(archive, name).content);
   if (!stream(compact).equals(stream(CFB.read(bytes, { type: "buffer" }))))
     throw Error("The presentation changed");
 }
-writeFileSync("tests/data/atlas.ppt", result);
+writeFileSync(visual ? "tests/data/capture.ppt" : "tests/data/atlas.ppt", result);

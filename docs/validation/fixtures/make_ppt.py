@@ -10,8 +10,14 @@ from make_slides import source
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
-        input_file = folder / "atlas.fodp"
-        input_file.write_text(source(), encoding="utf-8")
+        if sys.argv[2:] == ["capture"]:
+            from tests.slide_capture import odp
+
+            input_file = folder / "atlas.odp"
+            input_file.write_bytes(odp())
+        else:
+            input_file = folder / "atlas.fodp"
+            input_file.write_text(source(), encoding="utf-8")
         subprocess.run(
             [
                 "soffice",
@@ -27,7 +33,13 @@ if __name__ == "__main__":
             timeout=60,
         )
         subprocess.run(
-            ["node", "scripts/make-ppt.cjs", sys.argv[1], str(folder / "atlas.ppt")],
+            [
+                "node",
+                "scripts/make-ppt.cjs",
+                sys.argv[1],
+                str(folder / "atlas.ppt"),
+                *sys.argv[2:],
+            ],
             check=True,
             timeout=20,
         )

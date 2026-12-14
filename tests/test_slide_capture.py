@@ -90,7 +90,7 @@ def recognized(
 
 
 @pytest.mark.parametrize("question", ["Quel délai pour P1 ?", "P1 response time?"])
-@pytest.mark.parametrize("kind", ["pptx", "odp"])
+@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt"])
 def test_rank_and_revoke(
     kind: str, operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str
 ) -> None:
@@ -205,7 +205,7 @@ def test_composition_is_identical_in_ocr_and_preview() -> None:
         ingestion.extract("pptx", deck(PICTURE * 11))
 
 
-@pytest.mark.parametrize("kind", ["pptx", "odp"])
+@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt"])
 def test_disabled_to_selective_ocr_correction_and_restore(
     kind: str,
     operator: TestClient,

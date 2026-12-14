@@ -621,6 +621,20 @@ export const fr: Task[] = [
     fix: "Si seule la transcription est disponible, vérifiez auprès du contributeur si le document est en aperçu seul. Indiquez la version, la diapositive et le bloc pour signaler un écart.",
   },
   {
+    id: "ppt-capture-source",
+    role: "member",
+    title: "Vérifier une capture dans un fichier PowerPoint 97–2003",
+    first:
+      "Dans Documents, cochez Atlas · PPT, puis choisissez Interroger la sélection. Demandez « Quel délai pour P1 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Vérifiez le délai sur l’image au repère Diapositive 1 · Bloc 2.",
+    caption:
+      "La ligne encadrée indique 15 minutes. Les autres chiffres cachés par le recadrage et le rectangle blanc restent invisibles.",
+    result:
+      "Choisissez Agrandir la zone pour contrôler les chiffres. Le numéro de diapositive reste celui du fichier, même si certaines sont masquées.",
+    fix: "Si seule la transcription est disponible, vérifiez auprès du contributeur si le document est en aperçu seul. Indiquez la version, la diapositive et le bloc pour signaler un écart.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Contrôler le tableau cité dans une présentation",
@@ -989,6 +1003,20 @@ export const fr: Task[] = [
     result:
       "Au besoin, corrigez le délai, puis choisissez Valider la version et confirmez. Relire des pages propose ici la première diapositive.",
     fix: "En cas de refus, vérifiez que la capture est intégrée. Pour un effet complexe, exportez les diapositives utiles en PDF et vérifiez le résultat avant de le charger.",
+  },
+  {
+    id: "ppt-capture-review",
+    role: "contributor",
+    title: "Relire une capture intégrée à un fichier PPT",
+    first:
+      "Dans Documents, importez le fichier PPT. Choisissez Aperçu seul si les notes ou les parties masquées du fichier doivent rester privées.",
+    second:
+      "Si les scans sont à vérifier, choisissez Vérifier le texte pour Atlas · PPT et sélectionnez le passage 2. Comparez Zone d’origine avec Texte reconnu. Utilisez les onglets sur mobile.",
+    caption:
+      "Le passage 2 sur 16 contient la ligne visible de la capture. Le premier passage contient le titre.",
+    result:
+      "Au besoin, corrigez le délai, puis choisissez Valider la version et confirmez. Relire des pages propose ici la première diapositive.",
+    fix: "En cas de refus, intégrez la capture au format PNG ou JPEG sans lien vers un fichier externe. Pour une image complexe, exportez les pages utiles en PDF et vérifiez le résultat.",
   },
   {
     id: "heif-review",
@@ -2508,6 +2536,20 @@ export const en: Task[] = [
     fix: "If you can only see the transcript, ask the contributor if the file is preview only. Provide the version, slide and block to report an issue.",
   },
   {
+    id: "ppt-capture-source",
+    role: "member",
+    title: "Check a screenshot in PowerPoint 97–2003",
+    first:
+      "In Documents, select Atlas · PPT, choose Ask about selection and ask “P1 response time?”",
+    second:
+      "Choose Open source 1. Check the response time in the image at Slide 1 · Block 2.",
+    caption:
+      "The outlined line shows 15 minutes. Other digits behind the crop and the white rectangle stay hidden.",
+    result:
+      "Choose Enlarge region to check the digits. Slide numbers follow the original file, including skipped slides.",
+    fix: "If you can only see the transcript, ask the contributor if the file is preview only. Provide the version, slide and block to report an issue.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Check a table cited in a presentation",
@@ -2872,6 +2914,20 @@ export const en: Task[] = [
     result:
       "Correct the response time if necessary, choose Approve version and confirm. Reread pages offers the first slide here.",
     fix: "If the upload fails, check that the picture is embedded. For complex effects, export the relevant slides as a PDF and check the result before uploading it.",
+  },
+  {
+    id: "ppt-capture-review",
+    role: "contributor",
+    title: "Review a picture embedded in a PPT file",
+    first:
+      "In Documents, upload the PPT file. Choose Preview only to keep notes or hidden parts of the file private.",
+    second:
+      "If scans require review, choose Review text for Atlas · PPT and select passage 2. Compare Original region with Recognized text. Use the tabs on mobile.",
+    caption:
+      "Passage 2 of 16 contains the visible line from the screenshot. The first passage contains the title.",
+    result:
+      "Correct the response time if necessary, choose Approve version and confirm. Reread pages offers the first slide here.",
+    fix: "If the file is rejected, embed a PNG or JPEG with no link to an external file. For a complex image, export the relevant slides as a PDF and check the result.",
   },
   {
     id: "heif-review",
