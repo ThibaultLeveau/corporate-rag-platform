@@ -253,6 +253,7 @@ export function sourceLabel(
         : undefined,
       loc.table ? t.pdfTable + " " + loc.table : undefined,
       t.cell + " " + loc.address,
+      loc.region.corrected ? t.reviewCorrected : undefined,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -309,6 +310,8 @@ export function sourceLabel(
     page,
     loc.page_label ? t.pageLabel + " " + loc.page_label : undefined,
     loc.field ? t.pdfField : undefined,
+    loc.grid ? t.pdfTable + " " + number(loc.grid.table) : undefined,
+    loc.grid ? t.cell + " " + loc.grid.address : undefined,
     loc.column ? t.sourceColumn + " " + number(loc.column) : undefined,
     loc.corrected ? t.reviewCorrected : undefined,
   ]

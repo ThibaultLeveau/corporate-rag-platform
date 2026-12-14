@@ -20,12 +20,19 @@ test("Inspect the printed label and the saved value of a visible PDF field", asy
   await readPdf(page, info, "fields");
 });
 
+test("Review the original OCR value before asking for the matching row", async ({
+  page,
+}, info) => {
+  await readPdf(page, info, "scan-tables");
+});
+
 async function readPdf(
   page: Page,
   info: TestInfo,
-  sample: "columns" | "tables" | "fields",
+  sample: "columns" | "tables" | "fields" | "scan-tables",
 ) {
-  const tables = sample === "tables";
+  const scan = sample === "scan-tables";
+  const tables = sample === "tables" || scan;
   const fields = sample === "fields";
   test.setTimeout(80000);
   const project = info.project.name;
@@ -56,17 +63,39 @@ async function readPdf(
   await label(t.email).fill(
     "camille@" +
       project +
-      (fields ? ".pdffields" : tables ? ".pdftables" : ".columns") +
+      (scan
+        ? ".pdfscans"
+        : fields
+          ? ".pdffields"
+          : tables
+            ? ".pdftables"
+            : ".columns") +
       ".atlas.example.com",
   );
   await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
   await button(t.connect).click();
   await documents();
-  const name = fields
-    ? "Support Atlas"
-    : tables
-      ? "Atlas Pro"
-      : "Permanence Atlas";
+  const name = scan
+    ? "Atlas · Scan"
+    : fields
+      ? "Support Atlas"
+      : tables
+        ? "Atlas Pro"
+        : "Permanence Atlas";
+  if (scan) {
+    const session = await (await page.request.get("/api/v1/session")).json();
+    expect(
+      (
+        await page.request.put(
+          "/api/v1/organizations/" + session.selected + "/capture",
+          {
+            data: { validation: "scans", languages: "fr+en" },
+            headers: { "X-CSRF-Token": session.csrf },
+          },
+        )
+      ).ok(),
+    ).toBe(true);
+  }
   const original = readFileSync(process.env.FILES_DIR + "/" + sample + ".pdf");
   await button(t.import).press("Enter");
   await label(t.audience).selectOption({ label: t.team + " · Réseau" });
@@ -80,6 +109,32 @@ async function readPdf(
   await publish.focus();
   await expect(publish).toBeFocused();
   await page.keyboard.press("Enter");
+  if (scan) {
+    await button(t.reviewOpen + " · " + name).press("Enter", {
+      timeout: 24000,
+    });
+    const jump = label(t.reviewJump);
+    await expect(jump.locator("option")).toHaveCount(50);
+    await jump.selectOption("44");
+    await expect(label(t.reviewText)).toHaveValue("149 € HT");
+    await expect(dialog).toContainText(
+      [
+        t.page + " 2",
+        t.pageLabel + " T-04",
+        t.pdfTable + " 2",
+        t.cell + " B2",
+      ].join(" · "),
+    );
+    if (project.endsWith("mobile"))
+      await button(t.reviewOriginal).press("Enter");
+    const zone = dialog.getByRole("img", { name: t.reviewVisual });
+    await expect(zone).toBeVisible();
+    await zone.evaluate((image: HTMLImageElement) => image.decode());
+    await save("pdf-scan-review");
+    await button(t.reviewApprove).press("Enter");
+    await expect(dialog).toContainText(t.reviewQuestion);
+    await button(t.reviewApprove).press("Enter");
+  }
   await expect(page.locator(".docRow .green")).toHaveCount(1, {
     timeout: 16000,
   });
@@ -148,7 +203,15 @@ async function readPdf(
     await region.evaluate((image: HTMLImageElement) => image.naturalWidth),
   ).toBeLessThan(fields ? 1601 : 750);
   await expect(button(t.reviewExpand)).toBeInViewport({ ratio: 1 });
-  await save(fields ? "pdf-field" : tables ? "pdf-table" : "pdf-columns");
+  await save(
+    scan
+      ? "pdf-scan-price"
+      : fields
+        ? "pdf-field"
+        : tables
+          ? "pdf-table"
+          : "pdf-columns",
+  );
   if (tables) {
     await button(t.viewRow).press("Enter");
     const table = dialog.locator(".sheetRow");
@@ -164,7 +227,7 @@ async function readPdf(
     await expect(table).toContainText("Pro France");
     await expect(table).toContainText("12 mois");
     await expect(dialog).not.toContainText(/(?:159|179|119) €/);
-    await save("pdf-row");
+    if (!scan) await save("pdf-row");
     await button(t.closeRow).press("Enter");
   }
   await button(t.reviewExpand).press("Enter");

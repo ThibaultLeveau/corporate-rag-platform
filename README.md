@@ -392,6 +392,10 @@ After migration 0059, upload a modern single-file Pages document after accepting
 
 ### Colonnes et libellés PDF · PDF columns and labels
 
+Pour vérifier les [tarifs numérisés](docs/validation/pdf-scans-fr.md), lancez `make check`. Dans `scan-tables.pdf`, vérifiez les deux pages, les alertes et la cellule B2 du tableau 2 en page 2 avant et après validation. Les guides couvrent la correction des libellés et la relecture privée. Alignez API et workers et sauvegardez base et fichiers ensemble avant mise à jour.
+
+To verify [scanned prices](docs/validation/pdf-scans-en.md), run `make check`. In `scan-tables.pdf`, check both pages, alerts and cell B2 in table 2 on page 2 before and after approval. The guides cover label corrections and private review copies. Align API and worker versions and back up the database and files together before updating.
+
 Pour vérifier un [formulaire PDF](docs/validation/pdf-fields-fr.md), lancez `make check`. Dans `fields.pdf`, la page 2 associe le délai P1 France à 15 minutes. Vérifiez la zone, le choix Pro et la case cochée. Choisissez **Aperçu seul** si le fichier contient des champs privés.
 
 To check a [PDF form](docs/validation/pdf-fields-en.md), run `make check`. In `fields.pdf`, page 2 pairs the French P1 response time with 15 minutes. Check the region, the Pro option and the selected checkbox. Use **Preview only** for files with private fields.
