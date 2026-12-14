@@ -83,6 +83,9 @@ if __name__ == "__main__":
     (target / "guidance.pptx").write_bytes(deck())
     for fmt in ("pptx", "odp", "ppt", "key", "docx", "odt", "rtf", "doc", "pages"):
         (target / f"capture.{fmt}").write_bytes(slide_capture.sample(fmt))
+    (target / "columns.pdf").write_bytes(
+        (Path(__file__).with_name("data") / "columns.pdf").read_bytes()
+    )
     (target / "atlas.pdf").write_bytes(pdf())
     (target / "common.pdf").write_bytes(pdf("Incident P1 : 27 minutes."))
     (target / "scan.pdf").write_bytes(pdf(None))

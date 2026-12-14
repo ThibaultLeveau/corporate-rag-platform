@@ -4,6 +4,7 @@ import ctypes
 import io
 import math
 import re
+import unicodedata
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -13,6 +14,7 @@ import pypdfium2 as pdfium  # type: ignore[import-untyped]
 from PIL import Image, ImageChops, ImageDraw
 from pypdf import PdfReader
 
+from service import pdf_layout
 from service.blocks import (
     CaptureSettings,
     Chunk,
@@ -24,7 +26,6 @@ from service.blocks import (
 )
 from service.scan_quality import has_ink
 from service.scans import MAX_EDGE, Box, pixels, scan
-from service.segments import Block, split
 
 MAX_IMAGES = 1024
 MAX_REGIONS = 10
@@ -106,10 +107,12 @@ class Layer:
     warning: LayerWarning | None = None
     reread: list[Box] = field(default_factory=list)
     checked: int = 0
+    glyphs: list[tuple[int, Box]] = field(default_factory=list)
 
     def reliable(
         self, page: Any, text: Any, start: int, raw: str, boxes: list[Box]
     ) -> bool:
+        self.glyphs.clear()
         letters = sum(not ch.isspace() for ch in raw)
         area = marked = 0
         for box in boxes:
@@ -127,8 +130,11 @@ class Layer:
         if not hidden:
             for index in range(start, start + len(raw)):
                 char = pdfium.raw.FPDFText_GetCharIndexFromTextIndex(text, index)
-                if char < 0 or raw[index - start].isspace():
+                if raw[index - start].isspace():
                     continue
+                if char < 0:
+                    hidden = True
+                    break
                 # A line can have visible ink and still contain a white or
                 # overpainted amount. Require ink within each glyph as well.
                 bounds = rectangle(page, text.get_charbox(char))
@@ -142,6 +148,7 @@ class Layer:
                 if not self.visible.crop((x, y, right, bottom)).getbbox():
                     hidden = True
                     break
+                self.glyphs.append((index - start, bounds))
                 obj = pdfium.raw.FPDFText_GetTextObject(text, char)
                 if obj and pdfium.raw.FPDFTextObj_GetTextRenderMode(obj) in (
                     pdfium.raw.FPDF_TEXTRENDERMODE_INVISIBLE,
@@ -169,27 +176,6 @@ def native(page: Any, number: int, layer: Layer) -> Iterator[Chunk]:
         if not count:
             return
         content = str(text.get_text_range())
-        rows: list[str] = []
-        boxes: list[Box] = []
-
-        def flush() -> Iterator[Chunk]:
-            if not rows:
-                return
-            location = (
-                Region(
-                    left=min(b[0] for b in boxes),
-                    top=min(b[1] for b in boxes),
-                    right=max(b[2] for b in boxes),
-                    bottom=max(b[3] for b in boxes),
-                )
-                if boxes
-                else None
-            )
-            for chunk in split(Block("\n".join(rows), page=number)):
-                yield chunk.model_copy(update={"location": location})
-            rows.clear()
-            boxes.clear()
-
         for match in re.finditer(r"[^\r\n]+", content):
             line = match[0].strip()
             if not line:
@@ -199,21 +185,8 @@ def native(page: Any, number: int, layer: Layer) -> Iterator[Chunk]:
                 rect = rectangle(page, text.get_rect(index))
                 if rect:
                     current.append(rect)
-            if not layer.reliable(page, text, match.start(), match[0], current):
-                yield from flush()
-                continue
-            if sum(map(len, rows)) + len(line) > 490 or (
-                current
-                and boxes
-                and (
-                    current[0][1] - boxes[-1][3] > 0.025
-                    or current[0][1] < boxes[-1][1] - 0.02
-                )
-            ):
-                yield from flush()
-            boxes.extend(current)
-            rows.append(line)
-        yield from flush()
+            if layer.reliable(page, text, match.start(), match[0], current):
+                yield from pdf_layout.portions(match[0], layer.glyphs, number)
     finally:
         text.close()
 
@@ -297,6 +270,25 @@ def merge(texts: list[Chunk], recognized: list[Chunk]) -> list[Chunk]:
     return result
 
 
+def page_label(document: Any, index: int) -> str | None:
+    # Query the length first. get_page_label allocates its UTF-16 buffer
+    # directly from the file's page label tree. Ignore unsafe display hints.
+    size = pdfium.raw.FPDF_GetPageLabel(document, index, None, 0)
+    if not 2 < size <= 194 or size % 2:
+        return None
+    try:
+        label = str(document.get_page_label(index))
+    except UnicodeError:
+        return None
+    if "\ufffd" in label or any(
+        unicodedata.category(c).startswith("C")
+        or unicodedata.category(c) in {"Zl", "Zp"}
+        for c in label
+    ):
+        return None
+    return label.strip() or None
+
+
 def inspect_page(
     document: Any, settings: CaptureSettings, number: int, used: int
 ) -> ExtractedPage:
@@ -327,14 +319,7 @@ def inspect_page(
                 number=number,
                 total=len(document),
                 status=status,
-                chunks=sorted(
-                    texts,
-                    key=lambda c: (
-                        (c.location.top, c.location.left)
-                        if isinstance(c.location, Region)
-                        else (1.0, 1.0)
-                    ),
-                ),
+                chunks=pdf_layout.order(texts, page_label(document, number - 1)),
                 scanned=scanned,
                 error=error,
             )
@@ -366,7 +351,9 @@ def inspect_page(
                 raise ValueError("parser_limit")
             scanned = True
             try:
-                recognized = list(scan(image, number, settings, crop))
+                recognized = list(
+                    scan(image, number, settings, crop, separate_columns=True)
+                )
             except ValueError as exc:
                 if str(exc) == "ocr_missing":
                     return report("failed", True, "ocr_missing")

@@ -13,3 +13,4 @@ services:
     command: ["python","fixtures.py"]
     volumes:
       - ./tests/fixtures.py:/app/fixtures.py:ro
+      - ./tests/data/columns.pdf:/app/columns.pdf:ro

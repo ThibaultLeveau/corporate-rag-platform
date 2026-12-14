@@ -107,11 +107,14 @@ async def reply(
             r"p1|urgent|délai|delay|priority", prompt["question"], re.IGNORECASE
         ):
             for source in prompt["passages"]:
-                headings = source.get("section")
+                # Match an explicit regional qualifier in this passage or
+                # its own heading, never in the neighboring procedure.
+                evidence = " ".join(
+                    [*source.get("section", []), source["text"]]
+                ).casefold()
                 if (
-                    headings
-                    and "france" in prompt["question"].casefold()
-                    and "france" not in " ".join(headings).casefold()
+                    "france" in prompt["question"].casefold()
+                    and "france" not in evidence
                 ):
                     continue
                 match = re.search(r"\d+ minutes", source["text"])

@@ -2,6 +2,7 @@
 
 import re
 from io import BytesIO
+from pathlib import Path
 from time import monotonic
 
 from PIL import Image, ImageDraw, ImageFont
@@ -9,7 +10,7 @@ from pillow_heif import register_heif_opener
 from pypdf import PageObject, PdfReader, PdfWriter, Transformation
 from pypdf.generic import ContentStream, DictionaryObject, NameObject
 
-from service.blocks import IMAGE_TYPES, CaptureSettings, Region
+from service.blocks import IMAGE_TYPES, CaptureSettings, PageSettings, Region
 from service.errors import Problem
 from service.ingestion import extract
 from service.page_jobs import parse_image, parse_page
@@ -476,7 +477,27 @@ def verify_invoice() -> None:
     print("Invoice review verified", item.location.confidence, date.confidence)
 
 
+def verify_columns() -> None:
+    raw = Path("/app/columns.pdf").read_bytes()
+    page = parse_page(raw, PageSettings(force=True), 2, 0)
+    assert page.status == "ocr" and page.scanned
+    observed: list[tuple[int | None, str]] = []
+    for c in page.chunks:
+        assert c.page == 2 and isinstance(c.location, Region)
+        assert c.location.page_label == "A-12" and c.location.confidence is not None
+        if "minutes" in c.body or "INC-" in c.body:
+            observed.append((c.location.column, c.body))
+    assert observed == [
+        (1, "Support P1 sous 45 minutes."),
+        (1, "Référence INC-0472"),
+        (2, "Support P1 sous 15 minutes."),
+        (2, "Référence INC-0427"),
+    ], observed
+    print("PDF columns and forced OCR verified", len(page.chunks))
+
+
 def verify() -> None:
+    verify_columns()
     measure_degraded()
     verify_invoice()
     verify_language()
