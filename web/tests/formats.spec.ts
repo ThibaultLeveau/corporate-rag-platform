@@ -56,7 +56,7 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText("DITAMAP");
   await expect(dialog).toContainText("VSDX, DRAWIO, SVG");
   await expect(dialog).toContainText("TEX, LATEX");
-  await expect(dialog).toContainText("XHTML, EML, MSG, EPUB");
+  await expect(dialog).toContainText("XHTML, EML, MSG, MBOX, EPUB");
   // Both decision buttons must fit below the expanded list at the guide sizes.
   await expect(
     dialog.getByRole("button", { name: t.import, exact: true }),
