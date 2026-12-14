@@ -27,7 +27,7 @@ def change(fmt: str, name: str, before: str, after: str) -> bytes:
     return package(entries)
 
 
-@pytest.mark.parametrize("fmt", ["docx", "odt", "rtf"])
+@pytest.mark.parametrize("fmt", ["docx", "odt", "rtf", "doc"])
 def test_inline_illustration(fmt: str) -> None:
     raw = sample(fmt)
     with pytest.raises(Problem, match="ocr_disabled"):

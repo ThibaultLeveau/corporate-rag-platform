@@ -76,6 +76,10 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText(t.macros_refused);
   await expect(dialog.getByText(t.macros_refused)).toBeInViewport({ ratio: 1 });
   await screen("format-coverage");
+  await formats.selectOption("doc");
+  await expect(dialog).toContainText("Word 97–2003");
+  await expect(dialog).toContainText("FR + EN");
+  await expect(dialog).toContainText(t.formatPictures);
   await formats.selectOption("ppt");
   await expect(dialog).toContainText("PowerPoint 97–2003");
   await expect(dialog).toContainText(

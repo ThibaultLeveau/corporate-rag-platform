@@ -167,17 +167,23 @@ def test_verified_v1_passages_keep_ids_and_originals(operator: TestClient) -> No
     assert owner.get(org + "/citations/" + old[0]["id"]).status_code == 404
 
 
+@pytest.mark.parametrize("fmt", ["docx", "doc"])
 def test_identical_attachment_blocks_never_share_neighbors(
     operator: TestClient,
+    fmt: str,
 ) -> None:
     owner, org = organization(operator)
     path = start(owner, org, markdown="Policy")
-    first = attach(owner, path, document("docx"), "First.docx")
+    first = attach(owner, path, document(fmt), "First." + fmt)
     second = attach(
         owner,
         path,
-        changed("docx", "word/document.xml", PROOF, "Another region 43 minutes."),
-        "Next.docx",
+        changed("docx", "word/document.xml", PROOF, "Another region 43 minutes.")
+        if fmt == "docx"
+        else document("doc").replace(
+            PROOF.encode("utf-16le"), PROOF.replace("15", "43").encode("utf-16le")
+        ),
+        "Next." + fmt,
         2,
     )
     doc = publish(owner, path, revision=3)
@@ -190,13 +196,14 @@ def test_identical_attachment_blocks_never_share_neighbors(
         .raise_for_status()
         .json()
     ]
+    other = "Another region 43 minutes." if fmt == "docx" else PROOF.replace("15", "43")
     ids = {
         p["origin"]["attachment"]["id"]: p["id"]
         for p in items
-        if p["body"] in (PROOF, "Another region 43 minutes.")
+        if p["body"] in (PROOF, other)
     }
     assert set(ids) == {first, second}
-    for ref, expected in [(first, PROOF), (second, "Another region 43 minutes.")]:
+    for ref, expected in [(first, PROOF), (second, other)]:
         section = (
             owner.get(org + "/citations/" + ids[ref] + "/section")
             .raise_for_status()

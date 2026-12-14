@@ -30,7 +30,12 @@ def layout(archive: ZipFile, fmt: str, number: int) -> Layout:
 
 @contextmanager
 def pages(fmt: str, data: bytes) -> Iterator[Callable[[int], "Layout | Unit"]]:
-    if fmt == "rtf":
+    if fmt == "doc":
+        from service import doc_story
+        from service.word_pictures import Document
+
+        yield Document(doc_story.parts(data)).layout
+    elif fmt == "rtf":
         from service import rtf
         from service.word_pictures import Document
 

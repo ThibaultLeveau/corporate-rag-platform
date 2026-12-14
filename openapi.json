@@ -2485,6 +2485,7 @@
             "enum": [
               "pdf",
               "docx",
+              "doc",
               "xlsx",
               "xlsb",
               "numbers",
@@ -3780,6 +3781,7 @@
               "ppt",
               "keynote",
               "rtf",
+              "doc",
               "xls",
               "xlsb",
               "numbers",
@@ -3829,6 +3831,7 @@
               "enum": [
                 "pdf",
                 "docx",
+                "doc",
                 "xlsx",
                 "xlsb",
                 "numbers",
@@ -6660,6 +6663,7 @@
             "enum": [
               "pdf",
               "docx",
+              "doc",
               "xlsx",
               "xlsb",
               "numbers",
@@ -6781,6 +6785,7 @@
             "enum": [
               "pdf",
               "docx",
+              "doc",
               "xlsx",
               "xlsb",
               "numbers",
@@ -9214,6 +9219,7 @@
             "enum": [
               "pdf",
               "docx",
+              "doc",
               "xlsx",
               "xlsb",
               "numbers",
@@ -9627,6 +9633,7 @@
             "enum": [
               "pdf",
               "docx",
+              "doc",
               "xlsx",
               "xlsb",
               "numbers",
@@ -18048,6 +18055,7 @@
                   "enum": [
                     "pdf",
                     "docx",
+                    "doc",
                     "xlsx",
                     "xlsb",
                     "numbers",
@@ -30359,6 +30367,32 @@
             "supports_ocr": true
           },
           {
+            "adapter": "doc",
+            "citation": {
+              "en": "Section, block, cell or illustration region",
+              "fr": "Section, bloc, cellule ou zone d\u2019illustration"
+            },
+            "container": "ole",
+            "dependencies": [
+              "olefile"
+            ],
+            "excluded": {
+              "en": "Word 97\u20132003 only. Dynamic fields, comments and hidden text excluded. Encryption, macros, complex tables and free-floating drawings rejected.",
+              "fr": "Word 97\u20132003 uniquement. Champs dynamiques, commentaires et texte masqu\u00e9 exclus. Chiffrement, macros, tableaux complexes et dessins libres refus\u00e9s."
+            },
+            "extensions": [
+              "doc"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Headings, lists, paragraphs, referenced notes, cells and inline PNG or JPEG images",
+              "fr": "Titres, listes, paragraphes, notes appel\u00e9es, cellules et images PNG ou JPEG align\u00e9es sur le texte"
+            },
+            "media_type": "application/msword",
+            "preview": "text",
+            "supports_ocr": true
+          },
+          {
             "adapter": "rtf",
             "citation": {
               "en": "Section, block, cell or illustration region",
@@ -32021,6 +32055,7 @@
                   "enum": [
                     "pdf",
                     "docx",
+                    "doc",
                     "xlsx",
                     "xlsb",
                     "numbers",

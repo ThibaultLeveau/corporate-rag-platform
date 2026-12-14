@@ -18,6 +18,7 @@ from tests.office import deck, odf, spreadsheet, word
 from tests.publications import RTF, XHTML, book, msg
 from tests.test_access import add, create, organization
 from tests.test_knowledge import QUESTION, assign, configured, drain, file, publish
+from tests.test_word_sources import document
 
 
 @pytest.fixture(autouse=True)
@@ -28,6 +29,7 @@ def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
 
 SAMPLES = {
     "docx": word(),
+    "doc": document("doc"),
     "epub": book(),
     "rtf": RTF,
     "msg": msg(),

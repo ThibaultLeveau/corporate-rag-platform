@@ -46,7 +46,7 @@ def transcript(
             text(
                 """SELECT id,question,answer,abstained,citations,
                     ARRAY(SELECT json_build_object('document_id',dep.document_id,'title',d.title,
-                                      'version',dep.version,'excluded_pages',v.excluded_pages,'logical_parts',v.format IN ('docx','odt','rtf'))
+                                      'version',dep.version,'excluded_pages',v.excluded_pages,'logical_parts',v.format IN ('docx','odt','rtf','doc'))
                     FROM dependencies dep JOIN documents d ON (d.org_id,d.id)=(dep.org_id,dep.document_id)
                     JOIN versions v ON (v.org_id,v.document_id,v.number)=(dep.org_id,dep.document_id,dep.version)
                     WHERE dep.org_id=t.org_id AND dep.turn_id=t.id AND cardinality(v.excluded_pages)>0
