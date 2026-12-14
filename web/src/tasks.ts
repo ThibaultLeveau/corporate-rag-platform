@@ -375,6 +375,34 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "adoc-section",
+    role: "member",
+    title: "Vérifier une procédure AsciiDoc",
+    first:
+      "Dans Documents, cochez Support · ADOC et choisissez Interroger la sélection. Demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Contrôlez le pays, la référence INC-0427 et les deux consignes qui suivent.",
+    caption:
+      "Le bloc 6 à la ligne 14 donne 15 minutes pour la France. La citation de la ligne 24 indique la durée de conservation.",
+    result:
+      "Choisissez Revenir à l’extrait pour vérifier la version. Les extensions .adoc et .asciidoc donnent les mêmes repères. Dans un tableau simple, vérifiez l’adresse et la ligne de la cellule.",
+    fix: "Si la page dépend de fichiers inclus ou d’attributs, demandez un export autonome vérifié. Les commentaires peuvent rester dans le fichier téléchargé.",
+  },
+  {
+    id: "rst-section",
+    role: "member",
+    title: "Retrouver une section reStructuredText",
+    first:
+      "Dans Documents, cochez Support · RST et choisissez Interroger la sélection. Demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Vérifiez le chemin Atlas France › Escalade et la ligne surlignée.",
+    caption:
+      "Le délai de 15 minutes figure à la ligne 15. Le titre Escalade occupe les lignes 12 et 13 avec son soulignement.",
+    result:
+      "Choisissez Revenir à l’extrait pour retrouver la version. Le lien INC-0427 est affiché sous son libellé. Le code est reproduit en texte simple.",
+    fix: "Si des étapes manquent, vérifiez le titre et les lignes du fichier avec le contributeur. Demandez un export vérifié pour une procédure répartie entre plusieurs fichiers.",
+  },
+  {
     id: "web-section",
     role: "member",
     title: "Vérifier une consigne sur une page web importée",
@@ -2726,6 +2754,34 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "adoc-section",
+    role: "member",
+    title: "Check an AsciiDoc procedure",
+    first:
+      "In Documents select Support · ADOC and choose Ask about selection. Ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Check the country, reference INC-0427 and both instructions below it.",
+    caption:
+      "Block 6 on line 14 gives 15 minutes for France. The quote on line 24 gives the retention period.",
+    result:
+      "Choose Back to excerpt to verify the version. The .adoc and .asciidoc extensions use the same references. In a simple table, check the cell address and source line.",
+    fix: "If the page depends on included files or attributes, ask for a verified standalone export. Comments can remain in the downloaded file.",
+  },
+  {
+    id: "rst-section",
+    role: "member",
+    title: "Find a reStructuredText section",
+    first:
+      "In Documents select Support · RST and choose Ask about selection. Ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Check the Atlas France › Escalade path and the highlighted line.",
+    caption:
+      "Line 15 gives the 15-minute response time. The Escalade heading and underline occupy lines 12 and 13.",
+    result:
+      "Choose Back to excerpt to return to the version. The INC-0427 link appears as a label. Code is shown as plain text.",
+    fix: "If steps are missing, check the heading and file lines with the contributor. Request a verified export for procedures spread across multiple files.",
   },
   {
     id: "web-section",
