@@ -9,6 +9,7 @@ from service import diagnostics, folders, quotas
 from service.blocks import INLINE_SIZE, LARGE_FORMATS
 from service.errors import Problem
 from service.manifest import (
+    ARCHIVES,
     FORMATS,
     BatchDetails,
     BatchInfo,
@@ -38,6 +39,7 @@ VISIBLE_BATCHES = (
         AND (f.branch_id,f.team_id) IS NOT DISTINCT FROM (d.branch_id,d.team_id)))
 ), items AS (
     SELECT b.org_id,b.id AS batch_id,b.audience,b.folder_id,i.position,i.path,i.title,i.size,
+       (b.archive_format IS NOT NULL AND NOT b.expanded) AS container,
        i.digest,i.document_id,i.version,
        CASE WHEN i.state='waiting' AND b.created>=now()-interval '24 hours' THEN u.id END AS upload_id,
        CASE WHEN i.state IN ('sent','staged') THEN i.size
@@ -63,7 +65,7 @@ VISIBLE_BATCHES = (
 SUMMARY = (
     VISIBLE_BATCHES
     + """, totals AS (
-    SELECT b.id,b.created,b.source,b.branch_id,b.team_id,b.folder_id,b.preview_only,
+    SELECT b.id,b.created,b.source,b.archive_format,b.expanded,b.branch_id,b.team_id,b.folder_id,b.preview_only,
       (array_agg(i.path ORDER BY i.position))[1] AS first_path,
       count(*) AS total,
       count(*) FILTER(WHERE i.state IN ('waiting','staged')) AS remaining,
@@ -73,7 +75,7 @@ SUMMARY = (
       count(*) FILTER(WHERE i.state IN ('failed','rejected')) AS failed,
       count(*) FILTER(WHERE i.state IN ('skipped','superseded')) AS skipped
     FROM batches b JOIN items i ON i.batch_id=b.id
-    GROUP BY b.id,b.created,b.source,b.branch_id,b.team_id,b.folder_id,b.preview_only
+    GROUP BY b.id,b.created,b.source,b.archive_format,b.expanded,b.branch_id,b.team_id,b.folder_id,b.preview_only
 ), reports AS (
     SELECT *,CASE WHEN remaining>0 THEN 'receiving' WHEN processing>0 THEN 'processing'
                   WHEN review+failed>0 THEN 'attention' ELSE 'completed' END AS status FROM totals
@@ -86,7 +88,7 @@ DETAILS = (
     VISIBLE_BATCHES
     + """, paths(position,components,depth,parent_id,audience) AS (
     SELECT i.position,string_to_array(i.path,'/'),0,i.folder_id,i.audience
-    FROM items i WHERE i.state IN ('waiting','staged') AND (CAST(:position AS integer) IS NULL OR i.position=:position)
+    FROM items i WHERE NOT i.container AND i.state IN ('waiting','staged') AND (CAST(:position AS integer) IS NULL OR i.position=:position)
     UNION ALL
     SELECT p.position,p.components,p.depth+1,f.id,p.audience FROM paths p JOIN folders f
       ON f.org_id=:org AND f.audience=p.audience AND f.archive_root IS NULL
@@ -157,6 +159,8 @@ def listing(
     ).mappings()
     return ImportPage(
         formats=sorted(FORMATS),
+        archives=list(ARCHIVES),
+        archive_mib=min(policy.file_mib, policy.batch_mib),
         large_formats=sorted(LARGE_FORMATS),
         inline_mib=min(policy.file_mib, INLINE_SIZE // quotas.MIB),
         items=[BatchInfo.model_validate(r) for r in rows],
@@ -222,6 +226,7 @@ def details(db: Session, rights: Visibility, batch: UUID) -> BatchDetails:
     info = summary(db, rights, batch)
     appendable = (
         info.source == "files"
+        and info.archive_format is None
         and info.remaining > 0
         and bool(
             db.scalar(

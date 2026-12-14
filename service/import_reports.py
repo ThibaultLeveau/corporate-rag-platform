@@ -67,6 +67,7 @@ ERRORS = frozenset(
         "ocr_failed",
         "ocr_missing",
         "parser_limit",
+        "path_conflict",
         "reindex_required",
         "too_large",
         "unsupported_format",

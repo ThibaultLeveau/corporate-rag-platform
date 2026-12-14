@@ -86,6 +86,7 @@ def test_effective_limits_roles_and_ocr(operator: TestClient) -> None:
     with patch("service.capabilities.languages", return_value={"fr", "en"}):
         data = person.get(path).json()
         assert data["limits"] == {"file_mib": 40, "batch_mib": 50, "batch_files": 20}
+        assert data["archive_mib"] == 40
         assert data["ocr_languages"] == [] and data["ocr_page_limit"] == 22
         assert select(person, path, "png")["reason"] == "ocr_disabled"
         pdf = select(person, path, "pdf")

@@ -1272,6 +1272,39 @@ def exercise(folder: Path) -> None:
         ZIP_BASE64=base64.b64encode(stream.getvalue()).decode(),
         ZIP_SHA256=hashlib.sha256(stream.getvalue()).hexdigest(),
     )
+    assert (
+        catalogue["archives"] == batches["archives"]
+        and catalogue["archive_mib"] == batches["archive_mib"]
+    )
+    source_path.write_bytes(stream.getvalue())
+    env.update(
+        ARCHIVE_NAME="Support.zip",
+        ARCHIVE_BYTES=str(source_path.stat().st_size),
+        ARCHIVE_SHA256=env["ZIP_SHA256"],
+        PART="1",
+        PART_FILE=str(source_path),
+        PART_SHA256=env["ZIP_SHA256"],
+        POSITION="1",
+    )
+    container = run("create_archive_import")
+    env["BATCH_ID"] = container["id"]
+    assert run("create_archive_import") == container and not container["expanded"]
+    env["UPLOAD_ID"] = run("start_upload")["id"]
+    assert run("upload_part")["received_bytes"] == len(stream.getvalue())
+    assert run("complete_upload")["verified"]
+    expanded = run("expand_archive")
+    assert (
+        expanded == run("expand_archive")
+        and expanded["expanded"]
+        and expanded["preview_only"]
+    )
+    assert (
+        expanded["items"][0]["path"] == "Dossier/Guide.txt"
+        and expanded["items"][0]["state"] == "staged"
+    )
+    assert run("cancel_import")["skipped"] == 1
+    run("forget_import")
+    env.pop("UPLOAD_ID")
     reserved = run("import_zip")
     env["BATCH_ID"] = reserved["id"]
     batch = run("get_import")

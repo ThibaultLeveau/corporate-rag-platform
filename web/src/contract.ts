@@ -1404,6 +1404,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/imports/archives": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create Archive Import */
+    post: operations["create_archive_import_api_v1_organizations__org_id__imports_archives_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/imports/zip": {
     parameters: {
       query?: never;
@@ -1467,6 +1484,23 @@ export interface paths {
     put?: never;
     /** Commit Import */
     post: operations["commit_import_api_v1_organizations__org_id__imports__batch_id__commit_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/imports/{batch_id}/expand": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Expand Archive */
+    put: operations["expand_archive_api_v1_organizations__org_id__imports__batch_id__expand_put"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -2120,6 +2154,23 @@ export interface components {
        */
       reindex: boolean;
     };
+    /** ArchiveImport */
+    ArchiveImport: {
+      archive: components["schemas"]["Entry"];
+      /** Branch Id */
+      branch_id?: string | null;
+      /** Folder Id */
+      folder_id?: string | null;
+      /**
+       * Preview Only
+       * @description Restrict every new file in this import to a published preview.
+       */
+      preview_only?: boolean;
+      /** Request Id */
+      request_id?: string | null;
+      /** Team Id */
+      team_id?: string | null;
+    };
     /** ArticleBlock */
     ArticleBlock: {
       /** End */
@@ -2367,6 +2418,8 @@ export interface components {
        * @default false
        */
       appendable: boolean;
+      /** Archive Format */
+      archive_format?: string | null;
       /** Branch Id */
       branch_id?: string | null;
       /**
@@ -2374,6 +2427,11 @@ export interface components {
        * Format: date-time
        */
       created: string;
+      /**
+       * Expanded
+       * @default false
+       */
+      expanded: boolean;
       /** Failed */
       failed: number;
       /** First Path */
@@ -2416,6 +2474,8 @@ export interface components {
     };
     /** BatchInfo */
     BatchInfo: {
+      /** Archive Format */
+      archive_format?: string | null;
       /** Branch Id */
       branch_id?: string | null;
       /**
@@ -2423,6 +2483,11 @@ export interface components {
        * Format: date-time
        */
       created: string;
+      /**
+       * Expanded
+       * @default false
+       */
+      expanded: boolean;
       /** Failed */
       failed: number;
       /** First Path */
@@ -3770,6 +3835,10 @@ export interface components {
     };
     /** ImportPage */
     ImportPage: {
+      /** Archive Mib */
+      archive_mib: number;
+      /** Archives */
+      archives: string[];
       /** Formats */
       formats: string[];
       /** Inline Mib */
@@ -19170,6 +19239,133 @@ export interface operations {
       };
     };
   };
+  create_archive_import_api_v1_organizations__org_id__imports_archives_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ArchiveImport"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BatchDetails"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   import_zip_api_v1_organizations__org_id__imports_zip_post: {
     parameters: {
       query?: never;
@@ -19688,6 +19884,128 @@ export interface operations {
         headers: {
           /** @description Current import batch */
           Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BatchDetails"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  expand_archive_api_v1_organizations__org_id__imports__batch_id__expand_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        batch_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
           [name: string]: unknown;
         };
         content: {

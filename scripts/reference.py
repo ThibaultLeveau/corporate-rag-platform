@@ -257,10 +257,22 @@ operations = {
         + hashlib.sha256(b"Atlas").hexdigest()
         + '"}]}',
     ),
+    "create_archive_import": (
+        "contributor",
+        "Préparer le transfert binaire d’une archive en aperçu seul",
+        "Prepare a binary archive transfer in preview-only mode",
+        "{team_id:env.TEAM_ID,preview_only:true,archive:{path:env.ARCHIVE_NAME,size:(env.ARCHIVE_BYTES|tonumber),sha256:env.ARCHIVE_SHA256}}",
+    ),
+    "expand_archive": (
+        "contributor",
+        "Ouvrir son archive vérifiée et contrôler chaque entrée avant simulation",
+        "Open your verified archive and check each entry before preview",
+        "",
+    ),
     "import_zip": (
         "contributor",
-        "Réserver le contenu d’une archive ZIP en aperçu seul",
-        "Reserve the contents of a ZIP archive in preview-only mode",
+        "Importer un ZIP en base64 en aperçu seul (compatibilité)",
+        "Import a base64 ZIP in preview-only mode (legacy)",
         "{request_id:env.REQUEST_ID,team_id:env.TEAM_ID,preview_only:true,content:env.ZIP_BASE64,sha256:env.ZIP_SHA256}",
     ),
     "add_import_items": (
@@ -1096,7 +1108,7 @@ def generate() -> None:
             command += ' -b "$JAR" -c "$JAR"'
         if role != "public" and verb != "GET":
             command += ' -H "X-CSRF-Token: $CSRF"'
-        if action in ("create_import", "import_zip"):
+        if action in ("create_import", "import_zip", "create_archive_import"):
             command += ' -H "Idempotency-Key: $REQUEST_ID"'
         if action in (
             "commit_import",

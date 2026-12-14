@@ -95,6 +95,20 @@ class ZipImport(Target):
     content: Content
 
 
+ARCHIVES = ("zip",)
+
+
+class ArchiveImport(Target):
+    archive: Entry
+
+    @field_validator("archive")
+    @classmethod
+    def container(cls, entry: Entry) -> Entry:
+        if not entry.size or "/" in entry.path or excluded(entry.path):
+            raise ValueError("Expected one non-empty archive")
+        return entry
+
+
 class Choice(s.Payload):
     action: Literal["publish", "copy", "replace", "skip", "retry"] = "publish"
     expected_document: UUID | None = None
@@ -142,6 +156,8 @@ class BatchInfo(s.Destination):
     id: UUID
     created: datetime
     source: Source
+    archive_format: str | None = None
+    expanded: bool = False
     first_path: str
     total: int
     remaining: int
@@ -165,6 +181,8 @@ class ImportPage(s.Payload):
     formats: list[str]
     large_formats: list[str]
     inline_mib: int
+    archives: list[str]
+    archive_mib: int
 
 
 @dataclass

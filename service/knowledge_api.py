@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import (
+    archive_transfers,
     article_attachments,
     article_files,
     article_links,
@@ -244,6 +245,28 @@ def create_import(
 ) -> manifest.BatchDetails:
     identity.limit("import:" + str(user.id), 20)
     return imports.prepare(db, visibility(db, org_id, user, lock=True), data, key=key)
+
+
+@router.post(batches + "/archives", status_code=201)
+def create_archive_import(
+    org_id: UUID,
+    data: manifest.ArchiveImport,
+    db: Db,
+    user: User,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+) -> manifest.BatchDetails:
+    identity.limit("archive:" + str(user.id), 20)
+    return imports.prepare(db, visibility(db, org_id, user, lock=True), data, key=key)
+
+
+@router.put(batch + "/expand")
+def expand_archive(
+    org_id: UUID, batch_id: UUID, db: Db, user: User
+) -> manifest.BatchDetails:
+    identity.limit("expand:" + str(user.id), 12)
+    return archive_transfers.expand(
+        db, visibility(db, org_id, user, lock=True), batch_id
+    )
 
 
 @router.post(batches + "/zip", status_code=201)

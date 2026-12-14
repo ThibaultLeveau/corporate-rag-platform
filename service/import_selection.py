@@ -79,6 +79,7 @@ def remove(
     item = import_views.items(db, rights, batch, position)[0]
     if (
         current.source != "files"
+        or current.archive_format is not None
         or item.state not in ("waiting", "staged", "rejected")
         or not current.remaining
     ):

@@ -21,6 +21,7 @@ from service import (
 from service import schemas as s
 from service.errors import Problem
 from service.manifest import (
+    ArchiveImport,
     BatchDetails,
     BatchInfo,
     Choice,
@@ -35,7 +36,7 @@ from service.visibility import CURRENT, Visibility
 def prepare(
     db: Session,
     rights: Visibility,
-    data: Manifest | ZipImport,
+    data: Manifest | ZipImport | ArchiveImport,
     members: list[Member] | None = None,
     *,
     key: UUID | None = None,
@@ -51,7 +52,8 @@ def prepare(
         "org": rights.org,
         "user": rights.user,
         "request": data.request_id,
-        "source": "files" if isinstance(data, Manifest) else "zip",
+        "source": "zip" if isinstance(data, ZipImport) else "files",
+        "archive": isinstance(data, ArchiveImport),
         "branch": data.branch_id,
         "team": data.team_id,
         "folder": data.folder_id,
@@ -61,7 +63,8 @@ def prepare(
     }
     prior = db.execute(
         text("""SELECT id,fingerprint FROM import_batches
-          WHERE org_id=:org AND user_id=:user AND source=:source AND request_id=:request"""),
+          WHERE org_id=:org AND user_id=:user AND source=:source AND request_id=:request
+              AND (archive_format IS NOT NULL)=:archive"""),
         params,
     ).one_or_none()
     if prior:
@@ -77,14 +80,38 @@ def prepare(
         params,
     ):
         raise Problem("import_history_full", 409)
-    files = (
-        [Member(entry, None) for entry in data.files]
-        if isinstance(data, Manifest)
-        else members
-    )
-    if not files:
-        raise Problem("invalid_file", 422)
-    rows = manifest.prepare(files, depth, quotas.limits(db, rights.org))
+    limits = quotas.limits(db, rights.org)
+    archive_format = None
+    if isinstance(data, ArchiveImport):
+        entry = data.archive
+        archive_format = entry.path.rpartition(".")[2].lower()
+        if archive_format not in manifest.ARCHIVES:
+            raise Problem("unsupported_format", 422)
+        if entry.size > limits.file_mib * quotas.MIB:
+            raise Problem("file_limit", 413)
+        if entry.size > limits.batch_mib * quotas.MIB:
+            raise Problem("import_limit", 413)
+        rows: list[dict[str, object]] = [
+            {
+                "position": 1,
+                "path": entry.path,
+                "title": entry.path[:96],
+                "size": entry.size,
+                "digest": bytes.fromhex(entry.sha256),
+                "error": None,
+                "staged": None,
+                "state": "waiting",
+            }
+        ]
+    else:
+        files = (
+            [Member(entry, None) for entry in data.files]
+            if isinstance(data, Manifest)
+            else members
+        )
+        if not files:
+            raise Problem("invalid_file", 422)
+        rows = manifest.prepare(files, depth, limits)
     quotas.reserve(
         db,
         rights.org,
@@ -95,9 +122,14 @@ def prepare(
         ],
     )
     batch = db.execute(
-        text("""INSERT INTO import_batches(org_id,user_id,request_id,source,branch_id,team_id,folder_id,fingerprint,last_position,preview_only)
-        VALUES (:org,:user,:request,:source,:branch,:team,:folder,:fingerprint,:last,:preview) RETURNING id"""),
-        {**params, "last": len(rows), "preview": data.preview_only},
+        text("""INSERT INTO import_batches(org_id,user_id,request_id,source,branch_id,team_id,folder_id,fingerprint,last_position,preview_only,archive_format)
+        VALUES (:org,:user,:request,:source,:branch,:team,:folder,:fingerprint,:last,:preview,:format) RETURNING id"""),
+        {
+            **params,
+            "last": len(rows),
+            "preview": data.preview_only,
+            "format": archive_format,
+        },
     ).scalar_one()
     add_rows(db, rights, batch, rows)
     return import_views.details(db, rights, batch)
@@ -271,6 +303,8 @@ def submit(
     db: Session, rights: Visibility, batch: UUID, position: int, decision: Choice
 ) -> ImportItem:
     info = import_views.summary(db, rights, batch)
+    if info.archive_format and (not info.expanded or decision.content is not None):
+        raise Problem("conflict", 409)
     item = import_views.items(db, rights, batch, position)[0]
     params = {"org": rights.org, "batch": batch, "position": position}
     if decision.action == "retry":
