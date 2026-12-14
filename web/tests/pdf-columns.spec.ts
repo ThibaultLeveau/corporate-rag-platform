@@ -5,16 +5,28 @@ import { fr, en } from "../src/i18n";
 test("Read the correct column and physical page of a labeled PDF/A by keyboard", async ({
   page,
 }, info) => {
-  await readPdf(page, info, false);
+  await readPdf(page, info, "columns");
 });
 
 test("Inspect the cited PDF price on the correct page and table by keyboard", async ({
   page,
 }, info) => {
-  await readPdf(page, info, true);
+  await readPdf(page, info, "tables");
 });
 
-async function readPdf(page: Page, info: TestInfo, tables: boolean) {
+test("Inspect the printed label and the saved value of a visible PDF field", async ({
+  page,
+}, info) => {
+  await readPdf(page, info, "fields");
+});
+
+async function readPdf(
+  page: Page,
+  info: TestInfo,
+  sample: "columns" | "tables" | "fields",
+) {
+  const tables = sample === "tables";
+  const fields = sample === "fields";
   test.setTimeout(80000);
   const project = info.project.name;
   const t = project.startsWith("fr") ? fr : en;
@@ -44,16 +56,18 @@ async function readPdf(page: Page, info: TestInfo, tables: boolean) {
   await label(t.email).fill(
     "camille@" +
       project +
-      (tables ? ".pdftables" : ".columns") +
+      (fields ? ".pdffields" : tables ? ".pdftables" : ".columns") +
       ".atlas.example.com",
   );
   await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
   await button(t.connect).click();
   await documents();
-  const name = tables ? "Atlas Pro" : "Permanence Atlas";
-  const original = readFileSync(
-    process.env.FILES_DIR + (tables ? "/tables.pdf" : "/columns.pdf"),
-  );
+  const name = fields
+    ? "Support Atlas"
+    : tables
+      ? "Atlas Pro"
+      : "Permanence Atlas";
+  const original = readFileSync(process.env.FILES_DIR + "/" + sample + ".pdf");
   await button(t.import).press("Enter");
   await label(t.audience).selectOption({ label: t.team + " · Réseau" });
   await label(t.files).setInputFiles({
@@ -102,7 +116,9 @@ async function readPdf(page: Page, info: TestInfo, tables: boolean) {
           t.pdfTable + " 2",
           t.cell + " B2",
         ].join(" · ")
-      : t.page + " 2 · " + t.pageLabel + " A-12 · " + t.sourceColumn + " 2",
+      : fields
+        ? t.page + " 2 · " + t.pageLabel + " S-02 · " + t.pdfField
+        : t.page + " 2 · " + t.pageLabel + " A-12 · " + t.sourceColumn + " 2",
   );
   if (tables) {
     const evidence = dialog.getByRole("table", { name: t.cell + " B2" });
@@ -111,6 +127,13 @@ async function readPdf(page: Page, info: TestInfo, tables: boolean) {
     await expect(evidence.getByRole("columnheader").last()).toHaveText(
       "Tarif / Price 2026",
     );
+  } else if (fields) {
+    const evidence = dialog.getByRole("table", { name: t.pdfField });
+    await expect(evidence.getByRole("cell")).toHaveText("15 minutes");
+    await expect(evidence.getByRole("rowheader")).toHaveText(
+      "Délai P1 France / P1 delay",
+    );
+    await expect(dialog).not.toContainText(/EXCLUDED|internal_/);
   } else
     await expect(dialog.locator("blockquote")).toHaveText(
       "France Support P1 sous 15 minutes. Référence INC-0427",
@@ -123,9 +146,9 @@ async function readPdf(page: Page, info: TestInfo, tables: boolean) {
   await region.evaluate((image: HTMLImageElement) => image.decode());
   expect(
     await region.evaluate((image: HTMLImageElement) => image.naturalWidth),
-  ).toBeLessThan(750);
+  ).toBeLessThan(fields ? 1601 : 750);
   await expect(button(t.reviewExpand)).toBeInViewport({ ratio: 1 });
-  await save(tables ? "pdf-table" : "pdf-columns");
+  await save(fields ? "pdf-field" : tables ? "pdf-table" : "pdf-columns");
   if (tables) {
     await button(t.viewRow).press("Enter");
     const table = dialog.locator(".sheetRow");

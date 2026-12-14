@@ -3359,6 +3359,26 @@ export interface components {
       /** Trail */
       trail: components["schemas"]["Folder"][];
     };
+    /** FormField */
+    FormField: {
+      /** Checked */
+      checked?: boolean | null;
+      /**
+       * Label
+       * @description Printed caption on the same PDF page, never the internal field name or tooltip.
+       */
+      label: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "text" | "choice" | "checkbox" | "radio";
+      /**
+       * Value
+       * @description Displayed value confirmed against the saved normal appearance.
+       */
+      value: string;
+    };
     /** FormatRule */
     FormatRule: {
       /**
@@ -4814,6 +4834,8 @@ export interface components {
        * @default false
        */
       corrected: boolean;
+      /** @description Verified visible PDF widget and its printed label. */
+      field?: components["schemas"]["FormField"] | null;
       /**
        * Illustration
        * @description Visible illustration in reading order within this document or attachment. Page denotes the logical part, not printed pagination.
@@ -24865,20 +24887,20 @@ export const documentFormats = [
   {
     adapter: "pdf",
     citation: {
-      en: "Physical page, label and column when available, region or table and cell",
-      fr: "Page physique, libellé et colonne si disponibles, zone ou tableau et cellule",
+      en: "Physical page, label and column when available, region, field and value or table and cell",
+      fr: "Page physique, libellé et colonne si disponibles, zone, champ et valeur ou tableau et cellule",
     },
     container: "pdf",
     dependencies: ["pypdf", "pypdfium2", "pillow"],
     excluded: {
-      en: "Annotations and interactive fields. No cell addresses for ambiguous or scanned grids.",
-      fr: "Annotations et champs interactifs. Pas d’adresse de cellule pour une grille ambiguë ou scannée.",
+      en: "Comments, hidden or protected fields, values without a printed label or reliable appearance, XFA. No cell addresses for ambiguous or scanned grids.",
+      fr: "Commentaires, champs cachés ou protégés, valeurs sans libellé imprimé ou sans apparence fiable, XFA. Pas d’adresse de cellule pour une grille ambiguë ou scannée.",
     },
     extensions: ["pdf"],
     group: "office",
     included: {
-      en: "PDF and PDF/A, visible text, columns, native tables with a complete grid and recognized OCR regions",
-      fr: "PDF et PDF/A, texte visible, colonnes, tableaux natifs à grille complète et zones OCR reconnues",
+      en: "PDF and PDF/A, visible text, columns, native tables with a complete grid, verifiable AcroForm fields and recognized OCR regions",
+      fr: "PDF et PDF/A, texte visible, colonnes, tableaux natifs à grille complète, champs AcroForm vérifiables et zones OCR reconnues",
     },
     media_type: "application/pdf",
     preview: "region",

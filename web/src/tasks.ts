@@ -375,6 +375,19 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "pdf-field",
+    role: "member",
+    title: "Lire la valeur d’un formulaire PDF",
+    first:
+      "Dans Documents, cochez Support Atlas. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1. Comparez le libellé et la valeur au champ encadré. Pour le lire en détail, choisissez Agrandir la zone.",
+    caption: "La page 2, libellée S-02, indique 15 minutes pour la France.",
+    result:
+      "Le libellé provient du texte imprimé. Le délai belge reste sur sa propre page. Une case indique si l’option est sélectionnée.",
+    fix: "Si la valeur manque, demandez au contributeur une copie PDF où les champs sont imprimés et relus. En aperçu seul, le lecteur dispose du texte. Protégez les originaux contenant des champs privés.",
+  },
+  {
     id: "pdf-table",
     role: "member",
     title: "Vérifier le tarif d’un tableau PDF",
@@ -2573,6 +2586,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "pdf-field",
+    role: "member",
+    title: "Read a PDF form value",
+    first:
+      "In Documents select Support Atlas. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1. Compare the label and value against the outlined field. Choose Enlarge region for a closer look.",
+    caption:
+      "Page 2, labeled S-02, gives a 15-minute response time for France.",
+    result:
+      "The label comes from printed text. The Belgian response time stays on its own page. A checkbox indicates whether the option is selected.",
+    fix: "For missing values, ask the contributor for a PDF copy with printed and verified fields. Preview only provides the text to readers. Protect originals containing private fields.",
   },
   {
     id: "pdf-table",

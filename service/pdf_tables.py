@@ -46,6 +46,7 @@ def read(
             or column not in range(1, len(grid.xs))
             or r.right > grid.xs[column]
             or r.bottom > grid.ys[row]
+            or r.field is not None
             or r.confidence is not None
             or not chunk.fragment
             or chunk.fragment.text != chunk.body

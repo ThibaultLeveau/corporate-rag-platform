@@ -89,7 +89,34 @@ class ScanAdjustment(Source):
             raise ValueError("Invalid scan adjustment")
 
 
+class FormField(Source):
+    type: Literal["text", "choice", "checkbox", "radio"]
+    label: str = Field(
+        min_length=1,
+        max_length=160,
+        description="Printed caption on the same PDF page, never the internal field name or tooltip.",
+    )
+    value: str = Field(
+        min_length=1,
+        max_length=360,
+        description="Displayed value confirmed against the saved normal appearance.",
+    )
+    checked: bool | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    def model_post_init(self, context: object) -> None:
+        if self.type in ("checkbox", "radio"):
+            if self.checked is None or self.value != ("☑" if self.checked else "☐"):
+                raise ValueError("Invalid visible control state")
+        elif self.checked is not None:
+            raise ValueError("Unexpected control state")
+
+
 class Region(Source):
+    field: FormField | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Verified visible PDF widget and its printed label.",
+    )
     page_label: str | None = Field(
         default=None,
         min_length=1,
@@ -133,6 +160,13 @@ class Region(Source):
     corrected: bool = False
 
     def model_post_init(self, context: object) -> None:
+        if self.field is not None and (
+            self.confidence is not None
+            or self.slide is not None
+            or self.illustration is not None
+            or self.corrected
+        ):
+            raise ValueError("Ambiguous PDF control")
         if (self.page_label is not None or self.column is not None) and (
             self.slide is not None or self.illustration is not None
         ):
@@ -164,6 +198,7 @@ class Cell(Source):
             self.slide is not None
             or self.sheet is not None
             or not self.table
+            or self.region.field is not None
             or self.region.slide is not None
             or self.region.illustration is not None
             or self.region.confidence is not None
@@ -309,6 +344,10 @@ class Chunk(Source):
             and self.page is None
         ):
             raise ValueError("A PDF cell requires a physical page")
+        if isinstance(self.location, Region) and self.location.field is not None:
+            control = self.location.field
+            if self.page is None or self.body != control.label + "\n" + control.value:
+                raise ValueError("Inconsistent PDF field")
         if not self.uncertain_values:
             return
         if (

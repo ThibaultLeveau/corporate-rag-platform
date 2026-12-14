@@ -308,11 +308,38 @@ export function sourceLabel(
   return [
     page,
     loc.page_label ? t.pageLabel + " " + loc.page_label : undefined,
+    loc.field ? t.pdfField : undefined,
     loc.column ? t.sourceColumn + " " + number(loc.column) : undefined,
     loc.corrected ? t.reviewCorrected : undefined,
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+export function FieldEvidence({ value }: { value: Model["FormField"] }) {
+  const { t } = useText();
+  return (
+    <table className="cellEvidence" aria-label={t.pdfField}>
+      <thead>
+        <tr>
+          <th scope="col">{t.fieldCaption}</th>
+          <th scope="col">{t.cellValue}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">{value.label}</th>
+          <td>
+            {value.checked == null
+              ? value.value
+              : value.checked
+                ? t.fieldChecked
+                : t.fieldUnchecked}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  );
 }
 
 export function CellEvidence({ value }: { value: Model["Cell"] }) {

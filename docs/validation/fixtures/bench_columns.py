@@ -23,6 +23,13 @@ def measure(path: Path) -> None:
         assert result == page and result.status == "native"
     elapsed = 1000 * (time.process_time() - cpu)
     expected = "France\nSupport P1 sous 15 minutes.\nRéférence INC-0427"
+    if path.name == "fields.pdf":
+        print(
+            "fields",
+            sum("field" in (c.model_dump()["location"] or {}) for c in page.chunks),
+        )
+        assert not any("EXCLUDED" in c.body for c in page.chunks)
+        expected = "Délai P1 France / P1 delay\n15 minutes"
     if path.name == "tables.pdf":
         print(
             "Cells",

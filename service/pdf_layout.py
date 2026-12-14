@@ -158,7 +158,8 @@ def combine(lines: list[Line]) -> Iterator[Chunk]:
         fragment = line.chunk.fragment
         # Preserve edit boundaries and offsets of any already-split source.
         single = (
-            line.region.confidence is not None
+            line.region.field is not None
+            or line.region.confidence is not None
             or not fragment
             or fragment.text != line.chunk.body
         )
