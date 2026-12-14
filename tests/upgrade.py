@@ -1203,6 +1203,23 @@ def upgrade_originals(org: UUID) -> None:
         ).scalar_one()
     command.upgrade(config, "0076")
     command.upgrade(config, "0077")
+    command.upgrade(config, "0078")
+    receipt = uuid4()
+    with engine.begin() as conn:
+        assert not conn.scalar(text("SELECT count(*) FROM move_previews"))
+        conn.execute(
+            text("""INSERT INTO move_confirmations(org_id,user_id,request_id,fingerprint,selection,audiences,summary)
+             VALUES(:org,:user,:key,sha256('input'),sha256('selected'),'[]','{}')"""),
+            {**keys, "key": receipt},
+        )
+    with pytest.raises(DBAPIError, match="move confirmations"):
+        command.downgrade(config, "0077")
+    with engine.begin() as conn:
+        conn.execute(
+            text("DELETE FROM move_confirmations WHERE request_id=:key"),
+            {"key": receipt},
+        )
+    command.downgrade(config, "0077")
     with engine.begin() as conn:
         conn.execute(
             text("UPDATE import_batches SET archive_format='7z' WHERE id=:id"),

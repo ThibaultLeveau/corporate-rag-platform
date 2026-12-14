@@ -173,6 +173,7 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   if (!mobile) {
     await page.locator(".selectedRow").dragTo(treeButton("Opérations"));
     await expect(dialog).toContainText(t.destination);
+    await expect(label(t.audience)).toHaveCount(0);
     await button(t.previewAccess).click();
     await expect(dialog).toContainText(t.scopeUnchanged);
     await button(t.confirmMove).click();
@@ -235,12 +236,48 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await tree(t.subfolders + " · API");
   await tree(t.folderOptions + " · Opérations");
   await button(t.transfer).press("Enter");
+  await expect(label(t.audience)).toHaveCount(0);
+  await expect(dialog).toContainText(
+    t.sourceAudience + " · " + t.team + " · API",
+  );
+  await page.keyboard.press("Escape");
+  await tree(t.folderOptions + " · Opérations");
+  await button(t.changeAudience).press("Enter");
+  await expect(label(t.audience)).toBeFocused();
+  await expect(label(t.audience)).toHaveValue("-");
+  await expect(button(t.previewAccess)).toBeDisabled();
   await label(t.audience).selectOption({ label: t.branch + " · Ingénierie" });
   await button(t.previewAccess).press("Enter");
   await expect(dialog.locator("dd")).toHaveText(["1", "0"]);
+  await expect(dialog).toContainText(t.planUntil);
+  await button(t.confirmAudience).focus();
+  await expect(button(t.confirmAudience)).toBeFocused();
+  await expect(button(t.confirmAudience)).toBeInViewport({ ratio: 1 });
   await screen("transfer");
-  await button(t.confirmMove).press("Enter");
+  let attempts = 0;
+  let previous = "";
+  await page.route("**/library/moves", async (route) => {
+    const command = route.request();
+    expect(command.postDataJSON().intent).toBe("transfer");
+    const id = await command.headerValue("Idempotency-Key");
+    expect(id).toBeTruthy();
+    attempts++;
+    if (attempts === 1) {
+      previous = id ?? "";
+      const success = await route.fetch();
+      expect(success.status()).toBe(200);
+      await route.fulfill({ status: 503, json: { code: "unavailable" } });
+    } else {
+      expect(id).toBe(previous);
+      await route.continue();
+    }
+  });
+  await button(t.confirmAudience).press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText(t.unavailable);
+  await expect(dialog.locator("dd")).toHaveText(["1", "0"]);
+  await button(t.confirmAudience).press("Enter");
   await expect(dialog).toHaveCount(0);
+  expect(attempts).toBe(2);
   await expect(page.locator(".docRow .audience")).toHaveText([
     "Ingénierie",
     "Ingénierie",

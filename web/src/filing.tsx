@@ -5,6 +5,7 @@ import {
   FolderPlus,
   PenLine,
   Trash2,
+  UsersRound,
 } from "lucide-react";
 import {
   api,
@@ -14,6 +15,7 @@ import {
   type Org,
   type Model,
   Failure,
+  reason,
 } from "./client";
 import {
   Actions,
@@ -42,7 +44,11 @@ export type Filing =
   | { action: "new"; parent?: Directory }
   | { action: "archive" | "release"; batch: Batch }
   | { action: "tags"; docs: Model["Document"][] }
-  | { action: "move"; batch: Batch; target?: Directory };
+  | { action: "move" | "transfer"; batch: Batch; target?: Directory };
+
+export function audiences(batch: Batch) {
+  return new Set((batch.folder ? [batch.folder] : batch.docs).map(scopeKey));
+}
 
 type Props = {
   org: Org;
@@ -87,8 +93,15 @@ export function FilingDialog({
         : "-",
   );
   const writable = editors.some((o) => o.key === audience);
-  if (value.action === "move")
-    return <Transfer {...props} batch={value.batch} target={value.target} />;
+  if (value.action === "move" || value.action === "transfer")
+    return (
+      <Transfer
+        {...props}
+        transfer={value.action === "transfer"}
+        batch={value.batch}
+        target={value.target}
+      />
+    );
   if (value.action === "release" || value.action === "archive")
     return (
       <Archiving
@@ -169,6 +182,16 @@ export function FilingDialog({
             <FolderInput />
             {t.transfer}
           </button>
+          {editors.some((o) => o.key !== scopeKey(node)) && (
+            <button
+              onClick={() =>
+                set({ action: "transfer", batch: { folder: node } })
+              }
+            >
+              <UsersRound />
+              {t.changeAudience}
+            </button>
+          )}
           <button
             onClick={() => set({ action: "archive", batch: { folder: node } })}
           >
@@ -280,17 +303,26 @@ function Transfer({
   org,
   batch,
   target,
+  transfer,
   editors,
   close,
   finish,
-}: Props & { batch: Batch; target?: Directory }) {
+}: Props & { transfer: boolean; batch: Batch; target?: Directory }) {
   const { t, number } = useText(),
     work = useWork(),
     folders = useFolders(org);
-  const from = batch.folder ?? batch.docs?.[0];
-  const [audience, choose] = useState(scopeKey(target ?? from ?? {}));
+  const sourceKeys = audiences(batch);
+  const from = editors.filter((o) => sourceKeys.has(o.key));
+  const options = transfer
+    ? editors.filter((o) => sourceKeys.size !== 1 || !sourceKeys.has(o.key))
+    : from;
+  const [audience, choose] = useState(
+    target ? scopeKey(target) : transfer ? "-" : (from[0]?.key ?? "-"),
+  );
+  const valid = options.some((o) => o.key === audience);
   const [folder, select] = useState(target?.root ? "" : (target?.id ?? ""));
-  const [preview, set] = useState<Model["MoveImpact"]>();
+  const [plan, set] = useState<{ impact: Model["MoveImpact"]; key: string }>();
+  const preview = plan?.impact;
   const choices = (folders.value ?? []).filter(
     (f) =>
       f.editable &&
@@ -306,33 +338,47 @@ function Transfer({
     work.clear();
   }
   return (
-    <Modal title={t.transfer} close={close} busy={work.busy}>
+    <Modal
+      title={transfer ? t.changeAudience : t.transfer}
+      close={close}
+      busy={work.busy}
+    >
       <Form
         submit={() =>
           work.run(async () => {
-            if (folder && !current) throw new Failure("not_found");
-            const body = { source: source(batch), destination };
-            if (!preview) {
-              set(
-                await read(
+            if (!valid || (folder && !current)) throw new Failure("not_found");
+            const body: Model["Move"] = {
+              intent: transfer ? "transfer" : "relocate",
+              source: source(batch),
+              destination,
+            };
+            if (!plan) {
+              set({
+                key: crypto.randomUUID(),
+                impact: await read(
                   api.POST(
                     "/api/v1/organizations/{org_id}/library/moves/preview",
                     { params: params(org.id), body },
                   ),
                 ),
-              );
+              });
               return;
             }
             try {
               await read(
                 api.POST("/api/v1/organizations/{org_id}/library/moves", {
-                  params: params(org.id),
-                  body: { ...body, confirmation: preview.confirmation },
+                  params: {
+                    ...params(org.id),
+                    header: { "Idempotency-Key": plan.key },
+                  },
+                  body: { ...body, confirmation: plan.impact.confirmation },
                 }),
               );
-              finish("moved", "");
+              finish(transfer ? "audienceChanged" : "moved", "");
             } catch (error) {
-              set(undefined);
+              // Keep the original proof and retry key when the reply is lost.
+              if (!["unavailable", "rate_limit"].includes(reason(error)))
+                set(undefined);
               throw error;
             }
           })
@@ -340,32 +386,38 @@ function Transfer({
       >
         <Selection batch={batch} />
         <div className="stack">
+          <small className="audiencePath">
+            {t.sourceAudience} · {from.map((o) => o.label).join(", ")}
+          </small>
           <strong>{t.destination}</strong>
-          <ScopeSelect
-            items={editors}
-            value={audience}
-            publishing
-            disabled={work.busy}
-            change={(value) => {
-              choose(value);
-              select("");
-              reset();
-            }}
-          />
-          {folders.value ? (
-            <FolderChoice
-              items={choices}
-              folder={folder}
+          {transfer && (
+            <ScopeSelect
+              items={options}
+              value={audience}
+              publishing
               disabled={work.busy}
-              change={(id) => {
-                select(id);
+              change={(value) => {
+                choose(value);
+                select("");
                 reset();
               }}
-              root={t.rootFolder}
             />
-          ) : (
-            <Loading state={folders} />
           )}
+          {valid &&
+            (folders.value ? (
+              <FolderChoice
+                items={choices}
+                folder={folder}
+                disabled={work.busy}
+                change={(id) => {
+                  select(id);
+                  reset();
+                }}
+                root={t.rootFolder}
+              />
+            ) : (
+              <Loading state={folders} />
+            ))}
         </div>
         {preview && (
           <div role="status" className="impact">
@@ -395,12 +447,17 @@ function Transfer({
               </p>
             )}
             <p>{preview.changes_audience ? t.moveWarning : t.scopeUnchanged}</p>
+            <small>{t.planUntil}</small>
           </div>
         )}
         <Feedback work={work} />
         {folders.value && (
-          <Actions busy={work.busy} close={close}>
-            {preview ? t.confirmMove : t.previewAccess}
+          <Actions busy={work.busy} close={close} disabled={!valid}>
+            {preview
+              ? transfer
+                ? t.confirmAudience
+                : t.confirmMove
+              : t.previewAccess}
           </Actions>
         )}
       </Form>

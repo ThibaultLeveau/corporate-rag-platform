@@ -272,8 +272,13 @@ def exercise(folder: Path) -> None:
     assert run("folder_path")["trail"][-1]["id"] == env["FOLDER_ID"]
     assert run("update_tags")["ok"]
     assert run("list_tags")["items"] == ["support"]
-    env["MOVE_CONFIRMATION"] = run("preview_transfer")["confirmation"]
-    assert run("move_resources")["documents"] == 1
+    move = run("preview_transfer")
+    assert move["expires"] and not move["changes_audience"] and move["documents"] == 1
+    env.update(MOVE_CONFIRMATION=move["confirmation"], IDEMPOTENCY_KEY=str(uuid4()))
+    assert run("move_resources") == move
+    assert run("move_resources") == move
+    env["MOVE_CONFIRMATION"] = "0" * 64
+    assert run("move_resources", 409)["code"] == "conflict"
     env["ARCHIVED"] = "true"
     assert run("update_archive")["ok"]
     run("get_document", 404)

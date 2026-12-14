@@ -190,10 +190,14 @@ def preview_transfer(org_id: UUID, data: s.Move, db: Db, user: User) -> s.MoveIm
 
 @router.post(org + "/library/moves")
 def move_resources(
-    org_id: UUID, data: s.ConfirmMove, db: Db, user: User
+    org_id: UUID,
+    data: s.ConfirmMove,
+    db: Db,
+    user: User,
+    key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> s.MoveImpact:
     identity.limit("move:" + str(user.id), 60)
-    return filing.transfer(db, visibility(db, org_id, user, lock=True), data)
+    return filing.transfer(db, visibility(db, org_id, user, lock=True), data, key)
 
 
 @router.put(org + "/library/archive")

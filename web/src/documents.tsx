@@ -22,6 +22,7 @@ import {
   FilePenLine,
   FolderPlus,
   FolderInput,
+  UsersRound,
   Tags,
   Archive,
   X,
@@ -83,7 +84,7 @@ import {
   type Directory,
   type Focus,
 } from "./folders";
-import { FilingDialog, type Batch, type Filing } from "./filing";
+import { audiences, FilingDialog, type Batch, type Filing } from "./filing";
 import type { Initial } from "./imports";
 import { Diagnostic } from "./diagnostics";
 import {
@@ -209,6 +210,7 @@ export function Documents({
   const selection = rows?.filter((d) => picked.includes(d.id)) ?? [];
   const valid = !!picked.length && selection.length === picked.length;
   const editable = valid && selection.every((d) => d.editable);
+  const selectedAudiences = audiences({ docs: selection });
   const close = () => open(undefined);
   const finish = () => {
     close();
@@ -269,7 +271,15 @@ export function Documents({
       dragging.current &&
       e.dataTransfer.types.includes("application/x-corporate-library")
     ) {
-      file({ action: "move", batch: dragging.current, target });
+      const sources = audiences(dragging.current);
+      file({
+        action:
+          sources.size === 1 && sources.has(scopeKey(target))
+            ? "move"
+            : "transfer",
+        batch: dragging.current,
+        target,
+      });
     }
     dragging.current = undefined;
   }
@@ -537,14 +547,27 @@ export function Documents({
                     <Tags />
                     {t.tags}
                   </button>
-                  <button
-                    onClick={() =>
-                      file({ action: "move", batch: { docs: selection } })
-                    }
-                  >
-                    <FolderInput />
-                    {t.transfer}
-                  </button>
+                  {selectedAudiences.size === 1 && (
+                    <button
+                      onClick={() =>
+                        file({ action: "move", batch: { docs: selection } })
+                      }
+                    >
+                      <FolderInput />
+                      {t.transfer}
+                    </button>
+                  )}
+                  {(selectedAudiences.size > 1 ||
+                    editors.some((o) => !selectedAudiences.has(o.key))) && (
+                    <button
+                      onClick={() =>
+                        file({ action: "transfer", batch: { docs: selection } })
+                      }
+                    >
+                      <UsersRound />
+                      {t.changeAudience}
+                    </button>
+                  )}
                 </>
               )}
               {editable && (

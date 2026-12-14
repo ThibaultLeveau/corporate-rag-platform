@@ -2875,6 +2875,11 @@ export interface components {
       /** Confirmation */
       confirmation: string;
       destination: components["schemas"]["MoveTarget"];
+      /**
+       * Intent
+       * @description Relocate requires an unchanged audience. Transfer requires a new audience. Omit only for older clients.
+       */
+      intent?: ("relocate" | "transfer") | null;
       source: components["schemas"]["ResourceBatch"];
     };
     /** ConfirmReview */
@@ -4351,6 +4356,11 @@ export interface components {
     /** Move */
     Move: {
       destination: components["schemas"]["MoveTarget"];
+      /**
+       * Intent
+       * @description Relocate requires an unchanged audience. Transfer requires a new audience. Omit only for older clients.
+       */
+      intent?: ("relocate" | "transfer") | null;
       source: components["schemas"]["ResourceBatch"];
     };
     /** MoveImpact */
@@ -4363,6 +4373,12 @@ export interface components {
       confirmation: string;
       /** Documents */
       documents: number;
+      /**
+       * Expires
+       * Format: date-time
+       * @description PostgreSQL deadline for first use of the one-time confirmation.
+       */
+      expires: string;
       /** Folders */
       folders: number;
       /** Gained */
@@ -22018,7 +22034,9 @@ export interface operations {
   move_resources_api_v1_organizations__org_id__library_moves_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
       };
