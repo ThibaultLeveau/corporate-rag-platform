@@ -672,6 +672,10 @@ export const fr = {
   archiveReleased: "Sélection désarchivée",
   emptyArchive: "Aucun élément archivé pour cette audience.",
   transfer: "Déplacer",
+  changeAudience: "Changer d’audience",
+  audienceChanged: "Audience modifiée",
+  sourceAudience: "Audience actuelle",
+  confirmAudience: "Confirmer le transfert",
   previewAccess: "Vérifier les accès",
   destination: "Destination",
   moved: "Déplacement effectué",
@@ -1240,7 +1244,7 @@ export const fr = {
     "Retirez d’abord les affectations, les délégations et les éléments rattachés.",
   cycle: "Impossible de déplacer cet élément dans sa propre arborescence.",
   preview_required:
-    "Les accès ont changé. Vérifiez une nouvelle fois le déplacement.",
+    "L’aperçu a expiré ou la situation a changé. Vérifiez à nouveau les accès.",
   branch_required: "Choisissez une branche.",
   protected_owner:
     "Seul le responsable peut gérer ses propres équipes. Son rôle est protégé.",
@@ -1928,6 +1932,10 @@ export const en: typeof fr = {
   archiveReleased: "Items unarchived",
   emptyArchive: "No archived items for this audience.",
   transfer: "Move",
+  changeAudience: "Change audience",
+  audienceChanged: "Audience changed",
+  sourceAudience: "Current audience",
+  confirmAudience: "Confirm transfer",
   previewAccess: "Review access",
   destination: "Destination",
   moved: "Move complete",
@@ -2483,7 +2491,8 @@ export const en: typeof fr = {
     "This account is already a member. Check access under Members.",
   in_use: "Remove assignments, grants and dependent items first.",
   cycle: "You cannot move an item into its own subtree.",
-  preview_required: "Access changed. Review the move again.",
+  preview_required:
+    "The preview expired or something changed. Review access again.",
   branch_required: "Select a branch.",
   protected_owner:
     "Only owners can manage their own teams. Their role is protected.",

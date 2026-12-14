@@ -2313,16 +2313,16 @@ export const fr: Task[] = [
   {
     id: "transfer",
     role: "contributor",
-    title: "Vérifier les accès avant un déplacement",
+    title: "Changer l’audience d’un dossier ou d’une sélection",
     first:
-      "Dans les actions du dossier Opérations, choisissez Déplacer. Sélectionnez Branche · Ingénierie et À la racine. Pour des fichiers, cochez les lignes ou faites-les glisser sur le dossier cible.",
+      "Dans les actions du dossier Opérations ou après avoir coché les fichiers, choisissez Changer d’audience. Sélectionnez Branche · Ingénierie et À la racine. Pour classer sans changer de lecteurs, utilisez Déplacer.",
     second:
-      "Choisissez Vérifier les accès. Contrôlez le nombre de lecteurs qui gagnent ou perdent l’accès, puis choisissez Confirmer le déplacement.",
+      "Choisissez Vérifier les accès. Lisez les gains et pertes d’accès, le nombre de dossiers, de documents et de pièces jointes. Choisissez Confirmer le transfert dans les dix minutes.",
     caption:
       "Simulation pour deux dossiers et deux documents avec un nouveau lecteur",
     result:
       "Le dossier, ses descendants et les documents changent d’audience ensemble. Seule la version publiée reste consultable après un changement d’audience.",
-    fix: "Si les droits ont changé, relancez la simulation. Si des fichiers sont en échec, corrigez-les avant le transfert.",
+    fix: "Si la réponse est interrompue, gardez la fenêtre ouverte et confirmez à nouveau. Si le délai est dépassé ou les droits ont changé, vérifiez de nouveau les accès. Corrigez les fichiers en échec avant le transfert.",
   },
   {
     id: "archive",
@@ -4865,16 +4865,16 @@ export const en: Task[] = [
   {
     id: "transfer",
     role: "contributor",
-    title: "Review access before a move",
+    title: "Change the audience of a folder or selection",
     first:
-      "Open Folder actions for Opérations and choose Move. Select Branch · Ingénierie and At the root. For files, check the rows or drag them to the destination folder.",
+      "Open Folder actions for Opérations or check the files, then choose Change audience. Select Branch · Ingénierie and At the root. To organize files within one audience, use Move.",
     second:
-      "Choose Review access. Check how many readers will gain or lose access, then choose Confirm move.",
+      "Choose Review access. Review readers gaining or losing access and the number of folders, documents and attachments. Choose Confirm transfer within ten minutes.",
     caption:
       "Preview for two folders and two documents with one additional reader",
     result:
       "The folder, its descendants and their documents change audience together. Only the published version remains visible when the audience changes.",
-    fix: "If permissions have changed, run the preview again. Resolve any failed uploads before transferring files.",
+    fix: "If the connection drops, keep the dialog open and confirm again. After ten minutes or a permission change, review access again. Resolve failed uploads before transferring files.",
   },
   {
     id: "archive",
