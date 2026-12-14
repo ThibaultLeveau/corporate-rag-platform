@@ -144,7 +144,11 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
         from service.packages import office_package
 
         with office_package(data) as archive:
-            if adapter == "epub":
+            if adapter == "numbers":
+                from service import numbers
+
+                yield from numbers.workbook(archive)
+            elif adapter == "epub":
                 from service import epub
 
                 yield from epub.chapters(archive)

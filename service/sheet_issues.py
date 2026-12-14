@@ -27,6 +27,7 @@ class SheetIssues:
         columns: dict[int, CellIssueKind],
         *,
         repeats: int = 1,
+        table: str | None = None,
     ) -> None:
         if not columns:
             return
@@ -44,6 +45,7 @@ class SheetIssues:
                 self.samples.append(
                     CellIssue(
                         sheet=clean(sheet),
+                        table=table,
                         address=column_name(column) + str(number),
                         reason=reason,
                     )

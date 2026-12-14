@@ -18,6 +18,10 @@ def fixtures() -> None:
                 for fmt, data in {
                     "xlsx": price_book.workbook(),
                     "xlsb": xlsb.workbook(),
+                    "numbers": Path(__file__)
+                    .with_name("data")
+                    .joinpath("atlas.numbers")
+                    .read_bytes(),
                     "xls": excel.binary(),
                     "ods": office.odf("ods"),
                     "csv": b"Items,Values\nAtlas,15 minutes",
@@ -35,6 +39,7 @@ def measure() -> None:
     expected = {
         "xlsx": ("Tarifs 2026", "D12", "149 € HT"),
         "xlsb": ("Tarifs 2026", "D12", "149 € HT"),
+        "numbers": ("Tarifs 2026", "D12", "149 €"),
         "xls": ("Atlas", "B2", "15 %"),
         "ods": ("Atlas", "AA5", "Atlas"),
         "csv": (None, "B2", "15 minutes"),
@@ -64,6 +69,7 @@ def measure() -> None:
                 p
                 for p in parts
                 if isinstance(p.location, Cell)
+                and (fmt != "numbers" or p.location.table == "France")
                 and (p.location.sheet, p.location.address, p.location.value)
                 == expected[fmt]
             ]

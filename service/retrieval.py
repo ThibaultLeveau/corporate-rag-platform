@@ -50,7 +50,7 @@ exact_matches AS (
  WHERE cell IS NOT NULL AND numnode(required)>1
    AND to_tsvector('simple',search_fold(cell->>'label')) @@ query
    AND to_tsvector('simple',search_fold(cell->>'heading')) @@ query
-   AND to_tsvector('simple',search_fold(concat_ws(' ',cell->>'sheet',cell->>'label',
+   AND to_tsvector('simple',search_fold(concat_ws(' ',cell->>'sheet',cell->>'table',cell->>'label',
        cell->>'heading',cell->>'value'))) @@ required
  ORDER BY position LIMIT 30
 ), vectors AS (

@@ -7313,11 +7313,11 @@
   {
     "id": "cited_row",
     "role": "member",
-    "fr": "Afficher les cellules visibles de la ligne citée, par segments",
-    "en": "Read visible cells of the cited row by segment",
+    "fr": "Lire les cellules visibles de la ligne citée dans le même tableau, par segments",
+    "en": "Read visible cells of the cited row within the same table, by segment",
     "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}/row",
     "status": "200",
-    "output": "CitedRow · items, offset, range, row, sheet, target, total",
+    "output": "CitedRow · items, offset, range, row, sheet, table, target, total",
     "inputs": [
       {
         "name": "org_id",

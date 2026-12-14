@@ -1,5 +1,6 @@
 """Extraction, provenance and access after publication go through the real worker."""
 
+from pathlib import Path
 from typing import get_args
 from unittest.mock import patch
 
@@ -34,6 +35,7 @@ SAMPLES = {
     "pptx": deck(),
     "xlsx": spreadsheet(),
     "xlsb": xlsb.workbook(),
+    "numbers": Path(__file__).with_name("data").joinpath("atlas.numbers").read_bytes(),
     "xls": binary(),
     "odt": odf("odt"),
     "odp": odf("odp"),

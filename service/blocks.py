@@ -25,6 +25,12 @@ class Source(BaseModel):
 class Cell(Source):
     kind: Literal["cell"] = "cell"
     sheet: str | None = Field(default=None, max_length=160)
+    table: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=96,
+        exclude_if=lambda value: value is None,
+    )
     address: str = Field(pattern=r"^[A-Z]{1,3}[1-9][0-9]{0,6}$")
     heading: str | None = Field(default=None, max_length=96)
     label: str | None = Field(default=None, max_length=96)
@@ -137,6 +143,12 @@ CellIssueKind = Literal["missing", "error"]
 
 class CellIssue(Source):
     sheet: str = Field(min_length=1, max_length=160)
+    table: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=96,
+        exclude_if=lambda value: value is None,
+    )
     address: str = Field(pattern=r"^[A-Z]{1,3}[1-9][0-9]{0,6}$")
     reason: CellIssueKind
     attachment_id: UUID | None = Field(

@@ -357,22 +357,23 @@ def exercise(folder: Path) -> None:
         passages = run("preview_document")
         assert "15 minutes" in passages[0]["body"] and "MASKED" not in str(passages)
         run("delete_document")
-    for fmt in ("xlsx", "xlsb"):
+    for fmt in ("xlsx", "xlsb", "numbers"):
         env["SOURCE_FORMAT"] = fmt
         env["SOURCE_BASE64"] = base64.b64encode(
             (Path(os.environ["FILES_DIR"]) / ("prices." + fmt)).read_bytes()
         ).decode()
         env["DOCUMENT_ID"] = run("upload_document")["id"]
         ready()
-        issues = run("version_diagnostic")["quality"]["cell_issues"]
-        assert (issues["missing"], issues["errors"]) == (
-            (2, 0) if fmt == "xlsx" else (0, 2)
-        )
-        assert issues["samples"][1] == {
-            "sheet": "Tarifs 2026",
-            "address": "F12",
-            "reason": "missing" if fmt == "xlsx" else "error",
-        }
+        if fmt != "numbers":
+            issues = run("version_diagnostic")["quality"]["cell_issues"]
+            assert (issues["missing"], issues["errors"]) == (
+                (2, 0) if fmt == "xlsx" else (0, 2)
+            )
+            assert issues["samples"][1] == {
+                "sheet": "Tarifs 2026",
+                "address": "F12",
+                "reason": "missing" if fmt == "xlsx" else "error",
+            }
         env["PASSAGE_OFFSET"] = "20"
         quoted = next(
             p
@@ -383,10 +384,13 @@ def exercise(folder: Path) -> None:
         del env["PASSAGE_OFFSET"]
         env["PASSAGE_ID"] = quoted["id"]
         row = run("cited_row")
-        assert (
-            row["range"] == "A12:E12"
-            and row["items"][row["target"]]["cell"]["value"] == "149 € HT"
-        )
+        cell = row["items"][row["target"]]["cell"]
+        if fmt == "numbers":
+            assert row["table"] == cell["table"] == "France"
+            assert row["range"] == "A12:F12" and cell["value"] == "149 €"
+            assert "179 €" not in str(row) and "Belgique" not in str(row)
+        else:
+            assert row["range"] == "A12:E12" and cell["value"] == "149 € HT"
         run("delete_document")
     del env["SOURCE_BASE64"], env["SOURCE_FORMAT"]
     env["XLS_BASE64"] = base64.b64encode(
