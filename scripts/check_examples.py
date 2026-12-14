@@ -111,8 +111,15 @@ def exercise(folder: Path) -> None:
     # attempts per minute. Include failed publications and idempotent replays.
     uploads: deque[float] = deque(maxlen=30)
 
-    def run(name: str, expected: int | None = None) -> Any:
+    def run(name: str, expected: int | None = None, *, replay: bool = False) -> Any:
         entry = entries[name]
+        if not replay and name in {
+            "upload_document",
+            "replace_document",
+            "retry_index",
+            "restore_version",
+        }:
+            env["IDEMPOTENCY_KEY"] = str(uuid4())
         # Check before mutation, while the original identifiers and payload
         # are still valid. Replays change only the cookie and CSRF header.
         try:
@@ -278,6 +285,7 @@ def exercise(folder: Path) -> None:
 
     env["DOCUMENT_ID"] = run("upload_document")["id"]
     ready()
+    assert run("upload_document", replay=True)["id"] == env["DOCUMENT_ID"]
     env["FOLDER_ID"] = run("create_folder")["id"]
     assert run("rename_folder")["name"] == "Operations"
     assert run("list_folders")["total"] == 1
@@ -308,6 +316,7 @@ def exercise(folder: Path) -> None:
     run("rename_document")
     run("replace_document")
     ready()
+    assert run("replace_document", replay=True)["published"] == 2
     assert len(run("list_versions")) == 2
     env["VERSION"] = "2"
     assert run("read_version_note") == {"revision": None, "text": None}
@@ -381,6 +390,7 @@ def exercise(folder: Path) -> None:
     assert run("compare_versions")["changed"] == 1
     assert run("restore_version")["latest"]["restored_from"] == 1
     ready()
+    assert run("restore_version", replay=True)["published"] == 3
     assert run("get_document")["published"] == 3
     assert run("list_versions")[0]["reused_count"] == 1
     assert run("restore_version", 409)["code"] == "version_conflict"

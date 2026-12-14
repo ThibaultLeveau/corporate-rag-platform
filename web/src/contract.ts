@@ -12565,7 +12565,10 @@ export interface operations {
   upload_document_api_v1_organizations__org_id__documents_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
       };
@@ -14314,7 +14317,10 @@ export interface operations {
       query?: {
         expected_latest?: number | null;
       };
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         document_id: string;
@@ -14566,7 +14572,10 @@ export interface operations {
   replace_document_api_v1_organizations__org_id__documents__document_id__versions_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         document_id: string;
@@ -16722,7 +16731,10 @@ export interface operations {
   restore_version_api_v1_organizations__org_id__documents__document_id__versions__version__restore_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         document_id: string;

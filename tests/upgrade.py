@@ -81,6 +81,24 @@ def check_reader_upgrade(
     command.upgrade(config, revision)
 
 
+def check_document_requests(config: Config, org: UUID, user: UUID, doc: UUID) -> None:
+    command.upgrade(config, "0080")
+    params = {"org": org, "user": user, "doc": doc, "key": uuid4()}
+    insert = text("""INSERT INTO document_requests(org_id,user_id,operation,request_id,document_id,version,fingerprint)
+      VALUES (:org,:user,'restore',:key,:doc,:number,sha256('input'))""")
+    with pytest.raises(DBAPIError), engine.begin() as conn:
+        conn.execute(insert, {**params, "number": 2})
+    with engine.begin() as conn:
+        conn.execute(insert, {**params, "number": 1})
+    with pytest.raises(DBAPIError, match="document requests"):
+        command.downgrade(config, "0079")
+    with engine.begin() as conn:
+        conn.execute(
+            text("DELETE FROM document_requests WHERE request_id=:key"), params
+        )
+    command.downgrade(config, "0079")
+
+
 def check_link_counts(config: Config, org: UUID, user: UUID) -> None:
     article, mapping, storage = uuid4(), uuid4(), uuid4()
     link = f"[↗](internal/{uuid4()})"
@@ -129,6 +147,7 @@ def check_link_counts(config: Config, org: UUID, user: UUID) -> None:
             .tuples()
             .all()
         ) == {article: 2, mapping: 3}
+    check_document_requests(config, org, user, article)
     command.downgrade(config, "0078")
     with engine.begin() as conn:
         assert (
