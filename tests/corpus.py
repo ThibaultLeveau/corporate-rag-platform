@@ -135,6 +135,15 @@ if __name__ == "__main__":
         (target / f"notice.{suffix}").write_bytes(photo())
     import zipfile
 
+    with zipfile.ZipFile(target / "dita.zip", "w") as archive:
+        archive.writestr(
+            "Atlas/Guide.ditamap", (target / "support.ditamap").read_bytes()
+        )
+        # Give the map and its target distinct, equivalent wording.
+        archive.writestr(
+            "Atlas/support.dita",
+            (target / "support.dita").read_bytes().replace(b"15 minutes", b"15 min"),
+        )
     with zipfile.ZipFile(target / "bundle.zip", "w") as archive:
         archive.writestr("Support/Agents.txt", "Service Atlas - poste 27")
         archive.writestr("Support/Copie.txt", "Service Atlas")

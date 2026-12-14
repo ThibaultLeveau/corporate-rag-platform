@@ -20,6 +20,7 @@ import {
   type Model,
   type Org,
 } from "./client";
+import { DitaLinks } from "./dita-links";
 import { SectionContext } from "./section-context";
 import { RowContext } from "./sheet-row";
 import { AttachmentLink } from "./article-attachments";
@@ -287,10 +288,12 @@ export function FileLink({
 export function Source({
   org,
   id,
+  scope,
   close,
 }: {
   org: Org;
   id: string;
+  scope: Model["Selection"];
   close: Close;
 }) {
   const { t, number } = useText();
@@ -341,6 +344,16 @@ export function Source({
               version={source.version}
             />
           )}
+          {source.location?.kind === "section" &&
+            source.location.dita &&
+            !source.origin?.attachment && (
+              <DitaLinks
+                key={JSON.stringify([id, scope])}
+                org={org.id}
+                source={id}
+                scope={scope}
+              />
+            )}
           <button className="returnSource" onClick={close}>
             <ChevronLeft />
             {t.back}

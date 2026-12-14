@@ -24,6 +24,7 @@ from service import (
     conversations,
     corrections,
     diagnostics,
+    dita_links,
     draft_comparison,
     embeddings,
     filing,
@@ -837,6 +838,21 @@ def cited_section(
 ) -> section_context.CitedSection:
     identity.limit("cited_section:" + str(user.id), 90)
     return section_context.read(db, visibility(db, org_id, user, lock=True), passage_id)
+
+
+@router.post(org + "/citations/{passage_id}/references")
+def cited_references(
+    org_id: UUID,
+    passage_id: UUID,
+    data: s.Selection,
+    db: Db,
+    user: User,
+    offset: Offset = 0,
+) -> article_links.LinkedPassages:
+    identity.limit("cited_references:" + str(user.id), 90)
+    return dita_links.follow(
+        db, visibility(db, org_id, user, lock=True), passage_id, data, offset
+    )
 
 
 @router.get(org + "/citations/{passage_id}/row")

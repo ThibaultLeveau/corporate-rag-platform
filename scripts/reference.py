@@ -347,7 +347,7 @@ operations = {
         "contributor",
         "Envoyer un fichier manquant ou décider d’une action",
         "Send a missing file or select an action",
-        '{action:"publish"} + (if env.UPLOAD_ID then {} else {content:("Atlas"|@base64)} end)',
+        '{action:"publish"} + (if env.UPLOAD_ID or env.ZIP_STAGED=="true" then {} else {content:("Atlas"|@base64)} end)',
     ),
     "cancel_import": (
         "contributor",
@@ -899,6 +899,12 @@ operations = {
         "Open the cited block with up to four neighbors on each side under the same heading",
         "",
     ),
+    "cited_references": (
+        "member",
+        "Suivre les renvois DITA autorisés du bloc dans le lot initial, par dix",
+        "Follow the block’s authorized DITA references within the original batch, ten at a time",
+        "{team_id:env.TEAM_ID}",
+    ),
     "cited_row": (
         "member",
         "Lire une ligne du même tableau, sur la même feuille, page ou diapositive, par segments",
@@ -1077,6 +1083,8 @@ def generate() -> None:
             url += "?offset=${PASSAGE_OFFSET:-0}&limit=20"
         if action == "preview_document":
             url += "?offset=${PASSAGE_OFFSET:-0}"
+        if action == "cited_references":
+            url += "?offset=${REFERENCE_OFFSET:-0}"
         if action == "cited_row":
             url += "?limit=5"
         if action == "list_versions":

@@ -317,6 +317,17 @@ if __name__ == "__main__":
             from service import edition
 
             print(edition.portable(data).model_dump_json())
+        elif (
+            sys.argv[1] in {"dita", "ditamap"}
+            and sys.argv[3:] == ["references"]
+            and isinstance(data, bytes)
+        ):
+            from service import dita_references, text_sources
+
+            records = dita_references.read(
+                text_sources.decode(data, preserve=True), sys.argv[1]
+            )
+            print(json.dumps([item.model_dump() for item in records]))
         elif sys.argv[1] == "article-blocks" and isinstance(data, bytes):
             from service import edition
             from service.article_structure import SPANS

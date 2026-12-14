@@ -573,6 +573,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/citations/{passage_id}/references": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cited References */
+    post: operations["cited_references_api_v1_organizations__org_id__citations__passage_id__references_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/citations/{passage_id}/row": {
     parameters: {
       query?: never;
@@ -5406,6 +5423,25 @@ export interface components {
         | "event";
       /** Text */
       text: string;
+    };
+    /** Selection */
+    Selection: {
+      /** Branch Id */
+      branch_id?: string | null;
+      /**
+       * Document Ids
+       * @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.
+       */
+      document_ids?: string[] | null;
+      /** Folder Id */
+      folder_id?: string | null;
+      /**
+       * Include Subfolders
+       * @default false
+       */
+      include_subfolders: boolean;
+      /** Team Id */
+      team_id?: string | null;
     };
     /** Settings */
     Settings: {
@@ -10910,6 +10946,134 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Passage"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  cited_references_api_v1_organizations__org_id__citations__passage_id__references_post: {
+    parameters: {
+      query?: {
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        org_id: string;
+        passage_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Selection"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LinkedPassages"];
         };
       };
       /** @description Bad Request */
@@ -25794,8 +25958,8 @@ export const documentFormats = [
     extensions: ["dita", "ditamap"],
     group: "web",
     included: {
-      en: "Topics, headings, steps, code and map navigation labels.",
-      fr: "Sujets, titres, étapes, code et libellés de navigation de la carte.",
+      en: "Topics, headings, steps, code, map labels and authorized batch references.",
+      fr: "Sujets, titres, étapes, code, libellés de carte et renvois autorisés du lot.",
     },
     media_type: "application/xml",
     preview: "lines",

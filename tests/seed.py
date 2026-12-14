@@ -141,6 +141,8 @@ def seed() -> None:
                 "mobile.elements",
                 "desktop.topics",
                 "mobile.topics",
+                "desktop.ditalinks",
+                "mobile.ditalinks",
                 "desktop.routines",
                 "mobile.routines",
                 "desktop.methods",

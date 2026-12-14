@@ -358,6 +358,40 @@ button.cite:hover {
   padding: 16px 18px;
   border-radius: 0 8px 8px 0;
 }
+.ditaLinks {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  min-width: 0;
+}
+.ditaLinks h4,
+.ditaLinks > div > button {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  gap: 8px;
+}
+.ditaLinks h4 {
+  margin: 0 0 6px;
+}
+.ditaLinks > div > button {
+  min-height: 44px;
+  text-align: left;
+  width: 100%;
+}
+.ditaLinks > div > button svg,
+.ditaLinks > div > button small {
+  flex-shrink: 0;
+}
+.ditaLinks > div > button span {
+  overflow-wrap: anywhere;
+}
+.ditaLinks > div > button small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.ditaLinks .passage {
+  margin: 0 0 8px;
+}
 .returnSource {
   display: none;
 }
