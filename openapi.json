@@ -30142,28 +30142,29 @@
           {
             "adapter": "ppt",
             "citation": {
-              "en": "Slide, block and table cell",
-              "fr": "Diapositive, bloc et cellule du tableau"
+              "en": "Slide, block, cell or picture region.",
+              "fr": "Diapositive, bloc, cellule ou zone de l\u2019image."
             },
             "container": "ole",
             "dependencies": [
-              "olefile"
+              "olefile",
+              "pillow"
             ],
             "excluded": {
-              "en": "Hidden slides and shapes, notes, masters, images and embedded objects. Ambiguous grids are rejected.",
-              "fr": "Diapositives et formes masqu\u00e9es, notes, masques, images et objets incorpor\u00e9s. Grilles ambigu\u00ebs refus\u00e9es."
+              "en": "Hidden slides and shapes, notes, masters and embedded objects. Ambiguous grids, complex effects and linked pictures are rejected.",
+              "fr": "Diapositives et formes masqu\u00e9es, notes, masques et objets incorpor\u00e9s. Grilles ambigu\u00ebs, effets complexes ou images li\u00e9es refus\u00e9s."
             },
             "extensions": [
               "ppt"
             ],
             "group": "office",
             "included": {
-              "en": "PowerPoint 97\u20132003, visible text and rectangular tables in the latest edit",
-              "fr": "PowerPoint 97\u20132003, textes visibles et tableaux rectangulaires de la derni\u00e8re \u00e9dition"
+              "en": "PowerPoint 97\u20132003, visible text, rectangular tables and embedded PNG or JPEG screenshots in the latest edit.",
+              "fr": "PowerPoint 97\u20132003, textes visibles, tableaux rectangulaires et captures int\u00e9gr\u00e9es PNG ou JPEG de la derni\u00e8re \u00e9dition."
             },
             "media_type": "application/vnd.ms-powerpoint",
             "preview": "slide",
-            "supports_ocr": false
+            "supports_ocr": true
           },
           {
             "adapter": "keynote",

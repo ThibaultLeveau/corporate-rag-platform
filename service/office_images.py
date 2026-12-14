@@ -1,7 +1,11 @@
 """Page-based recognition of drawings within an office file, including for attachments."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from functools import partial
 from zipfile import ZipFile
+
+from PIL import Image
 
 from service.blocks import CaptureSettings, Chunk, ExtractedPage
 from service.packages import office_package
@@ -20,11 +24,27 @@ def layout(archive: ZipFile, fmt: str, number: int) -> Layout:
     raise ValueError("invalid_file")
 
 
+@contextmanager
+def pages(fmt: str, data: bytes) -> Iterator[Callable[[int], Layout]]:
+    if fmt == "ppt":
+        from service.powerpoint import Presentation
+
+        yield Presentation(data).layout
+    else:
+        with office_package(data) as archive:
+            yield partial(layout, archive, fmt)
+
+
+def preview(fmt: str, data: bytes, number: int) -> Image.Image:
+    with pages(fmt, data) as page:
+        return page(number).preview()
+
+
 def read(
     fmt: str, data: bytes, number: int, policy: CaptureSettings, used: int
 ) -> ExtractedPage:
-    with office_package(data) as archive:
-        return layout(archive, fmt, number).read(policy, used)
+    with pages(fmt, data) as page:
+        return page(number).read(policy, used)
 
 
 def complete(fmt: str, data: bytes, policy: CaptureSettings) -> Iterator[Chunk]:
@@ -32,9 +52,9 @@ def complete(fmt: str, data: bytes, policy: CaptureSettings) -> Iterator[Chunk]:
     # must be accounted for before accepting even the native text.
     number = 1
     used = 0
-    with office_package(data) as archive:
+    with pages(fmt, data) as at:
         while True:
-            page = layout(archive, fmt, number).read(policy, used)
+            page = at(number).read(policy, used)
             if page.status in {"disabled", "unreadable", "failed"}:
                 raise ValueError(
                     page.error

@@ -76,7 +76,7 @@ if __name__ == "__main__":
             Path(__file__).with_name("data").joinpath("atlas." + fmt).read_bytes()
         )
     (target / "guidance.pptx").write_bytes(deck())
-    for fmt in ("pptx", "odp"):
+    for fmt in ("pptx", "odp", "ppt"):
         (target / f"capture.{fmt}").write_bytes(slide_capture.sample(fmt))
     (target / "atlas.pdf").write_bytes(pdf())
     (target / "common.pdf").write_bytes(pdf("Incident P1 : 27 minutes."))
