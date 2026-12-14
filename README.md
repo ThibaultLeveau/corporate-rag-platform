@@ -360,6 +360,10 @@ After migration 0016, search includes titles and sections. In **Assistant**, ent
 
 ### Présentations et tableurs · Presentations and spreadsheets
 
+**PowerPoint 97–2003 · 0053.** Sauvegarder ensemble la base et les originaux avant migration. Le retour à 0052 refuse les versions, pièces ou imports en attente et préparés au format PPT. Dans ce cas restaurer les deux sauvegardes. Dans **Importer**, choisir **Aperçu seul** pour un diaporama contenant des notes ou des éditions privées. Vérifier la [lecture des deux tableaux de la diapositive 3](docs/validation/ppt-fr.md) avec `make check`.
+
+**PowerPoint 97–2003 · 0053.** Back up the database and originals together before migration. Downgrading to 0052 refuses PPT versions, attachments and pending or staged imports. Restore both backups in that case. In **Upload**, choose **Preview only** for a deck with private notes or previous edits. Check [both tables on slide 3](docs/validation/ppt-en.md) with `make check`.
+
 **Migration 0052.** Avant la mise à niveau, arrêter les écritures, sauvegarder les deux volumes et recenser les ODP et PPTX, y compris les pièces jointes. Une diapositive masquée par style ou une colonne de largeur nulle pouvait entrer dans les réponses. Les anciennes extractions concernées sont retirées. Dans **Versions**, choisir **Relire l’original** ou remplacer le fichier. Pour un article, vérifier les pièces depuis le brouillon de l’auteur et republier. Le retour à 0051 exige l’absence de données de présentation. Sinon restaurer hors ligne. Ne jamais réexposer les anciennes extractions.
 
 **Migration 0052.** Before upgrading, stop writes, back up both volumes and inventory ODP and PPTX files including attachments. A slide hidden by style or a zero-width column could appear in answers. Affected old extracts are withdrawn. In **Versions**, choose **Read original again** or replace the file. For articles, check attachments from the author’s draft and publish again. Rolling back to 0051 requires no presentation data. Otherwise restore offline. Never expose the old extracts again.

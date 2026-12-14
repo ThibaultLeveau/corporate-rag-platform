@@ -244,6 +244,12 @@ Migration 0018 adds four formats to versions. The isolated parser still enforces
 <!-- excel -->
 ## Excel and Numbers workbooks
 
+**Binary PowerPoint and migration 0053.** Stop the API and workers, back up the database and originals together, apply `alembic upgrade head`, restart matching service images, then check health and a B2 citation. Downgrading to 0052 refuses any PPT version, waiting or staged PPT import or PPT attachment. If necessary, restore both backups with the previous images. PPT presentations do not need the recovery procedure for PPTX and ODP introduced in migration 0052.
+
+The worker uses olefile 0.47 in the isolated process to read the control and presentation streams of a PowerPoint 97–2003 file up to 8 MiB. It follows at most 256 edits and 50,000 directory entries backwards from the last save. It keeps the latest reference to each object and follows slide order in the active document. Each container allows 20,000 records, with a nesting depth of 24 for groups. The 300-slide cap applies alongside passage, text, memory and time limits.
+
+The reader follows text boxes and their references within the slide, preserves empty cells and checks that coordinates define a complete rectangle. It skips notes, masters, embedded objects, hidden slides, and hidden or deleted shapes. Images alone and animations provide no evidence. Macros never run. The original can retain all of that material. Choose **Preview only** or prepare a redacted copy. For `invalid_file`, check the cell addresses, merges and file integrity, then export to PPTX. For `encrypted`, supply an authorized decrypted copy. For `parser_limit`, split the presentation. If the reader is missing, rebuild the image with the dependency lockfile.
+
 **Presentations and migration 0052.** Before migration, pause writes, the API and workers. Take a consistent backup of the database and originals. Count ODP and PPTX documents and attachments in an isolated copy. An old preview can include a slide hidden through its page style or a zero-width column. Recipients of earlier answers could have seen it. Review authorized access records and use the internal privacy procedure if necessary.
 
 ```sql
