@@ -4717,6 +4717,8 @@ export interface components {
     /** Region */
     Region: {
       adjustment?: components["schemas"]["ScanAdjustment"] | null;
+      /** Block */
+      block?: number | null;
       /** Bottom */
       bottom: number;
       /** Confidence */
@@ -4742,6 +4744,8 @@ export interface components {
        * @default 0
        */
       rotation: number;
+      /** Slide */
+      slide?: number | null;
       /** Top */
       top: number;
     };
@@ -4887,6 +4891,11 @@ export interface components {
       excluded_pages?: number[];
       /** Has Corrections */
       has_corrections: boolean;
+      /**
+       * Image Pages
+       * @description Office pages containing picture pixels eligible for a new OCR pass. An empty list means no picture can be reread.
+       */
+      image_pages?: number[] | null;
       /** Items */
       items: components["schemas"]["ReviewPassage"][];
       /** Physical Pages */
@@ -24709,25 +24718,25 @@ export const documentFormats = [
   {
     adapter: "ooxml",
     citation: {
-      en: "Slide, block and table cell",
-      fr: "Diapositive, bloc et cellule du tableau",
+      en: "Slide, block, cell or picture region.",
+      fr: "Diapositive, bloc, cellule ou zone de l’image.",
     },
     container: "package",
-    dependencies: ["defusedxml"],
+    dependencies: ["defusedxml", "pillow"],
     excluded: {
-      en: "Hidden slides, private notes and images",
-      fr: "Diapositives masquées, notes privées et images",
+      en: "Notes, masters, hidden slides and shapes, cropped or covered areas. Export linked pictures or complex effects to PDF.",
+      fr: "Notes, masques, diapositives et formes cachées, zones rognées ou recouvertes. Exportez en PDF les images liées ou à effets complexes.",
     },
     extensions: ["pptx"],
     group: "office",
     included: {
-      en: "Visible blocks in presentation order, table rows and cells",
-      fr: "Blocs visibles dans l’ordre du diaporama, lignes et cellules de tableau",
+      en: "Text, tables and recognition of embedded screenshots. Up to 10 still rectangular pictures per slide.",
+      fr: "Texte, tableaux et reconnaissance des captures intégrées. Jusqu’à 10 images fixes rectangulaires par diapositive.",
     },
     media_type:
       "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     preview: "slide",
-    supports_ocr: false,
+    supports_ocr: true,
   },
   {
     adapter: "ppt",

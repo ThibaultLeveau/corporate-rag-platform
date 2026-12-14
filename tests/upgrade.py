@@ -936,6 +936,31 @@ def upgrade_originals(org: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0055")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0055a")
+    with engine.begin() as conn:
+        old = conn.execute(
+            text("""SELECT format,restored_from FROM versions
+                WHERE document_id=:doc AND number=2"""),
+            keys,
+        ).one()
+        conn.execute(
+            text("""UPDATE versions SET format='pptx',restored_from=1,
+            review_copy_id=gen_random_uuid(),copy_actor=:user,copy_request=gen_random_uuid(),
+            copy_audience='test' WHERE document_id=:doc AND number=2"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="Office review copies"):
+        command.downgrade(config, "0055")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""UPDATE versions SET format=:previous,restored_from=:source,
+            review_copy_id=NULL,copy_actor=NULL,copy_request=NULL,copy_audience=NULL
+            WHERE document_id=:doc AND number=2"""),
+            {**keys, "previous": old.format, "source": old.restored_from},
+        )
+    command.downgrade(config, "0055")
     with engine.begin() as conn:
         old_format = conn.scalar(
             text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),

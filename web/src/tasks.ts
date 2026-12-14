@@ -593,6 +593,20 @@ export const fr: Task[] = [
     fix: "Si la grille est irrégulière ou le fichier protégé, préparez une copie PPTX sans mot de passe, vérifiez les cellules et importez-la.",
   },
   {
+    id: "slide-capture-source",
+    role: "member",
+    title: "Lire un délai dans une capture PowerPoint",
+    first:
+      "Dans Documents, cochez Atlas · PPTX, choisissez Interroger la sélection et demandez « Quel délai pour P1 ? ».",
+    second:
+      "Dans la réponse, choisissez Consulter la source 1. Repérez Diapositive 1 · Bloc 2 et comparez la ligne encadrée avec le passage.",
+    caption:
+      "Le bloc 2 est la capture placée sous le titre Atlas. Le délai affiché est de 15 minutes.",
+    result:
+      "Agrandir la zone permet de contrôler les chiffres. Le repère désigne la diapositive physique, même si d’autres sont masquées.",
+    fix: "En aperçu seul, le texte publié reste lisible sans la zone. Si un chiffre semble faux, indiquez au contributeur le nom du fichier, la version, la diapositive et le bloc.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Contrôler le tableau cité dans une présentation",
@@ -933,6 +947,20 @@ export const fr: Task[] = [
     result:
       "Une page blanche compte dans la progression sans produire de passage. La confiance affichée vient de l’OCR. Lecture réutilisée identifie une page récupérée après une interruption.",
     fix: "Si une zone est illisible, comparez-la à l’original et remplacez le fichier par une copie nette. Si l’OCR est désactivé, demandez son activation au responsable avant de cliquer sur Réessayer.",
+  },
+  {
+    id: "slide-capture-review",
+    role: "contributor",
+    title: "Contrôler la transcription d’une capture PowerPoint",
+    first:
+      "Dans Documents, importez le fichier PPTX. Si l’original contient des notes ou des zones à cacher, choisissez Aperçu seul avant de lancer l’import.",
+    second:
+      "Si les scans sont à vérifier, choisissez Vérifier le texte. Sur Atlas · PPTX, sélectionnez le passage 2. Comparez Texte reconnu à Zone d’origine. Sur mobile, passez d’un onglet à l’autre.",
+    caption:
+      "Le passage 2 sur 16 contient le texte de la capture. Le titre reste un passage distinct.",
+    result:
+      "Corrigez la lecture si nécessaire puis choisissez Valider la version et confirmez. Relire des pages ne propose que les diapositives avec des images à lire.",
+    fix: "Si la capture est illisible, relancez sa lecture. Si une transformation empêche de la contrôler, exportez les diapositives utiles en PDF et vérifiez-le avant remplacement.",
   },
   {
     id: "heif-review",
@@ -2424,6 +2452,20 @@ export const en: Task[] = [
     fix: "For an irregular grid or a protected file, prepare a PPTX copy without a password, check the cells and import the copy.",
   },
   {
+    id: "slide-capture-source",
+    role: "member",
+    title: "Read a response time from a PowerPoint screenshot",
+    first:
+      "In Documents, select Atlas · PPTX, choose Ask about selection and ask “P1 response time?”",
+    second:
+      "Choose Open source 1 in the answer. Locate Slide 1 · Block 2 and compare the outlined line with the passage.",
+    caption:
+      "Block 2 is the picture below the Atlas title. The response time is 15 minutes.",
+    result:
+      "Choose Enlarge region to check the digits. Slide numbers follow the original order, including skipped slides.",
+    fix: "In preview-only mode you can read the published text without the region. To report an incorrect digit, give the contributor the file name, version, slide and block.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Check a table cited in a presentation",
@@ -2760,6 +2802,20 @@ export const en: Task[] = [
     result:
       "A blank page counts towards progress without adding a passage. Confidence comes from the OCR engine. Previous reading reused identifies a page recovered after interruption.",
     fix: "For an unreadable region, check the original and replace the file with a clear copy. If OCR is disabled, ask the owner to enable it before clicking Retry.",
+  },
+  {
+    id: "slide-capture-review",
+    role: "contributor",
+    title: "Check the transcript of a PowerPoint screenshot",
+    first:
+      "In Documents, upload the PPTX file. If the original contains private notes or areas, choose Preview only before submitting.",
+    second:
+      "If scans require review, choose Review text. In Atlas · PPTX, select passage 2. Compare Recognized text with Original region. On mobile, switch between the two tabs.",
+    caption:
+      "Passage 2 of 16 contains the screenshot text. The title remains a separate passage.",
+    result:
+      "Correct the reading if necessary, then choose Approve version and confirm. Reread pages only offers slides with pictures to read.",
+    fix: "If the screenshot is unreadable, try reading it again. If a complex transformation prevents verification, export the useful slides as a PDF and check it before replacing the file.",
   },
   {
     id: "heif-review",

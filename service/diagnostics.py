@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from service import article_assets
 from service import schemas as s
 from service.blocks import (
-    LARGE_FORMATS,
+    OFFICE_IMAGES,
+    PAGED_FORMATS,
     Cell,
     CellIssues,
     Chunk,
@@ -67,7 +68,8 @@ def measure(chunks: list[Chunk], threshold: int) -> Quality:
             | {
                 c.location.slide
                 for c in chunks
-                if isinstance(c.location, Cell) and c.location.slide is not None
+                if isinstance(c.location, (Cell, Region))
+                and c.location.slide is not None
             }
         ),
         cell_passages=sum(isinstance(c.location, Cell) for c in chunks),
@@ -291,7 +293,8 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
             AND (v.state='ready' OR (d.latest=v.number AND v.state='review'))) AS has_corrections,
         COALESCE(d.latest=v.number AND d.published=v.number AND v.state='ready' AND
             v.format=ANY(CAST(:visual_formats AS text[])) AND v.passage_count>0 AND
-            (SELECT count(*)=min(p.total) AND min(p.total)=max(p.total) FROM extraction_pages p
+            (SELECT count(*)=min(p.total) AND min(p.total)=max(p.total)
+             AND (NOT v.format=ANY(CAST(:office AS text[])) OR bool_or(p.scanned OR p.status='disabled')) FROM extraction_pages p
              WHERE (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)),false) AS can_open_review,
         v.extraction_reused,EXISTS(SELECT FROM extraction_checkpoints c
             WHERE (c.org_id,c.document_id,c.version)=(v.org_id,v.document_id,v.number)
@@ -306,7 +309,8 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
                 **rights.filter(db, s.Scope()),
                 "doc": doc,
                 "version": version,
-                "visual_formats": list(LARGE_FORMATS),
+                "visual_formats": list(PAGED_FORMATS),
+                "office": list(OFFICE_IMAGES),
             },
         )
         .mappings()
@@ -327,7 +331,7 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
                 for file in article_assets.published(db, rights.org, doc, version)
                 if file.id in references
             }
-    if value.state == "failed" and value.format in LARGE_FORMATS:
+    if value.state == "failed" and value.format in PAGED_FORMATS:
         value.recovery = recovery(db, rights.org, doc, version)
     value.retryable = value.number == value.latest and s.can_retry(
         value.state, value.error

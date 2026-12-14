@@ -12,8 +12,15 @@ class Table:
     read: Callable[[int], Iterator[Row]]
 
 
-def ordered(number: int, content: Iterable[str | Table]) -> Iterator[Chunk]:
-    visible: list[str | Table] = []
+@dataclass(frozen=True)
+class Illustration:
+    read: Callable[[int, str | None], Iterator[Chunk]]
+
+
+def ordered(
+    number: int, content: Iterable[str | Table | Illustration]
+) -> Iterator[Chunk]:
+    visible: list[str | Table | Illustration] = []
     for item in content:
         if isinstance(item, str):
             item = clean(item)
@@ -26,7 +33,9 @@ def ordered(number: int, content: Iterable[str | Table]) -> Iterator[Chunk]:
     if visible and isinstance(visible[0], str):
         title = visible[0].strip().splitlines()[0][:96]
     for index, entry in enumerate(visible, 1):
-        if isinstance(entry, Table):
+        if isinstance(entry, Illustration):
+            yield from entry.read(index, title)
+        elif isinstance(entry, Table):
             yield from cells(
                 entry.read(index), slide=number, block=index, section=title
             )

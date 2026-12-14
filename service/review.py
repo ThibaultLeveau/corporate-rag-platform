@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from service import article_assets, diagnostics, identity, library, originals, uploads
 from service import schemas as s
-from service.blocks import CaptureSettings, Chunk, Region
+from service.blocks import OFFICE_IMAGES, CaptureSettings, Chunk, Region
 from service.db import engine
 from service.errors import Problem
 from service.segments import MAX_CHARS, clean
@@ -110,6 +110,20 @@ def physical_count(db: Session, org: UUID, doc: UUID, number: int) -> int | None
     return total if isinstance(total, int) else None
 
 
+def image_pages(db: Session, org: UUID, doc: UUID, number: int) -> list[int] | None:
+    # Office text and tables never go through OCR. A blank graphics layer
+    # cannot be used to replace them or stand in for an original page.
+    pages = db.scalar(
+        text("""SELECT ARRAY(SELECT p.number FROM extraction_pages p
+        WHERE (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number) AND
+            (p.scanned OR p.status='disabled') ORDER BY p.number)
+        FROM versions v WHERE v.org_id=:org AND v.document_id=:doc AND v.number=:number
+        AND v.format=ANY(CAST(:formats AS text[]))"""),
+        {"org": org, "doc": doc, "number": number, "formats": list(OFFICE_IMAGES)},
+    )
+    return [int(n) for n in pages] if pages is not None else None
+
+
 def inspect(
     db: Session, rights: Visibility, doc: UUID, number: int, offset: int, limit: int
 ) -> s.ReviewPage:
@@ -136,6 +150,7 @@ def inspect(
         if not chunks
         else None,
         physical_pages=physical_count(db, rights.org, doc, number),
+        image_pages=image_pages(db, rights.org, doc, number),
         recognition_id=active_recognition(db, rights.org, doc, number),
         excluded_pages=excluded,
         has_corrections=diagnostics.diagnose(db, rights, doc, number).has_corrections,

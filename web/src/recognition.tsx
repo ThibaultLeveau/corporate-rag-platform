@@ -34,7 +34,12 @@ export function SelectPages({
   title: string;
   review: Pick<
     Model["ReviewPage"],
-    "revision" | "priorities" | "recovery" | "physical_pages" | "excluded_pages"
+    | "revision"
+    | "priorities"
+    | "recovery"
+    | "physical_pages"
+    | "image_pages"
+    | "excluded_pages"
   >;
   close: Close;
   queued: Close;
@@ -46,16 +51,21 @@ export function SelectPages({
   const [key, rekey] = useState(() => crypto.randomUUID());
   const work = useWork();
   const recovery = review.recovery;
-  const count = recovery?.pages.length ?? review.physical_pages ?? 0;
+  const count =
+    recovery?.pages.length ??
+    review.image_pages?.length ??
+    review.physical_pages ??
+    0;
   const priority = new Set([
     ...(recovery?.pages ?? review.excluded_pages ?? []),
     ...review.priorities.map((p) => p.page),
   ]);
   const candidates =
     recovery?.pages ??
-    Array.from({ length: count }, (_, i) => i + 1).sort(
-      (a, b) => Number(priority.has(b)) - Number(priority.has(a)),
-    );
+    (
+      review.image_pages?.slice() ??
+      Array.from({ length: count }, (_, i) => i + 1)
+    ).sort((a, b) => Number(priority.has(b)) - Number(priority.has(a)));
   const change = () => {
     rekey(crypto.randomUUID());
     work.clear();
@@ -102,7 +112,7 @@ export function SelectPages({
                     );
                   }}
                 />
-                {t.page} {number(page)}
+                {review.image_pages ? t.slide : t.page} {number(page)}
                 {priority.has(page) && <small>{t.pageNeedsReview}</small>}
               </label>
             ))}

@@ -578,6 +578,7 @@ export function Review({
             {result.total === 0 && <p>{t.emptyScan}</p>}
             <Feedback work={work} />
             {!!result.physical_pages &&
+              result.image_pages?.length !== 0 &&
               !dirty &&
               (result.total > 0 || result.recovery || comparing) && (
                 <div className="rereadPrompt">

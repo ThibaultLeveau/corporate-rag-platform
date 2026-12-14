@@ -7331,6 +7331,19 @@
               }
             ]
           },
+          "block": {
+            "anyOf": [
+              {
+                "maximum": 1200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
           "bottom": {
             "exclusiveMinimum": 0.0,
             "maximum": 1.0,
@@ -7395,6 +7408,19 @@
             "minimum": -360.0,
             "title": "Rotation",
             "type": "number"
+          },
+          "slide": {
+            "anyOf": [
+              {
+                "maximum": 300.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slide"
           },
           "top": {
             "exclusiveMaximum": 1.0,
@@ -7821,6 +7847,21 @@
           "has_corrections": {
             "title": "Has Corrections",
             "type": "boolean"
+          },
+          "image_pages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Office pages containing picture pixels eligible for a new OCR pass. An empty list means no picture can be reread.",
+            "title": "Image Pages"
           },
           "items": {
             "items": {
@@ -30074,28 +30115,29 @@
           {
             "adapter": "ooxml",
             "citation": {
-              "en": "Slide, block and table cell",
-              "fr": "Diapositive, bloc et cellule du tableau"
+              "en": "Slide, block, cell or picture region.",
+              "fr": "Diapositive, bloc, cellule ou zone de l\u2019image."
             },
             "container": "package",
             "dependencies": [
-              "defusedxml"
+              "defusedxml",
+              "pillow"
             ],
             "excluded": {
-              "en": "Hidden slides, private notes and images",
-              "fr": "Diapositives masqu\u00e9es, notes priv\u00e9es et images"
+              "en": "Notes, masters, hidden slides and shapes, cropped or covered areas. Export linked pictures or complex effects to PDF.",
+              "fr": "Notes, masques, diapositives et formes cach\u00e9es, zones rogn\u00e9es ou recouvertes. Exportez en PDF les images li\u00e9es ou \u00e0 effets complexes."
             },
             "extensions": [
               "pptx"
             ],
             "group": "office",
             "included": {
-              "en": "Visible blocks in presentation order, table rows and cells",
-              "fr": "Blocs visibles dans l\u2019ordre du diaporama, lignes et cellules de tableau"
+              "en": "Text, tables and recognition of embedded screenshots. Up to 10 still rectangular pictures per slide.",
+              "fr": "Texte, tableaux et reconnaissance des captures int\u00e9gr\u00e9es. Jusqu\u2019\u00e0 10 images fixes rectangulaires par diapositive."
             },
             "media_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
             "preview": "slide",
-            "supports_ocr": false
+            "supports_ocr": true
           },
           {
             "adapter": "ppt",

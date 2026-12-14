@@ -20,7 +20,7 @@ from service import (
 )
 from service import schemas as s
 from service.blocks import (
-    LARGE_FORMATS,
+    PAGED_FORMATS,
     Chunk,
     ExtractedPage,
     PageSettings,
@@ -192,7 +192,7 @@ def start(
         ):
             raise Problem("review_conflict", 409)
         return run.receipt()
-    if current.latest.number != number or current.latest.format not in LARGE_FORMATS:
+    if current.latest.number != number or current.latest.format not in PAGED_FORMATS:
         raise Problem()
     if current.latest.state not in {"review", "failed"} or review.active_recognition(
         db, rights.org, doc, number
@@ -204,6 +204,9 @@ def start(
         raise Problem("review_conflict", 409)
     total = review.physical_count(db, rights.org, doc, number)
     if not total or selection.pages[-1] > total:
+        raise Problem("invalid", 422)
+    eligible = review.image_pages(db, rights.org, doc, number)
+    if eligible is not None and not set(selection.pages).issubset(eligible):
         raise Problem("invalid", 422)
     if empty:
         if selection.revision != empty.revision:

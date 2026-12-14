@@ -463,6 +463,43 @@ def exercise(folder: Path) -> None:
         ).decode(),
         VERSION="1",
     )
+    env.update(
+        SOURCE_FORMAT="pptx",
+        PREVIEW_ONLY="true",
+        SOURCE_BASE64=base64.b64encode(
+            (Path(os.environ["FILES_DIR"]) / "capture.pptx").read_bytes()
+        ).decode(),
+    )
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    del env["SOURCE_FORMAT"], env["SOURCE_BASE64"], env["PREVIEW_ONLY"]
+    ready("review")
+    report = run("version_pages")
+    assert report["processed"] == report["total"] == 3
+    assert {v["number"]: v["status"] for v in report["items"]} == {
+        1: "mixed",
+        2: "blank",
+        3: "native",
+    }
+    pending = run("read_review")
+    assert "SECRET" not in str(pending) and pending["image_pages"] == [1]
+    evidence = pending["items"][1]["chunk"]
+    region = evidence["location"]
+    assert evidence["body"] == "P1 sous 15 minutes"
+    assert region["slide"] == evidence["page"] == 1 and region["block"] == 2
+    env.update(
+        REVIEW_ACTION="approve", REVIEW_REVISION=str(pending["revision"]), POSITION="2"
+    )
+    run("show_region")
+    run("submit_review")
+    ready()
+    proof = run("preview_document")[1]
+    assert proof["origin"]["method"] == "ocr" and proof["location"] == region
+    env["PASSAGE_ID"] = proof["id"]
+    assert run("get_citation") == proof
+    run("download", 404)
+    run("show_region", 404)
+    run("delete_document")
+    run("get_citation", 404)
     for fmt in ("gif", "heic", "heif"):
         frame = 3 if fmt == "gif" else 1
         path = "shift.gif" if fmt == "gif" else "notice." + fmt

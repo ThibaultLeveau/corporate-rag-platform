@@ -32,9 +32,11 @@ from service import (
     windows,
 )
 from service.blocks import (
-    LARGE_FORMATS,
+    OFFICE_IMAGES,
+    PAGED_FORMATS,
     AttachmentChunk,
     CaptureSettings,
+    Cell,
     Chunk,
     Fragment,
 )
@@ -43,7 +45,7 @@ from service.db import engine
 from service.errors import Problem
 from service.library import FILES
 from service.schemas import Scope
-from service.segments import MAX_CHARS, MAX_PASSAGES
+from service.segments import MAX_CHARS, MAX_PASSAGES, cell_prefix
 from service.visibility import CURRENT, Visibility
 
 log = logging.getLogger("worker")
@@ -452,11 +454,22 @@ def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool, list[int]
                 if review_copy:
                     # Reconstruct the original parent rather than making each overlapping
                     # native window a different block. OCR pieces are independent.
+                    # Cell spans cover only the visible value. Rebuild and
+                    # verify its retrieval context separately before reuse.
+                    piece = r.body
+                    if r.location and r.location.get("kind") == "cell":
+                        cell = Cell.model_validate(r.location)
+                        piece = cell.value
+                        prefix = cell_prefix(
+                            r.section, cell.table, cell.label, cell.heading
+                        )
+                        if prefix + piece != r.body:
+                            raise Problem("integrity_failed", 503)
                     if (
                         not r.block_id
                         or r.position != position
                         or not r.normalized
-                        or r.normalized[r.source_start : r.source_end] != r.body
+                        or r.normalized[r.source_start : r.source_end] != piece
                     ):
                         raise Problem("integrity_failed", 503)
                     fragment = Fragment(
@@ -547,11 +560,12 @@ def read_pages(
             return None
         renew(job)
         before = time.monotonic()
-        result = (
-            page_jobs.parse_page(raw, policy, number, used)
-            if job.format == "pdf"
-            else page_jobs.parse_image(job.format, raw, policy, number)
-        )
+        if job.format == "pdf":
+            result = page_jobs.parse_page(raw, policy, number, used)
+        elif job.format in OFFICE_IMAGES:
+            result = page_jobs.parse_office(job.format, raw, policy, number, used)
+        else:
+            result = page_jobs.parse_image(job.format, raw, policy, number)
         elapsed = round(1000 * (time.monotonic() - before))
         if result.number != number or (total is not None and total != result.total):
             raise Problem("integrity_failed", 503)
@@ -690,7 +704,7 @@ def ingest_version(job: Job) -> str:
         chunks = saved
     else:
         progress(job, "extraction")
-        if job.format in LARGE_FORMATS:
+        if job.format in PAGED_FORMATS:
             complete = read_pages(job, raw, policy)
             if complete is None:
                 return "paused"

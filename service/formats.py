@@ -386,9 +386,20 @@ RULES = (
         media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
         container="package",
         preview="slide",
-        dependencies=("defusedxml",),
-        supports_ocr=False,
-        **SLIDES.model_dump(),
+        dependencies=("defusedxml", "pillow"),
+        supports_ocr=True,
+        included=describe(
+            "Texte, tableaux et reconnaissance des captures intégrées. Jusqu’à 10 images fixes rectangulaires par diapositive.",
+            "Text, tables and recognition of embedded screenshots. Up to 10 still rectangular pictures per slide.",
+        ),
+        excluded=describe(
+            "Notes, masques, diapositives et formes cachées, zones rognées ou recouvertes. Exportez en PDF les images liées ou à effets complexes.",
+            "Notes, masters, hidden slides and shapes, cropped or covered areas. Export linked pictures or complex effects to PDF.",
+        ),
+        citation=describe(
+            "Diapositive, bloc, cellule ou zone de l’image.",
+            "Slide, block, cell or picture region.",
+        ),
     ),
     FormatRule(
         extensions=("ppt",),

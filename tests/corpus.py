@@ -46,7 +46,7 @@ if __name__ == "__main__":
     import os
     from pathlib import Path
 
-    from tests import xlsb
+    from tests import slide_capture, xlsb
     from tests.excel import binary
     from tests.ocr_checks import (
         acceptance_pdf,
@@ -76,6 +76,7 @@ if __name__ == "__main__":
             Path(__file__).with_name("data").joinpath("atlas." + fmt).read_bytes()
         )
     (target / "guidance.pptx").write_bytes(deck())
+    (target / "capture.pptx").write_bytes(slide_capture.deck())
     (target / "atlas.pdf").write_bytes(pdf())
     (target / "common.pdf").write_bytes(pdf("Incident P1 : 27 minutes."))
     (target / "scan.pdf").write_bytes(pdf(None))

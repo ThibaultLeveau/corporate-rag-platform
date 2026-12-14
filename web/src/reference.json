@@ -2491,7 +2491,7 @@
     "en": "Find uncertain values, priority passages and the revision",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
-    "output": "ReviewPage · excluded_pages, has_corrections, items, physical_pages, priorities, recognition_id, recovery, revision, total, value_alerts",
+    "output": "ReviewPage · excluded_pages, has_corrections, image_pages, items, physical_pages, priorities, recognition_id, recovery, revision, total, value_alerts",
     "inputs": [
       {
         "name": "org_id",
