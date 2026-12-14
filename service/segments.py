@@ -166,7 +166,7 @@ def cells(
             headings = {i: value[:96] for i, value in values.items()}
 
 
-def bounded(chunks: Iterable[Chunk]) -> list[Chunk]:
+def bounded(chunks: Iterable[Chunk], *, allow_empty: bool = False) -> list[Chunk]:
     total = 0
     result: list[Chunk] = []
     for chunk in chunks:
@@ -174,6 +174,6 @@ def bounded(chunks: Iterable[Chunk]) -> list[Chunk]:
         if total > MAX_CHARS or len(result) >= MAX_PASSAGES:
             raise ValueError("parser_limit")
         result.append(chunk)
-    if not result:
+    if not result and not allow_empty:
         raise ValueError("no_text")
     return result

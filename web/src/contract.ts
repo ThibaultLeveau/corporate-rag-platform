@@ -24823,24 +24823,24 @@ export const documentFormats = [
   {
     adapter: "odf",
     citation: {
-      en: "Slide, block and table cell",
-      fr: "Diapositive, bloc et cellule du tableau",
+      en: "Slide, block, cell or picture region.",
+      fr: "Diapositive, bloc, cellule ou zone de l’image.",
     },
     container: "package",
-    dependencies: ["defusedxml"],
+    dependencies: ["defusedxml", "pillow"],
     excluded: {
-      en: "Hidden slides, private notes and images",
-      fr: "Diapositives masquées, notes privées et images",
+      en: "Notes, masters, hidden slides and shapes, cropped or covered areas. Export linked pictures or complex effects to PDF.",
+      fr: "Notes, masques, diapositives et formes cachées, zones rognées ou recouvertes. Exportez en PDF les images liées ou à effets complexes.",
     },
     extensions: ["odp"],
     group: "office",
     included: {
-      en: "Visible blocks in presentation order, table rows and cells",
-      fr: "Blocs visibles dans l’ordre du diaporama, lignes et cellules de tableau",
+      en: "Text, tables and recognition of embedded screenshots. Up to 10 still rectangular pictures per slide.",
+      fr: "Texte, tableaux et reconnaissance des captures intégrées. Jusqu’à 10 images fixes rectangulaires par diapositive.",
     },
     media_type: "application/vnd.oasis.opendocument.presentation",
     preview: "slide",
-    supports_ocr: false,
+    supports_ocr: true,
   },
   {
     adapter: "delimited",

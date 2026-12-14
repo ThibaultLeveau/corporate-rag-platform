@@ -1,11 +1,9 @@
 """OpenDocument text, spreadsheets and slides. Empty repetitions cost O(1)."""
 
 from collections.abc import Iterator
-from functools import partial
 from xml.etree.ElementTree import Element
 from zipfile import ZipFile
 
-from service import slides
 from service.blocks import CellIssueKind, Chunk
 from service.packages import part
 from service.segments import MAX_COL, MAX_ROW, Block, Row, cells, sheet_name, split
@@ -228,75 +226,7 @@ def navigation(group: Element) -> list[Element]:
     return [by_id[key] for key in order]
 
 
-def slide_items(
-    container: Element, issues: SheetIssues, number: int, depth: int = 0
-) -> Iterator[str | slides.Table]:
-    if depth > 32:
-        raise ValueError("parser_limit")
-    for element in navigation(container):
-        if element.tag == DRAW + "g":
-            yield from slide_items(element, issues, number, depth + 1)
-        elif (
-            element.tag == TABLE + "table"
-            and element.get(TABLE + "display", "true") == "true"
-        ):
-            yield slides.Table(partial(rows, element, issues, number))
-        elif element.tag in (TEXT + "p", TEXT + "h"):
-            yield "".join(element.itertext())
-        elif element.tag.startswith(DRAW):
-            for table in element.findall(TABLE + "table"):
-                if table.get(TABLE + "display", "true") == "true":
-                    yield slides.Table(partial(rows, table, issues, number))
-            # Do not interpret text from annotations or image/diagram fallbacks.
-            text = element.find(DRAW + "text-box")
-            body = text if text is not None else element
-            yield slide_text(body)
-
-
-def presentation(
-    archive: ZipFile, root: Element, body: Element, issues: SheetIssues
-) -> Iterator[Chunk]:
-    roots = [root]
-    if "styles.xml" in archive.namelist():
-        roots.append(part(archive, "styles.xml", OFFICE + "document-styles"))
-    styles = hidden_styles(roots)
-    layers = {
-        layer.get(DRAW + "name")
-        for tree in roots
-        for layer in tree.iter(DRAW + "layer")
-        if layer.get(DRAW + "name")
-        and layer.get(DRAW + "display") in ("none", "printer")
-    }
-    for number, page in enumerate(body.findall(DRAW + "page"), 1):
-        if number > 300:
-            raise ValueError("parser_limit")
-        if (
-            page.get(PRES + "visibility", "visible") != "visible"
-            or page.get(DRAW + "style-name") in styles
-            or page.get(DRAW + "display") in ("none", "printer")
-        ):
-            continue
-        visible(page)
-        for parent in page.iter():
-            for child in list(parent):
-                if (
-                    child.get(DRAW + "layer") in layers
-                    or child.get(PRES + "visibility", "visible") != "visible"
-                    or any(
-                        child.get(key + "style-name") in styles
-                        for key in (PRES, DRAW, TABLE, TEXT)
-                    )
-                ):
-                    if child.tag in (TABLE + "table-column", TABLE + "table-row"):
-                        child.set(TABLE + "visibility", "collapse")
-                    elif child.tag == TABLE + "table-cell":
-                        child.tag = TABLE + "covered-table-cell"
-                    else:
-                        parent.remove(child)
-        yield from slides.ordered(number, slide_items(page, issues, number))
-
-
-def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
+def checked_document(archive: ZipFile, fmt: str) -> tuple[Element, Element]:
     media = MEDIA[fmt]
     if (
         archive.read("mimetype")
@@ -311,10 +241,13 @@ def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
     body = root.find(OFFICE + "body/" + OFFICE + media)
     if body is None:
         raise ValueError("invalid_file")
-    if fmt == "odp":
-        issues = SheetIssues()
-        yield from issues.extract(presentation(archive, root, body, issues))
-        return
+    return root, body
+
+
+def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
+    if fmt not in {"odt", "ods"}:
+        raise ValueError("invalid_file")
+    root, body = checked_document(archive, fmt)
     visible(body)
     if fmt == "ods":
         hidden = {

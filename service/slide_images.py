@@ -12,6 +12,7 @@ from service import scans, slides
 from service.blocks import CaptureSettings, Chunk, ExtractedPage, Region
 from service.scan_quality import has_ink
 from service.segments import bounded
+from service.sheet_issues import SheetIssues
 
 type Bounds = tuple[float, float, float, float]
 FULL: Bounds = (0, 0, 1, 1)
@@ -20,7 +21,7 @@ FULL: Bounds = (0, 0, 1, 1)
 @dataclass(frozen=True)
 class Picture:
     read: Callable[[], bytes]
-    crop: Bounds = FULL
+    crop: Bounds | Callable[[Image.Image], Bounds] = FULL
     horizontal: bool = False
     vertical: bool = False
 
@@ -29,6 +30,7 @@ class Picture:
 class Shape:
     bounds: Bounds | None
     content: str | slides.Table | Picture | None
+    layer: tuple[int, ...] = ()
 
 
 def intersection(a: Bounds, b: Bounds) -> Bounds | None:
@@ -65,7 +67,10 @@ def picture_pixels(
         if getattr(source, "n_frames", 1) != 1:
             raise ValueError("invalid_file")
         oriented = ImageOps.exif_transpose(source)
-        cut = inward(pic.crop, oriented.size)
+        crop = pic.crop(source) if callable(pic.crop) else pic.crop
+        if intersection(crop, FULL) != crop:
+            raise ValueError("invalid_file")
+        cut = inward(crop, oriented.size)
         if cut[0] >= cut[2] or cut[1] >= cut[3]:
             raise ValueError("invalid_file")
         raster = oriented.crop(cut)
@@ -97,10 +102,14 @@ class Layout:
     total: int
     size: tuple[int, int]
     shapes: list[Shape]
+    issues: SheetIssues | None = None
 
     def pictures(self) -> Iterator[tuple[int, scans.Pixels, Image.Image]]:
         count = budget = 0
-        for index, shape in enumerate(self.shapes):
+        # Navigation dictates reading order. Render in stable paint order so
+        # a later keyboard stop never uncovers an earlier drawing layer.
+        layers = sorted(enumerate(self.shapes), key=lambda pair: pair[1].layer)
+        for pos, (index, shape) in enumerate(layers):
             if not isinstance(shape.content, Picture):
                 continue
             if not shape.bounds:
@@ -112,7 +121,7 @@ class Layout:
             if count > 10:
                 raise ValueError("parser_limit")
             masks = []
-            for later in self.shapes[index + 1 :]:
+            for _, later in layers[pos + 1 :]:
                 # An unknown foreground position could conceal a private part.
                 if later.bounds is None:
                     raise ValueError("invalid_file")
@@ -186,10 +195,13 @@ class Layout:
                     )
             elif shape.content is not None:
                 items.append(shape.content)
-        chunks = [
-            c.model_copy(update={"page": self.number})
-            for c in slides.ordered(self.number, items)
-        ]
+        blocks = slides.ordered(self.number, items)
+        if self.issues is not None:
+            blocks = self.issues.extract(blocks)
+        chunks = bounded(
+            (c.model_copy(update={"page": self.number}) for c in blocks),
+            allow_empty=True,
+        )
         native = any(not isinstance(c.location, Region) for c in chunks)
         return ExtractedPage(
             number=self.number,
@@ -204,7 +216,7 @@ class Layout:
                 else "blank"
             ),
             scanned=scanned,
-            chunks=bounded(iter(chunks)) if chunks else [],
+            chunks=chunks,
         )
 
 

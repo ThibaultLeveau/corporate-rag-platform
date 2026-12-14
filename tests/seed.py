@@ -76,6 +76,8 @@ def seed() -> None:
                 "mobile.camera",
                 "desktop.visual",
                 "mobile.visual",
+                "desktop.visualodp",
+                "mobile.visualodp",
                 "desktop.partial",
                 "mobile.partial",
                 "desktop.reread",
