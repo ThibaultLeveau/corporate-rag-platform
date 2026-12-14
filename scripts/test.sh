@@ -3,7 +3,7 @@ set -euo pipefail
 suite="${1:-all}"
 if (( $# > 1 )); then echo "Expected one test suite" >&2; exit 2; fi
 case "$suite" in
-  all|core|formats|examples|browsers|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
+  all|core|formats|examples|browsers|example-transfer|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
   *) echo "Unknown test suite" >&2; exit 2 ;;
 esac
 export RECOVERY_PROJECT=fr-mobile
@@ -17,7 +17,7 @@ export EMBEDDING_MODELS='["fixture","alternate"]' EMBEDDING_MODEL=fixture EMBEDD
 export FILES_DIR=$(mktemp -d)
 export DB_PASSWORD=$(openssl rand -hex 32)
 export DB_PORT=55483 DB_HOST=127.0.0.1 APP_PORT=18417
-if [[ "$suite" == browsers || "$suite" == measure-imports || "$suite" == measure-ocr ]]; then
+if [[ "$suite" == browsers || "$suite" == example-transfer || "$suite" == measure-imports || "$suite" == measure-ocr ]]; then
   export DB_PORT=55484 APP_PORT=18521
 fi
 export BASE_URL="http://127.0.0.1:$APP_PORT"
@@ -66,7 +66,7 @@ if [[ "$suite" == measure-imports ]]; then
   done
   exit 0
 fi
-if [[ "$suite" == browsers || "$suite" == examples ]]; then
+if [[ "$suite" == browsers || "$suite" == examples || "$suite" == example-transfer ]]; then
   python -c 'import os; from service.bootstrap import bootstrap; bootstrap("operator@example.com", "Operator", os.environ["TEST_PASSWORD"])'
 else
   alembic downgrade base
@@ -89,6 +89,10 @@ if [[ "$suite" == all || "$suite" == core || "$suite" == formats ]]; then
 fi
 stack up --no-build --wait || { stack logs --tail 20 app; exit 1; }
 curl --fail --silent --max-time 10 "$BASE_URL/api/v1/health"
+if [[ "$suite" == all || "$suite" == examples || "$suite" == example-transfer ]]; then
+  EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python -m examples.transfer
+  if [[ "$suite" == example-transfer ]]; then exit 0; fi
+fi
 python -m tests.corpus
 if [[ "$suite" == all || "$suite" == examples ]]; then
   stack exec -T worker python - < tests/ocr_checks.py

@@ -36,6 +36,10 @@ check: lint audit test
 check-core check-formats check-examples check-browsers:
 	bash scripts/test.sh $(@:check-%=%)
 
+.PHONY: example-transfer
+example-transfer:
+	bash scripts/test.sh $@
+
 .PHONY: measure-presentations
 measure-presentations:
 	bash scripts/test.sh measure-presentations

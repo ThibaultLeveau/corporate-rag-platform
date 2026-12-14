@@ -103,4 +103,31 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
+  await search.fill("examples.transfer");
+  const walkthrough = nav.locator('a[href="#guide-transfer-python"]');
+  await expect(walkthrough).toBeVisible();
+  await search.press("Tab");
+  await expect(walkthrough).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(article).toHaveAttribute("id", "guide-transfer-python");
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  await expect(article.locator("pre")).toHaveText("make example-transfer");
+  await expect(article).toContainText("missing=[2]");
+  await expect(article).toContainText("149 € HT");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  if (process.env.CAPTURE_GUIDES) {
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+      path: "../docs/validation/transfer-python-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  }
+  await article.locator('a[href="#read_upload"]').press("Enter");
+  await expect(article).toHaveAttribute("id", "read_upload");
+  await expect(input("upload_id")).toBeVisible();
 });
