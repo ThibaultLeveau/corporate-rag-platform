@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "diagram-drawio",
+    role: "member",
+    title: "Comparer deux pages Draw.io",
+    first:
+      "Dans Documents, cochez Atlas · Draw.io. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1. Vérifiez Page 2 · Forme response, puis comparez le libellé encadré à l’en-tête Atlas / Support · FR.",
+    caption:
+      "La forme response de la page 2 donne 15 minutes. Sur la première page, le même identifiant concerne la Belgique.",
+    result:
+      "Utilisez Agrandir la zone pour voir la consigne. Pour partager un repère, indiquez aussi le document, la version et la page.",
+    fix: "Si la page manque, demandez au contributeur de vérifier les calques visibles et de fournir un export PDF contrôlé. En aperçu seul, vérifiez la transcription publiée.",
+  },
+  {
     id: "diagram-svg",
     role: "member",
     title: "Retrouver une consigne dans un schéma SVG",
@@ -2628,6 +2642,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "diagram-drawio",
+    role: "member",
+    title: "Compare two Draw.io pages",
+    first:
+      "In Documents select Atlas · Draw.io. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1. Verify Page 2 · Shape response and compare the outlined label with the Atlas / Support · FR heading.",
+    caption:
+      "Shape response on page 2 gives 15 minutes. On the first page, the same ID refers to Belgium.",
+    result:
+      "Choose Enlarge region to read the instruction. To share the reference, include the document, version and page.",
+    fix: "If the page is missing, ask the contributor to check visible layers and supply a verified PDF export. In preview-only mode check the published transcript.",
   },
   {
     id: "diagram-svg",
