@@ -30,6 +30,7 @@ import {
   FieldEvidence,
   RegionImage,
   sourceRegion,
+  MessageSource,
   sourceLabel,
   sourceLines,
   readingLabels,
@@ -387,6 +388,7 @@ export function Passage({
       {value.origin?.attachment && orgId && (
         <AttachmentLink source={value} org={orgId} />
       )}
+      {value.location?.mail && <MessageSource mail={value.location.mail} />}
       <strong>
         {label ??
           (value.section ? t.section + " · " + value.section : t.original)}

@@ -64,6 +64,13 @@ function evidence(fmt: string, t: typeof fr) {
       view: t.viewSection,
       value: "France · Support P1 sous 15 minutes.",
     };
+  if (fmt === "eml")
+    return {
+      address: t.mailMessage + " 1 · " + t.mailFile + " 2 · Délais.txt",
+      range: t.line + " 1",
+      view: t.viewSection,
+      value: "France · Support P1 sous 15 minutes.",
+    };
   if (fmt === "xml")
     return {
       address:
@@ -114,6 +121,11 @@ for (const [account, title, types] of [
     "statements",
     "Read a header, SQL statement, shell, PHP and Ruby source",
     plain("h", "sql", "sh", "php", "rb"),
+  ],
+  [
+    "mailparts",
+    "Identify the second attachment even when both files have the same name",
+    { eml: "message/rfc822" },
   ],
   [
     "valuesources",
@@ -231,6 +243,22 @@ for (const [account, title, types] of [
         ).toContainText("ticket[1]");
         await save("xml-element");
       }
+      if (fmt === "eml") {
+        const message = dialog.getByRole("region", { name: t.mailSource });
+        await expect(message).toContainText("Atlas · Permanence");
+        await expect(message).toContainText(
+          "Léa Martin <lea@atlas.example.com>",
+        );
+        await expect(message.locator("time")).toHaveAttribute(
+          "datetime",
+          "2026-03-17T09:00:00+01:00",
+        );
+        await expect(dialog.locator(".sectionEvidence > div")).toHaveCount(2);
+        await expect(dialog).not.toContainText(
+          /MAIL-782|hidden@atlas|INC-0472/,
+        );
+        await save("mail-attachment");
+      }
       if (codeLines[fmt]) {
         const panel = dialog.getByRole("group", { name: t.codeFormat });
         await expect(panel).toBeVisible();
@@ -257,5 +285,61 @@ for (const [account, title, types] of [
       await page.keyboard.press("Escape");
       await expect(source).toBeFocused();
       await documents();
+    }
+    if (account === "mailparts") {
+      const title = "Atlas · MAIL-982";
+      const raw = [
+        "Subject: Atlas",
+        "Content-Type: multipart/mixed; boundary=atlas",
+        "",
+        "--atlas",
+        "Content-Type: text/plain",
+        "",
+        "Atlas P1. REF-982.",
+        "--atlas",
+        "Content-Type: application/pdf",
+        'Content-Disposition: attachment; filename="Prices.pdf"',
+        "",
+        "%PDF-unreadable",
+        "--atlas--",
+        "",
+      ].join("\r\n");
+      await button(t.import).press("Enter");
+      await label(t.audience).selectOption({ label: t.team + " · Réseau" });
+      await label(t.files).setInputFiles({
+        name: title + ".eml",
+        mimeType: "message/rfc822",
+        buffer: Buffer.from(raw),
+      });
+      await dialog
+        .getByRole("checkbox", { name: t.previewOnly })
+        .press("Space");
+      const confirm = dialog.getByRole("button", {
+        name: t.import,
+        exact: true,
+      });
+      await expect(confirm).toBeEnabled();
+      await confirm.press("Enter");
+      const open = button(t.reviewOpen + " · " + title);
+      await expect(open).toBeVisible({ timeout: 16000 });
+      await open.press("Enter");
+      const warning = dialog.getByRole("region", { name: t.mailSource });
+      await warning.locator("summary").press("Enter");
+      await expect(warning).toContainText(t.invalid_file);
+      await expect(dialog).not.toContainText(/Prices\.pdf|unreadable/);
+      await save("mail-review");
+      await dialog
+        .getByRole("button", { name: t.next, exact: true })
+        .press("Enter");
+      await expect(dialog.locator(".reviewExcerpt")).toHaveText(
+        "Atlas P1. REF-982.",
+      );
+      await button(t.reviewApprove).press("Enter");
+      await expect(dialog).toContainText(t.reviewQuestion);
+      await button(t.reviewApprove).press("Enter");
+      await expect(page.locator(".docRow .green")).toHaveCount(
+        Object.keys(types).length + 1,
+        { timeout: 16000 },
+      );
     }
   });

@@ -28,6 +28,7 @@ import {
   FieldEvidence,
   RegionImage,
   sourceRegion,
+  MessageSource,
   sourceLabel,
 } from "./formats";
 import { CorrectionHistory, reasons, type Reason } from "./corrections";
@@ -382,6 +383,9 @@ export function Review({
         {result && passage && (
           <>
             <CoverageNotice parts={parts} pages={result.excluded_pages} />
+            {passage.location?.mail?.skipped?.length ? (
+              <MessageSource mail={passage.location.mail} />
+            ) : null}
             {result.value_alerts?.length ? (
               <ValueAlerts
                 parts={parts}
