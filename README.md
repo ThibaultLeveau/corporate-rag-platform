@@ -82,6 +82,12 @@ Dans Assistant, choisissez un périmètre, puis Documents pour restreindre la re
 
 In Assistant, choose a scope, then Documents to restrict retrieval to 1–50 accessible publications. The API supports `document_ids` for listings, search and questions. A partly inaccessible selection is rejected in full. Migration 0006 preserves existing threads. Once restricted conversations exist, rollback requires restoring a backup. Read the operator manual before upgrading.
 
+### Suivre un traitement / Track a job
+
+Sur un 202, l’exemple cURL enregistre les en-têtes dans `$OUT.headers`. Utilisez un répertoire privé. Après `Retry-After` (2 secondes), lisez `Location` en GET sur la même origine avec votre session. Arrêtez après cinq minutes ou dès le résultat. Un 404 interrompt le suivi. Supprimez les fichiers temporaires après usage. [Exemple sur ordinateur](web/public/guide/job-tracking-fr-desktop.png) et [sur mobile](web/public/guide/job-tracking-fr-mobile.png).
+
+For a 202, the cURL example saves headers in `$OUT.headers`. Use a private directory. After `Retry-After` (2 seconds), GET `Location` on the same origin with your session. Stop after five minutes or as soon as the result is available. A 404 ends tracking. Remove temporary files after use. [Desktop example](web/public/guide/job-tracking-en-desktop.png) and [mobile example](web/public/guide/job-tracking-en-mobile.png).
+
 ### Versions et restauration / Versions and restoration
 
 Avec 0048, ouvrez **Documents → Versions → Ajouter une note** pour consigner le motif d’un changement de fichier ou d’article. La note est réservée aux contributeurs de l’audience. Un transfert d’audience annonce le nombre de notes qui seront supprimées. `make check` couvre les conflits, les transferts et les refus via `tests/test_version_notes.py` et `web/tests/version-notes.spec.ts`. Sauvegardez la base et les fichiers avant migration. Si une révision de note existe, restaurez ces volumes ensemble pour revenir à 0047.
