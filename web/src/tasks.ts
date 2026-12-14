@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "dita-links",
+    role: "member",
+    title: "Vérifier le sujet lié à une carte",
+    first:
+      "Dans Assistant, choisissez Global et demandez « Quel délai pour le support P1 France ? » après publication de la carte Guide et du sujet support dans le même lot Atlas.",
+    second:
+      "Choisissez Consulter la source 1. Sous Renvois du lot, ouvrez support puis choisissez Voir la section dans le sujet.",
+    caption:
+      "La ligne 11 de la carte indique 15 minutes. La ligne 14 du sujet confirme 15 min à côté du ticket INC-0427.",
+    result:
+      "Comparez les deux textes et leurs versions. Un renvoi ne modifie ni la réponse ni ses sources.",
+    fix: "Si le renvoi manque, vérifiez que les deux documents font partie de la sélection. Après un remplacement, demandez au contributeur d’importer ensemble la carte et les sujets à jour.",
+  },
+  {
     id: "dita-map",
     role: "member",
     title: "Retrouver un délai dans une carte DITA",
@@ -2838,6 +2852,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "dita-links",
+    role: "member",
+    title: "Check the topic linked from a map",
+    first:
+      "In Assistant choose Global and ask “France P1 support delay?” after the Guide map and the support topic have been published in the same Atlas batch.",
+    second:
+      "Choose Open source 1. Under Batch references open support, then choose View section in the topic.",
+    caption:
+      "Line 11 of the map says 15 minutes. Line 14 of the topic confirms 15 min next to ticket INC-0427.",
+    result:
+      "Compare both texts and versions. Following a reference leaves the answer and its sources unchanged.",
+    fix: "If no reference appears, check whether both documents are in the selection. After a replacement ask the contributor to import the current map and topics together.",
   },
   {
     id: "dita-map",

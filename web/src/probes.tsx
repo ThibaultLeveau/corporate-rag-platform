@@ -90,7 +90,7 @@ export function SearchChecks({
   const [question, type] = useState("");
   const [focus, choose] = useState(initial);
   const [picker, showPicker] = useState(false);
-  const [source, inspect] = useState<string>();
+  const [source, inspect] = useState<Check>();
   const [remove, confirm] = useState<Check>();
   const { options } = useScopes(org);
   const folders = useFolders(org, focus.scope, true);
@@ -311,7 +311,7 @@ export function SearchChecks({
                         title={t.probeInspect}
                         aria-label={t.probeInspect}
                         aria-describedby={"check-" + item.id}
-                        onClick={() => inspect(item.passage_id ?? undefined)}
+                        onClick={() => inspect(item)}
                       >
                         <BookOpen />
                       </button>
@@ -376,8 +376,19 @@ export function SearchChecks({
           }}
         />
       )}
-      {source && (
-        <Source org={org} id={source} close={() => inspect(undefined)} />
+      {source?.passage_id && (
+        <Source
+          org={org}
+          id={source.passage_id}
+          scope={{
+            branch_id: source.branch_id,
+            team_id: source.team_id,
+            folder_id: source.folder_id,
+            include_subfolders: source.include_subfolders,
+            document_ids: source.document_ids,
+          }}
+          close={() => inspect(undefined)}
+        />
       )}
       {remove && items?.some((item) => item.id === remove.id) && (
         <Confirm

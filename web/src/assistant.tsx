@@ -111,6 +111,12 @@ export function Assistant({
         }
       });
   }, 5000);
+  const selection: Model["Selection"] = {
+    ...scopeOf(scope),
+    folder_id: folder || undefined,
+    include_subfolders: !!folder && recursive,
+    document_ids: selected.length ? selected : undefined,
+  };
   function ask() {
     if (!allowed || !org.ready || !draft.trim() || work.busy) return;
     // Keep focus while waiting, without pulling it back from a new citation.
@@ -121,10 +127,7 @@ export function Assistant({
         api.POST("/api/v1/organizations/{org_id}/answers", {
           params: { path: { org_id: org.id } },
           body: {
-            ...scopeOf(scope),
-            folder_id: folder || undefined,
-            include_subfolders: !!folder && recursive,
-            document_ids: selected.length ? selected : undefined,
+            ...selection,
             conversation_id: id,
             question: draft.trim(),
           },
@@ -346,7 +349,14 @@ export function Assistant({
           }}
         />
       )}
-      {source && <Source org={org} id={source} close={() => open("")} />}
+      {source && (
+        <Source
+          org={org}
+          id={source}
+          scope={selection}
+          close={() => open("")}
+        />
+      )}
     </section>
   );
 }
