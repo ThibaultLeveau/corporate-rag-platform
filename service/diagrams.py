@@ -28,6 +28,7 @@ class Label:
     parents: tuple[ET.Element, ...]
     text: str
     shape: str | None
+    continuation: bool = False
 
 
 def raster(root: ET.Element, *, transparent: bool = False) -> Image.Image:
@@ -123,20 +124,41 @@ class Scene:
             shape=item.shape,
         )
 
-    def chunks(self, number: int) -> Iterator[Chunk]:
+    def cost(self) -> int:
         w, h = int(self.root.attrib["width"]), int(self.root.attrib["height"])
-        if (
-            len(self.labels) > MAX_LABELS
-            or (w + 2 * MARGIN) * (h + 2 * MARGIN) * (1 + 2 * len(self.labels))
-            > MAX_WORK
-        ):
+        return (w + 2 * MARGIN) * (h + 2 * MARGIN) * (1 + 2 * len(self.labels))
+
+    def chunks(self, number: int) -> Iterator[Chunk]:
+        if len(self.labels) > MAX_LABELS or self.cost() > MAX_WORK:
             raise ValueError("parser_limit")
         full = raster(self.root)
-        for label in self.labels:
-            area = self.locate(full, label)
-            if area:
-                for chunk in split(Block(label.text, page=number)):
-                    yield chunk.model_copy(update={"location": area})
+        pos = 0
+        while pos < len(self.labels):
+            end = pos + 1
+            while end < len(self.labels) and self.labels[end].continuation:
+                end += 1
+            lines = self.labels[pos:end]
+            pos = end
+            # One shape can contain several lines. Never turn an obscured
+            # qualifier into a different assertion by keeping just its price.
+            regions: list[Region] = []
+            for line in lines:
+                area = self.locate(full, line)
+                if area is None:
+                    break
+                regions.append(area)
+            else:
+                union = Region(
+                    left=min(r.left for r in regions),
+                    top=min(r.top for r in regions),
+                    right=max(r.right for r in regions),
+                    bottom=max(r.bottom for r in regions),
+                    diagram=True,
+                    shape=lines[0].shape,
+                )
+                body = "\n".join(line.text for line in lines)
+                for chunk in split(Block(body, page=number)):
+                    yield chunk.model_copy(update={"location": union})
 
     def preview(self, region: Region) -> bytes:
         image = raster(self.root)

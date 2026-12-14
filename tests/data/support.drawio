@@ -1,0 +1,66 @@
+<mxfile compressed="false">
+  <diagram id="be" name="Belgique">
+    <mxGraphModel page="1" pageWidth="900" pageHeight="296" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" parent="1" vertex="1" value="Atlas / Support · BE" style="text;html=1;strokeColor=none;fillColor=none;fontSize=23;fontStyle=1;fontColor=#17344d;align=left;">
+          <mxGeometry x="38" y="24" width="510" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="transfer" parent="1" edge="1" source="triage" target="response" value="P1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;endArrow=block;strokeColor=#405967;fontSize=18;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="triage" parent="1" vertex="1" value="Incident" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f8;strokeColor=#9ab2c3;fontColor=#17344d;fontSize=21;">
+          <mxGeometry x="38" y="110" width="210" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="obscured" parent="1" vertex="1" value="SECRET 999" style="text;html=1;fontSize=20;">
+          <mxGeometry x="510" y="140" width="200" height="50" as="geometry" />
+        </mxCell>
+        <UserObject id="response" label="Belgique · Support P1 sous &lt;b&gt;45 minutes&lt;/b&gt;." tooltip="SECRET 888">
+          <mxCell parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f7f2;strokeColor=#4b9d88;fontColor=#135e51;fontSize=20;">
+            <mxGeometry x="398" y="110" width="464" height="110" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="hidden" parent="1" vertex="1" visible="0" value="SECRET 777">
+          <mxGeometry x="30" y="220" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="staff" parent="0" value="SECRET 666" visible="0" />
+        <mxCell id="note" parent="staff" vertex="1" value="SECRET 555">
+          <mxGeometry x="510" y="140" width="200" height="50" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="fr" name="France">
+    <mxGraphModel page="1" pageWidth="900" pageHeight="296" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" parent="1" vertex="1" value="Atlas / Support · FR" style="text;html=1;strokeColor=none;fillColor=none;fontSize=23;fontStyle=1;fontColor=#17344d;align=left;">
+          <mxGeometry x="38" y="24" width="510" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="transfer" parent="1" edge="1" source="triage" target="response" value="P1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;endArrow=block;strokeColor=#405967;fontSize=18;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="triage" parent="1" vertex="1" value="Incident" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f8;strokeColor=#9ab2c3;fontColor=#17344d;fontSize=21;">
+          <mxGeometry x="38" y="110" width="210" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="obscured" parent="1" vertex="1" value="SECRET 999" style="text;html=1;fontSize=20;">
+          <mxGeometry x="510" y="140" width="200" height="50" as="geometry" />
+        </mxCell>
+        <UserObject id="response" label="France · Support P1 sous &lt;b&gt;15 minutes&lt;/b&gt;." tooltip="SECRET 888">
+          <mxCell parent="1" vertex="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f7f2;strokeColor=#4b9d88;fontColor=#135e51;fontSize=20;">
+            <mxGeometry x="398" y="110" width="464" height="110" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="hidden" parent="1" vertex="1" visible="0" value="SECRET 777">
+          <mxGeometry x="30" y="220" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="staff" parent="0" value="SECRET 666" visible="0" />
+        <mxCell id="note" parent="staff" vertex="1" value="SECRET 555">
+          <mxGeometry x="510" y="140" width="200" height="50" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

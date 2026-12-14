@@ -1,5 +1,6 @@
 """Visible diagram labels must keep their geometry and their audience."""
 
+from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
@@ -131,8 +132,41 @@ def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(generation, "request_provider", fixtures.reply)
 
 
+@dataclass(frozen=True)
+class Diagram:
+    fmt: str
+    source: bytes
+    page: int
+    position: int
+    shape: str
+
+    @property
+    def zone(self) -> str:
+        return "/regions/" + str(self.position)
+
+
+@pytest.fixture(
+    params=[
+        Diagram("svg", SVG, 1, 5, "fr-escalation"),
+        Diagram(
+            "drawio",
+            Path(__file__).with_name("data").joinpath("compact.drawio").read_bytes(),
+            2,
+            8,
+            "response",
+        ),
+    ],
+    ids=lambda d: d.fmt,
+)
+def drawing(request: pytest.FixtureRequest) -> Diagram:
+    assert isinstance(request.param, Diagram)
+    return request.param
+
+
 @pytest.mark.parametrize("question", [FR, EN])
-def test_diagram_proof_and_revocation(operator: TestClient, question: str) -> None:
+def test_diagram_proof_and_revocation(
+    operator: TestClient, question: str, drawing: Diagram
+) -> None:
     owner, org = organization(operator)
     outside, _ = organization(operator, "Orion")
     configured(owner, org, "atlas")
@@ -157,7 +191,7 @@ def test_diagram_proof_and_revocation(operator: TestClient, question: str) -> No
                 "title": "Atlas",
                 "team_id": team,
                 "preview_only": preview,
-                **file(SVG, "svg"),
+                **file(drawing.source, drawing.fmt),
             },
         )
         .raise_for_status()
@@ -181,11 +215,12 @@ def test_diagram_proof_and_revocation(operator: TestClient, question: str) -> No
                 i
                 for i, p in enumerate(hits[:5], 1)
                 if p.body == TARGET
-                and p.page == 1
+                and p.page == drawing.page
+                and p.position == drawing.position
                 and isinstance(p.location, Region)
-                and p.location.model_dump()["shape"] == "fr-escalation"
+                and p.location.model_dump()["shape"] == drawing.shape
             ]
-            print("SVG", question, hybrid, found)
+            print(drawing.fmt, question, hybrid, found)
             assert found == [1]
         first = hits[0]
     with patch.object(generation, "complete", wraps=generation.complete) as outbound:
@@ -203,7 +238,7 @@ def test_diagram_proof_and_revocation(operator: TestClient, question: str) -> No
     proof = org + "/citations/" + str(first.id)
     data = reader.get(proof).raise_for_status().json()
     assert (
-        data["location"]["shape"] == "fr-escalation"
+        data["location"]["shape"] == drawing.shape
         and data["origin"]["method"] == "native"
     )
     version = org + "/documents/" + doc + "/versions/1"
@@ -215,7 +250,7 @@ def test_diagram_proof_and_revocation(operator: TestClient, question: str) -> No
         response = reader.get(region).raise_for_status()
         assert response.headers["content-type"] == "image/png"
         original = reader.get(version + "/file?original=true").raise_for_status()
-        assert original.content == SVG
+        assert original.content == drawing.source
         assert original.headers["content-type"] == "application/octet-stream"
         assert original.headers["content-disposition"].startswith("attachment")
     assign(owner, org, reader, [other])
@@ -231,16 +266,21 @@ def test_diagram_proof_and_revocation(operator: TestClient, question: str) -> No
 
 def test_private_approval_then_replacement_and_restoration(
     operator: TestClient,
+    drawing: Diagram,
 ) -> None:
     owner, org = organization(operator)
     reader = add(owner, org)
     owner.put(org + "/capture", json={"validation": "all"}).raise_for_status()
-    doc = org + "/documents/" + publish(owner, org, "Support", SVG, "svg")
+    doc = (
+        org
+        + "/documents/"
+        + publish(owner, org, "Support", drawing.source, drawing.fmt)
+    )
     drain()
     version = doc + "/versions/1"
     response = owner.get(version + "/review").raise_for_status().json()
-    assert len(response["items"]) == 5 and "SECRET" not in str(response)
-    zone = version + "/regions/5"
+    assert len(response["items"]) == drawing.position and "SECRET" not in str(response)
+    zone = version + drawing.zone
     assert owner.get(zone).headers["content-type"] == "image/png"
     assert reader.get(zone).status_code in (403, 404)
     owner.post(
@@ -255,21 +295,28 @@ def test_private_approval_then_replacement_and_restoration(
     # A member who can read the replacement cannot open any private
     # version of this document. Do not distinguish past and unknown IDs.
     for number in [1, 999]:
-        denied = reader.get(doc + f"/versions/{number}/regions/5")
+        denied = reader.get(doc + f"/versions/{number}" + drawing.zone)
         assert denied.status_code == 403 and denied.json()["code"] == "forbidden"
     owner.post(version + "/restore", json={"expected_latest": 2}).raise_for_status()
     drain()
     assert (
-        reader.get(doc + "/versions/3/regions/5").raise_for_status().content == pixels
+        reader.get(doc + "/versions/3" + drawing.zone).raise_for_status().content
+        == pixels
     )
 
 
 @pytest.mark.parametrize("shared", [True, False])
-def test_diagram_in_attachment(operator: TestClient, shared: bool) -> None:
+def test_diagram_in_attachment(
+    operator: TestClient, shared: bool, drawing: Diagram
+) -> None:
     owner, org = organization(operator)
     draft = start(owner, org, markdown="Policies")
-    slot = reserve(owner, draft, SVG, "Flow.svg", downloadable=shared)
-    owner.put(slot + "/file?revision=2", content=SVG, headers=BINARY).raise_for_status()
+    slot = reserve(
+        owner, draft, drawing.source, "Flow." + drawing.fmt, downloadable=shared
+    )
+    owner.put(
+        slot + "/file?revision=2", content=drawing.source, headers=BINARY
+    ).raise_for_status()
     drain()
     doc = publish_article(owner, draft)
     drain()
@@ -277,6 +324,8 @@ def test_diagram_in_attachment(operator: TestClient, shared: bool) -> None:
     proof = owner.get(path + "/passages").raise_for_status().json()[-1]
     assert (
         proof["body"] == TARGET
+        and proof["page"] == drawing.page
+        and proof["location"]["shape"] == drawing.shape
         and proof["origin"]["attachment"]["downloadable"] is shared
     )
     resp = owner.get(path + "/versions/1/regions/" + str(proof["position"]))

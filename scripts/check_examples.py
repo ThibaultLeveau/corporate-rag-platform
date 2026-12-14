@@ -445,26 +445,30 @@ def exercise(folder: Path) -> None:
         ]
         run("delete_document")
     del env["SOURCE_BASE64"]
-    env.update(
-        SOURCE_FORMAT="svg",
-        VERSION="1",
-        SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / "support.svg"),
-    )
-    env["DOCUMENT_ID"] = run("upload_document")["id"]
-    del env["SOURCE_FILE"], env["SOURCE_FORMAT"]
-    ready()
-    proof = run("preview_document")[4]
-    assert proof["body"] == "France · Support P1 sous 15 minutes."
-    assert proof["page"] == 1 and proof["position"] == 5
-    assert (
-        proof["location"]["diagram"] and proof["location"]["shape"] == "fr-escalation"
-    )
-    env.update(PASSAGE_ID=proof["id"], POSITION=str(proof["position"]))
-    assert run("get_citation") == proof
-    run("show_region")
-    run("delete_document")
-    run("show_region", 404)
-    run("get_citation", 404)
+    for fmt, page, position, shape in [
+        ("svg", 1, 5, "fr-escalation"),
+        ("drawio", 2, 8, "response"),
+    ]:
+        env.update(
+            SOURCE_FORMAT=fmt,
+            VERSION="1",
+            SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / f"support.{fmt}"),
+        )
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        del env["SOURCE_FILE"], env["SOURCE_FORMAT"]
+        ready()
+        shown = run("preview_document")
+        proof = shown[position - 1]
+        assert "SECRET" not in str(shown)
+        assert proof["body"] == "France · Support P1 sous 15 minutes."
+        assert proof["page"] == page and proof["position"] == position
+        assert proof["location"]["diagram"] and proof["location"]["shape"] == shape
+        env.update(PASSAGE_ID=proof["id"], POSITION=str(proof["position"]))
+        assert run("get_citation") == proof
+        run("show_region")
+        run("delete_document")
+        run("show_region", 404)
+        run("get_citation", 404)
     env.update(
         SOURCE_FORMAT="pdf",
         VERSION="1",
