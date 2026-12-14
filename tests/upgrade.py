@@ -81,6 +81,66 @@ def check_reader_upgrade(
     command.upgrade(config, revision)
 
 
+def check_link_counts(config: Config, org: UUID, user: UUID) -> None:
+    article, mapping, storage = uuid4(), uuid4(), uuid4()
+    link = f"[↗](internal/{uuid4()})"
+    data = f"Atlas {link}\n\n`{link}`\n\n{link}".encode()
+    record = {
+        "org": org,
+        "user": user,
+        "doc": article,
+        "map": mapping,
+        "storage": storage,
+        "digest": hashlib.sha256(data).digest(),
+        "size": len(data),
+    }
+    fixture = Path(os.environ["FILES_DIR"]) / str(storage)
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO documents(org_id,id,title,latest,published,article)
+        VALUES(:org,:doc,'Article',1,1,true),(:org,:map,'Map',1,1,false)"""),
+            record,
+        )
+        conn.execute(
+            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,state,profile,storage,sha256)
+        VALUES(:org,:doc,1,:user,'md',:size,'ready','fixture',:storage,:digest),
+              (:org,:map,1,:user,'ditamap',:size,'ready','fixture',gen_random_uuid(),:digest)"""),
+            record,
+        )
+        conn.execute(
+            text("""INSERT INTO dita_files(org_id,document_id,version,batch_id,position,address,members,links)
+        VALUES(:org,:map,1,gen_random_uuid(),1,ARRAY['parent','map'],ARRAY[1],jsonb_build_object('1',jsonb_build_array('{}'::jsonb),'2',jsonb_build_array('{}'::jsonb,'{}'::jsonb)))"""),
+            record,
+        )
+    with pytest.raises(RuntimeError, match="private volume"):
+        command.upgrade(config, "0079")
+    fixture.write_bytes(data.replace(b"Atlas", b"Wrong"))
+    with pytest.raises(RuntimeError, match="private volume"):
+        command.upgrade(config, "0079")
+    fixture.write_bytes(data)
+    command.upgrade(config, "0079")
+    with engine.begin() as conn:
+        assert dict(
+            conn.execute(
+                text("""SELECT document_id,outgoing_links FROM versions
+          WHERE org_id=:org AND document_id IN (:doc,:map)"""),
+                record,
+            )
+            .tuples()
+            .all()
+        ) == {article: 2, mapping: 3}
+    command.downgrade(config, "0078")
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(
+                text("SELECT count(*) FROM documents WHERE id IN (:doc,:map)"), record
+            )
+            == 2
+        )
+        conn.execute(text("DELETE FROM documents WHERE id IN (:doc,:map)"), record)
+    fixture.unlink()
+
+
 def upgrade_originals(org: UUID) -> None:
     config = Config("alembic.ini")
     command.upgrade(config, "0004")
@@ -1204,6 +1264,7 @@ def upgrade_originals(org: UUID) -> None:
     command.upgrade(config, "0076")
     command.upgrade(config, "0077")
     command.upgrade(config, "0078")
+    check_link_counts(config, org, user)
     receipt = uuid4()
     with engine.begin() as conn:
         assert not conn.scalar(text("SELECT count(*) FROM move_previews"))

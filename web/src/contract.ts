@@ -4387,6 +4387,11 @@ export interface components {
       lost: number;
       /** Originals */
       originals?: number;
+      /**
+       * Outgoing Links
+       * @description Count of outbound internal links on selected publications. No destination is resolved. Omitted when zero.
+       */
+      outgoing_links?: number;
       /** Removed Notes */
       removed_notes?: number;
     };

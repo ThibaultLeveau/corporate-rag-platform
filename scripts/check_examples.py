@@ -274,6 +274,7 @@ def exercise(folder: Path) -> None:
     assert run("list_tags")["items"] == ["support"]
     move = run("preview_transfer")
     assert move["expires"] and not move["changes_audience"] and move["documents"] == 1
+    assert "outgoing_links" not in move
     env.update(MOVE_CONFIRMATION=move["confirmation"], IDEMPOTENCY_KEY=str(uuid4()))
     assert run("move_resources") == move
     assert run("move_resources") == move
@@ -1375,6 +1376,11 @@ def exercise(folder: Path) -> None:
     env["DOCUMENT_ID"] = members[0]
     env["PASSAGE_ID"] = run("preview_document")[5]["id"]
     assert run("get_citation")["location"]["dita"]["map"]
+    env["FOLDER_ID"] = run("create_folder")["id"]
+    impact = run("preview_transfer")
+    assert impact["outgoing_links"] == 4 and "support.dita" not in str(impact)
+    env.update(MOVE_CONFIRMATION=impact["confirmation"], IDEMPOTENCY_KEY=str(uuid4()))
+    assert run("move_resources") == impact
     links = run("cited_references")
     assert links["total"] == 1 and links["items"][0]["document_id"] == members[1]
     assert links["items"][0]["location"]["lines"]["start"] == 14
@@ -1385,6 +1391,7 @@ def exercise(folder: Path) -> None:
     env["DOCUMENT_ID"] = members[0]
     run("delete_document")
     run("cited_references", 404)
+    run("delete_folder")
     env.pop("ZIP_STAGED")
     env.update(LANGUAGE="fr", IDEMPOTENCY_KEY=str(uuid4()))
     pasted = run("parse_article_paste")

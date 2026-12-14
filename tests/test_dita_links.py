@@ -175,8 +175,25 @@ def test_links_are_scoped_before_resolution(
     proof = citation(reader, org, source, 5)
     endpoint = proof + "/references"
     assert reader.post(endpoint, json={}).raise_for_status().json() == EMPTY
+
+    def count_links(denial: int = 403) -> None:
+        plan = {
+            "source": {"document_ids": [source]},
+            "destination": {"folder_id": None},
+            "intent": "transfer",
+        }
+        report = reader.post(org + "/library/moves/preview", json=plan)
+        assert report.status_code == denial and "outgoing_links" not in report.text
+        summary = owner.post(
+            org + "/library/moves/preview", json=plan
+        ).raise_for_status()
+        assert summary.json()["outgoing_links"] == 4
+        assert "support" not in summary.text.lower() and "Guides" not in summary.text
+
+    count_links()
     target = send(2)
     drain()
+    count_links()
     wanted = citation(reader, org, target, 5)
     expected = reader.get(wanted).raise_for_status().json()
     assert expected["preview_only"] and expected["location"]["lines"]["start"] == 14
@@ -230,6 +247,7 @@ def test_links_are_scoped_before_resolution(
     assign(owner, org, reader, [peer])
     assert reader.post(endpoint, json={}).status_code == 404
     assert owner.delete(org + "/documents/" + target).is_success
+    count_links(404)
     assert owner.post(endpoint, json={}).json() == EMPTY
     assert owner.delete(org + "/documents/" + source).is_success
     assert owner.post(endpoint, json={}).status_code == 404

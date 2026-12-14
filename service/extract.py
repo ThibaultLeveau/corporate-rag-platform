@@ -325,6 +325,10 @@ if __name__ == "__main__":
                 text_sources.decode(data, preserve=True), sys.argv[1]
             )
             print(json.dumps([item.model_dump() for item in records]))
+        elif sys.argv[1] == "article-links" and isinstance(data, bytes):
+            from service import edition
+
+            print(edition.link_count(data))
         elif sys.argv[1] == "article-blocks" and isinstance(data, bytes):
             from service import edition
             from service.article_structure import SPANS

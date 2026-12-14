@@ -3519,11 +3519,11 @@
   {
     "id": "preview_transfer",
     "role": "contributor",
-    "fr": "Simuler un déplacement ou un transfert d’audience pour dix minutes",
-    "en": "Preview a move or audience transfer for ten minutes",
+    "fr": "Vérifier les lecteurs, les liens et les pièces avant transfert pendant dix minutes",
+    "en": "Review readers, links and attachments before a transfer for ten minutes",
     "route": "POST /api/v1/organizations/{org_id}/library/moves/preview",
     "status": "200",
-    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, expires, folders, gained, lost, originals, removed_notes",
+    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, expires, folders, gained, lost, originals, outgoing_links, removed_notes",
     "inputs": [
       {
         "name": "org_id",
@@ -3572,7 +3572,7 @@
     "en": "Move a folder or document selection after preview",
     "route": "POST /api/v1/organizations/{org_id}/library/moves",
     "status": "200",
-    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, expires, folders, gained, lost, originals, removed_notes",
+    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, expires, folders, gained, lost, originals, outgoing_links, removed_notes",
     "inputs": [
       {
         "name": "org_id",

@@ -344,6 +344,12 @@ class MoveImpact(BaseModel):
     expires: datetime = Field(
         description="PostgreSQL deadline for first use of the one-time confirmation."
     )
+    outgoing_links: int = Field(
+        default_factory=int,
+        ge=0,
+        exclude_if=lambda n: not n,
+        description="Count of outbound internal links on selected publications. No destination is resolved. Omitted when zero.",
+    )
     removed_notes: int = Field(default_factory=int, exclude_if=lambda n: not n)
     attachments: int = Field(default_factory=int, exclude_if=lambda n: not n)
     originals: int = Field(default_factory=int, exclude_if=lambda n: not n)

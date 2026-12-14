@@ -181,6 +181,19 @@ def parser() -> MarkdownIt:
     )
 
 
+def link_count(data: bytes) -> int:
+    # Count references in the parsed publication, never URLs embedded in
+    # code samples. Only the integer leaves the sandbox.
+    raw, _ = unpack(data)
+    return sum(
+        1
+        for token in parser().parse(clean(raw))
+        if token.type == "inline"
+        for child in token.children or []
+        if child.type == "link_open" and INTERNAL.fullmatch(str(child.attrGet("href")))
+    )
+
+
 def outline(raw: str) -> list[Span]:
     """Record top-level boundaries without normalizing the original source."""
     if len(raw) > MAX_SOURCE:

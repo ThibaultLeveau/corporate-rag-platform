@@ -65,7 +65,7 @@ def persist(
     version: int,
     chunks: list[Chunk],
     refs: list[Reference],
-) -> None:
+) -> int:
     params = {"org": org, "doc": doc, "version": version}
     base = db.scalar(
         text("""SELECT address FROM dita_files WHERE org_id=:org
@@ -75,7 +75,7 @@ def persist(
     if not base:
         # Legacy, restored or independently created versions have no
         # verified membership. Never infer it from titles or current folders.
-        return
+        return 0
     anchors = blocks(chunks)
     links: dict[str, list[dict[str, str]]] = {}
     definitions: dict[str, dict[str, str] | None] = {}
@@ -98,6 +98,7 @@ def persist(
         AND document_id=:doc AND version=:version"""),
         {**params, "links": json.dumps(links), "definitions": json.dumps(definitions)},
     )
+    return sum(len(items) for items in links.values())
 
 
 # Intersect the versioned origin, key-defining map (if needed) and target

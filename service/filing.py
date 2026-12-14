@@ -224,8 +224,9 @@ def transfer(
     # a rename. Bind the actual revisions as well as the visible impact.
     revisions = (
         db.execute(
-            text("""SELECT id,policy_revision,updated FROM documents
-        WHERE org_id=:org AND id=ANY(CAST(:docs AS uuid[])) ORDER BY id FOR SHARE"""),
+            text("""SELECT d.id,d.policy_revision,d.updated,coalesce(v.outgoing_links,0) AS outgoing_links
+        FROM documents d LEFT JOIN versions v ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)
+        WHERE d.org_id=:org AND d.id=ANY(CAST(:docs AS uuid[])) ORDER BY d.id FOR SHARE OF d"""),
             batch.params(rights),
         )
         .tuples()
@@ -267,6 +268,7 @@ def transfer(
     )
     result = s.MoveImpact(
         expires=expires,
+        outgoing_links=sum(r[3] for r in revisions),
         removed_notes=len(notes),
         documents=len(batch.files),
         attachments=sum(a[2] for a in assets),
