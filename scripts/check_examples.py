@@ -333,6 +333,7 @@ def exercise(folder: Path) -> None:
     assert "support" not in tagged["body"].lower()
     del env["SEARCH_TERM"]
     result = run("ask")
+    assert result["include_subfolders"] is True and "recursive" not in result
     assert result["document_ids"] == [env["DOCUMENT_ID"]]
     env["CONVERSATION_ID"] = result["id"]
     env["PASSAGE_ID"] = result["turns"][0]["citations"][0]

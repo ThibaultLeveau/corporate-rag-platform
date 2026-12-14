@@ -3440,6 +3440,18 @@
         "required": false
       },
       {
+        "name": "recursive",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "document_ids",
+        "source": "query",
+        "type": "uuid[] | null",
+        "required": false
+      },
+      {
         "name": "offset",
         "source": "query",
         "type": "integer",
@@ -3721,6 +3733,12 @@
         "required": false
       },
       {
+        "name": "recursive",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
         "name": "document_ids",
         "source": "query",
         "type": "uuid[] | null",
@@ -3854,7 +3872,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&include_subfolders=true&tag=support\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&recursive=true&tag=support\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "upload_document",
@@ -3970,6 +3988,12 @@
       },
       {
         "name": "include_subfolders",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "recursive",
         "source": "query",
         "type": "boolean",
         "required": false
@@ -4120,7 +4144,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/library/facets?facet=author&folder_id=$FOLDER_ID&query=minutes&file_type=txt&language=fr&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/library/facets?facet=author&folder_id=$FOLDER_ID&recursive=true&query=minutes&file_type=txt&language=fr&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "document_access",
@@ -4347,18 +4371,6 @@
         "required": true
       },
       {
-        "name": "view",
-        "source": "query",
-        "type": "string",
-        "required": false
-      },
-      {
-        "name": "title",
-        "source": "query",
-        "type": "string",
-        "required": false
-      },
-      {
         "name": "branch_id",
         "source": "query",
         "type": "uuid | null",
@@ -4383,6 +4395,18 @@
         "required": false
       },
       {
+        "name": "recursive",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "document_ids",
+        "source": "query",
+        "type": "uuid[] | null",
+        "required": false
+      },
+      {
         "name": "offset",
         "source": "query",
         "type": "integer",
@@ -4392,6 +4416,18 @@
         "name": "limit",
         "source": "query",
         "type": "integer",
+        "required": false
+      },
+      {
+        "name": "view",
+        "source": "query",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "title",
+        "source": "query",
+        "type": "string",
         "required": false
       }
     ],
@@ -4408,7 +4444,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/ingestion?team_id=$TEAM_ID&view=ready&offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/ingestion?team_id=$TEAM_ID&folder_id=$FOLDER_ID&recursive=true&document_ids=$DOCUMENT_ID&view=ready&offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "version_pages",
@@ -7148,6 +7184,12 @@
         "required": true
       },
       {
+        "name": "recursive",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      },
+      {
         "name": "team_id",
         "source": "body",
         "type": "uuid | null",
@@ -7167,7 +7209,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{question:(env.SEARCH_TERM // \"Incident P1 REF-4260\"),team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/search\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{question:(env.SEARCH_TERM // \"Incident P1 REF-4260\"),team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,recursive:true,document_ids:[env.DOCUMENT_ID]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/search\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "create_search_check",
@@ -7219,6 +7261,12 @@
         "source": "body",
         "type": "string",
         "required": true
+      },
+      {
+        "name": "recursive",
+        "source": "body",
+        "type": "boolean",
+        "required": false
       },
       {
         "name": "team_id",
@@ -7417,6 +7465,12 @@
         "required": true
       },
       {
+        "name": "recursive",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      },
+      {
         "name": "team_id",
         "source": "body",
         "type": "uuid | null",
@@ -7436,7 +7490,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{question:\"Quel délai pour un incident P1 REF-4260 ?\",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/answers\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{question:\"Quel délai pour un incident P1 REF-4260 ?\",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,recursive:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/answers\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "cited_section",
@@ -7522,6 +7576,12 @@
       },
       {
         "name": "include_subfolders",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "recursive",
         "source": "body",
         "type": "boolean",
         "required": false

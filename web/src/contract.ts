@@ -2357,11 +2357,16 @@ export interface components {
       folder_id?: string | null;
       /**
        * Include Subfolders
-       * @default false
+       * @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied.
        */
-      include_subfolders: boolean;
+      include_subfolders?: boolean;
       /** Question */
       question: string;
+      /**
+       * Recursive
+       * @description Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id.
+       */
+      recursive?: boolean;
       /** Team Id */
       team_id?: string | null;
     };
@@ -2749,9 +2754,9 @@ export interface components {
       folder_id?: string | null;
       /**
        * Include Subfolders
-       * @default false
+       * @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied.
        */
-      include_subfolders: boolean;
+      include_subfolders?: boolean;
       /**
        * Passage Id
        * Format: uuid
@@ -2759,6 +2764,11 @@ export interface components {
       passage_id: string;
       /** Question */
       question: string;
+      /**
+       * Recursive
+       * @description Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id.
+       */
+      recursive?: boolean;
       /** Team Id */
       team_id?: string | null;
     };
@@ -5529,11 +5539,16 @@ export interface components {
       folder_id?: string | null;
       /**
        * Include Subfolders
-       * @default false
+       * @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied.
        */
-      include_subfolders: boolean;
+      include_subfolders?: boolean;
       /** Question */
       question: string;
+      /**
+       * Recursive
+       * @description Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id.
+       */
+      recursive?: boolean;
       /** Team Id */
       team_id?: string | null;
     };
@@ -5562,9 +5577,9 @@ export interface components {
       id: string;
       /**
        * Include Subfolders
-       * @default false
+       * @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied.
        */
-      include_subfolders: boolean;
+      include_subfolders?: boolean;
       /** Passage Id */
       passage_id: string | null;
       /** Position */
@@ -5706,9 +5721,14 @@ export interface components {
       folder_id?: string | null;
       /**
        * Include Subfolders
-       * @default false
+       * @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied.
        */
-      include_subfolders: boolean;
+      include_subfolders?: boolean;
+      /**
+       * Recursive
+       * @description Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id.
+       */
+      recursive?: boolean;
       /** Team Id */
       team_id?: string | null;
     };
@@ -12318,7 +12338,10 @@ export interface operations {
         branch_id?: string | null;
         team_id?: string | null;
         folder_id?: string | null;
+        /** @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied. */
         include_subfolders?: boolean;
+        /** @description Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id. */
+        recursive?: boolean;
         /** @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection. */
         document_ids?: string[] | null;
         title?: string;
@@ -21192,14 +21215,19 @@ export interface operations {
   ingestion_queue_api_v1_organizations__org_id__ingestion_get: {
     parameters: {
       query?: {
-        view?: "all" | "processing" | "review" | "failed" | "ready" | "delayed";
-        title?: string;
         branch_id?: string | null;
         team_id?: string | null;
         folder_id?: string | null;
+        /** @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied. */
         include_subfolders?: boolean;
+        /** @description Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id. */
+        recursive?: boolean;
+        /** @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection. */
+        document_ids?: string[] | null;
         offset?: number;
         limit?: number;
+        view?: "all" | "processing" | "review" | "failed" | "ready" | "delayed";
+        title?: string;
       };
       header?: never;
       path: {
@@ -21818,7 +21846,10 @@ export interface operations {
         branch_id?: string | null;
         team_id?: string | null;
         folder_id?: string | null;
+        /** @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied. */
         include_subfolders?: boolean;
+        /** @description Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id. */
+        recursive?: boolean;
         /** @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection. */
         document_ids?: string[] | null;
         title?: string;
@@ -22294,7 +22325,12 @@ export interface operations {
         branch_id?: string | null;
         team_id?: string | null;
         folder_id?: string | null;
+        /** @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied. */
         include_subfolders?: boolean;
+        /** @description Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id. */
+        recursive?: boolean;
+        /** @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection. */
+        document_ids?: string[] | null;
         offset?: number;
         limit?: number;
       };

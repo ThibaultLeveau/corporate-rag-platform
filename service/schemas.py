@@ -686,10 +686,27 @@ SELECTION_DESCRIPTION = (
 
 
 class Selection(Destination):
-    include_subfolders: bool = False
+    include_subfolders: bool = Field(
+        default_factory=bool,
+        description="Include the selected folder's descendants. Defaults to false when neither spelling is supplied.",
+    )
+    recursive: bool = Field(
+        default_factory=bool,
+        exclude=True,
+        description="Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id.",
+    )
 
     def model_post_init(self, context: object) -> None:
         super().model_post_init(context)
+        # Normalize once for the visibility filter, saved checks and history.
+        # Distinguish an omitted field from an explicit false.
+        if "recursive" in self.model_fields_set:
+            if (
+                "include_subfolders" in self.model_fields_set
+                and self.include_subfolders != self.recursive
+            ):
+                raise ValueError("Conflicting folder scope")
+            self.include_subfolders = self.recursive
         if self.include_subfolders and self.folder_id is None:
             raise ValueError("Select a folder first")
 

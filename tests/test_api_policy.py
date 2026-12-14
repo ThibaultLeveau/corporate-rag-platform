@@ -85,7 +85,22 @@ def test_reference_distinguishes_inputs_and_required_fields() -> None:
     assert types["ask", "question"] == "string"
     assert types["ask", "org_id"] == "uuid"
     assert types["ask", "document_ids"] == "uuid[] | null"
-    assert types["list_documents", "include_subfolders"] == "boolean"
+    for endpoint in (
+        "list_documents",
+        "list_facets",
+        "list_tags",
+        "ingestion_queue",
+        "ask",
+        "search",
+        "create_search_check",
+        "cited_references",
+    ):
+        assert types[endpoint, "include_subfolders"] == "boolean"
+        assert types[endpoint, "recursive"] == "boolean"
+        assert types[endpoint, "document_ids"] == "uuid[] | null"
+    for output in ("Conversation", "Transcript", "SearchCheck"):
+        props = spec["components"]["schemas"][output]["properties"]
+        assert "recursive" not in props and "include_subfolders" in props
     assert types["list_documents", "limit"] == "integer"
     assert types["create_import", "files"] == "Entry[]"
     assert types["add_import_items", "files"] == "Entry[]"

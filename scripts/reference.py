@@ -873,7 +873,7 @@ operations = {
         "member",
         "Chercher des passages par recherche hybride",
         "Find passages with hybrid search",
-        '{question:(env.SEARCH_TERM // "Incident P1 REF-4260"),team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}',
+        '{question:(env.SEARCH_TERM // "Incident P1 REF-4260"),team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,recursive:true,document_ids:[env.DOCUMENT_ID]}',
     ),
     "create_search_check": (
         "contributor",
@@ -903,7 +903,7 @@ operations = {
         "member",
         "Poser une question ou continuer une conversation dans son périmètre",
         "Ask a question or continue a conversation in its scope",
-        '{question:"Quel délai pour un incident P1 REF-4260 ?",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
+        '{question:"Quel délai pour un incident P1 REF-4260 ?",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,recursive:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
     ),
     "cited_section": (
         "member",
@@ -1044,7 +1044,7 @@ def generate() -> None:
         if action == "retry_index":
             url += "?expected_latest=$VERSION"
         if action == "ingestion_queue":
-            url += "?team_id=$TEAM_ID&view=ready&offset=0&limit=20"
+            url += "?team_id=$TEAM_ID&folder_id=$FOLDER_ID&recursive=true&document_ids=$DOCUMENT_ID&view=ready&offset=0&limit=20"
         if action == "list_maintenance":
             url += "?view=mine&offset=0&limit=20"
         if action == "list_contributors":
@@ -1078,9 +1078,9 @@ def generate() -> None:
         if action == "list_imports":
             url += "?status=receiving&limit=20&offset=0"
         if action == "list_documents":
-            url += "?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&include_subfolders=true&tag=support"
+            url += "?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&recursive=true&tag=support"
         if action == "list_facets":
-            url += "?facet=author&folder_id=$FOLDER_ID&query=minutes&file_type=txt&language=fr&limit=20"
+            url += "?facet=author&folder_id=$FOLDER_ID&recursive=true&query=minutes&file_type=txt&language=fr&limit=20"
         if action == "list_search_checks":
             url += "?document_id=$DOCUMENT_ID&offset=0&limit=20"
         if action == "compare_recognition":
