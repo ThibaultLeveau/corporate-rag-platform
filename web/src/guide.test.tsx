@@ -157,3 +157,30 @@ test("The transfer example can be found and run from both API guides", () => {
     "python -m examples.transfer",
   );
 });
+
+test("Both article walkthroughs cover conflict recovery, citation and revocation", () => {
+  for (const lang of ["fr", "en"] as const) {
+    const topic = topics(lang).find(
+      (item) => item.id === "guide-article-python",
+    );
+    expect(topic?.sections[0]?.code).toBe("make example-article");
+    expect(topic?.links).toEqual(
+      expect.arrayContaining([
+        "compare_draft",
+        "compare_versions",
+        "publish_article",
+        "get_citation",
+        "update_member",
+      ]),
+    );
+    for (const size of ["mobile", "desktop"])
+      expect(
+        existsSync(
+          "../docs/validation/article-python-" + lang + "-" + size + ".png",
+        ),
+      ).toBe(true);
+  }
+  expect(readFileSync("../scripts/test.sh", "utf8")).toContain(
+    "python -m examples.article",
+  );
+});
