@@ -476,6 +476,9 @@ test("organization administration and access boundaries", async ({
   await expect(heading(alt.assistant)).toBeVisible();
   if (mobile) await button(alt.menu).click();
   await select(alt.choose).selectOption(second.org_id);
+  // Both organizations can already show the assistant in French.
+  // Wait for the new workspace before following a navigation action.
+  await expect(page.locator(".crumb span").first()).toHaveText("Orion");
   await expect(heading(fr.assistant)).toBeVisible();
   await nav(fr.structure, fr);
   await expect(button(fr.addBranch)).toBeVisible();

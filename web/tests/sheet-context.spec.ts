@@ -75,6 +75,19 @@ for (const format of ["xlsx", "xlsb", "numbers"]) {
             ? "Catalogue Atlas"
             : "Atlas catalogue";
       await nav(t.documents);
+      // A file can be selected before the server returns the ingest limits.
+      let resume: (() => void) | undefined;
+      const limits = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      await page.route(
+        "**/ingestion/capabilities",
+        async (route) => {
+          await limits;
+          await route.continue();
+        },
+        { times: 1 },
+      );
       await button(t.import).press("Enter");
       await label(t.audience).selectOption({ label: t.team + " · API" });
       await label(t.files).setInputFiles({
@@ -95,6 +108,9 @@ for (const format of ["xlsx", "xlsb", "numbers"]) {
         name: t.import,
         exact: true,
       });
+      await expect(submit).toBeDisabled();
+      resume?.();
+      await expect(submit).toBeEnabled();
       await expect(submit).toBeInViewport({ ratio: 1 });
       await capture("preview-policy");
       const receipt = page.waitForResponse(
@@ -102,7 +118,9 @@ for (const format of ["xlsx", "xlsb", "numbers"]) {
           r.request().method() === "POST" &&
           r.url().endsWith(org + "/documents"),
       );
-      await submit.press("Enter");
+      await submit.focus();
+      await expect(submit).toBeFocused();
+      await page.keyboard.press("Enter");
       const response = await receipt;
       expect(response.status()).toBe(202);
       expect((await response.json()).latest.preview_only).toBe(true);
