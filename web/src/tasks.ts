@@ -950,7 +950,7 @@ export const fr: Task[] = [
     caption:
       "Question sur la référence REF-7421 et passage attendu avant enregistrement",
     result:
-      "Vous seul voyez ce contrôle. La recherche se relance quand la source change de titre, qu’une version est publiée ou que l’index est reconstruit. Le service d’indexation peut facturer les vérifications.",
+      "Vous seul voyez ce contrôle. La recherche se relance quand la source change de titre, qu’une version est publiée ou que l’index est reconstruit. Le service d’indexation peut facturer les vérifications. Après un changement de titre, un passage proche peut rester bien classé. Vérifiez que le code demandé figure toujours dans la source avant de vous y fier.",
     fix: "Si le document est exclu, corrigez votre sélection. Vérifiez le droit de contribution et la limite de 50 questions par organisation.",
   },
   {
@@ -3181,7 +3181,7 @@ export const en: Task[] = [
     caption:
       "Question about reference REF-7421 and expected passage before saving",
     result:
-      "Only you can see this check. The search runs again when the source is renamed, a new version is published or the index is rebuilt. Your indexing service may charge for checks.",
+      "Only you can see this check. The search runs again when the source is renamed, a new version is published or the index is rebuilt. Your indexing service may charge for checks. After a title change, a related passage may still rank highly. Check that the source still contains the requested code before relying on it.",
     fix: "If the document is excluded, correct your selection. Check your contribution rights and the limit of 50 questions per organization.",
   },
   {

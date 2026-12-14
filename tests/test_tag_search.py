@@ -35,6 +35,7 @@ def tag(
     ).raise_for_status()
 
 
+@pytest.mark.usefixtures("fixture_encoder")
 def test_vocabulary_before_ranking(operator: TestClient) -> None:
     owner, org = organization(operator)
     foreign, outside = organization(operator, "Orion")
@@ -198,6 +199,7 @@ def test_tagged_pdf_cover_is_not_the_only_evidence(operator: TestClient) -> None
         assert author.post(org + "/search", json={"question": question}).json() == []
 
 
+@pytest.mark.usefixtures("fixture_encoder")
 def test_tag_votes_are_limited_and_checks_refresh(operator: TestClient) -> None:
     owner, org = organization(operator)
     long = "\n".join(f"# Record {i}\nContrat activité {i}" for i in range(50))

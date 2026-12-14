@@ -515,6 +515,10 @@ Each window stays within its page, section, cell, slide or region. Splitting fav
 
 Monitor `SELECT state,count(*) FROM search_checks GROUP BY state`. The lease lasts 90 seconds. Interruptions and embedding errors allow three attempts in total, five seconds apart. For failed, verify connectivity, permissions and limits, then rerun the check in Documents. For changed, choose a new passage. For miss, verify extraction and scope. Each check may incur embedding charges, with no generation call.
 
+### Renamed title and passage rank
+
+After renaming, check the return to `pending`, then compare `rank` with the position of the same passage in the first five results of `search` using the same account, scope and question. Body embeddings remain valid. Semantic similarity can preserve the rank after the requested compound reference disappears. Check that the in-flight response is rejected, history stays empty and the next request abstains before generation if no authorized source carries this code. Do not remove the index to resolve this difference. Run both rename scenarios in `tests/test_relevance.py` on an isolated stack.
+
 <!-- embeddings -->
 ## Embedding model and reindexing
 

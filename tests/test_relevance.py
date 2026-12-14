@@ -137,22 +137,41 @@ def test_only_exact_authorized_references_reach_generation(
     assert author.post(org + "/search", json=query).status_code == 404
 
 
+@pytest.mark.parametrize(
+    "neighbors", [True, False], ids=["displaced", "still-relevant"]
+)
 def test_title_renaming_invalidates_checks_and_active_generation(
     operator: TestClient,
+    neighbors: bool,
 ) -> None:
     owner, org = organization(operator)
     configured(owner, org, "fixture")
+    # A singleton corpus need not drop the paragraph from hybrid search
+    # after a rename. Give both embedding models real competing passages.
+    if neighbors:
+        for index in range(8):
+            publish(
+                owner,
+                org,
+                f"Guide RH {index}",
+                f"Quel délai pour RH-{8800 + index} ? 48 heures.".encode(),
+            )
     doc = publish(owner, org, "Référence RH-8732", b"Incident P1 : 15 minutes.")
     drain()
     url = org + "/documents/" + doc
     passage = owner.get(url + "/passages").json()[0]["id"]
-    question = "Quel délai pour RH-8732 ?"
+    question = (
+        "Quel délai pour RH-8732 ?"
+        if neighbors
+        else "Quel délai pour un incident P1 selon RH-8732 ?"
+    )
     checks = org + "/search-checks"
     assert owner.post(
         checks, json={"passage_id": passage, "question": question}
     ).is_success
     assert probes.process()
-    assert owner.get(checks).json()["items"][0]["state"] == "hit"
+    before = owner.get(checks).json()["items"][0]
+    assert before["state"] == "hit" and before["rank"] == 1
     with engine.begin() as conn:
         old = conn.scalar(
             text("SELECT embedding::text FROM passages WHERE id=:passage"),
@@ -170,7 +189,19 @@ def test_title_renaming_invalidates_checks_and_active_generation(
         change.assert_called_once()
     assert owner.get(checks).json()["items"][0]["state"] == "pending"
     assert probes.process()
-    assert owner.get(checks).json()["items"][0]["state"] == "miss"
+    after = owner.get(checks).json()["items"][0]
+    hits = (
+        owner.post(org + "/search", json={"question": question})
+        .raise_for_status()
+        .json()
+    )
+    top = [p["id"] for p in hits[:5]]
+    if neighbors:
+        assert len(top) == 5 and passage not in top
+        assert after["state"] == "miss" and after["rank"] is None
+    else:
+        assert top == [passage]
+        assert after["state"] == "hit" and after["rank"] == 1
     assert not owner.get(org + "/conversations").json()
     with engine.begin() as conn:
         assert (

@@ -48,6 +48,7 @@ def test_identifier_is_one_token(operator: TestClient) -> None:
     assert {item["document_id"] for item in restricted.json()} == {competitor}
 
 
+@pytest.mark.usefixtures("fixture_encoder")
 def test_windowed_rebuild_preserves_citations_and_reuse(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -260,12 +261,14 @@ def test_revoked_checks_never_submit_or_store_a_rank(operator: TestClient) -> No
     path = checks + "/" + key
     assert author.post(path + "/runs").status_code == 202
 
+    encode = embeddings.embed
+
     def revoke(model: str, texts: list[str]) -> embeddings.Vectors:
         assert texts == ["urgent"]
         assign(owner, org, author, [])
-        return fixtures.vectors(model, texts)
+        return encode(model, texts)
 
-    with patch.object(embeddings, "remote", side_effect=revoke) as mock:
+    with patch.object(embeddings, "embed", side_effect=revoke) as mock:
         assert probes.process()
         mock.assert_called_once()
     assert not author.get(checks).json()["items"]
@@ -286,6 +289,7 @@ def test_revoked_checks_never_submit_or_store_a_rank(operator: TestClient) -> No
     assert author.delete(path).status_code == 404
 
 
+@pytest.mark.usefixtures("fixture_encoder")
 def test_miss_retry_and_limits(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -363,17 +367,21 @@ def test_stop_sending_question_windows_after_revocation(
     drain()
     monkeypatch.setenv("EMBEDDING_WINDOW_BYTES", '{"fixture":256}')
 
+    encode = embeddings.embed
+
     def revoke(model: str, texts: list[str]) -> embeddings.Vectors:
         assign(owner, org, author, [])
-        return fixtures.vectors(model, texts)
+        return encode(model, texts)
 
     with (
-        patch.object(embeddings, "remote", side_effect=revoke) as sent,
+        patch.object(embeddings, "embed", side_effect=revoke) as sent,
         patch.object(generation, "complete") as generate,
     ):
         response = author.post(
             org + "/" + operation,
-            json={"team_id": team, "question": "📦" * 1480 + " urgent"},
+            # Exceed a batch of sixteen for both remote byte windows and
+            # MiniLM token windows, including Unicode compatibility forms.
+            json={"team_id": team, "question": "📦㍑" * 740 + " urgent"},
         )
         assert response.status_code == 404
         assert sent.call_count == 1 and len(sent.call_args.args[1]) == 16
