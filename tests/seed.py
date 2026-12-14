@@ -133,6 +133,8 @@ def seed() -> None:
                 "desktop.web",
                 "desktop.handbooks",
                 "mobile.handbooks",
+                "desktop.valuesources",
+                "mobile.valuesources",
                 "mobile.slides",
                 "desktop.slides",
                 "desktop.notes",

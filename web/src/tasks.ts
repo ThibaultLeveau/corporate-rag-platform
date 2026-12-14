@@ -375,6 +375,34 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "data-record",
+    role: "member",
+    title: "Retrouver une valeur dans un export JSONL",
+    first:
+      "Dans Documents, cochez Support · JSONL et choisissez Interroger la sélection. Demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Contrôlez Enregistrement 2 et le chemin /Atlas France/Support P1.",
+    caption:
+      "L’enregistrement 2 associe 15 minutes et le ticket INC-0427 à la France. Le délai belge reste dans le premier enregistrement.",
+    result:
+      "Choisissez Revenir à l’extrait pour vérifier la version. Dans un fichier JSON simple, suivez le chemin et la ligne. Les indices d’une liste commencent à zéro.",
+    fix: "Si la clé attendue manque, vérifiez l’export et le numéro d’enregistrement. Demandez un fichier JSONL avec une valeur JSON par ligne, sans ligne vide ni clé répétée dans un objet.",
+  },
+  {
+    id: "data-path",
+    role: "member",
+    title: "Vérifier une clé de configuration",
+    first:
+      "Dans Documents, cochez Support · YAML et choisissez Interroger la sélection. Demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Comparez le chemin de la valeur surlignée, sa ligne et le ticket voisin.",
+    caption:
+      "La ligne 6 de /Atlas France/Support P1 indique 15 minutes. Le ticket de la même rubrique est INC-0427.",
+    result:
+      "Choisissez Revenir à l’extrait. Les fichiers YML, TOML et INI indiquent aussi le chemin et les lignes. Un segment ~1 représente une barre oblique et ~0 un tilde.",
+    fix: "Si une balise ou un alias YAML empêche la lecture, demandez un export autonome. Retirez les secrets avant l’import. L’aperçu seul affiche les valeurs des clés.",
+  },
+  {
     id: "adoc-section",
     role: "member",
     title: "Vérifier une procédure AsciiDoc",
@@ -2754,6 +2782,34 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "data-record",
+    role: "member",
+    title: "Find a value in a JSONL export",
+    first:
+      "In Documents select Support · JSONL, choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Check Record 2 and the path /Atlas France/Support P1.",
+    caption:
+      "Record 2 associates 15 minutes and ticket INC-0427 with France. The Belgian response time stays in the first record.",
+    result:
+      "Choose Back to excerpt to check the version. For a single JSON file follow the path and line. List indices start at zero.",
+    fix: "If a key is missing, check the export and record number. Request JSONL with one JSON value per line, no blank lines and no duplicate keys in an object.",
+  },
+  {
+    id: "data-path",
+    role: "member",
+    title: "Check a configuration key",
+    first:
+      "In Documents select Support · YAML, choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Check the highlighted value’s path, its source line and the neighboring ticket.",
+    caption:
+      "Line 6 at /Atlas France/Support P1 gives 15 minutes. Ticket INC-0427 is in the same section.",
+    result:
+      "Choose Back to excerpt. YML, TOML and INI also show the path and lines. Within a segment ~1 means slash and ~0 means tilde.",
+    fix: "If a YAML tag or alias prevents reading, ask for a standalone export. Remove secrets before import. Preview only still shows key values.",
   },
   {
     id: "adoc-section",

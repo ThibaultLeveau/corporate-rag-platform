@@ -281,6 +281,14 @@ export function sourceLabel(
       .filter(Boolean)
       .join(" · ");
   if (loc?.kind === "section") {
+    if (loc.data)
+      return [
+        loc.data.record && t.dataRecord + "\u00a0" + number(loc.data.record),
+        t.dataPath + " " + (loc.data.pointer || t.dataRoot),
+        !separateLines && loc.lines && sourceLines(loc.lines, language),
+      ]
+        .filter(Boolean)
+        .join(" · ");
     return [
       loc.chapter && t.bookChapter + " " + number(loc.chapter),
       loc.path.join(" › "),

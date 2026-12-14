@@ -2744,7 +2744,7 @@ export interface components {
       end: number;
       /**
        * Items
-       * @description Cited paragraph and up to four adjacent text blocks on each side under the same heading.
+       * @description Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record.
        */
       items: components["schemas"]["SectionLine"][];
       /**
@@ -2879,6 +2879,19 @@ export interface components {
       processed: number;
       /** Total */
       total: number | null;
+    };
+    /** DataAddress */
+    DataAddress: {
+      /**
+       * Pointer
+       * @description JSON Pointer to this value in one record. Empty at the root. Array indices start at zero.
+       */
+      pointer: string;
+      /**
+       * Record
+       * @description One-based JSON Lines record or document number in a multi-document YAML stream.
+       */
+      record?: number | null;
     };
     Deadline: string | null;
     /** Declaration */
@@ -3426,6 +3439,7 @@ export interface components {
         | "markdown"
         | "asciidoc"
         | "rst"
+        | "data"
         | "plain";
       citation: components["schemas"]["Label"];
       /**
@@ -5274,9 +5288,11 @@ export interface components {
        * @description One-based EPUB chapter among linear reading-order documents, excluding navigation.
        */
       chapter?: number | null;
+      /** @description Logical address of a scalar in a structured data or configuration file. */
+      data?: components["schemas"]["DataAddress"] | null;
       /**
        * Heading
-       * @description Nearest heading block or zero before the first heading.
+       * @description Nearest heading block, or zero for structured values and text before the first heading.
        */
       heading: number;
       /**
@@ -5307,6 +5323,7 @@ export interface components {
     SectionLine: {
       /** Block */
       block: number;
+      data?: components["schemas"]["DataAddress"] | null;
       /** Level */
       level: number | null;
       /** @description Inclusive physical line range of this block in the source file, starting at one. */
@@ -25838,81 +25855,111 @@ export const documentFormats = [
     supports_ocr: false,
   },
   {
-    adapter: "plain",
-    citation: { en: "Line range", fr: "Plage de lignes" },
+    adapter: "data",
+    citation: {
+      en: "Record, value path and lines",
+      fr: "Enregistrement, chemin de la valeur et lignes",
+    },
     container: "text",
     dependencies: [],
     excluded: {
-      en: "Execution, rendering and external references",
-      fr: "Exécution, rendu et références externes",
+      en: "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+      fr: "Commentaires et interpolation. Doublons, alias et balises YAML refusés. Les valeurs sensibles restent visibles.",
     },
     extensions: ["json"],
     group: "text",
-    included: { en: "Text and line numbers", fr: "Texte et numéros de ligne" },
+    included: {
+      en: "Keys, indices and values. Each value has a path and source lines.",
+      fr: "Clés, indices et valeurs. Un repère par valeur, avec le chemin et les lignes.",
+    },
     media_type: "application/json",
     preview: "lines",
     supports_ocr: false,
   },
   {
-    adapter: "plain",
-    citation: { en: "Line range", fr: "Plage de lignes" },
+    adapter: "data",
+    citation: {
+      en: "Record, value path and lines",
+      fr: "Enregistrement, chemin de la valeur et lignes",
+    },
     container: "text",
     dependencies: [],
     excluded: {
-      en: "Execution, rendering and external references",
-      fr: "Exécution, rendu et références externes",
+      en: "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+      fr: "Commentaires et interpolation. Doublons, alias et balises YAML refusés. Les valeurs sensibles restent visibles.",
     },
     extensions: ["jsonl"],
     group: "text",
-    included: { en: "Text and line numbers", fr: "Texte et numéros de ligne" },
+    included: {
+      en: "Keys, indices and values. Each value has a path and source lines.",
+      fr: "Clés, indices et valeurs. Un repère par valeur, avec le chemin et les lignes.",
+    },
     media_type: "application/x-ndjson",
     preview: "lines",
     supports_ocr: false,
   },
   {
-    adapter: "plain",
-    citation: { en: "Line range", fr: "Plage de lignes" },
+    adapter: "data",
+    citation: {
+      en: "Record, value path and lines",
+      fr: "Enregistrement, chemin de la valeur et lignes",
+    },
     container: "text",
-    dependencies: [],
+    dependencies: ["yaml"],
     excluded: {
-      en: "Execution, rendering and external references",
-      fr: "Exécution, rendu et références externes",
+      en: "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+      fr: "Commentaires et interpolation. Doublons, alias et balises YAML refusés. Les valeurs sensibles restent visibles.",
     },
     extensions: ["yaml", "yml"],
     group: "text",
-    included: { en: "Text and line numbers", fr: "Texte et numéros de ligne" },
-    media_type: "text/plain",
+    included: {
+      en: "Keys, indices and values. Each value has a path and source lines.",
+      fr: "Clés, indices et valeurs. Un repère par valeur, avec le chemin et les lignes.",
+    },
+    media_type: "application/yaml",
     preview: "lines",
     supports_ocr: false,
   },
   {
-    adapter: "plain",
-    citation: { en: "Line range", fr: "Plage de lignes" },
+    adapter: "data",
+    citation: {
+      en: "Record, value path and lines",
+      fr: "Enregistrement, chemin de la valeur et lignes",
+    },
     container: "text",
     dependencies: [],
     excluded: {
-      en: "Execution, rendering and external references",
-      fr: "Exécution, rendu et références externes",
+      en: "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+      fr: "Commentaires et interpolation. Doublons, alias et balises YAML refusés. Les valeurs sensibles restent visibles.",
     },
     extensions: ["toml"],
     group: "text",
-    included: { en: "Text and line numbers", fr: "Texte et numéros de ligne" },
+    included: {
+      en: "Keys, indices and values. Each value has a path and source lines.",
+      fr: "Clés, indices et valeurs. Un repère par valeur, avec le chemin et les lignes.",
+    },
     media_type: "application/toml",
     preview: "lines",
     supports_ocr: false,
   },
   {
-    adapter: "plain",
-    citation: { en: "Line range", fr: "Plage de lignes" },
+    adapter: "data",
+    citation: {
+      en: "Record, value path and lines",
+      fr: "Enregistrement, chemin de la valeur et lignes",
+    },
     container: "text",
     dependencies: [],
     excluded: {
-      en: "Execution, rendering and external references",
-      fr: "Exécution, rendu et références externes",
+      en: "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+      fr: "Commentaires et interpolation. Doublons, alias et balises YAML refusés. Les valeurs sensibles restent visibles.",
     },
     extensions: ["ini"],
     group: "text",
-    included: { en: "Text and line numbers", fr: "Texte et numéros de ligne" },
+    included: {
+      en: "Keys, indices and values. Each value has a path and source lines.",
+      fr: "Clés, indices et valeurs. Un repère par valeur, avec le chemin et les lignes.",
+    },
     media_type: "text/plain",
     preview: "lines",
     supports_ocr: false,

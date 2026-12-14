@@ -36,7 +36,33 @@ class Lines(Source):
     end: int = Field(ge=1)
 
 
+class DataAddress(Source):
+    pointer: str = Field(
+        max_length=512,
+        pattern=r"^(?:/(?:[^~/]|~[01])*)*$",
+        description="JSON Pointer to this value in one record. Empty at the root. Array indices start at zero.",
+    )
+    record: int | None = Field(
+        default=None,
+        ge=1,
+        le=1200,
+        exclude_if=lambda value: value is None,
+        description="One-based JSON Lines record or document number in a multi-document YAML stream.",
+    )
+
+    def parents(self) -> list[str]:
+        return [
+            s.replace("~1", "/").replace("~0", "~")
+            for s in self.pointer.split("/")[1:-1]
+        ]
+
+
 class Section(Source):
+    data: DataAddress | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Logical address of a scalar in a structured data or configuration file.",
+    )
     chapter: int | None = Field(
         default=None,
         ge=1,
@@ -59,7 +85,7 @@ class Section(Source):
     heading: int = Field(
         ge=0,
         le=1200,
-        description="Nearest heading block or zero before the first heading.",
+        description="Nearest heading block, or zero for structured values and text before the first heading.",
     )
     path: list[Annotated[str, Field(min_length=1, max_length=160)]] = Field(
         max_length=10
@@ -73,7 +99,17 @@ class Section(Source):
             (self.chapter is not None and self.lines is None)
             or (self.lines is not None and self.lines.end < self.lines.start)
             or self.heading > self.block
-            or bool(self.heading) != bool(self.path)
+            or (self.data is None and bool(self.heading) != bool(self.path))
+            or (
+                self.data is not None
+                and (
+                    self.heading != 0
+                    or self.chapter is not None
+                    or self.lines is None
+                    or self.role != "paragraph"
+                    or self.path != self.data.parents()
+                )
+            )
             or (self.heading == self.block) != (self.role == "heading")
             or (self.level is not None) != (self.role in ("heading", "list"))
         ):

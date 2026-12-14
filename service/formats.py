@@ -94,6 +94,12 @@ REVIEW_DOCUMENTS: tuple[FileType, ...] = (
     "epub",
     "adoc",
     "rst",
+    "json",
+    "jsonl",
+    "yaml",
+    "yml",
+    "toml",
+    "ini",
 )
 REVIEW_PRESENTATIONS: tuple[FileType, ...] = ("odp", "pptx")
 
@@ -142,6 +148,7 @@ class FormatRule(Coverage):
         "markdown",
         "asciidoc",
         "rst",
+        "data",
         "plain",
     ]
     media_type: str
@@ -153,6 +160,22 @@ class FormatRule(Coverage):
 
 def describe(fr: str, en: str) -> Label:
     return Label(fr=fr, en=en)
+
+
+DATA = Coverage(
+    included=describe(
+        "Clés, indices et valeurs. Un repère par valeur, avec le chemin et les lignes.",
+        "Keys, indices and values. Each value has a path and source lines.",
+    ),
+    excluded=describe(
+        "Commentaires et interpolation. Doublons, alias et balises YAML refusés. Les valeurs sensibles restent visibles.",
+        "Comments and interpolation. Duplicate keys, aliases and YAML tags are rejected. Sensitive values remain visible.",
+    ),
+    citation=describe(
+        "Enregistrement, chemin de la valeur et lignes",
+        "Record, value path and lines",
+    ),
+)
 
 
 PDF = Coverage(
@@ -937,24 +960,24 @@ RULES = (
     FormatRule(
         extensions=("json",),
         group="text",
-        adapter="plain",
+        adapter="data",
         media_type="application/json",
         container="text",
         preview="lines",
         dependencies=(),
         supports_ocr=False,
-        **LINES.model_dump(),
+        **DATA.model_dump(),
     ),
     FormatRule(
         extensions=("jsonl",),
         group="text",
-        adapter="plain",
+        adapter="data",
         media_type="application/x-ndjson",
         container="text",
         preview="lines",
         dependencies=(),
         supports_ocr=False,
-        **LINES.model_dump(),
+        **DATA.model_dump(),
     ),
     FormatRule(
         extensions=(
@@ -962,35 +985,35 @@ RULES = (
             "yml",
         ),
         group="text",
-        adapter="plain",
-        media_type="text/plain",
+        adapter="data",
+        media_type="application/yaml",
         container="text",
         preview="lines",
-        dependencies=(),
+        dependencies=("yaml",),
         supports_ocr=False,
-        **LINES.model_dump(),
+        **DATA.model_dump(),
     ),
     FormatRule(
         extensions=("toml",),
         group="text",
-        adapter="plain",
+        adapter="data",
         media_type="application/toml",
         container="text",
         preview="lines",
         dependencies=(),
         supports_ocr=False,
-        **LINES.model_dump(),
+        **DATA.model_dump(),
     ),
     FormatRule(
         extensions=("ini",),
         group="text",
-        adapter="plain",
+        adapter="data",
         media_type="text/plain",
         container="text",
         preview="lines",
         dependencies=(),
         supports_ocr=False,
-        **LINES.model_dump(),
+        **DATA.model_dump(),
     ),
     FormatRule(
         extensions=(

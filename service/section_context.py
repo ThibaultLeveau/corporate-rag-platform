@@ -7,12 +7,15 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import library
-from service.blocks import Lines, Section, WordRole
+from service.blocks import DataAddress, Lines, Section, WordRole
 from service.errors import Problem
 from service.visibility import Visibility
 
 
 class SectionLine(BaseModel):
+    data: DataAddress | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     block: int = Field(ge=1, le=1200)
     role: WordRole
     level: int | None
@@ -35,7 +38,7 @@ class CitedSection(BaseModel):
     items: list[SectionLine] = Field(
         min_length=1,
         max_length=9,
-        description="Cited paragraph and up to four adjacent text blocks on each side under the same heading.",
+        description="Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record.",
     )
 
 
@@ -53,6 +56,8 @@ def read(db: Session, rights: Visibility, passage: UUID) -> CitedSection:
         WHERE a.org_id=:org AND a.id=:passage AND a.document_id=:doc AND a.version=:version
           AND b.kind IN ('section','paragraph') AND b.location->>'kind'='section'
           AND b.location->'chapter' IS NOT DISTINCT FROM a.location->'chapter'
+          AND (b.location->'data' IS NULL)=(a.location->'data' IS NULL)
+          AND b.location->'data'->'record' IS NOT DISTINCT FROM a.location->'data'->'record'
           AND b.location->'heading'=a.location->'heading'
           AND b.location->'path'=a.location->'path'
           AND CAST(b.location->>'block' AS int) BETWEEN :target-4 AND :target+4
@@ -88,6 +93,7 @@ def read(db: Session, rights: Visibility, passage: UUID) -> CitedSection:
                 role=loc.role,
                 level=loc.level,
                 lines=loc.lines,
+                data=loc.data,
                 text=row.normalized,
             )
         )

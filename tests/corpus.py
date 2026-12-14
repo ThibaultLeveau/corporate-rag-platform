@@ -89,6 +89,12 @@ if __name__ == "__main__":
         "adoc",
         "asciidoc",
         "rst",
+        "json",
+        "jsonl",
+        "yaml",
+        "yml",
+        "toml",
+        "ini",
     ):
         name = "support." + fmt
         (target / name).write_bytes(
