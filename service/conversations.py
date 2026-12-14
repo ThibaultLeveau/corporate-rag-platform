@@ -20,7 +20,12 @@ READABLE_TURNS = (
 
 
 def transcript(
-    db: Session, rights: Visibility, conversation: UUID, *, preview: bool = False
+    db: Session,
+    rights: Visibility,
+    conversation: UUID,
+    *,
+    preview: bool = False,
+    through: UUID | None = None,
 ) -> s.Transcript:
     key = {"org": rights.org, "user": rights.user, "conversation": conversation}
     row = db.execute(
@@ -40,6 +45,13 @@ def transcript(
         document_ids=row.document_ids or None,
     )
     params = {**rights.filter(db, scope), **key}
+    # A recovered turn can be older than the latest 100. Apply the same
+    # dependency check to every visible turn up to that exact boundary.
+    bound = ""
+    if through is not None:
+        bound = """ AND (t.created,t.id) <= (SELECT created,id FROM turns
+            WHERE org_id=:org AND conversation_id=:conversation AND id=:through)"""
+        params["through"] = through
     turns = [
         s.Turn.model_validate(item)
         for item in db.execute(
@@ -52,6 +64,7 @@ def transcript(
                     WHERE dep.org_id=t.org_id AND dep.turn_id=t.id AND cardinality(v.excluded_pages)>0
                     ORDER BY d.title,d.id) AS partial_sources"""
                 + READABLE_TURNS
+                + bound
                 + " ORDER BY created DESC,id DESC LIMIT :amount"
             ),
             {**params, "amount": 1 if preview else 100},
@@ -180,4 +193,7 @@ def record(
                 for doc, version in used
             ],
         )
-    return transcript(db, rights, conversation)
+    result = transcript(db, rights, conversation)
+    if result.turns[-1].id != turn:
+        raise Problem()
+    return result

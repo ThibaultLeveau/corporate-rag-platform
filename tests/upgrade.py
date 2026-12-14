@@ -81,8 +81,38 @@ def check_reader_upgrade(
     command.upgrade(config, revision)
 
 
+def check_answer_requests(config: Config, org: UUID, user: UUID) -> None:
+    command.upgrade(config, "0085")
+    params = {"org": org, "user": user, "key": uuid4()}
+    with pytest.raises(DBAPIError), engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO answer_requests(org_id,user_id,request_id,conversation_id,turn_id,started,updated)
+           VALUES (:org,:user,:key,gen_random_uuid(),gen_random_uuid(),true,now())"""),
+            params,
+        )
+    with pytest.raises(DBAPIError), engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO answer_requests(org_id,user_id,request_id,lease)
+             VALUES (:org,:user,:key,gen_random_uuid())"""),
+            params,
+        )
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO answer_requests(org_id,user_id,request_id) VALUES (:org,:user,:key)"
+            ),
+            params,
+        )
+    with pytest.raises(DBAPIError, match="answer requests"):
+        command.downgrade(config, "0084")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM answer_requests WHERE request_id=:key"), params)
+    command.downgrade(config, "0084")
+
+
 def check_draft_actions(config: Config, org: UUID, user: UUID) -> None:
     command.upgrade(config, "0084")
+    check_answer_requests(config, org, user)
     params = {"org": org, "user": user, "key": uuid4()}
     insert = text("""INSERT INTO draft_actions(org_id,user_id,operation,request_id,draft_id,fingerprint)
            VALUES (:org,:user,'edit',:key,:draft,:digest)""")

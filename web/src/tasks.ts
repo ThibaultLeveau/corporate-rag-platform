@@ -115,6 +115,20 @@ export const fr: Task[] = [
     fix: "Vérifiez l’organisation et vos équipes dans Mes accès. Si la version a changé, sélectionnez à nouveau la source dans Documents et reposez la question. Une suppression est définitive.",
   },
   {
+    id: "answer-recovery",
+    role: "member",
+    title: "Retrouver une réponse après une coupure",
+    first:
+      "Dans Assistant, vérifiez le périmètre et les documents choisis. Saisissez votre question puis appuyez sur Entrée.",
+    second:
+      "Si la réponse manque après une coupure, laissez la question et la sélection inchangées. Attendez quelques secondes puis appuyez à nouveau sur Entrée.",
+    caption:
+      "La question reste dans la zone de saisie avec l’équipe et le document sélectionnés.",
+    result:
+      "Si la réponse avait été enregistrée, le même échange s’affiche une seule fois. Ouvrez la citation pour vérifier sa source.",
+    fix: "Après avoir quitté la page, consultez Historique. Si la source n’est plus disponible, vérifiez Mes accès. Pour une nouvelle demande, choisissez Nouvelle conversation et vérifiez le périmètre.",
+  },
+  {
     id: "upload",
     role: "contributor",
     title: "Importer des documents",
@@ -2775,6 +2789,20 @@ export const en: Task[] = [
     result:
       "The conversation keeps its original scope, including the selected folders and documents. When a source is replaced or becomes unavailable, answers that rely on it disappear.",
     fix: "Check your organization and teams in My access. If the version changed, select the source again in Documents and ask the question again. Deletion is permanent.",
+  },
+  {
+    id: "answer-recovery",
+    role: "member",
+    title: "Recover an answer after a connection loss",
+    first:
+      "In Assistant, check the scope and selected documents. Enter your question and press Enter.",
+    second:
+      "If the answer does not arrive after a connection loss, leave the question and selection unchanged. Wait a few seconds and press Enter again.",
+    caption:
+      "The question stays in the input with the selected team and document.",
+    result:
+      "If the answer was saved, the same exchange appears once. Open its citation to check the source.",
+    fix: "If you left the page, open History. If a source is no longer available, check My access. For a fresh request, choose New conversation and check the scope.",
   },
   {
     id: "upload",

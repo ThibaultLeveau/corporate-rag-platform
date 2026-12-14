@@ -7201,7 +7201,10 @@ export interface operations {
   ask_api_v1_organizations__org_id__answers_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID to recover the same visible turn for this member and organization. A different question, conversation or selection conflicts. While the first request is running, retry later with this key. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
       };

@@ -228,6 +228,7 @@ def test_connection(db: Session, org: UUID) -> None:
 
 def complete(db: Session, org: UUID, system: str, prompt: str) -> str:
     _, model, dest, key = credentials(db, org)
+    db.close()
     messages = [{"role": "user", "content": prompt}]
     payload: dict[str, object] = {
         "model": model,

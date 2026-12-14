@@ -1035,6 +1035,8 @@ export const fr = {
   checksum_mismatch:
     "Le fichier reçu diffère de l’original. Vérifiez votre copie et réessayez.",
   received: "Reçu",
+  answer_in_progress:
+    "Votre question est en cours de traitement. Attendez quelques secondes avant de la renvoyer sans la modifier.",
   deliveryUnknown:
     "Réponse non reçue. Réessayez sans modifier votre saisie pour retrouver le résultat.",
   retryUploads: "Renvoyer",
@@ -2293,6 +2295,8 @@ export const en: typeof fr = {
   checksum_mismatch:
     "The received file differs from the original. Check your copy and try again.",
   received: "Received",
+  answer_in_progress:
+    "Your question is still being processed. Wait a few seconds before sending it again without changes.",
   deliveryUnknown:
     "No response received. Retry without changing your input to recover the result.",
   retryUploads: "Retry uploads",

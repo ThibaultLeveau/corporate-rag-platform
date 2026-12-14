@@ -11,7 +11,15 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
-import { api, read, useLoad, useWork, type Model, type Org } from "./client";
+import {
+  api,
+  read,
+  useLoad,
+  useWork,
+  useRequestKey,
+  type Model,
+  type Org,
+} from "./client";
 import { Feedback, Loading, Modal, Confirm, type Close } from "./shared";
 import {
   Pager,
@@ -57,8 +65,11 @@ export function Assistant({
     options.some((o) => o.key === scope) && (!folder || !!currentFolder);
   const current = useRef("");
   const revision = useRef(0);
+  const conversation = useRef(0);
+  const recover = useRequestKey();
 
   function reset(key: string) {
+    conversation.current++;
     current.current = "";
     revision.current++;
     setChat(undefined);
@@ -123,15 +134,22 @@ export function Assistant({
     input.current?.focus();
     const version = ++revision.current;
     void work.run(async () => {
-      const result = await read(
-        api.POST("/api/v1/organizations/{org_id}/answers", {
-          params: { path: { org_id: org.id } },
-          body: {
-            ...selection,
-            conversation_id: id,
-            question: draft.trim(),
-          },
-        }),
+      const path = { org_id: org.id };
+      const body = {
+        ...selection,
+        conversation_id: id,
+        question: draft.trim(),
+      };
+      const result = await recover(
+        "answer",
+        { path, body, conversation: conversation.current },
+        (header) =>
+          read(
+            api.POST("/api/v1/organizations/{org_id}/answers", {
+              params: { path, header },
+              body,
+            }),
+          ),
       );
       if (version !== revision.current) return;
       display(result);

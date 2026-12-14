@@ -12074,6 +12074,25 @@
               "title": "Org Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Reuse this UUID to recover the same visible turn for this member and organization. A different question, conversation or selection conflicts. While the first request is running, retry later with this key.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this UUID to recover the same visible turn for this member and organization. A different question, conversation or selection conflicts. While the first request is running, retry later with this key.",
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {

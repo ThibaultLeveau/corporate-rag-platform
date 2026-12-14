@@ -1130,6 +1130,7 @@ def generate() -> None:
             "edit_article",
             "upload_illustration",
             "upload_attachment",
+            "ask",
             "commit_import",
             "create_folder",
             "create_search_check",

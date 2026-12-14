@@ -362,6 +362,29 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   await button(alt.save).click();
   await expect(page.getByRole("heading", { name: t.account })).toBeVisible();
   await nav(t.assistant);
+  let requestKey = "";
+  let acceptedId = "";
+  await page.route(
+    "**/answers",
+    async (route) => {
+      requestKey = route.request().headers()["idempotency-key"] ?? "";
+      const reply = await route.fetch();
+      expect(reply.ok()).toBe(true);
+      acceptedId = (await reply.json()).id;
+      await route.abort("connectionreset");
+    },
+    { times: 1 },
+  );
+  await label(t.question).press("Enter");
+  await expect(page.getByRole("alert")).toHaveText(t.deliveryUnknown);
+  await expect(label(t.question)).toHaveValue(question);
+  await expect(label(t.question)).toBeFocused();
+  await expect(label(t.scope)).toHaveValue("t" + api);
+  expect(requestKey).toBeTruthy();
+  await screen("answer-recovery");
+  const recovered = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/answers"),
+  );
   // Move to the first citation as soon as it appears, before the next paint.
   await page.evaluate(() => {
     const observer = new MutationObserver(() => {
@@ -374,6 +397,11 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
     observer.observe(document.body, { childList: true, subtree: true });
   });
   await label(t.question).press("Enter");
+  const response = await recovered;
+  expect(response.request().headers()["idempotency-key"]).toBe(requestKey);
+  const completed = await response.json();
+  expect(completed.id).toBe(acceptedId);
+  expect(completed.turns).toHaveLength(1);
   await expect(page.locator(".answer")).toContainText("15 minutes");
   await page.evaluate(
     () =>
