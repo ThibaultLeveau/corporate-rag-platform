@@ -3010,6 +3010,7 @@ export interface components {
         | "latex"
         | "rst"
         | "adoc"
+        | "asciidoc"
         | "png"
         | "jpg"
         | "jpeg"
@@ -3423,6 +3424,8 @@ export interface components {
         | "dita"
         | "latex"
         | "markdown"
+        | "asciidoc"
+        | "rst"
         | "plain";
       citation: components["schemas"]["Label"];
       /**
@@ -3495,6 +3498,7 @@ export interface components {
         | "latex"
         | "rst"
         | "adoc"
+        | "asciidoc"
         | "png"
         | "jpg"
         | "jpeg"
@@ -4535,6 +4539,7 @@ export interface components {
         | "latex"
         | "rst"
         | "adoc"
+        | "asciidoc"
         | "png"
         | "jpg"
         | "jpeg"
@@ -4631,6 +4636,7 @@ export interface components {
         | "latex"
         | "rst"
         | "adoc"
+        | "asciidoc"
         | "png"
         | "jpg"
         | "jpeg"
@@ -5585,6 +5591,7 @@ export interface components {
         | "latex"
         | "rst"
         | "adoc"
+        | "asciidoc"
         | "png"
         | "jpg"
         | "jpeg"
@@ -5806,6 +5813,7 @@ export interface components {
         | "latex"
         | "rst"
         | "adoc"
+        | "asciidoc"
         | "png"
         | "jpg"
         | "jpeg"
@@ -11864,6 +11872,7 @@ export interface operations {
               | "latex"
               | "rst"
               | "adoc"
+              | "asciidoc"
               | "png"
               | "jpg"
               | "jpeg"
@@ -21113,6 +21122,7 @@ export interface operations {
               | "latex"
               | "rst"
               | "adoc"
+              | "asciidoc"
               | "png"
               | "jpg"
               | "jpeg"
@@ -25768,6 +25778,50 @@ export const documentFormats = [
     supports_ocr: false,
   },
   {
+    adapter: "asciidoc",
+    citation: {
+      en: "Section, block, lines and cell",
+      fr: "Section, bloc, lignes et cellule",
+    },
+    container: "text",
+    dependencies: [],
+    excluded: {
+      en: "Comments, attributes and link targets excluded. Includes, conditions and unresolved substitutions rejected.",
+      fr: "Commentaires, attributs et cibles de liens exclus. Inclusions, conditions et substitutions non résolues refusées.",
+    },
+    extensions: ["adoc", "asciidoc"],
+    group: "text",
+    included: {
+      en: "Static AsciiDoc, sections, lists, quotes, literal code and simple tables.",
+      fr: "AsciiDoc statique, sections, listes, citations, code littéral et tableaux simples.",
+    },
+    media_type: "text/asciidoc",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
+    adapter: "rst",
+    citation: {
+      en: "Section, block, lines and cell",
+      fr: "Section, bloc, lignes et cellule",
+    },
+    container: "text",
+    dependencies: [],
+    excluded: {
+      en: "Comments and link targets excluded. Includes, active directives and substitutions rejected.",
+      fr: "Commentaires et cibles de liens exclus. Inclusions, directives actives et substitutions refusées.",
+    },
+    extensions: ["rst"],
+    group: "text",
+    included: {
+      en: "Static reStructuredText, sections, lists, quotes, literal code and simple tables.",
+      fr: "reStructuredText statique, sections, listes, citations, code littéral et tableaux simples.",
+    },
+    media_type: "text/x-rst",
+    preview: "lines",
+    supports_ocr: false,
+  },
+  {
     adapter: "plain",
     citation: { en: "Line range", fr: "Plage de lignes" },
     container: "text",
@@ -25776,7 +25830,7 @@ export const documentFormats = [
       en: "Execution, rendering and external references",
       fr: "Exécution, rendu et références externes",
     },
-    extensions: ["rst", "adoc", "log"],
+    extensions: ["log"],
     group: "text",
     included: { en: "Text and line numbers", fr: "Texte et numéros de ligne" },
     media_type: "text/plain",

@@ -2592,6 +2592,7 @@
               "latex",
               "rst",
               "adoc",
+              "asciidoc",
               "png",
               "jpg",
               "jpeg",
@@ -3904,6 +3905,8 @@
               "dita",
               "latex",
               "markdown",
+              "asciidoc",
+              "rst",
               "plain"
             ],
             "title": "Adapter",
@@ -3997,6 +4000,7 @@
                 "latex",
                 "rst",
                 "adoc",
+                "asciidoc",
                 "png",
                 "jpg",
                 "jpeg",
@@ -6873,6 +6877,7 @@
               "latex",
               "rst",
               "adoc",
+              "asciidoc",
               "png",
               "jpg",
               "jpeg",
@@ -7001,6 +7006,7 @@
               "latex",
               "rst",
               "adoc",
+              "asciidoc",
               "png",
               "jpg",
               "jpeg",
@@ -9557,6 +9563,7 @@
               "latex",
               "rst",
               "adoc",
+              "asciidoc",
               "png",
               "jpg",
               "jpeg",
@@ -9977,6 +9984,7 @@
               "latex",
               "rst",
               "adoc",
+              "asciidoc",
               "png",
               "jpg",
               "jpeg",
@@ -18405,6 +18413,7 @@
                     "latex",
                     "rst",
                     "adoc",
+                    "asciidoc",
                     "png",
                     "jpg",
                     "jpeg",
@@ -31614,6 +31623,55 @@
             "supports_ocr": false
           },
           {
+            "adapter": "asciidoc",
+            "citation": {
+              "en": "Section, block, lines and cell",
+              "fr": "Section, bloc, lignes et cellule"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Comments, attributes and link targets excluded. Includes, conditions and unresolved substitutions rejected.",
+              "fr": "Commentaires, attributs et cibles de liens exclus. Inclusions, conditions et substitutions non r\u00e9solues refus\u00e9es."
+            },
+            "extensions": [
+              "adoc",
+              "asciidoc"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Static AsciiDoc, sections, lists, quotes, literal code and simple tables.",
+              "fr": "AsciiDoc statique, sections, listes, citations, code litt\u00e9ral et tableaux simples."
+            },
+            "media_type": "text/asciidoc",
+            "preview": "lines",
+            "supports_ocr": false
+          },
+          {
+            "adapter": "rst",
+            "citation": {
+              "en": "Section, block, lines and cell",
+              "fr": "Section, bloc, lignes et cellule"
+            },
+            "container": "text",
+            "dependencies": [],
+            "excluded": {
+              "en": "Comments and link targets excluded. Includes, active directives and substitutions rejected.",
+              "fr": "Commentaires et cibles de liens exclus. Inclusions, directives actives et substitutions refus\u00e9es."
+            },
+            "extensions": [
+              "rst"
+            ],
+            "group": "text",
+            "included": {
+              "en": "Static reStructuredText, sections, lists, quotes, literal code and simple tables.",
+              "fr": "reStructuredText statique, sections, listes, citations, code litt\u00e9ral et tableaux simples."
+            },
+            "media_type": "text/x-rst",
+            "preview": "lines",
+            "supports_ocr": false
+          },
+          {
             "adapter": "plain",
             "citation": {
               "en": "Line range",
@@ -31626,8 +31684,6 @@
               "fr": "Ex\u00e9cution, rendu et r\u00e9f\u00e9rences externes"
             },
             "extensions": [
-              "rst",
-              "adoc",
               "log"
             ],
             "group": "text",
@@ -32551,6 +32607,7 @@
                     "latex",
                     "rst",
                     "adoc",
+                    "asciidoc",
                     "png",
                     "jpg",
                     "jpeg",

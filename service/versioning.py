@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import article_assets, diagnostics, library, originals
+from service import article_assets, diagnostics, formats, library, originals
 from service import schemas as s
 from service.blocks import WORD_IMAGES
 from service.errors import Problem
@@ -132,9 +132,15 @@ def copy_original(
        (d.org_id,d.id)=(v.org_id,v.document_id)
        WHERE v.org_id=:org AND number>=first_visible AND document_id=:doc AND number=:number AND (state='ready' OR
             (state='failed' AND profile IS NOT NULL AND (
-              (error='presentation_review' AND format IN ('odp','pptx'))
-              OR (error='document_review' AND NOT d.article AND format IN ('odt','docx','rtf','xml','dita','ditamap','md','html','htm','xhtml','epub')))))"""),
-        {"org": rights.org, "doc": doc, "number": version},
+              (error='presentation_review' AND format=ANY(:presentations))
+              OR (error='document_review' AND NOT d.article AND format=ANY(:documents)))))"""),
+        {
+            "org": rights.org,
+            "doc": doc,
+            "number": version,
+            "presentations": list(formats.REVIEW_PRESENTATIONS),
+            "documents": list(formats.REVIEW_DOCUMENTS),
+        },
     ).one_or_none()
     if not row:
         raise Problem()

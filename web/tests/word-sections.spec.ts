@@ -30,10 +30,16 @@ for (const [account, title, types] of [
     "Inspect visible web content and stay in the cited EPUB chapter",
     pages,
   ],
+  [
+    "handbooks",
+    "Verify the instructions and physical lines in AsciiDoc and reStructuredText",
+    { adoc: "text/asciidoc", asciidoc: "text/asciidoc", rst: "text/x-rst" },
+  ],
 ] as const)
   test(title, async ({ page }, info) => {
     test.setTimeout(80000);
-    const web = account === "web";
+    const handbook = account === "handbooks";
+    const structured = account === "web" || handbook;
     const project = info.project.name;
     const t = project.startsWith("fr") ? fr : en;
     const label = (name: string) => page.getByLabel(name, { exact: true });
@@ -116,13 +122,16 @@ for (const [account, title, types] of [
       await expect(focus).toBeInViewport({ ratio: 1 });
       await expect(focus).toHaveText("Support P1 sous 15 minutes.");
       await expect(dialog).toContainText("INC-0427");
-      if (web || fmt === "txt" || fmt === "md") {
-        await expect(dialog.locator(".sourceRange")).toHaveText(t.line + " 11");
+      if (structured || fmt === "txt" || fmt === "md") {
+        const line = fmt === "rst" ? 15 : handbook ? 14 : 11;
+        await expect(dialog.locator(".sourceRange")).toHaveText(
+          t.line + " " + line,
+        );
         await expect(
           dialog.locator(".sectionEvidence [aria-current]"),
-        ).toContainText(t.line + " 11");
+        ).toContainText(t.line + " " + line);
         await expect(dialog.locator(".sectionEvidence")).toContainText(
-          t.line + " 13",
+          t.line + " " + (line + 2),
         );
         await expect(dialog).not.toContainText(/VDD_IO|Systèmes/);
       } else await expect(dialog).toContainText(t.sourceFootnote);
@@ -147,7 +156,13 @@ for (const [account, title, types] of [
         );
         await expect(dialog).not.toContainText("Calcul");
       }
-      if (web || fmt === "pages" || latex || fmt === "txt" || fmt === "md")
+      if (
+        structured ||
+        fmt === "pages" ||
+        latex ||
+        fmt === "txt" ||
+        fmt === "md"
+      )
         await expect(dialog).toContainText("Conservation 90 jours");
       else await expect(dialog).toContainText(t.sourceEndnote);
       await expect(dialog).not.toContainText(/MASKED|45 minutes|Belgique/);
@@ -158,7 +173,7 @@ for (const [account, title, types] of [
       if (fmt === "pages") await save("pages-section");
       if (fmt === "tex") await save("latex-section");
       if (fmt === "txt") await save("txt-section");
-      if (web || fmt === "md") {
+      if (structured || fmt === "md") {
         await expect(
           dialog.locator(".sectionEvidence [data-role='quote']"),
         ).toContainText(t.sourceQuote);
@@ -188,6 +203,8 @@ for (const [account, title, types] of [
         }
         if (fmt === "html") await save("web-section");
         if (fmt === "md") await save("markdown-section");
+        if (fmt === "adoc") await save("adoc-section");
+        if (fmt === "rst") await save("rst-section");
       }
       await page.keyboard.press("Tab");
       await expect(button(t.closeSection)).toBeFocused();

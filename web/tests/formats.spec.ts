@@ -100,6 +100,13 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText(
     t === fr ? "Chapitre, section" : "Chapter, section",
   );
+  for (const fmt of ["adoc", "asciidoc", "rst"]) {
+    await formats.selectOption(fmt);
+    await expect(dialog).toContainText(
+      fmt === "rst" ? "reStructuredText" : "AsciiDoc",
+    );
+    await expect(dialog).toContainText(t === fr ? "Inclusions" : "Includes");
+  }
   await formats.selectOption("md");
   await expect(dialog).toContainText(
     t === fr ? "Markdown statique" : "Static Markdown",
