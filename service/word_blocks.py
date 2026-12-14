@@ -41,7 +41,9 @@ class Figure:
 type Part = Paragraph | Table | Graphic
 
 
-def ordered(parts: Iterable[Part]) -> Iterator[Chunk | Figure]:
+def ordered(
+    parts: Iterable[Part], *, chapter: int | None = None
+) -> Iterator[Chunk | Figure]:
     headings: dict[int, str] = {}
     current = number = table = images = 0
     for part in parts:
@@ -77,6 +79,7 @@ def ordered(parts: Iterable[Part]) -> Iterator[Chunk | Figure]:
                 table=str(table),
                 section=label or None,
                 row_lines=part.row_lines,
+                chapter=chapter,
             )
             yield from (part.issues.extract(items) if part.issues else items)
             continue
@@ -84,6 +87,7 @@ def ordered(parts: Iterable[Part]) -> Iterator[Chunk | Figure]:
         if number > 1200:
             raise ValueError("parser_limit")
         anchor = Section(
+            chapter=chapter,
             block=number,
             role=part.role,
             lines=part.lines,

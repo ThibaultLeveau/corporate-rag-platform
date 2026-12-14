@@ -116,6 +116,7 @@ def cells(
     block: int | None = None,
     section: str | None = None,
     row_lines: dict[int, Lines] | None = None,
+    chapter: int | None = None,
 ) -> Iterator[Chunk]:
     if sheet is not None:
         sheet = clean(sheet)
@@ -143,6 +144,7 @@ def cells(
                 raise ValueError("parser_limit")
             for i, (start, part) in enumerate(windows(value, 550 - len(prefix))):
                 cell = Cell(
+                    chapter=chapter,
                     lines=row_lines[number] if row_lines is not None else None,
                     sheet=sheet,
                     table=table,

@@ -177,9 +177,9 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
         if adapter == "delimited":
             yield from cells(delimited(text, fmt))
         elif adapter == "html":
-            from service import markup
+            from service import web_content
 
-            yield from markup.html(text)
+            yield from web_content.html(text)
         elif adapter == "dita":
             from service import dita
 

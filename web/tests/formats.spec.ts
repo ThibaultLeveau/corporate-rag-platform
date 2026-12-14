@@ -87,6 +87,19 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText(
     t === fr ? "cellule Draw.io" : "Draw.io cell ID",
   );
+  for (const fmt of ["html", "htm", "xhtml"]) {
+    await formats.selectOption(fmt);
+    await expect(dialog).toContainText(
+      t === fr ? "Texte statique" : "Static text",
+    );
+    await expect(dialog).toContainText(
+      t === fr ? "Styles externes" : "External or ambiguous",
+    );
+  }
+  await formats.selectOption("epub");
+  await expect(dialog).toContainText(
+    t === fr ? "Chapitre, section" : "Chapter, section",
+  );
   await formats.selectOption("md");
   await expect(dialog).toContainText(
     t === fr ? "Markdown statique" : "Static Markdown",
@@ -261,7 +274,12 @@ test("Structured evidence opens the exact cell and slide within a selection", as
       await screen("excel-rate");
     } else if (title === "Support" || title === "Guide" || title === "Atlas") {
       const section = title === "Support" ? "Atlas · Équipe" : "Atlas";
-      await expect(dialog).toContainText(t.section + " · " + section);
+      if (title === "Guide") {
+        await expect(dialog).toContainText(t.bookChapter + " 1 · Atlas");
+        await expect(dialog).toContainText(
+          t.sourceParagraph + " · " + t.slideBlock + " 2",
+        );
+      } else await expect(dialog).toContainText(t.section + " · " + section);
       const excerpt = dialog.locator("blockquote");
       await expect(excerpt).toContainText("Incident P1 : 15 minutes.");
       if (title === "Atlas")

@@ -375,6 +375,34 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "web-section",
+    role: "member",
+    title: "Vérifier une consigne sur une page web importée",
+    first:
+      "Dans Documents, cochez Support · HTML. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Vérifiez le nom du pays au-dessus du passage et lisez les deux étapes qui suivent.",
+    caption:
+      "Le bloc 6 à la ligne 11 donne 15 minutes pour la France. La liste et la citation de la ligne 19 se trouvent sous le même intertitre Escalade.",
+    result:
+      "Choisissez Revenir à l’extrait pour vérifier la version. Les pages HTM et XHTML portent les mêmes repères. Les lignes sont celles du fichier, indépendamment de la largeur de l’écran.",
+    fix: "Les scripts, images et pages liées restent hors de l’aperçu. Si une consigne dépend de ces éléments ou d’une feuille de style externe, demandez une copie statique vérifiée au contributeur.",
+  },
+  {
+    id: "epub-section",
+    role: "member",
+    title: "Distinguer deux chapitres d’un livre EPUB",
+    first:
+      "Dans Documents, cochez Support · EPUB. Choisissez Interroger la sélection puis demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Ouvrez Consulter la source 1 puis Voir la section. Repérez Chapitre 2 et contrôlez la référence INC-0427 sous les 15 minutes.",
+    caption:
+      "Le passage surligné se trouve à la ligne 11 du deuxième chapitre. Le premier comporte le même intertitre avec une autre consigne.",
+    result:
+      "Choisissez Revenir à l’extrait pour vérifier le livre et sa version. Le numéro suit l’ordre des chapitres lus, en laissant de côté le sommaire de navigation et les suppléments hors séquence.",
+    fix: "Si le numéro diffère de la pagination de votre liseuse, cherchez le titre et la référence dans le chapitre indiqué. En cas de doute, demandez un export paginé.",
+  },
+  {
     id: "markdown-section",
     role: "member",
     title: "Vérifier une consigne Markdown",
@@ -1004,8 +1032,8 @@ export const fr: Task[] = [
     first:
       "Dans Documents, sélectionnez Guide, le livre EPUB, puis Interroger la sélection. Posez la question sur le délai d’un incident P1.",
     second:
-      "Ouvrez [1]. Notez le titre Guide et la section Atlas. Utilisez Télécharger le fichier pour retrouver le chapitre.",
-    caption: "La section Atlas du livre contient le délai de 15 minutes.",
+      "Choisissez Consulter la source 1. Vérifiez le titre Guide, le chapitre 1 et l’intertitre Atlas.",
+    caption: "Le paragraphe du bloc 2 sous Atlas donne le délai de 15 minutes.",
     result:
       "Les chapitres suivent l’ordre de lecture du livre. Une page XHTML peut aussi être importée séparément.",
     fix: "En cas d’erreur, demandez une copie autorisée sans chiffrement avec des chapitres XHTML. Les pages uniquement illustrées demandent un import d’images ou un PDF.",
@@ -2700,6 +2728,34 @@ export const en: Task[] = [
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
   },
   {
+    id: "web-section",
+    role: "member",
+    title: "Check an instruction in an imported web page",
+    first:
+      "In Documents select Support · HTML. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 and then View section. Check the country above the excerpt and read the two steps that follow.",
+    caption:
+      "Block 6 on line 11 gives 15 minutes for France. The list and the quote on line 19 belong to the same Escalade subsection.",
+    result:
+      "Choose Back to excerpt to check the version. HTM and XHTML pages use the same references. Line numbers refer to the source file regardless of screen width.",
+    fix: "The preview skips scripts, images and linked pages. If the instruction depends on them or on an external style sheet, ask the contributor for a verified static copy.",
+  },
+  {
+    id: "epub-section",
+    role: "member",
+    title: "Distinguish two chapters in an EPUB book",
+    first:
+      "In Documents select Support · EPUB. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 and then View section. Locate Chapter 2 and check reference INC-0427 below the 15-minute response time.",
+    caption:
+      "The highlighted passage is on line 11 of the second chapter. The first uses the same subheading for a different instruction.",
+    result:
+      "Choose Back to excerpt to check the book and its version. Chapter numbers follow reading order, skipping navigation and non-linear supplements.",
+    fix: "If the number differs from your e-reader’s page number, look for the heading and reference within the specified chapter. Ask for a paginated copy if in doubt.",
+  },
+  {
     id: "markdown-section",
     role: "member",
     title: "Check an instruction in Markdown",
@@ -3318,9 +3374,9 @@ export const en: Task[] = [
     first:
       "In Documents, select the Guide EPUB book and choose Ask about selection. Ask for the response time for a P1 incident.",
     second:
-      "Open [1]. Note the title Guide and the Atlas section. Choose Download file to find the chapter.",
+      "Choose Open source 1. Check the title Guide, chapter 1 and the Atlas heading.",
     caption:
-      "The Atlas section of the book gives a response time of 15 minutes.",
+      "The paragraph in block 2 under Atlas gives a response time of 15 minutes.",
     result:
       "Chapters follow the reading order of the book. You can also upload a standalone XHTML page.",
     fix: "If processing fails, ask for an authorized, unencrypted copy with XHTML chapters. For pages consisting entirely of illustrations, upload images or a PDF.",
