@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "xml-element",
+    role: "member",
+    title: "Vérifier une valeur XML répétée",
+    first:
+      "Dans Documents, cochez Support · XML, choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Contrôlez le titre France, le chemin qui passe par zone[3] et les lignes 12 à 13.",
+    caption:
+      "La troisième zone contient le délai de 15 minutes et le ticket INC-0427. Le nom entre accolades identifie l’espace de noms du délai.",
+    result:
+      "Comparez le numéro entre crochets au rang dans le fichier, à partir de 1. Les éléments masqués comptent pour ce rang. Leurs valeurs restent exclues de l’aperçu.",
+    fix: "Si le chemin manque, demandez une nouvelle version XML au contributeur. Expurgez les données privées et exportez les valeurs sans feuille de style ni inclusion externe.",
+  },
+  {
     id: "source-code",
     role: "member",
     title: "Retrouver une fonction dans un fichier de code",
@@ -2810,6 +2824,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "xml-element",
+    role: "member",
+    title: "Check a repeated XML value",
+    first:
+      "In Documents select Support · XML, choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Check the France heading, the path through zone[3] and lines 12 to 13.",
+    caption:
+      "The third zone contains the 15-minute delay and ticket INC-0427. The name in braces identifies the namespace of the delay.",
+    result:
+      "Compare the number in brackets to the original position, counting from 1. Hidden elements count toward that position. Their values remain excluded from the preview.",
+    fix: "If the path is missing, ask the contributor for a new XML version. Redact private data and export the values without stylesheets or external includes.",
   },
   {
     id: "source-code",

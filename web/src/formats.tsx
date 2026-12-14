@@ -282,6 +282,14 @@ export function sourceLabel(
       .filter(Boolean)
       .join(" · ");
   if (loc?.kind === "section") {
+    if (loc.element)
+      return [
+        loc.path.join(" › "),
+        "/" + loc.element.join("/"),
+        !separateLines && loc.lines && sourceLines(loc.lines, language),
+      ]
+        .filter(Boolean)
+        .join(" · ");
     if (loc.program)
       return [
         loc.program.toUpperCase(),

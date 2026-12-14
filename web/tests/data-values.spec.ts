@@ -34,7 +34,57 @@ function plain(...extensions: string[]) {
   return Object.fromEntries(extensions.map((ext) => [ext, "text/plain"]));
 }
 
+function evidence(fmt: string, t: typeof fr) {
+  const program = codeLines[fmt];
+  if (program) {
+    const [from, to] = program;
+    return {
+      address:
+        fmt.toUpperCase() +
+        " · " +
+        (fmt === "css" ? ".support_france::after" : "support_france"),
+      range:
+        from === to ? t.line + " " + from : t.lines + " " + program.join("–"),
+      view: t.viewCode,
+      value: readFileSync(process.env.FILES_DIR + "/support." + fmt, "utf8")
+        .split("\n")
+        .slice(from - 1, to)
+        .join("\n")
+        .trim()
+        .replace(/;$/, ""),
+    };
+  }
+  if (fmt === "xml")
+    return {
+      address:
+        "Atlas › France · /support[1]/zone[3]/Q{urn:atlas:delai}delai[1]",
+      range: t.lines + " 12–13",
+      view: t.viewSection,
+      value: "France · Support P1 sous 15 minutes.",
+    };
+  if (fmt === "log")
+    return {
+      address: t.logEvent + " 2",
+      range: t.lines + " 5–7",
+      view: t.viewEvent,
+      value:
+        "2026-03-16T08:12:07Z INFO INC-0427 France Support P1 sous 15 minutes. Équipe de Lyon",
+    };
+  const line = fmt === "json" ? 7 : fmt === "jsonl" ? 2 : 6;
+  return {
+    address: t.dataPath + " /Atlas France/Support P1",
+    range: t.line + " " + line,
+    view: t.viewSection,
+    value: 'Support P1 = "15 minutes"',
+  };
+}
+
 for (const [account, title, types] of [
+  [
+    "elements",
+    "Read the right occurrence of an XML value with a namespaced key",
+    { xml: "application/xml" },
+  ],
   [
     "routines",
     "Read named Python, JavaScript and TypeScript declarations and CSS rules",
@@ -131,40 +181,10 @@ for (const [account, title, types] of [
       const source = button(t.seeSource + " 1");
       await source.press("Enter");
       await expect(dialog).toContainText(name);
-      const program = codeLines[fmt];
-      const log = fmt === "log";
-      if (program)
-        await expect(dialog).toContainText(
-          fmt.toUpperCase() +
-            " · " +
-            (fmt === "css" ? ".support_france::after" : "support_france"),
-        );
-      else if (log) await expect(dialog).toContainText(t.logEvent + " 2");
-      else
-        await expect(dialog).toContainText(
-          t.dataPath + " /Atlas France/Support P1",
-        );
+      const { address, range, view, value } = evidence(fmt, t);
+      await expect(dialog).toContainText(address);
       if (fmt === "jsonl")
         await expect(dialog).toContainText(t.dataRecord + " 2");
-      const line = fmt === "json" ? 7 : fmt === "jsonl" ? 2 : 6;
-      const range = program
-        ? program[0] === program[1]
-          ? t.line + " " + program[0]
-          : t.lines + " " + program.join("–")
-        : log
-          ? t.lines + " 5–7"
-          : t.line + " " + line;
-      const view = program ? t.viewCode : log ? t.viewEvent : t.viewSection;
-      const value = program
-        ? readFileSync(process.env.FILES_DIR + "/support." + fmt, "utf8")
-            .split("\n")
-            .slice(program[0] - 1, program[1])
-            .join("\n")
-            .trim()
-            .replace(/;$/, "")
-        : log
-          ? "2026-03-16T08:12:07Z INFO INC-0427 France Support P1 sous 15 minutes. Équipe de Lyon"
-          : 'Support P1 = "15 minutes"';
       await expect(dialog.locator(".sourceRange")).toHaveText(range);
       await expect(dialog.getByRole("link")).toHaveCount(0);
       await button(view).press("Enter");
@@ -179,7 +199,15 @@ for (const [account, title, types] of [
       await expect(dialog).not.toContainText(
         /VDD_IO|45 minutes|MASKED|Belgique/,
       );
-      if (program) {
+      if (fmt === "xml") {
+        await expect(dialog.locator(".sectionEvidence > div")).toHaveCount(3);
+        await expect(dialog).not.toContainText(/INC-0472|SYS-0442/);
+        await expect(
+          dialog.locator(".sectionEvidence small").last(),
+        ).toContainText("ticket[1]");
+        await save("xml-element");
+      }
+      if (codeLines[fmt]) {
         const panel = dialog.getByRole("group", { name: t.codeFormat });
         await expect(panel).toBeVisible();
         await expect(panel.locator("mark")).toHaveCount(1);
@@ -187,7 +215,7 @@ for (const [account, title, types] of [
         await expect(dialog).not.toContainText(/INC-0472|SYS-0442/);
         if (fmt === "py") await save("source-code");
       }
-      if (log) {
+      if (fmt === "log") {
         await expect(
           dialog.getByRole("group", { name: t.logEvent }),
         ).toBeVisible();

@@ -84,6 +84,7 @@ function Context({ org, id }: Source) {
       {result.items.map((line) => {
         const active = line.block === anchor;
         const detail = [
+          line.element?.at(-1),
           line.lines && sourceLines(line.lines, language),
           (line.role === "footnote" ||
             line.role === "endnote" ||
