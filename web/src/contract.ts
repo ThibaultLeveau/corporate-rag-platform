@@ -17747,7 +17747,10 @@ export interface operations {
   create_folder_api_v1_organizations__org_id__folders_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID to recover the current folder or personal check after an identical request by the same actor for this operation. A changed request conflicts. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
       };
@@ -23869,7 +23872,10 @@ export interface operations {
   create_search_check_api_v1_organizations__org_id__search_checks_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID to recover the current folder or personal check after an identical request by the same actor for this operation. A changed request conflicts. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
       };
@@ -24242,7 +24248,10 @@ export interface operations {
   run_search_check_api_v1_organizations__org_id__search_checks__check_id__runs_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse this UUID to recover the current folder or personal check after an identical request by the same actor for this operation. A changed request conflicts. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         check_id: string;

@@ -40,6 +40,7 @@ from service import (
     imports,
     index_changes,
     library,
+    library_requests,
     maintenance,
     manifest,
     page_jobs,
@@ -77,6 +78,15 @@ VersionNumber = Annotated[int, Path(ge=1, le=2147483647)]
 POLL_SECONDS = 2
 DIAGNOSTIC_TRACKING = "Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action."
 CHECK_TRACKING = "Private search check. Poll while pending or running. Results are hit, miss, changed or failed."
+
+
+LibraryKey = Annotated[
+    UUID | None,
+    Header(
+        alias="Idempotency-Key",
+        description="Reuse this UUID to recover the current folder or personal check after an identical request by the same actor for this operation. A changed request conflicts.",
+    ),
+]
 
 
 SubmissionKey = Annotated[
@@ -230,8 +240,12 @@ def folder_path(
 
 
 @router.post(org + "/folders", status_code=201)
-def create_folder(org_id: UUID, data: s.FolderInput, db: Db, user: User) -> s.Folder:
-    return folders.create(db, visibility(db, org_id, user, lock=True), data)
+def create_folder(
+    org_id: UUID, data: s.FolderInput, db: Db, user: User, key: LibraryKey = None
+) -> s.Folder:
+    return library_requests.create_folder(
+        db, visibility(db, org_id, user, lock=True), data, key
+    )
 
 
 @router.put(org + "/folders/{folder_id}")
@@ -1032,13 +1046,18 @@ def get_search_check(org_id: UUID, check_id: UUID, db: Db, user: User) -> s.Sear
 
 @router.post(checks, status_code=202, responses=accepted(CHECK_TRACKING))
 def create_search_check(
-    org_id: UUID, data: s.CheckInput, response: Response, db: Db, user: User
+    org_id: UUID,
+    data: s.CheckInput,
+    response: Response,
+    db: Db,
+    user: User,
+    key: LibraryKey = None,
 ) -> s.SearchCheck:
     identity.limit("probe:" + str(user.id), 15)
     return track_check(
         response,
         org_id,
-        probes.create(db, visibility(db, org_id, user, lock=True), data),
+        library_requests.check(db, visibility(db, org_id, user, lock=True), data, key),
     )
 
 
@@ -1046,13 +1065,20 @@ def create_search_check(
     checks + "/{check_id}/runs", status_code=202, responses=accepted(CHECK_TRACKING)
 )
 def run_search_check(
-    org_id: UUID, check_id: UUID, response: Response, db: Db, user: User
+    org_id: UUID,
+    check_id: UUID,
+    response: Response,
+    db: Db,
+    user: User,
+    key: LibraryKey = None,
 ) -> s.SearchCheck:
     identity.limit("probe:" + str(user.id), 15)
     return track_check(
         response,
         org_id,
-        probes.rerun(db, visibility(db, org_id, user, lock=True), check_id),
+        library_requests.check(
+            db, visibility(db, org_id, user, lock=True), check_id, key
+        ),
     )
 
 
