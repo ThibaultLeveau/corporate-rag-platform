@@ -115,6 +115,7 @@ test("repeated image pastes get local filenames and effective format limits", ()
 test("archive transfers honor the current container limit separately from inline documents", () => {
   expect(archiveExtension("Atlas.TAR.GZ")).toBe("tar.gz");
   expect(archiveExtension("Atlas.TAR")).toBe("tar");
+  expect(archiveExtension("Atlas.7Z")).toBe("7z");
   expect(archiveExtension("Équipe.TgZ")).toBe("tgz");
   expect(archiveExtension("G.txt.gz")).toBe("gz");
   expect(archiveExtension("Atlas.gz.exe")).toBeUndefined();
@@ -134,7 +135,7 @@ test("archive transfers honor the current container limit separately from inline
   ).toBe("file_limit");
   expect(
     evaluateFiles(selection, { ...policy, archives: [] }).rows[0]?.issue,
-  ).toBe("unsupported_format");
+  ).toBe("dependency_missing");
 });
 
 test("a resumed upload needs a unique path and intact bytes", async () => {
