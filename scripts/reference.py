@@ -1195,6 +1195,7 @@ def generate() -> None:
         reference.append(
             {
                 "id": action,
+                "operationId": op["operationId"],
                 "role": role,
                 "fr": fr,
                 "en": en,
