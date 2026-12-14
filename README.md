@@ -62,6 +62,12 @@ Pour passer de 0004 à 0005, sauvegarder et vérifier la base et le volume de fi
 
 Before upgrading from 0004 to 0005, back up and verify the database and private file volume together. Stop both writers and keep the volume mounted during migration. The migration establishes a SHA-256 baseline for each existing original at migration time. Missing or incorrectly sized originals block the upgrade. Follow the operator manual for migration and rollback. V1 clients may omit `sha256`. The browser sends it to verify the transfer.
 
+### Droits lors d’un déplacement · Access during a move
+
+`make check` exécute `tests/test_access_snapshot.py` sur deux connexions PostgreSQL. Un membre retiré pendant le déplacement de son équipe ne reçoit aucun accès à la nouvelle branche. Une session révoquée ou passée dans une autre organisation échoue à la lecture suivante. Les contrôles portent aussi sur la présence de la clé d’embeddings et le verrou du profil partagé. Aucun changement de schéma.
+
+`make check` runs `tests/test_access_snapshot.py` with two PostgreSQL connections. Someone removed as their team moves never gains access to the new branch. A revoked session or a switch to another organization prevents the next read. Checks also cover embedding key presence and the shared profile lock. No schema change.
+
 ### Sélection de documents / Document selection
 
 Dans Assistant, choisissez un périmètre, puis Documents pour restreindre la recherche à 1 à 50 publications accessibles. L’API accepte `document_ids` sur les listes, la recherche et les questions. Toute sélection partiellement inaccessible est refusée en bloc. La migration 0006 préserve les anciens fils. Une fois des conversations restreintes enregistrées, le retour arrière impose une restauration. Consultez le manuel opérateur avant mise à jour.

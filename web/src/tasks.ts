@@ -45,7 +45,7 @@ export const fr: Task[] = [
     caption: "Question limitée à l’équipe API de Léa",
     result:
       "Un changement de périmètre ouvre une nouvelle conversation. Le périmètre reste visible sous votre question.",
-    fix: "Si une équipe manque, vérifiez Mes accès. Une délégation seule ne permet pas de lire ses documents.",
+    fix: "Si une équipe a été déplacée, actualisez Mes accès et vérifiez sa branche. Si vous avez quitté l’équipe, une délégation seule ne donne pas accès à ses documents.",
   },
   {
     id: "selection",
@@ -2528,7 +2528,7 @@ export const en: Task[] = [
     caption: "Question restricted to Léa’s API team",
     result:
       "Changing the scope starts a new conversation. The scope stays visible below your question.",
-    fix: "If a team is missing, check My access. A grant alone does not provide read access.",
+    fix: "If a team has moved, refresh My access and check its branch. If you have left the team, a grant alone cannot give you access to its documents.",
   },
   {
     id: "selection",
