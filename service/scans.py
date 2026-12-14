@@ -34,6 +34,7 @@ MAX_EDGE = 2600
 
 type Box = tuple[float, float, float, float]
 type Pixels = tuple[int, int, int, int]
+type Word = tuple[str, Pixels, float]
 
 
 def frames(
@@ -151,6 +152,7 @@ class Line:
     confidence: int
     languages: OcrLanguage | None = None
     values: tuple[ScoredValue, ...] = ()
+    words: tuple[Word, ...] = ()
 
 
 CURRENCIES = frozenset(
@@ -208,6 +210,57 @@ def ocr_command(languages: str) -> list[str]:
     ]
 
 
+def recognized_line(
+    group: tuple[Word, ...], languages: OcrLanguage | None = None
+) -> Line | None:
+    tokens = [clean(word) for word, _, _ in group]
+    content = " ".join(tokens)
+    boxes = [box for _, box, _ in group]
+    scores = [c for _, _, c in group]
+    measured = [score for score in scores if 0 <= score <= 100]
+    if not measured:
+        return None
+    conf = round(sum(measured) / len(measured))
+    if conf < 12 or not any(c.isalnum() for c in content):
+        return None
+    return Line(
+        content,
+        (
+            min(b[0] for b in boxes),
+            min(b[1] for b in boxes),
+            max(b[2] for b in boxes),
+            max(b[3] for b in boxes),
+        ),
+        conf,
+        languages=languages,
+        values=tuple(value_scores(tokens, scores)),
+        words=group,
+    )
+
+
+def separate(line: Line, width: int) -> Iterator[Line]:
+    # Split before computing page coordinates. This is the coordinate
+    # space of the selected orientation, including any deskew.
+    breaks = [
+        i
+        for i, (previous, word) in enumerate(itertools.pairwise(line.words), 1)
+        if word[1][0] - previous[1][2]
+        >= max(0.032 * width, 1.5 * (line.bounds[3] - line.bounds[1]))
+    ]
+    if not breaks:
+        yield line
+        return
+    parts: list[Line] = []
+    for start, end in itertools.pairwise([0, *breaks, len(line.words)]):
+        part = recognized_line(line.words[start:end], line.languages)
+        if part is None:
+            # Never silently discard a symbol or a low-confidence amount.
+            yield line
+            return
+        parts.append(part)
+    yield from parts
+
+
 def recognize(image: Image.Image, languages: str) -> list[Line]:
     data = f"P5\n{image.width} {image.height}\n255\n".encode() + image.tobytes()
     try:
@@ -226,7 +279,7 @@ def recognize(image: Image.Image, languages: str) -> list[Line]:
         raise ValueError("parser_limit") from None
     except subprocess.CalledProcessError:
         raise ValueError("ocr_failed") from None
-    words: dict[tuple[str, ...], list[tuple[str, Pixels, float]]] = {}
+    words: dict[tuple[str, ...], list[Word]] = {}
     for row in csv.reader(
         io.StringIO(job.stdout.decode("utf-8")), delimiter="\t", quoting=csv.QUOTE_NONE
     ):
@@ -236,32 +289,11 @@ def recognize(image: Image.Image, languages: str) -> list[Line]:
         words.setdefault(tuple(row[1:5]), []).append(
             (row[11], (x, y, x + w, y + h), float(row[10]))
         )
-    lines: list[Line] = []
-    for group in words.values():
-        tokens = [clean(word) for word, _, _ in group]
-        content = " ".join(tokens)
-        boxes = [box for _, box, _ in group]
-        scores = [c for _, _, c in group]
-        measured = [score for score in scores if 0 <= score <= 100]
-        if not measured:
-            continue
-        conf = round(sum(measured) / len(measured))
-        if conf < 12 or not any(c.isalnum() for c in content):
-            continue
-        lines.append(
-            Line(
-                content,
-                (
-                    min(b[0] for b in boxes),
-                    min(b[1] for b in boxes),
-                    max(b[2] for b in boxes),
-                    max(b[3] for b in boxes),
-                ),
-                conf,
-                values=tuple(value_scores(tokens, scores)),
-            )
-        )
-    return lines
+    return [
+        line
+        for group in words.values()
+        if (line := recognized_line(tuple(group))) is not None
+    ]
 
 
 # Keep this choice conservative on acronyms, short labels and mixed tables.
@@ -464,6 +496,8 @@ def scan(
     number: int,
     settings: CaptureSettings,
     zone: Pixels | None = None,
+    *,
+    separate_columns: bool = False,
 ) -> Iterator[Chunk]:
     zone = zone or (0, 0, image.width, image.height)
     crop = image.crop(zone)
@@ -471,6 +505,8 @@ def scan(
         return
     crop, adjustment = prepare(crop)
     lines, angle, size = orient(crop, settings)
+    if separate_columns:
+        lines = [part for item in lines for part in separate(item, size[0])]
     for line in lines:
         region = page_region(line, angle, size, zone, image.size).model_copy(
             update={"adjustment": adjustment}

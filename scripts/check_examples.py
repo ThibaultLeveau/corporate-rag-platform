@@ -444,6 +444,25 @@ def exercise(folder: Path) -> None:
             "12 mois",
         ]
         run("delete_document")
+    env.update(
+        SOURCE_FORMAT="pdf",
+        VERSION="1",
+        SOURCE_BASE64=base64.b64encode(
+            (Path(os.environ["FILES_DIR"]) / "columns.pdf").read_bytes()
+        ).decode(),
+    )
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    ready()
+    proof = next(p for p in run("preview_document") if "INC-0427" in p["body"])
+    assert "45 minutes" not in proof["body"] and "15 minutes" in proof["body"]
+    assert proof["page"] == 2 and proof["location"]["page_label"] == "A-12"
+    assert proof["location"]["column"] == 2 and proof["location"]["left"] > 0.5
+    env.update(PASSAGE_ID=proof["id"], POSITION=str(proof["position"]))
+    assert run("get_citation") == proof
+    run("show_region")
+    run("delete_document")
+    run("show_region", 404)
+    run("get_citation", 404)
     for fmt in ("docx", "odt", "rtf", "doc", "pages"):
         env["SOURCE_FORMAT"] = fmt
         env["SOURCE_BASE64"] = base64.b64encode(

@@ -78,7 +78,8 @@ def test_preview_is_explicit_and_never_exposes_unreviewed_content(
         result = scans.image_page("png", raw, CaptureSettings(), 1)
     with (
         patch.object(page_jobs, "parse_image", return_value=result),
-        patch.object(embeddings, "remote", side_effect=fixtures.vectors) as encode,
+        patch.object(embeddings, "remote", side_effect=fixtures.vectors),
+        patch.object(embeddings, "embed", wraps=embeddings.embed) as encode,
     ):
         drain()
         encode.assert_not_called()

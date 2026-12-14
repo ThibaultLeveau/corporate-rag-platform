@@ -7434,6 +7434,20 @@
             "title": "Bottom",
             "type": "number"
           },
+          "column": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One-based column from the left within this PDF text band, when identified.",
+            "title": "Column"
+          },
           "confidence": {
             "anyOf": [
               {
@@ -7493,6 +7507,20 @@
               }
             ],
             "title": "Ocr Languages"
+          },
+          "page_label": {
+            "anyOf": [
+              {
+                "maxLength": 96,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Display-only PDF page label. Use the one-based physical page for navigation. Labels may repeat.",
+            "title": "Page Label"
           },
           "right": {
             "exclusiveMinimum": 0.0,
@@ -30323,8 +30351,8 @@
           {
             "adapter": "pdf",
             "citation": {
-              "en": "Physical page and region",
-              "fr": "Page physique et zone"
+              "en": "Physical page, label and column when available, region",
+              "fr": "Page physique, libell\u00e9 et colonne si disponibles, zone"
             },
             "container": "pdf",
             "dependencies": [
@@ -30341,8 +30369,8 @@
             ],
             "group": "office",
             "included": {
-              "en": "Page text and recognized OCR regions",
-              "fr": "Texte des pages et zones OCR reconnues"
+              "en": "PDF and PDF/A, visible text, separated columns and recognized OCR regions",
+              "fr": "PDF et PDF/A, texte visible, colonnes s\u00e9par\u00e9es et zones OCR reconnues"
             },
             "media_type": "application/pdf",
             "preview": "region",

@@ -122,7 +122,8 @@ def test_alerts_are_private_prioritized_and_disappear_after_correction(
                 number=1, total=1, status="ocr", scanned=True, chunks=visible + initial
             ),
         ),
-        patch.object(embeddings, "remote", side_effect=fixtures.vectors) as encode,
+        patch.object(embeddings, "remote", side_effect=fixtures.vectors),
+        patch.object(embeddings, "embed", wraps=embeddings.embed) as encode,
     ):
         drain()
         encode.assert_not_called()

@@ -390,6 +390,12 @@ Après migration 0059, importez un fichier Pages récent en un seul fichier, ré
 
 After migration 0059, upload a modern single-file Pages document after accepting or rejecting its tracked changes. Compare the Escalade headings in `support.pages` with **View section** and check the region for passage 3 in `capture.pages`. To keep comments private, choose **Preview only** or share a redacted export. Rollback to 0058 refuses Pages versions, attachments and pending imports. If needed, restore the paired volumes. [Procedure and limits](docs/validation/pages-en.md).
 
+### Colonnes et libellés PDF · PDF columns and labels
+
+Pour contrôler deux procédures côte à côte dans un PDF ou PDF/A, relancez `make check`. Ouvrez la citation française de [Permanence Atlas](docs/validation/columns-fr.md). Vérifiez la page 2, le libellé A-12 et la colonne 2. L’index existant garde ses anciens repères. Pour bénéficier de cette lecture, envoyez une nouvelle version. Aucune migration après 0059 pour ce changement.
+
+To check side-by-side procedures in a PDF or PDF/A, run `make check`. Open the French procedure citation from [Permanence Atlas](docs/validation/columns-en.md). Check page 2, label A-12 and column 2. Existing indexes keep their previous locations. Upload a new version to use the new reading order. This change requires no migration beyond 0059.
+
 ### Présentations et tableurs · Presentations and spreadsheets
 
 **Keynote · 0054.** Pour une capture PNG ou JPEG, contrôler la zone sur la diapositive citée. Exécuter `make measure-presentations` pour vérifier les quatre formats de présentation. Pour un fichier KEY en un seul paquet iWork, contrôler la diapositive, le bloc et la cellule. Choisir **Aperçu seul** pour empêcher le téléchargement du fichier qui contient encore les notes. Sauvegarder la base et les fichiers avant migration. Le retour à 0053 refuse les versions, pièces ou imports en attente au format KEY. [Exemple, mesures et limites](docs/validation/keynote-fr.md).

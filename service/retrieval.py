@@ -77,8 +77,11 @@ exact_matches AS (
  FROM vectors v, jsonb_array_elements_text(CAST(:vectors AS jsonb)) qv
  WHERE :hybrid GROUP BY v.id
 ), semantic AS (
- SELECT id,row_number() OVER (ORDER BY distance,id) AS position
- FROM distances WHERE distance < 0.79 ORDER BY position LIMIT 30
+ -- Equal distances are common with repeated procedures. Break ties with
+ -- lexical evidence from the very same authorized set before taking 30.
+ SELECT d.id,row_number() OVER (ORDER BY d.distance,l.position,d.id) AS position
+ FROM distances d LEFT JOIN lexical l ON l.id=d.id
+ WHERE d.distance < 0.79 ORDER BY position LIMIT 30
 ), tagged AS MATERIALIZED (
  SELECT d.id AS document_id,max(numnode(phrase)) AS specificity
  FROM allowed d CROSS JOIN q CROSS JOIN LATERAL

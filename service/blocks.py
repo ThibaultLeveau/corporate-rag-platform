@@ -116,6 +116,20 @@ class ScanAdjustment(Source):
 
 
 class Region(Source):
+    page_label: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=96,
+        exclude_if=lambda value: value is None,
+        description="Display-only PDF page label. Use the one-based physical page for navigation. Labels may repeat.",
+    )
+    column: int | None = Field(
+        default=None,
+        ge=1,
+        le=8,
+        exclude_if=lambda value: value is None,
+        description="One-based column from the left within this PDF text band, when identified.",
+    )
     illustration: int | None = Field(
         default=None,
         ge=1,
@@ -145,6 +159,10 @@ class Region(Source):
     corrected: bool = False
 
     def model_post_init(self, context: object) -> None:
+        if (self.page_label is not None or self.column is not None) and (
+            self.slide is not None or self.illustration is not None
+        ):
+            raise ValueError("Ambiguous PDF location")
         if (self.slide is None) != (self.block is None):
             raise ValueError("Incomplete slide location")
         if self.illustration is not None and self.slide is not None:

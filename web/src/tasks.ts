@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "pdf-columns",
+    role: "member",
+    title: "Retrouver la bonne colonne d’un PDF",
+    first:
+      "Dans Documents, cochez Permanence Atlas. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1. Lisez le numéro physique, le libellé et la colonne au-dessus de l’extrait. Comparez INC-0427 avec la zone encadrée.",
+    caption:
+      "La page 2 porte le libellé A-12. Sa deuxième colonne indique 15 minutes pour la France.",
+    result:
+      "Pour vérifier le chiffre, choisissez Agrandir la zone. La colonne belge conserve son propre délai.",
+    fix: "Si le libellé manque ou se répète, fiez-vous au numéro de page physique. En aperçu seul, vérifiez l’extrait et demandez au contributeur de contrôler l’image.",
+  },
+  {
     id: "mixed-pdf",
     role: "contributor",
     title: "Contrôler un PDF qui mêle texte et scan",
@@ -2531,6 +2545,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "pdf-columns",
+    role: "member",
+    title: "Find the right column in a PDF",
+    first:
+      "In Documents select Permanence Atlas. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1. Read the physical page number, label and column above the excerpt. Check INC-0427 against the highlighted region.",
+    caption:
+      "Page 2 is labeled A-12. Its second column gives 15 minutes for France.",
+    result:
+      "Choose Enlarge region to check the figure. The Belgian column has its own response time.",
+    fix: "If a label is missing or repeated, use the physical page number. With preview only, check the excerpt and ask a contributor to verify the image.",
   },
   {
     id: "mixed-pdf",

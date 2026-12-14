@@ -46,7 +46,7 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
     elif job.format in {"csv", "tsv"}:
         schema = b"sheet-headings-v2\0"
     elif job.format == "pdf":
-        schema = b"pdf-visible-v3\0"
+        schema = b"pdf-columns-v4\0"
     elif job.format in IMAGE_TYPES:
         schema = b"image-pages-v3\0"
     return hashlib.sha256(

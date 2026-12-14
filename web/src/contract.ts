@@ -4795,6 +4795,11 @@ export interface components {
       block?: number | null;
       /** Bottom */
       bottom: number;
+      /**
+       * Column
+       * @description One-based column from the left within this PDF text band, when identified.
+       */
+      column?: number | null;
       /** Confidence */
       confidence?: number | null;
       /**
@@ -4816,6 +4821,11 @@ export interface components {
       left: number;
       /** Ocr Languages */
       ocr_languages?: ("fr" | "en" | "fr+en") | null;
+      /**
+       * Page Label
+       * @description Display-only PDF page label. Use the one-based physical page for navigation. Labels may repeat.
+       */
+      page_label?: string | null;
       /** Right */
       right: number;
       /**
@@ -24847,7 +24857,10 @@ export interface operations {
 export const documentFormats = [
   {
     adapter: "pdf",
-    citation: { en: "Physical page and region", fr: "Page physique et zone" },
+    citation: {
+      en: "Physical page, label and column when available, region",
+      fr: "Page physique, libellé et colonne si disponibles, zone",
+    },
     container: "pdf",
     dependencies: ["pypdf", "pypdfium2", "pillow"],
     excluded: {
@@ -24857,8 +24870,8 @@ export const documentFormats = [
     extensions: ["pdf"],
     group: "office",
     included: {
-      en: "Page text and recognized OCR regions",
-      fr: "Texte des pages et zones OCR reconnues",
+      en: "PDF and PDF/A, visible text, separated columns and recognized OCR regions",
+      fr: "PDF et PDF/A, texte visible, colonnes séparées et zones OCR reconnues",
     },
     media_type: "application/pdf",
     preview: "region",

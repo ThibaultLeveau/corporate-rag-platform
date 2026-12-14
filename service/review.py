@@ -373,7 +373,8 @@ def render(
     if not page:
         raise Problem()
     try:
-        # Arguments contain only validated coordinates and a page number.
+        # A PDF label can contain private text. Pass only rendering geometry
+        # and adjustment settings through the process argument list.
         with originals.input_stream(data) as stream:
             job = subprocess.run(
                 [
@@ -383,7 +384,16 @@ def render(
                     fmt,
                     "preview",
                     str(page),
-                    location.model_dump_json(),
+                    location.model_dump_json(
+                        include={
+                            "left",
+                            "top",
+                            "right",
+                            "bottom",
+                            "rotation",
+                            "adjustment",
+                        }
+                    ),
                     "enhanced" if enhanced else "original",
                 ],
                 stdin=stream,

@@ -286,9 +286,15 @@ export function sourceLabel(
       : t.lines + " " + number(loc.start) + "–" + number(loc.end);
   if (!value.page) return null;
   const page = t.page + " " + number(value.page);
-  return loc?.kind === "region" && loc.corrected
-    ? page + " · " + t.reviewCorrected
-    : page;
+  if (loc?.kind !== "region") return page;
+  return [
+    page,
+    loc.page_label ? t.pageLabel + " " + loc.page_label : undefined,
+    loc.column ? t.sourceColumn + " " + number(loc.column) : undefined,
+    loc.corrected ? t.reviewCorrected : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function CellEvidence({ value }: { value: Model["Cell"] }) {

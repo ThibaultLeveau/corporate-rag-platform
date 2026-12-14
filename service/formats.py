@@ -126,12 +126,16 @@ def describe(fr: str, en: str) -> Label:
 
 PDF = Coverage(
     included=describe(
-        "Texte des pages et zones OCR reconnues", "Page text and recognized OCR regions"
+        "PDF et PDF/A, texte visible, colonnes séparées et zones OCR reconnues",
+        "PDF and PDF/A, visible text, separated columns and recognized OCR regions",
     ),
     excluded=describe(
         "Annotations et champs interactifs", "Annotations and interactive fields"
     ),
-    citation=describe("Page physique et zone", "Physical page and region"),
+    citation=describe(
+        "Page physique, libellé et colonne si disponibles, zone",
+        "Physical page, label and column when available, region",
+    ),
 )
 DOCUMENT = Coverage(
     included=describe(
