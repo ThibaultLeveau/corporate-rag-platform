@@ -207,6 +207,8 @@ def test_final_identifier_is_encoded_and_found_by_each_ranking_path(
             {
                 **params,
                 "question": query.question,
+                "compact": retrieval.short_code(query.question),
+                "pattern": retrieval.short_pattern(query.question),
                 "terms": "urgent",
                 "required": "urgent",
                 "profile": model.fingerprint(),

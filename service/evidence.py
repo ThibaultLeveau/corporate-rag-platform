@@ -202,7 +202,13 @@ def required_labels(
         stated = peers & labels
         if not wanted or stated - wanted or (len(wanted) > 1 and not stated):
             return None
-        if len(peers) > 1 or not wanted.issubset(references):
+        # A compact code in the body still needs its own row, even when
+        # the same label is a verified search match.
+        if (
+            len(peers) > 1
+            or not wanted.issubset(references)
+            or any(len(code) < 4 for code in wanted)
+        ):
             labels.update(stated or wanted)
     if not labels and ambiguous(present):
         return None
