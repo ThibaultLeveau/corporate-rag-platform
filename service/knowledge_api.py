@@ -73,6 +73,53 @@ Limit = Annotated[int, Query(ge=1, le=100)]
 VersionNumber = Annotated[int, Path(ge=1, le=2147483647)]
 
 
+POLL_SECONDS = 2
+DIAGNOSTIC_TRACKING = "Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action."
+CHECK_TRACKING = "Private search check. Poll while pending or running. Results are hit, miss, changed or failed."
+
+
+def accepted(description: str) -> dict[int | str, dict[str, object]]:
+    return {
+        202: {
+            "headers": {
+                "Location": {
+                    "description": description,
+                    "schema": {"type": "string", "format": "uri-reference"},
+                },
+                "Retry-After": {
+                    "description": "Seconds to wait before polling Location.",
+                    "schema": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "example": POLL_SECONDS,
+                    },
+                },
+            }
+        }
+    }
+
+
+def track(response: Response, location: str) -> None:
+    response.headers["Location"] = location
+    response.headers["Retry-After"] = str(POLL_SECONDS)
+
+
+def track_version(
+    response: Response, org_id: UUID, document_id: UUID, number: int
+) -> None:
+    track(
+        response,
+        f"/api/v1/organizations/{org_id}/documents/{document_id}/versions/{number}/diagnostic",
+    )
+
+
+def track_check(
+    response: Response, org_id: UUID, check: s.SearchCheck
+) -> s.SearchCheck:
+    track(response, f"/api/v1/organizations/{org_id}/search-checks/{check.id}")
+    return check
+
+
 class SelectionPage(s.Selection):
     offset: int = Field(default=0, ge=0, le=1_000_000)
     limit: int = Field(default=25, ge=1, le=100)
@@ -329,16 +376,9 @@ def preview_import(
 @router.post(
     batch + "/commit",
     status_code=202,
-    responses={
-        202: {
-            "headers": {
-                "Location": {
-                    "description": "Current import batch",
-                    "schema": {"type": "string", "format": "uri-reference"},
-                }
-            }
-        }
-    },
+    responses=accepted(
+        "Current import batch. Check individual items for review, rejections and partial results."
+    ),
 )
 def commit_import(
     org_id: UUID,
@@ -353,7 +393,7 @@ def commit_import(
     result = import_preview.commit(
         db, visibility(db, org_id, user, lock=True), batch_id, data, key
     )
-    response.headers["Location"] = f"/api/v1/organizations/{org_id}/imports/{batch_id}"
+    track(response, f"/api/v1/organizations/{org_id}/imports/{batch_id}")
     return result
 
 
@@ -589,12 +629,14 @@ def set_document_language(
     )
 
 
-@router.post(docs, status_code=202)
+@router.post(docs, status_code=202, responses=accepted(DIAGNOSTIC_TRACKING))
 def upload_document(
-    org_id: UUID, data: s.Publication, db: Db, user: User
+    org_id: UUID, response: Response, data: s.Publication, db: Db, user: User
 ) -> s.Document:
     identity.limit("upload:" + str(user.id), 30)
-    return imports.direct(db, visibility(db, org_id, user, lock=True), data)
+    document = imports.direct(db, visibility(db, org_id, user, lock=True), data)
+    track_version(response, org_id, document.id, document.latest.number)
+    return document
 
 
 @router.get(doc)
@@ -724,16 +766,7 @@ def compare_versions(
 @router.post(
     doc + "/versions/{version}/review-copy",
     status_code=202,
-    responses={
-        202: {
-            "headers": {
-                "Location": {
-                    "description": "Processing status of the private transcription copy. Poll every two seconds.",
-                    "schema": {"type": "string", "format": "uri-reference"},
-                }
-            }
-        }
-    },
+    responses=accepted(DIAGNOSTIC_TRACKING),
 )
 def open_review_copy(
     org_id: UUID,
@@ -754,15 +787,18 @@ def open_review_copy(
         data.expected_latest,
         key,
     )
-    response.headers["Location"] = (
-        f"/api/v1/organizations/{org_id}/documents/{document_id}/versions/{job.version}/diagnostic"
-    )
+    track_version(response, org_id, document_id, job.version)
     return job
 
 
-@router.post(doc + "/versions/{version}/restore", status_code=202)
+@router.post(
+    doc + "/versions/{version}/restore",
+    status_code=202,
+    responses=accepted(DIAGNOSTIC_TRACKING),
+)
 def restore_version(
     org_id: UUID,
+    response: Response,
     document_id: UUID,
     version: VersionNumber,
     data: s.RestoreVersion,
@@ -770,40 +806,54 @@ def restore_version(
     user: User,
 ) -> s.Document:
     identity.limit("upload:" + str(user.id), 30)
-    return versioning.restore(
+    document = versioning.restore(
         db,
         visibility(db, org_id, user, lock=True),
         document_id,
         version,
         data.expected_latest,
     )
+    track_version(response, org_id, document.id, document.latest.number)
+    return document
 
 
-@router.post(doc + "/versions", status_code=202)
+@router.post(
+    doc + "/versions", status_code=202, responses=accepted(DIAGNOSTIC_TRACKING)
+)
 def replace_document(
-    org_id: UUID, document_id: UUID, data: s.Upload, db: Db, user: User
+    org_id: UUID,
+    response: Response,
+    document_id: UUID,
+    data: s.Upload,
+    db: Db,
+    user: User,
 ) -> s.Document:
     identity.limit("upload:" + str(user.id), 30)
-    return imports.direct(
+    document = imports.direct(
         db, visibility(db, org_id, user, lock=True), data, document_id
     )
+    track_version(response, org_id, document.id, document.latest.number)
+    return document
 
 
-@router.post(doc + "/retry", status_code=202)
+@router.post(doc + "/retry", status_code=202, responses=accepted(DIAGNOSTIC_TRACKING))
 def retry_index(
     org_id: UUID,
+    response: Response,
     document_id: UUID,
     db: Db,
     user: User,
     expected_latest: Annotated[int | None, Query(ge=1, le=2147483647)] = None,
 ) -> s.Document:
     identity.limit("upload:" + str(user.id), 30)
-    return library.retry(
+    document = library.retry(
         db,
         visibility(db, org_id, user, lock=True),
         document_id,
         expected_latest=expected_latest,
     )
+    track_version(response, org_id, document.id, document.latest.number)
+    return document
 
 
 COVERAGE_HEADER = {
@@ -950,18 +1000,35 @@ def list_search_checks(
     return s.CheckPage(total=len(items), items=items[offset : offset + limit])
 
 
-@router.post(checks, status_code=202)
+@router.get(checks + "/{check_id}")
+def get_search_check(org_id: UUID, check_id: UUID, db: Db, user: User) -> s.SearchCheck:
+    return probes.get(db, visibility(db, org_id, user, lock=True), check_id)
+
+
+@router.post(checks, status_code=202, responses=accepted(CHECK_TRACKING))
 def create_search_check(
-    org_id: UUID, data: s.CheckInput, db: Db, user: User
+    org_id: UUID, data: s.CheckInput, response: Response, db: Db, user: User
 ) -> s.SearchCheck:
     identity.limit("probe:" + str(user.id), 15)
-    return probes.create(db, visibility(db, org_id, user, lock=True), data)
+    return track_check(
+        response,
+        org_id,
+        probes.create(db, visibility(db, org_id, user, lock=True), data),
+    )
 
 
-@router.post(checks + "/{check_id}/runs", status_code=202)
-def run_search_check(org_id: UUID, check_id: UUID, db: Db, user: User) -> s.SearchCheck:
+@router.post(
+    checks + "/{check_id}/runs", status_code=202, responses=accepted(CHECK_TRACKING)
+)
+def run_search_check(
+    org_id: UUID, check_id: UUID, response: Response, db: Db, user: User
+) -> s.SearchCheck:
     identity.limit("probe:" + str(user.id), 15)
-    return probes.rerun(db, visibility(db, org_id, user, lock=True), check_id)
+    return track_check(
+        response,
+        org_id,
+        probes.rerun(db, visibility(db, org_id, user, lock=True), check_id),
+    )
 
 
 @router.delete(checks + "/{check_id}")
@@ -1097,16 +1164,9 @@ recognitions = doc + "/versions/{version}/recognitions"
 @router.post(
     recognitions,
     status_code=202,
-    responses={
-        202: {
-            "headers": {
-                "Location": {
-                    "description": "Follow the private recognition. Poll every two seconds until the state changes from pending.",
-                    "schema": {"type": "string", "format": "uri-reference"},
-                }
-            }
-        }
-    },
+    responses=accepted(
+        "Private recognition. Poll while pending and review a ready result before applying it."
+    ),
 )
 def start_recognition(
     org_id: UUID,
@@ -1122,8 +1182,9 @@ def start_recognition(
     result = recognition.start(
         db, visibility(db, org_id, user, lock=True), document_id, version, data, key
     )
-    response.headers["Location"] = (
-        f"/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/recognitions/{result.id}"
+    track(
+        response,
+        f"/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/recognitions/{result.id}",
     )
     return result
 
@@ -1525,16 +1586,9 @@ def attachment_status(
 @router.put(
     slot + "/file",
     status_code=202,
-    responses={
-        202: {
-            "headers": {
-                "Location": {
-                    "description": "Attachment validation status",
-                    "schema": {"type": "string"},
-                }
-            }
-        }
-    },
+    responses=accepted(
+        "Private attachment status. Poll while pending or checking. Stop on ready, review or failed."
+    ),
 )
 def upload_attachment(
     org_id: UUID,
@@ -1555,8 +1609,9 @@ def upload_attachment(
     user: User,
 ) -> article_attachments.Status:
     identity.limit("upload-attachment:" + str(user.id), 30)
-    response.headers["Location"] = (
-        f"/api/v1/organizations/{org_id}/article-drafts/{draft_id}/attachments/{attachment_id}"
+    track(
+        response,
+        f"/api/v1/organizations/{org_id}/article-drafts/{draft_id}/attachments/{attachment_id}",
     )
     return article_attachments.receive(
         db,
@@ -1801,16 +1856,7 @@ def draft_illustration(
 @router.post(
     draft + "/publish",
     status_code=202,
-    responses={
-        202: {
-            "headers": {
-                "Location": {
-                    "description": "Diagnostic for this exact submission, even after later edits. Poll every two seconds until ready or failed.",
-                    "schema": {"type": "string", "format": "uri-reference"},
-                }
-            }
-        }
-    },
+    responses=accepted(DIAGNOSTIC_TRACKING),
 )
 def publish_article(
     org_id: UUID,
@@ -1835,9 +1881,7 @@ def publish_article(
                 raw,
                 blocks,
             )
-    response.headers["Location"] = (
-        f"/api/v1/organizations/{org_id}/documents/{job.document.id}/versions/{job.version}/diagnostic"
-    )
+    track_version(response, org_id, job.document.id, job.version)
     return job.document
 
 

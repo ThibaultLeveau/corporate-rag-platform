@@ -1927,7 +1927,8 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /** Get Search Check */
+    get: operations["get_search_check_api_v1_organizations__org_id__search_checks__check_id__get"];
     put?: never;
     post?: never;
     /** Delete Search Check */
@@ -8855,8 +8856,10 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
-          /** @description Attachment validation status */
+          /** @description Private attachment status. Poll while pending or checking. Stop on ready, review or failed. */
           Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content: {
@@ -9612,8 +9615,10 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
-          /** @description Diagnostic for this exact submission, even after later edits. Poll every two seconds until ready or failed. */
+          /** @description Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action. */
           Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content: {
@@ -12575,6 +12580,10 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
+          /** @description Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action. */
+          Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content: {
@@ -14317,6 +14326,10 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
+          /** @description Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action. */
+          Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content: {
@@ -14569,6 +14582,10 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
+          /** @description Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action. */
+          Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content: {
@@ -16079,8 +16096,10 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
-          /** @description Follow the private recognition. Poll every two seconds until the state changes from pending. */
+          /** @description Private recognition. Poll while pending and review a ready result before applying it. */
           Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content: {
@@ -16720,6 +16739,10 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
+          /** @description Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action. */
+          Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content: {
@@ -17102,8 +17125,10 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
-          /** @description Processing status of the private transcription copy. Poll every two seconds. */
+          /** @description Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action. */
           Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content: {
@@ -19956,8 +19981,10 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
-          /** @description Current import batch */
+          /** @description Current import batch. Check individual items for review, rejections and partial results. */
           Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content: {
@@ -23845,6 +23872,132 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
+          /** @description Private search check. Poll while pending or running. Results are hit, miss, changed or failed. */
+          Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchCheck"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  get_search_check_api_v1_organizations__org_id__search_checks__check_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        check_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
           [name: string]: unknown;
         };
         content: {
@@ -24089,6 +24242,10 @@ export interface operations {
       /** @description Successful Response */
       202: {
         headers: {
+          /** @description Private search check. Poll while pending or running. Results are hit, miss, changed or failed. */
+          Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
           [name: string]: unknown;
         };
         content: {

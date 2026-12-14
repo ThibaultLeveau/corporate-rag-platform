@@ -2347,7 +2347,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{confirmation:env.IMPORT_CONFIRMATION,decisions:[{position:(env.POSITION|tonumber),action:\"publish\"}]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/commit\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+    "curl": "jq -nc '{confirmation:env.IMPORT_CONFIRMATION,decisions:[{position:(env.POSITION|tonumber),action:\"publish\"}]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/commit\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "submit_item",
@@ -2799,7 +2799,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{pages:[(env.PAGE|tonumber)],mode:\"force\",language:\"auto\",revision:(env.REVIEW_REVISION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/recognitions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+    "curl": "jq -nc '{pages:[(env.PAGE|tonumber)],mode:\"force\",language:\"auto\",revision:(env.REVIEW_REVISION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/recognitions\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "compare_recognition",
@@ -3951,7 +3951,7 @@
       "502",
       "503"
     ],
-    "curl": "if [ -n \"${SOURCE_FILE:-}\" ]; then openssl base64 -A -in \"$SOURCE_FILE\"; fi | jq -Rsc '{title:\"Incident P1\",team_id:env.TEAM_ID} + (if env.SOURCE_FILE or env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:(if env.SOURCE_FILE then . else env.SOURCE_BASE64 end),preview_only:((env.PREVIEW_ONLY // \"false\")|fromjson)} elif env.XLS_BASE64 then {format:\"xls\",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:\"png\",content:env.IMAGE_BASE64} else {format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64),sha256:\"6369b59ab0a44950f0f6eef73fc8bd58efaee1b97541dd4336682b618a84c818\"} end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "if [ -n \"${SOURCE_FILE:-}\" ]; then openssl base64 -A -in \"$SOURCE_FILE\"; fi | jq -Rsc '{title:\"Incident P1\",team_id:env.TEAM_ID} + (if env.SOURCE_FILE or env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:(if env.SOURCE_FILE then . else env.SOURCE_BASE64 end),preview_only:((env.PREVIEW_ONLY // \"false\")|fromjson)} elif env.XLS_BASE64 then {format:\"xls\",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:\"png\",content:env.IMAGE_BASE64} else {format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64),sha256:\"6369b59ab0a44950f0f6eef73fc8bd58efaee1b97541dd4336682b618a84c818\"} end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "list_facets",
@@ -5184,7 +5184,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{expected_latest:(env.LATEST_VERSION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review-copy\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+    "curl": "jq -nc '{expected_latest:(env.LATEST_VERSION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review-copy\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "restore_version",
@@ -5233,7 +5233,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{expected_latest:(env.LATEST_VERSION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/restore\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{expected_latest:(env.LATEST_VERSION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/restore\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "document_reference",
@@ -5900,7 +5900,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/attachments/$ATTACHMENT_ID/file?revision=$REVISION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Content-Type: application/octet-stream\" --data-binary \"@$ATTACHMENT_FILE\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/attachments/$ATTACHMENT_ID/file?revision=$REVISION\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Content-Type: application/octet-stream\" --data-binary \"@$ATTACHMENT_FILE\""
   },
   {
     "id": "attachment_status",
@@ -6762,7 +6762,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{revision:(env.REVISION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/publish\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+    "curl": "jq -nc '{revision:(env.REVISION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/publish\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "read_article",
@@ -7001,7 +7001,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{format:\"csv\",content:(\"Service,Response time\\nIncident P1,15 minutes\"|@base64),sha256:\"408c52271b84b49caa0142878a66d3ce2e1a6a573735440fd8c73795188b17c0\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{format:\"csv\",content:(\"Service,Response time\\nIncident P1,15 minutes\"|@base64),sha256:\"408c52271b84b49caa0142878a66d3ce2e1a6a573735440fd8c73795188b17c0\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "retry_index",
@@ -7044,7 +7044,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/retry?expected_latest=$VERSION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/retry?expected_latest=$VERSION\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "preview_document",
@@ -7288,7 +7288,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{question:\"Incident P1\",passage_id:env.PASSAGE_ID,team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/search-checks\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{question:\"Incident P1\",passage_id:env.PASSAGE_ID,team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID]}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/search-checks\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "list_search_checks",
@@ -7340,6 +7340,43 @@
     "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/search-checks?document_id=$DOCUMENT_ID&offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
+    "id": "get_search_check",
+    "role": "contributor",
+    "fr": "Lire sa question témoin et le rang du passage attendu",
+    "en": "Read a personal search check and the rank of the expected passage",
+    "route": "GET /api/v1/organizations/{org_id}/search-checks/{check_id}",
+    "status": "200",
+    "output": "SearchCheck · branch_id, checked, document_id, document_ids, folder_id, id, include_subfolders, passage_id, position, question, rank, state, team_id, title, version",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "check_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/search-checks/$CHECK_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "run_search_check",
     "role": "contributor",
     "fr": "Relancer son contrôle sans changer le périmètre",
@@ -7374,7 +7411,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/search-checks/$CHECK_ID/runs\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/search-checks/$CHECK_ID/runs\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
     "id": "delete_search_check",

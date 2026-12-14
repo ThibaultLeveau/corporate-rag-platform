@@ -887,6 +887,12 @@ operations = {
         "Track personal checks in scopes that are still accessible",
         "",
     ),
+    "get_search_check": (
+        "contributor",
+        "Lire sa question témoin et le rang du passage attendu",
+        "Read a personal search check and the rank of the expected passage",
+        "",
+    ),
     "run_search_check": (
         "contributor",
         "Relancer son contrôle sans changer le périmètre",
@@ -1104,6 +1110,11 @@ def generate() -> None:
         if action == "compare_versions":
             url += "?against=$AGAINST&changes_only=true&offset=0&limit=10"
         command = f'curl -sS --fail-with-body --max-time 35 -X {verb} "$BASE_URL{url}" -o "$OUT"'
+        if status == "202":
+            assert {"Location", "Retry-After"} <= op["responses"][status][
+                "headers"
+            ].keys()
+            command += ' -D "$OUT.headers"'
         if role != "public" or action in ("login", "accept"):
             command += ' -b "$JAR" -c "$JAR"'
         if role != "public" and verb != "GET":

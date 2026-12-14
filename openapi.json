@@ -14447,9 +14447,18 @@
             "description": "Successful Response",
             "headers": {
               "Location": {
-                "description": "Attachment validation status",
+                "description": "Private attachment status. Poll while pending or checking. Stop on ready, review or failed.",
                 "schema": {
+                  "format": "uri-reference",
                   "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
                 }
               }
             }
@@ -15475,10 +15484,18 @@
             "description": "Successful Response",
             "headers": {
               "Location": {
-                "description": "Diagnostic for this exact submission, even after later edits. Poll every two seconds until ready or failed.",
+                "description": "Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action.",
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
                 }
               }
             }
@@ -19712,7 +19729,24 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "description": "Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action.",
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -22023,7 +22057,24 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "description": "Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action.",
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -22379,7 +22430,24 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "description": "Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action.",
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -24587,10 +24655,18 @@
             "description": "Successful Response",
             "headers": {
               "Location": {
-                "description": "Follow the private recognition. Poll every two seconds until the state changes from pending.",
+                "description": "Private recognition. Poll while pending and review a ready result before applying it.",
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
                 }
               }
             }
@@ -25553,7 +25629,24 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "description": "Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action.",
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -26106,10 +26199,18 @@
             "description": "Successful Response",
             "headers": {
               "Location": {
-                "description": "Processing status of the private transcription copy. Poll every two seconds.",
+                "description": "Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action.",
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
                 }
               }
             }
@@ -29833,10 +29934,18 @@
             "description": "Successful Response",
             "headers": {
               "Location": {
-                "description": "Current import batch",
+                "description": "Current import batch. Check individual items for review, rejections and partial results.",
                 "schema": {
                   "format": "uri-reference",
                   "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
                 }
               }
             }
@@ -37291,7 +37400,24 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "description": "Private search check. Poll while pending or running. Results are hit, miss, changed or failed.",
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -37565,6 +37691,159 @@
           }
         ],
         "summary": "Delete Search Check"
+      },
+      "get": {
+        "operationId": "get_search_check_api_v1_organizations__org_id__search_checks__check_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "check_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Check Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Search Check"
       }
     },
     "/api/v1/organizations/{org_id}/search-checks/{check_id}/runs": {
@@ -37601,7 +37880,24 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "description": "Private search check. Poll while pending or running. Results are hit, miss, changed or failed.",
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "400": {
             "content": {
