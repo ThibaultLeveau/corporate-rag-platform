@@ -1236,6 +1236,36 @@ def exercise(folder: Path) -> None:
     assert batch["items"][0]["state"] == "staged"
     assert run("cancel_import")["skipped"] == 1
     run("forget_import")
+    # Synthetic map and topic in the same manifest, kept outside public files.
+    package = (Path(os.environ["FILES_DIR"]) / "dita.zip").read_bytes()
+    env.update(
+        REQUEST_ID=str(uuid4()),
+        ZIP_BASE64=base64.b64encode(package).decode(),
+        ZIP_SHA256=hashlib.sha256(package).hexdigest(),
+    )
+    env["BATCH_ID"] = run("import_zip")["id"]
+    members = []
+    env["ZIP_STAGED"] = "true"
+    for dita_position in ("1", "2"):
+        env["POSITION"] = dita_position
+        env["DOCUMENT_ID"] = run("submit_item")["document_id"]
+        members.append(env["DOCUMENT_ID"])
+        ready()
+    run("forget_import")
+    env["DOCUMENT_ID"] = members[0]
+    env["PASSAGE_ID"] = run("preview_document")[5]["id"]
+    assert run("get_citation")["location"]["dita"]["map"]
+    links = run("cited_references")
+    assert links["total"] == 1 and links["items"][0]["document_id"] == members[1]
+    assert links["items"][0]["location"]["lines"]["start"] == 14
+    assert links["items"][0]["preview_only"] and "support.dita" not in str(links)
+    env["DOCUMENT_ID"] = members[1]
+    run("delete_document")
+    assert run("cited_references") == {"total": 0, "items": []}
+    env["DOCUMENT_ID"] = members[0]
+    run("delete_document")
+    run("cited_references", 404)
+    env.pop("ZIP_STAGED")
     env.update(LANGUAGE="fr", IDEMPOTENCY_KEY=str(uuid4()))
     pasted = run("parse_article_paste")
     assert (

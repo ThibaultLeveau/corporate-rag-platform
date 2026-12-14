@@ -7,7 +7,16 @@ from uuid import UUID, uuid4
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import folders, import_views, library, manifest, originals, quotas, uploads
+from service import (
+    dita_links,
+    folders,
+    import_views,
+    library,
+    manifest,
+    originals,
+    quotas,
+    uploads,
+)
 from service import schemas as s
 from service.errors import Problem
 from service.manifest import (
@@ -129,6 +138,8 @@ def direct(
             "version": item.latest.number,
         },
     )
+    if item.latest.format in {"dita", "ditamap"}:
+        dita_links.register(db, rights.org, item.id, item.latest.number)
     return item
 
 
@@ -334,6 +345,8 @@ def submit(
                 ),
                 {**params, "doc": doc.id, "number": doc.latest.number},
             )
+            if doc.latest.format in {"dita", "ditamap"}:
+                dita_links.register(db, rights.org, doc.id, doc.latest.number)
     return import_views.items(db, rights, batch, position)[0]
 
 

@@ -2304,7 +2304,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{action:\"publish\"} + (if env.UPLOAD_ID then {} else {content:(\"Atlas\"|@base64)} end)' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/items/$POSITION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{action:\"publish\"} + (if env.UPLOAD_ID or env.ZIP_STAGED==\"true\" then {} else {content:(\"Atlas\"|@base64)} end)' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/imports/$BATCH_ID/items/$POSITION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "cancel_import",
@@ -7346,6 +7346,79 @@
       "503"
     ],
     "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/citations/$PASSAGE_ID/section\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "cited_references",
+    "role": "member",
+    "fr": "Suivre les renvois DITA autorisés du bloc dans le lot initial, par dix",
+    "en": "Follow the block’s authorized DITA references within the original batch, ten at a time",
+    "route": "POST /api/v1/organizations/{org_id}/citations/{passage_id}/references",
+    "status": "200",
+    "output": "LinkedPassages · items, total",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "passage_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "branch_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "document_ids",
+        "source": "body",
+        "type": "uuid[] | null",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "include_subfolders",
+        "source": "body",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{team_id:env.TEAM_ID}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/citations/$PASSAGE_ID/references?offset=${REFERENCE_OFFSET:-0}\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "cited_row",

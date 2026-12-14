@@ -65,6 +65,7 @@ class Element:
     start: int
     end: int
     preserve: bool
+    has_base: bool = False
     parts: list["str | Element"] = field(default_factory=list)
     children: Counter[str] = field(default_factory=Counter)
 
@@ -123,7 +124,15 @@ class Tree(ContentHandler):
             raise ValueError("invalid_file")
         preserve = space == "preserve" if space else bool(parent and parent.preserve)
         line = self.reader.getLineNumber() or 1
-        item = Element(tag, props, f"{qualified}[{index}]", line, line, preserve)
+        item = Element(
+            tag,
+            props,
+            f"{qualified}[{index}]",
+            line,
+            line,
+            preserve,
+            has_base=(XML, "base") in attrs,
+        )
         if parent:
             parent.parts.append(item)
         else:

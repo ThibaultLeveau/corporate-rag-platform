@@ -361,8 +361,8 @@ XML = Coverage(
 )
 DITA = Coverage(
     included=describe(
-        "Sujets, titres, étapes, code et libellés de navigation de la carte.",
-        "Topics, headings, steps, code and map navigation labels.",
+        "Sujets, titres, étapes, code, libellés de carte et renvois autorisés du lot.",
+        "Topics, headings, steps, code, map labels and authorized batch references.",
     ),
     excluded=describe(
         "Brouillons, métadonnées, cibles externes et ressources annexes. Pas de transclusion.",

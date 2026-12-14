@@ -1135,6 +1135,22 @@ def upgrade_originals(org: UUID) -> None:
         ),
     ):
         check_reader_upgrade(config, org, user, parent_rev, revision, reason, ext, data)
+    command.upgrade(config, "0071")
+    with engine.begin() as conn:
+        assert not conn.scalar(text("SELECT count(*) FROM dita_files"))
+        conn.execute(
+            text("""INSERT INTO dita_files(org_id,document_id,version,batch_id,position,address,members)
+            VALUES(:org,:doc,2,gen_random_uuid(),1,ARRAY[repeat('0',64),repeat('1',64)],ARRAY[1])"""),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="DITA references"):
+        command.downgrade(config, "0070")
+    with engine.begin() as conn:
+        conn.execute(
+            text("DELETE FROM dita_files WHERE org_id=:org AND document_id=:doc"), keys
+        )
+    command.downgrade(config, "0070")
+    command.upgrade(config, "0071")
     with engine.begin() as conn:
         old_tex_format = conn.scalar(
             text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),

@@ -18,6 +18,8 @@ from service import (
     checkpoints,
     diagnostics,
     directory,
+    dita_links,
+    dita_references,
     edition,
     embedding_batches,
     embeddings,
@@ -201,6 +203,7 @@ def publish_version(
     *,
     reused: int = 0,
     layout: str | None = None,
+    pointers: list[dita_references.Reference] | None = None,
 ) -> None:
     with Session(engine) as db, db.begin():
         current(db, job, publish=True)
@@ -257,6 +260,8 @@ def publish_version(
                 for i, chunk in enumerate(chunks)
             ],
         )
+        if pointers:
+            dita_links.persist(db, job.org, job.doc, job.number, chunks, pointers)
         windows.additional(db, job.org, ids, inputs, groups)
         current(db, job, publish=True)
         if isinstance(raw, bytes):
@@ -735,6 +740,19 @@ def ingest_version(job: Job) -> str:
         quality = diagnostics.measure(chunks, policy.threshold)
     if job.format in {"pdf", "article"}:
         chunks = scanned_tables.contextualize(chunks)
+    # Keep private references out of public chunks, previews, checkpoints
+    # and model inputs. Run this bounded, offline pass on the verified bytes.
+    pointers = (
+        parsers.run(
+            job.format,
+            raw,
+            policy,
+            TypeAdapter(list[dita_references.Reference]),
+            "references",
+        )
+        if job.format in {"dita", "ditamap"}
+        else None
+    )
     progress(job, "embedding", quality, save=checkpoint)
     with Session(engine) as db:
         current(db, job)
@@ -750,6 +768,7 @@ def ingest_version(job: Job) -> str:
         inputs,
         reused=reused,
         layout=json.dumps(layout) if layout is not None else None,
+        pointers=pointers,
     )
     return "ready"
 
