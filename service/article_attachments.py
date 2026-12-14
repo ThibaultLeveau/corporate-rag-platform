@@ -187,8 +187,22 @@ def declare(
 
 
 def receive(
-    db: Session, rights: Visibility, draft: UUID, ident: UUID, revision: int, raw: bytes
+    db: Session,
+    rights: Visibility,
+    draft: UUID,
+    ident: UUID,
+    revision: int,
+    raw: bytes,
+    key: UUID | None = None,
 ) -> Status:
+    submitted = hashlib.sha256(raw).digest()
+    fingerprint = hashlib.sha256(
+        ident.bytes + revision.to_bytes(4, "big") + submitted
+    ).digest()
+    if key is not None and (
+        prior := receipt(db, rights, draft, key, fingerprint, "send")
+    ):
+        return prior
     item = status(db, rights, draft, ident, revision)
     params = {"org": rights.org, "draft": draft, "id": ident}
     digest = db.scalar(
@@ -197,17 +211,18 @@ def receive(
         ),
         params,
     )
-    if len(raw) != item.size or hashlib.sha256(raw).digest() != digest:
+    if len(raw) != item.size or submitted != digest:
         raise Problem("checksum_mismatch", 422)
-    if item.state not in ("waiting", "failed"):
-        return item
-    fmt = uploads.file_type(item.filename)
-    signatures.validate_signature(fmt, raw[:16], has_null=b"\0" in raw)
-    db.execute(
-        text("""UPDATE article_attachments SET state='pending',content=:raw,attempts=0,error=NULL,
-        available=clock_timestamp() WHERE org_id=:org AND draft_id=:draft AND id=:id"""),
-        {**params, "raw": raw},
-    )
+    if item.state in ("waiting", "failed"):
+        fmt = uploads.file_type(item.filename)
+        signatures.validate_signature(fmt, raw[:16], has_null=b"\0" in raw)
+        db.execute(
+            text("""UPDATE article_attachments SET state='pending',content=:raw,attempts=0,error=NULL,
+            available=clock_timestamp() WHERE org_id=:org AND draft_id=:draft AND id=:id"""),
+            {**params, "raw": raw},
+        )
+    if key is not None:
+        return remember(db, rights, draft, key, fingerprint, "send", ident)
     return status(db, rights, draft, ident)
 
 

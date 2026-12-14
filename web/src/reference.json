@@ -5746,6 +5746,12 @@
         "required": true
       },
       {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
         "name": "alternative",
         "source": "body",
         "type": "string | null",
@@ -5789,7 +5795,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{format:\"png\",content:env.IMAGE_BASE64,sha256:env.IMAGE_SHA256,revision:(env.REVISION|tonumber),alternative:\"Atlas\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/images\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{format:\"png\",content:env.IMAGE_BASE64,sha256:env.IMAGE_SHA256,revision:(env.REVISION|tonumber),alternative:\"Atlas\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/images\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "draft_illustration",
@@ -5941,6 +5947,12 @@
         "required": true
       },
       {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
         "name": "application/octet-stream",
         "source": "binary",
         "type": "binary",
@@ -5960,7 +5972,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/attachments/$ATTACHMENT_ID/file?revision=$REVISION\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Content-Type: application/octet-stream\" --data-binary \"@$ATTACHMENT_FILE\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/attachments/$ATTACHMENT_ID/file?revision=$REVISION\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" -H \"Content-Type: application/octet-stream\" --data-binary \"@$ATTACHMENT_FILE\""
   },
   {
     "id": "attachment_status",
@@ -6938,6 +6950,12 @@
         "required": true
       },
       {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
         "name": "expected_latest",
         "source": "body",
         "type": "integer",
@@ -6957,7 +6975,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{expected_latest:(env.LATEST_VERSION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/draft\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{expected_latest:(env.LATEST_VERSION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/draft\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "discard_draft",

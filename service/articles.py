@@ -427,6 +427,10 @@ def store(
             ),
             {**params, "raw": raw},
         )
+    return reference(digest, alternative)
+
+
+def reference(digest: bytes, alternative: str | None) -> ImageReference:
     return ImageReference(
         sha256=digest.hex(),
         markdown=f"![{alternative}](media/{digest.hex()})" if alternative else None,

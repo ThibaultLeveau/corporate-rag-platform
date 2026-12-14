@@ -114,6 +114,9 @@ def exercise(folder: Path) -> None:
     def run(name: str, expected: int | None = None, *, replay: bool = False) -> Any:
         entry = entries[name]
         if not replay and name in {
+            "edit_article",
+            "upload_illustration",
+            "upload_attachment",
             "start_upload",
             "complete_upload",
             "expand_archive",
@@ -1461,7 +1464,7 @@ def exercise(folder: Path) -> None:
     image = run("upload_illustration")
     env["DIGEST"] = image["sha256"]
     assert image["markdown"] == "![Atlas](media/" + env["DIGEST"] + ")"
-    assert run("upload_illustration") == image
+    assert run("upload_illustration", replay=True) == image
     run("draft_illustration")
     saved_revision = str(run("save_draft")["revision"])
     run("upload_illustration", 409)
@@ -1547,7 +1550,7 @@ def exercise(folder: Path) -> None:
         assert parse_headers(headers_file)["Location"].endswith(
             "/attachments/" + slot["id"]
         )
-    run("upload_attachment")
+    run("upload_attachment", replay=True)
     deadline = time.monotonic() + 35
     while (status := run("attachment_status"))["state"] in {"pending", "checking"}:
         assert time.monotonic() < deadline
@@ -1663,8 +1666,10 @@ def exercise(folder: Path) -> None:
     env.pop("RENEW")
     run("article_illustration")
     current = run("edit_article")
+    assert run("edit_article", replay=True) == current
     env.update(DRAFT_ID=current["id"], REVISION=str(current["revision"]))
     run("discard_draft")
+    run("edit_article", 404, replay=True)
     assert run("list_drafts")["total"] == 0
     run("delete_document")
     run("get_import_limits", 403)

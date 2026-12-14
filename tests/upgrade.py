@@ -81,8 +81,25 @@ def check_reader_upgrade(
     command.upgrade(config, revision)
 
 
+def check_draft_actions(config: Config, org: UUID, user: UUID) -> None:
+    command.upgrade(config, "0084")
+    params = {"org": org, "user": user, "key": uuid4()}
+    insert = text("""INSERT INTO draft_actions(org_id,user_id,operation,request_id,draft_id,fingerprint)
+           VALUES (:org,:user,'edit',:key,:draft,:digest)""")
+    with pytest.raises(DBAPIError), engine.begin() as conn:
+        conn.execute(insert, {**params, "draft": uuid4(), "digest": bytes(32)})
+    with engine.begin() as conn:
+        conn.execute(insert, {**params, "draft": None, "digest": None})
+    with pytest.raises(DBAPIError, match="draft actions"):
+        command.downgrade(config, "0083")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM draft_actions WHERE request_id=:key"), params)
+    command.downgrade(config, "0083")
+
+
 def check_import_actions(config: Config, org: UUID, user: UUID) -> None:
     command.upgrade(config, "0083")
+    check_draft_actions(config, org, user)
     params = {"org": org, "user": user, "key": uuid4()}
     insert = text("""INSERT INTO import_actions(org_id,user_id,operation,request_id,batch_id,fingerprint)
            VALUES (:org,:user,'cancel',:key,:batch,:digest)""")

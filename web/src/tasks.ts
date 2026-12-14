@@ -1921,6 +1921,20 @@ export const fr: Task[] = [
     fix: "Après une coupure, réessayez Insérer dans le même dialogue. En cas de conflit, comparez les textes avant de recoller. Si le presse-papiers contient plusieurs images, copiez-les une par une.",
   },
   {
+    id: "article-image-recovery",
+    role: "contributor",
+    title: "Terminer une insertion après une coupure",
+    first:
+      "Dans l’éditeur, collez une capture, renseignez Texte alternatif et choisissez Insérer.",
+    second:
+      "Si la réponse manque, gardez la fenêtre ouverte. Laissez le texte et l’image tels quels puis cliquez à nouveau sur Insérer.",
+    caption:
+      "La description reste dans la fenêtre jusqu’à la confirmation du dépôt.",
+    result:
+      "Une seule image apparaît à l’emplacement choisi. Attendez la mention Brouillon enregistré avant de quitter.",
+    fix: "Si le texte a changé ailleurs, comparez les révisions avant de recoller. Après une coupure à l’ouverture, vérifiez Mes brouillons. Pour une pièce jointe encore attendue, utilisez Renvoyer le même fichier.",
+  },
+  {
     id: "article-image",
     role: "contributor",
     title: "Décrire une image pour les lecteurs et la recherche",
@@ -4545,6 +4559,20 @@ export const en: Task[] = [
     result:
       "Escape cancels the paste. On a blank page, Insert creates a private draft. After publication, search uses the image description.",
     fix: "If disconnected, try Insert again in the same dialog. In a conflict, compare both texts before pasting again. Copy multiple images one at a time.",
+  },
+  {
+    id: "article-image-recovery",
+    role: "contributor",
+    title: "Finish inserting an image after a connection loss",
+    first:
+      "In the editor, paste a screenshot, enter Alternative text and select Insert.",
+    second:
+      "If the response is lost, keep the dialog open. Leave the text and image unchanged and click Insert again.",
+    caption:
+      "The description remains in the dialog until the upload is confirmed.",
+    result:
+      "One image appears at the selected position. Wait for Draft saved before leaving.",
+    fix: "If the text changed elsewhere, compare revisions before pasting again. If opening an article was interrupted, check My drafts. For a pending attachment, use Resend the same file.",
   },
   {
     id: "article-image",
