@@ -67,6 +67,11 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   });
   await expect(formats).toBeFocused();
   await expect(dialog).toContainText("FR + EN");
+  await formats.selectOption("pdf");
+  await expect(dialog).toContainText("PDF/A");
+  await expect(dialog).toContainText(
+    t === fr ? "libellé et colonne" : "label and column",
+  );
   await formats.selectOption("xlsx");
   await expect(dialog).toContainText(t.formatPointer);
   await expect(dialog).toContainText(
