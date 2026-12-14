@@ -2486,7 +2486,10 @@
               "webp",
               "tif",
               "tiff",
-              "bmp"
+              "bmp",
+              "gif",
+              "heic",
+              "heif"
             ],
             "title": "Format",
             "type": "string"
@@ -3822,7 +3825,10 @@
                 "webp",
                 "tif",
                 "tiff",
-                "bmp"
+                "bmp",
+                "gif",
+                "heic",
+                "heif"
               ],
               "type": "string"
             },
@@ -6636,7 +6642,10 @@
               "webp",
               "tif",
               "tiff",
-              "bmp"
+              "bmp",
+              "gif",
+              "heic",
+              "heif"
             ],
             "title": "Format",
             "type": "string"
@@ -6754,7 +6763,10 @@
               "webp",
               "tif",
               "tiff",
-              "bmp"
+              "bmp",
+              "gif",
+              "heic",
+              "heif"
             ],
             "title": "Format",
             "type": "string"
@@ -9011,7 +9023,10 @@
               "webp",
               "tif",
               "tiff",
-              "bmp"
+              "bmp",
+              "gif",
+              "heic",
+              "heif"
             ],
             "title": "Format",
             "type": "string"
@@ -9411,7 +9426,10 @@
               "webp",
               "tif",
               "tiff",
-              "bmp"
+              "bmp",
+              "gif",
+              "heic",
+              "heif"
             ],
             "title": "Format",
             "type": "string"
@@ -17670,7 +17688,10 @@
                     "webp",
                     "tif",
                     "tiff",
-                    "bmp"
+                    "bmp",
+                    "gif",
+                    "heic",
+                    "heif"
                   ],
                   "type": "string"
                 },
@@ -30387,6 +30408,86 @@
             "supports_ocr": true
           },
           {
+            "adapter": "image",
+            "citation": {
+              "en": "Frame and OCR region",
+              "fr": "Vue et zone OCR"
+            },
+            "container": "image",
+            "dependencies": [
+              "pillow"
+            ],
+            "excluded": {
+              "en": "Comments and repeated loops. Exceeding a limit rejects the entire file.",
+              "fr": "Commentaires et boucles r\u00e9p\u00e9t\u00e9es. Au-del\u00e0 des limites, le fichier entier est refus\u00e9."
+            },
+            "extensions": [
+              "gif"
+            ],
+            "group": "image",
+            "included": {
+              "en": "Every GIF frame, even a brief one, in first-loop order. Up to 96 million pixels across frames.",
+              "fr": "Chaque vue du GIF, m\u00eame br\u00e8ve, dans l\u2019ordre de la premi\u00e8re boucle. Limite de 96 millions de pixels cumul\u00e9s."
+            },
+            "media_type": "image/gif",
+            "preview": "region",
+            "supports_ocr": true
+          },
+          {
+            "adapter": "image",
+            "citation": {
+              "en": "Image and OCR region",
+              "fr": "Image et zone OCR"
+            },
+            "container": "image",
+            "dependencies": [
+              "pillow",
+              "pillow_heif"
+            ],
+            "excluded": {
+              "en": "Metadata, thumbnails and auxiliary images. Collections and sequences are rejected.",
+              "fr": "M\u00e9tadonn\u00e9es, miniatures et images auxiliaires. Les collections et s\u00e9quences sont refus\u00e9es."
+            },
+            "extensions": [
+              "heic"
+            ],
+            "group": "image",
+            "included": {
+              "en": "Single HEIC or HEIF photo in HEVC, oriented before reading.",
+              "fr": "Photo HEIC ou HEIF fixe en HEVC, orient\u00e9e avant lecture."
+            },
+            "media_type": "image/heic",
+            "preview": "region",
+            "supports_ocr": true
+          },
+          {
+            "adapter": "image",
+            "citation": {
+              "en": "Image and OCR region",
+              "fr": "Image et zone OCR"
+            },
+            "container": "image",
+            "dependencies": [
+              "pillow",
+              "pillow_heif"
+            ],
+            "excluded": {
+              "en": "Metadata, thumbnails and auxiliary images. Collections and sequences are rejected.",
+              "fr": "M\u00e9tadonn\u00e9es, miniatures et images auxiliaires. Les collections et s\u00e9quences sont refus\u00e9es."
+            },
+            "extensions": [
+              "heif"
+            ],
+            "group": "image",
+            "included": {
+              "en": "Single HEIC or HEIF photo in HEVC, oriented before reading.",
+              "fr": "Photo HEIC ou HEIF fixe en HEVC, orient\u00e9e avant lecture."
+            },
+            "media_type": "image/heif",
+            "preview": "region",
+            "supports_ocr": true
+          },
+          {
             "adapter": "html",
             "citation": {
               "en": "Section and passage",
@@ -31556,7 +31657,10 @@
                     "webp",
                     "tif",
                     "tiff",
-                    "bmp"
+                    "bmp",
+                    "gif",
+                    "heic",
+                    "heif"
                   ],
                   "type": "string"
                 },

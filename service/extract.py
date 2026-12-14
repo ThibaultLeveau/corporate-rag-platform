@@ -345,6 +345,7 @@ if __name__ == "__main__":
             "encrypted",
             "no_text",
             "unresolved_cells",
+            "image_sequence",
             "parser_limit",
             "ocr_missing",
             "ocr_failed",

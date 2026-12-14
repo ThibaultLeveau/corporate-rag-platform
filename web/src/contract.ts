@@ -2947,7 +2947,10 @@ export interface components {
         | "webp"
         | "tif"
         | "tiff"
-        | "bmp";
+        | "bmp"
+        | "gif"
+        | "heic"
+        | "heif";
       /** Has Blocks */
       has_blocks: boolean;
       /** Has Corrections */
@@ -3391,6 +3394,9 @@ export interface components {
         | "tif"
         | "tiff"
         | "bmp"
+        | "gif"
+        | "heic"
+        | "heif"
       )[];
       /**
        * Group
@@ -4395,7 +4401,10 @@ export interface components {
         | "webp"
         | "tif"
         | "tiff"
-        | "bmp";
+        | "bmp"
+        | "gif"
+        | "heic"
+        | "heif";
       /**
        * Preview Only
        * @description Keep original bytes private. A replacement always preserves existing restrictions.
@@ -4481,7 +4490,10 @@ export interface components {
         | "webp"
         | "tif"
         | "tiff"
-        | "bmp";
+        | "bmp"
+        | "gif"
+        | "heic"
+        | "heif";
       /** Number */
       number: number;
     };
@@ -5319,7 +5331,10 @@ export interface components {
         | "webp"
         | "tif"
         | "tiff"
-        | "bmp";
+        | "bmp"
+        | "gif"
+        | "heic"
+        | "heif";
       /**
        * Preview Only
        * @description Keep original bytes private. A replacement always preserves existing restrictions.
@@ -5520,7 +5535,10 @@ export interface components {
         | "webp"
         | "tif"
         | "tiff"
-        | "bmp";
+        | "bmp"
+        | "gif"
+        | "heic"
+        | "heif";
       /**
        * State
        * @enum {string}
@@ -11446,6 +11464,9 @@ export interface operations {
               | "tif"
               | "tiff"
               | "bmp"
+              | "gif"
+              | "heic"
+              | "heif"
             )
           | "article"
           | null;
@@ -20685,6 +20706,9 @@ export interface operations {
               | "tif"
               | "tiff"
               | "bmp"
+              | "gif"
+              | "heic"
+              | "heif"
             )
           | "article"
           | null;
@@ -24939,6 +24963,63 @@ export const documentFormats = [
       fr: "Texte reconnu après orientation",
     },
     media_type: "image/bmp",
+    preview: "region",
+    supports_ocr: true,
+  },
+  {
+    adapter: "image",
+    citation: { en: "Frame and OCR region", fr: "Vue et zone OCR" },
+    container: "image",
+    dependencies: ["pillow"],
+    excluded: {
+      en: "Comments and repeated loops. Exceeding a limit rejects the entire file.",
+      fr: "Commentaires et boucles répétées. Au-delà des limites, le fichier entier est refusé.",
+    },
+    extensions: ["gif"],
+    group: "image",
+    included: {
+      en: "Every GIF frame, even a brief one, in first-loop order. Up to 96 million pixels across frames.",
+      fr: "Chaque vue du GIF, même brève, dans l’ordre de la première boucle. Limite de 96 millions de pixels cumulés.",
+    },
+    media_type: "image/gif",
+    preview: "region",
+    supports_ocr: true,
+  },
+  {
+    adapter: "image",
+    citation: { en: "Image and OCR region", fr: "Image et zone OCR" },
+    container: "image",
+    dependencies: ["pillow", "pillow_heif"],
+    excluded: {
+      en: "Metadata, thumbnails and auxiliary images. Collections and sequences are rejected.",
+      fr: "Métadonnées, miniatures et images auxiliaires. Les collections et séquences sont refusées.",
+    },
+    extensions: ["heic"],
+    group: "image",
+    included: {
+      en: "Single HEIC or HEIF photo in HEVC, oriented before reading.",
+      fr: "Photo HEIC ou HEIF fixe en HEVC, orientée avant lecture.",
+    },
+    media_type: "image/heic",
+    preview: "region",
+    supports_ocr: true,
+  },
+  {
+    adapter: "image",
+    citation: { en: "Image and OCR region", fr: "Image et zone OCR" },
+    container: "image",
+    dependencies: ["pillow", "pillow_heif"],
+    excluded: {
+      en: "Metadata, thumbnails and auxiliary images. Collections and sequences are rejected.",
+      fr: "Métadonnées, miniatures et images auxiliaires. Les collections et séquences sont refusées.",
+    },
+    extensions: ["heif"],
+    group: "image",
+    included: {
+      en: "Single HEIC or HEIF photo in HEVC, oriented before reading.",
+      fr: "Photo HEIC ou HEIF fixe en HEVC, orientée avant lecture.",
+    },
+    media_type: "image/heif",
     preview: "region",
     supports_ocr: true,
   },

@@ -13,9 +13,11 @@ from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk, ExtractedPage, R
 from service.db import engine
 from tests import fixtures
 from tests.corpus import scan
+from tests.ocr_checks import animation
 from tests.test_access import add, create, organization
 from tests.test_checkpoints import expire
 from tests.test_knowledge import assign, drain, file, publish
+from tests.test_recognitions import key
 
 
 @pytest.fixture(autouse=True)
@@ -63,8 +65,10 @@ def test_blank_image_has_a_report_and_cannot_replace_the_previous_version(
     assert reader.get(url + "/passages").json()[0]["body"] == "Old policy"
 
 
+@pytest.mark.parametrize("kind", ["tiff", "gif"])
 def test_disabled_and_blank_are_distinct_even_after_revocation(
     operator: TestClient,
+    kind: str,
 ) -> None:
     owner, org = organization(operator)
     other, _ = organization(operator, "Orion")
@@ -74,7 +78,14 @@ def test_disabled_and_blank_are_distinct_even_after_revocation(
     )
     assign(owner, org, member, [team])
     owner.put(org + "/capture", json={"enabled": False}).raise_for_status()
-    doc = publish(member, org, "Atlas", strips(), "tiff", team_id=team)
+    doc = publish(
+        member,
+        org,
+        "Atlas",
+        strips() if kind == "tiff" else animation(),
+        kind,
+        team_id=team,
+    )
     path = org + "/documents/" + doc
     route = path + "/versions/1/pages"
     with patch.object(embeddings, "remote") as sent:
@@ -89,7 +100,22 @@ def test_disabled_and_blank_are_distinct_even_after_revocation(
     ]
     assert member.get(path).json()["latest"]["error"] == "ocr_disabled"
     assert other.get(route).status_code == owner.get(route).status_code == 404
+    diagnostic = member.get(path + "/versions/1/diagnostic").raise_for_status().json()
+    assert diagnostic["recovery"]["pages"] == [1, 3]
+    response = member.post(
+        path + "/versions/1/recognitions",
+        json={
+            "mode": "force",
+            "pages": [3],
+            "language": "fr",
+            "revision": diagnostic["recovery"]["revision"],
+        },
+        headers=key(),
+    )
+    assert response.status_code == 202, response.text
     assign(owner, org, member, [])
+    drain()
+    assert member.get(response.headers["Location"]).status_code == 404
     assert member.get(route).status_code == 404
 
 
@@ -111,11 +137,13 @@ def test_tiff_exceeds_frame_limit_and_animated_png_is_rejected(
         assert owner.get(url + "/versions/1/pages").json()["processed"] == 0
 
 
-def test_restart_tiff_retains_exact_page_and_proof(operator: TestClient) -> None:
-
+@pytest.mark.parametrize("kind", ["tiff", "gif"])
+def test_restart_retains_exact_page_and_proof(operator: TestClient, kind: str) -> None:
     owner, org = organization(operator)
     reader = add(owner, org)
-    doc = publish(owner, org, "Atlas", strips(), "tiff")
+    doc = publish(
+        owner, org, "Atlas", strips() if kind == "tiff" else animation(), kind
+    )
     url = org + "/documents/" + doc
     pages = url + "/versions/1/pages"
     calls: list[int] = []
@@ -123,7 +151,7 @@ def test_restart_tiff_retains_exact_page_and_proof(operator: TestClient) -> None
     def process(
         fmt: str, raw: bytes, policy: CaptureSettings, number: int
     ) -> ExtractedPage:
-        assert fmt == "tiff"
+        assert fmt == kind
         calls.append(number)
         with engine.connect() as conn:
             assert not conn.scalar(
@@ -187,6 +215,16 @@ def test_restart_tiff_retains_exact_page_and_proof(operator: TestClient) -> None
             ),
             {"doc": doc},
         )
+    start = owner.post(
+        url + "/versions/1/review-copy", json={"expected_latest": 1}, headers=key()
+    )
+    assert start.status_code == 202, start.text
+    with patch.object(page_jobs, "parse_image") as parser:
+        drain()
+        parser.assert_not_called()
+    copied = owner.get(url + "/versions/2/review").raise_for_status().json()
+    assert [row["chunk"]["page"] for row in copied["items"]] == [1, 3]
+    assert reader.get(url + "/passages").json()[1] == entry
     owner.delete(url).raise_for_status()
     assert owner.get(pages).status_code == 404
 

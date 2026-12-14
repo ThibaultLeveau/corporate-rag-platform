@@ -5,6 +5,7 @@ from io import BytesIO
 from time import monotonic
 
 from PIL import Image, ImageDraw, ImageFont
+from pillow_heif import register_heif_opener
 from pypdf import PageObject, PdfReader, PdfWriter, Transformation
 from pypdf.generic import ContentStream, DictionaryObject, NameObject
 
@@ -22,10 +23,47 @@ def page(text: str, angle: int = 0) -> Image.Image:
     return bitmap.rotate(angle, expand=True, fillcolor=255)
 
 
-def encode(image: Image.Image, fmt: str) -> bytes:
-    buffer = BytesIO()
-    image.save(buffer, format=fmt, resolution=200)
-    return buffer.getvalue()
+def encode(
+    image: Image.Image, codec: str, *, orientation: int = 1, collection: bool = False
+) -> bytes:
+    output = BytesIO()
+    if codec == "HEIF":
+        register_heif_opener()
+        exif = Image.Exif()
+        exif[274] = orientation
+        exif[270] = "MASKED 999"
+        image.save(
+            output,
+            format="HEIF",
+            quality=95,
+            exif=exif.tobytes(),
+            enc_params={"x265:pools": "none", "x265:frame-threads": "1"},
+            save_all=collection,
+            append_images=[image.copy()] if collection else [],
+        )
+    else:
+        image.save(output, format=codec, resolution=200)
+    return output.getvalue()
+
+
+def animation() -> bytes:
+    output = BytesIO()
+    page("Intervention Atlas").save(
+        output,
+        "GIF",
+        save_all=True,
+        append_images=[page(""), page("P1 sous 15 minutes")],
+        duration=[500, 120, 700],
+        disposal=1,
+        loop=0,
+        comment=b"MASKED 999",
+    )
+    return output.getvalue()
+
+
+def photo() -> bytes:
+    turned = page("P1 sous 15 minutes").transpose(Image.Transpose.ROTATE_90)
+    return encode(turned, "HEIF", orientation=6)
 
 
 def add_heading(native: PageObject, writer: PdfWriter, y: int) -> None:
@@ -307,8 +345,19 @@ def verify_frames() -> None:
         edits += errors(truth, actual)
         characters += len(truth)
         assert re.findall(r"\d+", actual) == ["1", "15"]
-    for fmt in ("tif", "tiff"):
-        raw = rotated_tiff()
+    for fmt in ("heic", "heif"):
+        raw = photo()
+        start = monotonic()
+        result = parse_image(fmt, raw, policy, 1)
+        actual = " ".join(c.body for c in result.chunks)
+        assert result.status == "ocr" and actual == "P1 sous 15 minutes"
+        zone = result.chunks[0].location
+        assert isinstance(zone, Region) and zone.top < 0.5 and zone.right < 0.8
+        characters += len(actual)
+        timings.append(round((monotonic() - start) * 1000))
+        files.append(timings[-1])
+    for fmt in ("tif", "tiff", "gif"):
+        raw = animation() if fmt == "gif" else rotated_tiff()
         opened = monotonic()
         for number, truth in enumerate(
             ("Intervention Atlas", "", "P1 sous 15 minutes"), 1
@@ -331,7 +380,7 @@ def verify_frames() -> None:
             assert actual == truth, (fmt, number)
             region = result.chunks[0].location
             assert isinstance(region, Region)
-            if number == 3:
+            if number == 3 and fmt != "gif":
                 assert abs((90 + region.rotation + 180) % 360 - 180) <= 1
         files.append(round((monotonic() - opened) * 1000))
     print(
@@ -351,7 +400,7 @@ def verify_frames() -> None:
         characters,
         "median/p95 ms",
         median(timings),
-        max(timings),
+        sorted(timings)[(95 * len(timings) - 1) // 100],
         "total ms",
         sum(timings),
     )
@@ -478,7 +527,7 @@ def verify() -> None:
     else:
         raise AssertionError("Page limit ignored")
     print(
-        "Local FR/EN OCR, seven image extensions, orientations, tiled and mixed PDFs, scan and page cap verified."
+        "Local FR/EN OCR, ten image extensions, orientations, tiled and mixed PDFs, scan and page cap verified."
     )
 
 

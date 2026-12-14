@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import embeddings, folders, identity, originals, quotas
+from service import embeddings, folders, identity, image_containers, originals, quotas
 from service import schemas as s
 from service.blocks import COMPOUND, COMPOUND_TYPES, IMAGE_TYPES, PACKAGES, FileType
 from service.db import engine
@@ -124,6 +124,10 @@ def document(
 
 
 def image_signature(data: bytes) -> str | None:
+    if data.startswith(image_containers.GIF_HEADERS):
+        return "GIF"
+    if image_containers.heif(data):
+        return "HEIF"
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
         return "PNG"
     if data.startswith(b"\xff\xd8\xff"):

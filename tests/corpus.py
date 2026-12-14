@@ -6,6 +6,8 @@ from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfWriter
 from pypdf.generic import ContentStream, DictionaryObject, NameObject
 
+from tests.ocr_checks import animation, encode, photo
+
 
 def scan(fmt: str = "PNG", *, blank: bool = False) -> bytes:
     image = Image.new("L", (1400, 320), "white")
@@ -14,9 +16,7 @@ def scan(fmt: str = "PNG", *, blank: bool = False) -> bytes:
         font = ImageFont.load_default(size=55)
         draw.text((35, 40), "Intervention Atlas", font=font, fill=0)
         draw.text((35, 140), "Incident P1 : 15 minutes", font=font, fill=0)
-    buffer = BytesIO()
-    image.save(buffer, format=fmt)
-    return buffer.getvalue()
+    return encode(image, fmt)
 
 
 def pdf(text: str | None = "Incident P1 : 15 minutes.") -> bytes:
@@ -88,6 +88,9 @@ if __name__ == "__main__":
     (target / "tiles.pdf").write_bytes(tiled_pdf(80, mixed=True))
     (target / "notice.png").write_bytes(scan())
     (target / "shift.tiff").write_bytes(rotated_tiff())
+    (target / "shift.gif").write_bytes(animation())
+    for suffix in ("heic", "heif"):
+        (target / f"notice.{suffix}").write_bytes(photo())
     import zipfile
 
     with zipfile.ZipFile(target / "bundle.zip", "w") as archive:

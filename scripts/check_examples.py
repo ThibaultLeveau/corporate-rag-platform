@@ -8,7 +8,7 @@ import secrets
 import shutil
 import subprocess
 import time
-from collections import Counter
+from collections import Counter, deque
 from http.client import parse_headers
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -103,6 +103,10 @@ def exercise(folder: Path) -> None:
         requests.add(correlation)
         denials[case] += 1
 
+    # Keep the examples within the contributor's real limit of 30 upload
+    # attempts per minute. Include failed publications and idempotent replays.
+    uploads: deque[float] = deque(maxlen=30)
+
     def run(name: str, expected: int | None = None) -> Any:
         entry = entries[name]
         # Check before mutation, while the original identifiers and payload
@@ -121,7 +125,21 @@ def exercise(folder: Path) -> None:
                     denied(name, "missing_csrf", {"CSRF": ""}, 403, "csrf")
                 if "{org_id}" in entry["route"]:
                     denied(name, "other_organization", other, 404, "not_found")
+            upload = name in {
+                "upload_document",
+                "replace_document",
+                "retry_index",
+                "restore_version",
+                "open_review_copy",
+                "publish_article",
+                "submit_item",
+                "schedule_maintenance",
+            }
+            if upload and len(uploads) == uploads.maxlen:
+                time.sleep(max(0.0, uploads[0] + 60.1 - time.monotonic()))
             request(entry["curl"], env, expected or int(entry["status"]))
+            if upload:
+                uploads.append(time.monotonic())
         except AssertionError as error:
             raise AssertionError(name) from error
         if (
@@ -445,6 +463,50 @@ def exercise(folder: Path) -> None:
         ).decode(),
         VERSION="1",
     )
+    for fmt in ("gif", "heic", "heif"):
+        frame = 3 if fmt == "gif" else 1
+        path = "shift.gif" if fmt == "gif" else "notice." + fmt
+        env.update(
+            SOURCE_FORMAT=fmt,
+            PREVIEW_ONLY="true" if fmt == "heif" else "false",
+            SOURCE_BASE64=base64.b64encode(
+                (Path(os.environ["FILES_DIR"]) / path).read_bytes()
+            ).decode(),
+        )
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        del env["SOURCE_FORMAT"], env["SOURCE_BASE64"], env["PREVIEW_ONLY"]
+        ready("review")
+        report = run("version_pages")
+        assert report["processed"] == report["total"] == frame
+        if fmt == "gif":
+            assert {v["number"]: v["status"] for v in report["items"]} == {
+                1: "ocr",
+                2: "blank",
+                3: "ocr",
+            }
+        pending = run("read_review")
+        piece = pending["items"][-1]
+        assert "MASKED" not in str(pending)
+        assert (
+            piece["chunk"]["page"] == frame
+            and piece["chunk"]["body"] == "P1 sous 15 minutes"
+        )
+        env.update(
+            REVIEW_ACTION="approve",
+            REVIEW_REVISION=str(pending["revision"]),
+            POSITION=str(piece["position"]),
+        )
+        run("show_region")
+        run("submit_review")
+        ready()
+        if fmt == "heif":
+            assert run("download", 404)["code"] == "not_found"
+            assert run("show_region", 404)["code"] == "not_found"
+        else:
+            run("show_region")
+        assert run("preview_document")[-1]["body"] == "P1 sous 15 minutes"
+        run("delete_document")
+        run("show_region", 404)
     for source in ("png", "pdf"):
         if source == "pdf":
             env.update(
