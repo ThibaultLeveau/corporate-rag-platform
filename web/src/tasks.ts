@@ -2093,7 +2093,7 @@ export const fr: Task[] = [
       "Pour garder les deux, vérifiez le Titre de la copie puis cliquez sur Créer une copie. Pour reprendre uniquement le texte déjà enregistré, choisissez Annuler puis Recharger la révision et confirmez la perte de votre saisie.",
     caption: "Deux délais différents dans les saisies du même brouillon privé",
     result:
-      "La copie s’ouvre dans le même dossier avec ses illustrations. Les deux titres apparaissent dans Mes brouillons. La publication ne change pas.",
+      "La copie s’ouvre dans le même dossier avec ses illustrations. Les deux titres apparaissent dans Mes brouillons. Reportez les modifications retenues dans l’article à publier. Jusqu’à la fin de l’indexation, les lecteurs gardent la version publiée.",
     fix: "Si une autre révision arrive, choisissez à nouveau Comparer. Après une coupure, réessayez sans changer le titre de la copie. Échap ferme la comparaison en gardant la saisie.",
   },
   {
@@ -4786,7 +4786,7 @@ export const en: Task[] = [
       "To keep both, check Copy title and choose Create copy. To keep only the saved draft, choose Cancel, then Reload revision and confirm the loss of local edits.",
     caption: "Two different response times in edits of the same private draft",
     result:
-      "The copy opens in the same folder with its illustrations. Both titles appear in My drafts. The publication stays unchanged.",
+      "The copy opens in the same folder with its illustrations. Both titles appear in My drafts. Bring the changes you want to keep into the article you plan to publish. Readers keep the published version until indexing finishes.",
     fix: "If another revision arrives, choose Compare again. After an interruption, retry without changing the copy title. Escape closes the comparison and keeps your edits.",
   },
   {

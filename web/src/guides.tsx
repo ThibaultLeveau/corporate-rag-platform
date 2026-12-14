@@ -273,6 +273,20 @@ const copy = {
     lists:
       "Documents, versions et conversations acceptent offset (0) et limit (25 par défaut, 100 maximum). Filtrez les documents par title, state, branch_id ou team_id. Les passages sont paginés par 20 avec offset. La recherche hybride renvoie jusqu’à huit passages. Une conversation renvoie les 100 derniers échanges encore autorisés.",
     fail: "Les erreurs renvoient un champ code et un identifiant X-Request-ID. 400 invitation invalide, 401 session ou identifiants, 403 droits ou CSRF, 404 ressource indisponible, 409 conflit, 413 taille, 422 données, 424 refus du fournisseur (key_refused, listing_denied, generation_denied, provider_region, model_unavailable, provider_quota ou provider_limit), 429 fréquence, 502 fournisseur, 503 service. La santé répond par status.",
+    articleExample: {
+      title: "Python · Publier deux révisions d’un article",
+      run: "Préparer deux saisies",
+      setup:
+        "Depuis la racine du dépôt, après make install, lancez la commande avec Docker Compose. La pile jetable exécute python -m examples.article avec BASE_URL, EMAIL et PASSWORD de son opérateur fictif. Elle vérifie le contrat et prépare une équipe API, un auteur et un lecteur sans droit de contribution.",
+      resolve: "Résoudre un conflit sans écraser",
+      conflict:
+        "Deux onglets partent de la même révision. Le premier ajoute le délai de 15 minutes. Le second reçoit 409 draft_conflict. Le script appelle compare_draft, relit la révision courante et conserve les deux paragraphes avant de renvoyer save_draft. Pour des textes réels, présentez les deux modifications à l’auteur avant de choisir.",
+      verify: "Vérifier la publication et les droits",
+      publication:
+        "Le lecteur obtient 15 minutes pendant que le brouillon privé indique 5 minutes. Chaque publication renvoie 202. Le script suit Location toutes les deux secondes pendant 60 secondes au plus. Une fois la version 2 prête, vérifiez les 5 minutes, l’ancre Astreinte et le passage modifié avec compare_versions. L’ancienne citation devient inaccessible.",
+      retry:
+        "Sur 409, relisez la révision avant de soumettre. Sur échec d’indexation, vérifiez le diagnostic et la dernière version publiée. Une fois le lecteur retiré de l’équipe, ses accès directs à l’article et à la citation renvoient 404 sans fermer sa session.",
+    },
     transferExample: {
       title: "Python · Du dépôt interrompu à la citation",
       run: "Lancer sur une instance jetable",
@@ -543,6 +557,20 @@ const copy = {
     lists:
       "Documents, versions and conversations accept offset (0) and limit (25 by default, at most 100). Filter documents by title, state, branch_id or team_id. Passages use offset with pages of 20. Hybrid search returns up to eight passages. A conversation returns the last 100 exchanges the member can still access.",
     fail: "Errors return a code field and an X-Request-ID. 400 invalid invitation, 401 session or credentials, 403 permission or CSRF, 404 unavailable resource, 409 conflict, 413 size, 422 data, 424 provider refusal (key_refused, listing_denied, generation_denied, provider_region, model_unavailable, provider_quota or provider_limit), 429 rate, 502 provider, 503 service. Health returns status.",
+    articleExample: {
+      title: "Python · Publish two article revisions",
+      run: "Prepare two edits",
+      setup:
+        "From the repository root, after make install, run the command with Docker Compose. The disposable stack runs python -m examples.article with the test operator’s BASE_URL, EMAIL and PASSWORD. It checks the contract and creates an API team, an author and a reader without contribution rights.",
+      resolve: "Resolve a conflict without overwriting changes",
+      conflict:
+        "Two tabs start on the same revision. The first adds a 15-minute response time. The second receives 409 draft_conflict. The script calls compare_draft, reads the current revision and retains both paragraphs before sending save_draft again. For real content, show both changes to the author before making a decision.",
+      verify: "Check publication and access",
+      publication:
+        "The reader gets 15 minutes while the private draft says 5 minutes. Each publication returns 202. The script polls Location every two seconds for at most 60 seconds. Once version 2 is ready, check the 5-minute response time, the Astreinte anchor and the changed passage with compare_versions. The old citation is no longer available.",
+      retry:
+        "On 409, read the current revision before submitting. If indexing fails, check the diagnostic and the last published version. After removing the reader from the team, direct access to the article and citation returns 404 in the same session.",
+    },
     transferExample: {
       title: "Python · From interrupted upload to citation",
       run: "Run on a disposable instance",
@@ -682,6 +710,39 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`,
         "ask",
         "get_citation",
         "cited_row",
+      ],
+    },
+    {
+      id: "guide-article-python",
+      title: c.articleExample.title,
+      sections: [
+        {
+          heading: c.articleExample.run,
+          text: [c.articleExample.setup],
+          code: "make example-article",
+        },
+        {
+          heading: c.articleExample.resolve,
+          text: [c.articleExample.conflict],
+        },
+        {
+          heading: c.articleExample.verify,
+          text: [c.articleExample.publication, c.articleExample.retry],
+        },
+      ],
+      links: [
+        "create_draft",
+        "read_draft",
+        "save_draft",
+        "compare_draft",
+        "publish_article",
+        "edit_article",
+        "version_diagnostic",
+        "read_article",
+        "ask",
+        "get_citation",
+        "compare_versions",
+        "update_member",
       ],
     },
     {

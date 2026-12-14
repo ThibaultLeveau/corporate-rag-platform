@@ -10,6 +10,8 @@ In `/docs/api?lang=en`, search for `document_ids /answers` and press Tab followe
 
 In `/docs/api?lang=en`, search for `examples.transfer`, press Tab then Enter. Check the [desktop](transfer-python-en-desktop.png) and [mobile](transfer-python-en-mobile.png) views. After `make install`, run `make example-transfer`. The [script](../../examples/transfer.py) checks that only part two is missing after sign-in, that the report moves from review to two published files and that the citations resolve to the corrected region and Tarifs 2026!D12. Check denials for the report, regions and evidence. Answers and embeddings are deterministic. OCR uses the local engine.
 
+Next search for `examples.article` and open the [walkthrough](../../examples/article.py) in the guide on [desktop](article-python-en-desktop.png) and [mobile](article-python-en-mobile.png). Run `make example-article` and check the revision conflict, the 15-minute response time while the edit remains private and 5 minutes in the second edition. The heading anchor stays the same. Both paragraphs survive. Removal from the team ends access in the open session.
+
 ## 1. Replay version 1.2 requests
 
 Sign in, publish a TXT file without metadata and ask about P1. Find the conversation and open its source. A strict client accepts the document without empty filing fields. A signed-out session can no longer read it. On the test stack also check the [V1 client build](../../web/check-v1.js) and its [execution](../../web/compat/consumer.ts). The same library contains an XLSX rendered as text with 149 € HT and a pending scan which cannot be downloaded. In the current application the workbook retains its format and bytes.

@@ -130,4 +130,29 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
   await article.locator('a[href="#read_upload"]').press("Enter");
   await expect(article).toHaveAttribute("id", "read_upload");
   await expect(input("upload_id")).toBeVisible();
+  await search.fill("examples.article");
+  await search.press("Tab");
+  await expect(nav.locator('a[href="#guide-article-python"]')).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(article).toHaveAttribute("id", "guide-article-python");
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  await expect(article.locator("pre")).toHaveText("make example-article");
+  await expect(article).toContainText("409 draft_conflict");
+  await expect(article).toContainText("Astreinte");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  if (process.env.CAPTURE_GUIDES) {
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+      path: "../docs/validation/article-python-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  }
+  await article.locator('a[href="#compare_versions"]').press("Enter");
+  await expect(article).toHaveAttribute("id", "compare_versions");
+  await expect(input("against")).toBeVisible();
 });
