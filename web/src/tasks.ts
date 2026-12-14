@@ -607,6 +607,20 @@ export const fr: Task[] = [
     fix: "En aperçu seul, le texte publié reste lisible sans la zone. Si un chiffre semble faux, indiquez au contributeur le nom du fichier, la version, la diapositive et le bloc.",
   },
   {
+    id: "odp-capture-source",
+    role: "member",
+    title: "Vérifier un délai dans une image Impress",
+    first:
+      "Dans Documents, cochez Atlas · ODP, puis choisissez Interroger la sélection. Demandez « Quel délai pour P1 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Sous Diapositive 1 · Bloc 2, comparez le délai cité avec la ligne encadrée.",
+    caption:
+      "La zone du bloc 2 montre les 15 minutes. Les parties rognées ou recouvertes ne figurent pas dans cet aperçu.",
+    result:
+      "Choisissez Agrandir la zone pour contrôler les chiffres. Le numéro de diapositive reste celui du fichier, même si certaines sont masquées.",
+    fix: "Si seule la transcription est disponible, vérifiez auprès du contributeur si le document est en aperçu seul. Indiquez la version, la diapositive et le bloc pour signaler un écart.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Contrôler le tableau cité dans une présentation",
@@ -961,6 +975,20 @@ export const fr: Task[] = [
     result:
       "Corrigez la lecture si nécessaire puis choisissez Valider la version et confirmez. Relire des pages ne propose que les diapositives avec des images à lire.",
     fix: "Si la capture est illisible, relancez sa lecture. Si une transformation empêche de la contrôler, exportez les diapositives utiles en PDF et vérifiez-le avant remplacement.",
+  },
+  {
+    id: "odp-capture-review",
+    role: "contributor",
+    title: "Relire la partie visible d’une image Impress",
+    first:
+      "Dans Documents, importez le fichier ODP. Choisissez Aperçu seul si les notes ou les parties masquées du fichier doivent rester privées.",
+    second:
+      "Si les scans sont à vérifier, choisissez Vérifier le texte pour Atlas · ODP et sélectionnez le passage 2. Comparez Zone d’origine avec Texte reconnu. Utilisez les onglets sur mobile.",
+    caption:
+      "Le passage 2 sur 16 contient la ligne visible de la capture. Le premier passage contient le titre.",
+    result:
+      "Au besoin, corrigez le délai, puis choisissez Valider la version et confirmez. Relire des pages propose ici la première diapositive.",
+    fix: "En cas de refus, vérifiez que la capture est intégrée. Pour un effet complexe, exportez les diapositives utiles en PDF et vérifiez le résultat avant de le charger.",
   },
   {
     id: "heif-review",
@@ -2466,6 +2494,20 @@ export const en: Task[] = [
     fix: "In preview-only mode you can read the published text without the region. To report an incorrect digit, give the contributor the file name, version, slide and block.",
   },
   {
+    id: "odp-capture-source",
+    role: "member",
+    title: "Verify a response time in an Impress picture",
+    first:
+      "In Documents, select Atlas · ODP, choose Ask about selection and ask “P1 response time?”",
+    second:
+      "Choose Open source 1. Under Slide 1 · Block 2, compare the cited time with the outlined line.",
+    caption:
+      "The region for block 2 shows 15 minutes. Cropped and covered areas stay out of this preview.",
+    result:
+      "Choose Enlarge region to check the digits. Slide numbers follow the original file, including skipped slides.",
+    fix: "If you can only see the transcript, ask the contributor if the file is preview only. Provide the version, slide and block to report an issue.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Check a table cited in a presentation",
@@ -2816,6 +2858,20 @@ export const en: Task[] = [
     result:
       "Correct the reading if necessary, then choose Approve version and confirm. Reread pages only offers slides with pictures to read.",
     fix: "If the screenshot is unreadable, try reading it again. If a complex transformation prevents verification, export the useful slides as a PDF and check it before replacing the file.",
+  },
+  {
+    id: "odp-capture-review",
+    role: "contributor",
+    title: "Review the visible part of an Impress picture",
+    first:
+      "In Documents, upload the ODP file. Choose Preview only to keep notes or hidden parts of the file private.",
+    second:
+      "If scans require review, choose Review text for Atlas · ODP and select passage 2. Compare Original region with Recognized text. Use the tabs on mobile.",
+    caption:
+      "Passage 2 of 16 contains the visible line from the screenshot. The first passage contains the title.",
+    result:
+      "Correct the response time if necessary, choose Approve version and confirm. Reread pages offers the first slide here.",
+    fix: "If the upload fails, check that the picture is embedded. For complex effects, export the relevant slides as a PDF and check the result before uploading it.",
   },
   {
     id: "heif-review",
