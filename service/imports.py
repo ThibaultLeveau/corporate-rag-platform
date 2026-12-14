@@ -84,9 +84,7 @@ def prepare(
     archive_format = None
     if isinstance(data, ArchiveImport):
         entry = data.archive
-        archive_format = entry.path.rpartition(".")[2].lower()
-        if archive_format not in manifest.ARCHIVES:
-            raise Problem("unsupported_format", 422)
+        archive_format = manifest.archive_kind(entry.path)
         if entry.size > limits.file_mib * quotas.MIB:
             raise Problem("file_limit", 413)
         if entry.size > limits.batch_mib * quotas.MIB:

@@ -136,7 +136,24 @@ if __name__ == "__main__":
     (target / "shift.gif").write_bytes(animation())
     for suffix in ("heic", "heif"):
         (target / f"notice.{suffix}").write_bytes(photo())
+    import gzip
+    import tarfile
     import zipfile
+
+    example = b"INC-7621. P1 response delay: 17 minutes."
+    with tarfile.open(target / "Atlas.tar", "w:", format=tarfile.PAX_FORMAT) as pack:
+        for path, body in [
+            ("Équipe/Échéances.txt", example),
+            ("Équipe/Note.pdf", b"Bad PDF"),
+            (".temporary", b"ignored"),
+        ]:
+            member = tarfile.TarInfo(path)
+            member.size = len(body)
+            pack.addfile(member, BytesIO(body))
+    compressed = gzip.compress((target / "Atlas.tar").read_bytes(), mtime=0)
+    for name in ("Atlas.tar.gz", "Atlas.tgz"):
+        (target / name).write_bytes(compressed)
+    (target / "Notice.txt.gz").write_bytes(gzip.compress(example, mtime=0))
 
     with zipfile.ZipFile(target / "dita.zip", "w") as archive:
         archive.writestr(

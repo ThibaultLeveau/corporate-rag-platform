@@ -60,7 +60,7 @@ from service.api import Db, User, org, router
 from service.blocks import CaptureSettings
 from service.db import engine
 from service.errors import Problem
-from service.formats import REFUSED, RULES
+from service.formats import ARCHIVE_RULES, REFUSED, RULES
 from service.visibility import CURRENT, visibility
 
 __all__ = ["router"]
@@ -1943,6 +1943,7 @@ def expire_document(
     openapi_extra={
         "x-document-formats": [rule.model_dump(mode="json") for rule in RULES],
         "x-refused-extensions": list(REFUSED),
+        "x-archive-formats": [rule.model_dump(mode="json") for rule in ARCHIVE_RULES],
     },
 )
 def ingestion_capabilities(

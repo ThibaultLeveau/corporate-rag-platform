@@ -102,6 +102,8 @@ def seed() -> None:
                 "mobile.checks",
                 "desktop.imports",
                 "mobile.imports",
+                "desktop.archives",
+                "mobile.archives",
                 "mobile.drill",
                 "mobile.legacy",
                 "mobile.concurrency",

@@ -2171,6 +2171,34 @@ export interface components {
       /** Team Id */
       team_id?: string | null;
     };
+    /** ArchiveRule */
+    ArchiveRule: {
+      citation: components["schemas"]["Label"];
+      excluded: components["schemas"]["Label"];
+      /** Extensions */
+      extensions: string[];
+      included: components["schemas"]["Label"];
+      /**
+       * Max Ratio
+       * @default 200
+       */
+      max_ratio: number;
+      /** Media Type */
+      media_type: string;
+      /**
+       * Preview
+       * @default entries
+       * @constant
+       */
+      preview: "entries";
+      /** Reader */
+      reader: string;
+      /**
+       * Supports Ocr
+       * @default false
+       */
+      supports_ocr: boolean;
+    };
     /** ArticleBlock */
     ArticleBlock: {
       /** End */
@@ -3948,6 +3976,8 @@ export interface components {
     IngestionCapabilities: {
       /** Archive Mib */
       archive_mib: number;
+      /** Archive Rules */
+      archive_rules: components["schemas"]["ArchiveRule"][];
       /** Archives */
       archives: string[];
       /** Formats */
@@ -27083,4 +27113,11 @@ export const documentFormats = [
     supports_ocr: false,
   },
 ] as const satisfies readonly components["schemas"]["FormatRule"][];
+export const archiveExtensions: readonly string[] = [
+  "zip",
+  "tar",
+  "tar.gz",
+  "tgz",
+  "gz",
+];
 export const refusedExtensions: readonly string[] = ["docm", "xlsm", "pptm"];

@@ -13,6 +13,12 @@ const formats =
   ];
 if (!Array.isArray(formats) || !formats.length)
   throw Error("Missing file registry");
+const archives =
+  spec.paths["/api/v1/organizations/{org_id}/ingestion/capabilities"].get[
+    "x-archive-formats"
+  ];
+if (!Array.isArray(archives) || !archives.length)
+  throw Error("Missing archive registry");
 const refused =
   spec.paths["/api/v1/organizations/{org_id}/ingestion/capabilities"].get[
     "x-refused-extensions"
@@ -31,6 +37,9 @@ await writeFile(
     "\nexport const documentFormats = " +
     JSON.stringify(formats) +
     ' as const satisfies readonly components["schemas"]["FormatRule"][];\n' +
+    "export const archiveExtensions: readonly string[]=" +
+    JSON.stringify(archives.flatMap((rule) => rule.extensions)) +
+    ";\n" +
     "export const refusedExtensions: readonly string[]=" +
     JSON.stringify(refused) +
     ";\n",

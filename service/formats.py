@@ -191,6 +191,75 @@ def describe(fr: str, en: str) -> Label:
     return Label(fr=fr, en=en)
 
 
+class ArchiveRule(Coverage):
+    extensions: tuple[str, ...]
+    media_type: str
+    reader: str
+    preview: Literal["entries"] = "entries"
+    supports_ocr: bool = False
+    max_ratio: int = 200
+
+
+ENTRY_POINTER = describe(
+    "Chemin relatif puis repère du fichier publié. La lecture des scans dépend de chaque fichier.",
+    "Relative path, then the published file’s own location. Scan support depends on each file.",
+)
+EXCLUDED_ENTRIES = describe(
+    "Liens, chiffrement et fichiers spéciaux interdits. Pas d’ouverture des sous-archives.",
+    "Links, encryption and special files are forbidden. Nested archives stay closed.",
+)
+ARCHIVE_RULES = (
+    ArchiveRule(
+        extensions=("zip",),
+        media_type="application/zip",
+        reader="zipfile",
+        included=describe(
+            "Dossiers et fichiers stockés ou compressés avec Deflate.",
+            "Folders and files stored directly or compressed with Deflate.",
+        ),
+        excluded=EXCLUDED_ENTRIES,
+        citation=ENTRY_POINTER,
+    ),
+    ArchiveRule(
+        extensions=("tar",),
+        media_type="application/x-tar",
+        reader="tarfile",
+        max_ratio=1,  # Ordinary TAR has no compression or sparse expansion.
+        included=describe(
+            "Fichiers ordinaires TAR, y compris les noms longs GNU ou PAX.",
+            "Regular TAR files, including GNU and PAX long names.",
+        ),
+        excluded=EXCLUDED_ENTRIES,
+        citation=ENTRY_POINTER,
+    ),
+    ArchiveRule(
+        extensions=("tar.gz", "tgz"),
+        media_type="application/gzip",
+        reader="zlib + tarfile",
+        included=describe(
+            "Un flux Gzip contenant une archive TAR avec ses chemins.",
+            "One Gzip stream containing a TAR archive with its paths.",
+        ),
+        excluded=EXCLUDED_ENTRIES,
+        citation=ENTRY_POINTER,
+    ),
+    ArchiveRule(
+        extensions=("gz",),
+        media_type="application/gzip",
+        reader="zlib",
+        included=describe(
+            "Un fichier sous le nom choisi sans le suffixe .gz, par exemple Notice.txt.",
+            "One file using the selected name without .gz, such as Notice.txt.",
+        ),
+        excluded=describe(
+            "Nom d’en-tête ignoré. Flux multiples et sous-archives refusés.",
+            "Header name ignored. Multiple streams and nested archives rejected.",
+        ),
+        citation=ENTRY_POINTER,
+    ),
+)
+ARCHIVES = tuple(ext for rule in ARCHIVE_RULES for ext in rule.extensions)
+
 DATA = Coverage(
     included=describe(
         "Clés, indices et valeurs. Un repère par valeur, avec le chemin et les lignes.",

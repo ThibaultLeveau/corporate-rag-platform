@@ -186,6 +186,60 @@
         "title": "ArchiveImport",
         "type": "object"
       },
+      "ArchiveRule": {
+        "properties": {
+          "citation": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "excluded": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "extensions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Extensions",
+            "type": "array"
+          },
+          "included": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "max_ratio": {
+            "default": 200,
+            "title": "Max Ratio",
+            "type": "integer"
+          },
+          "media_type": {
+            "title": "Media Type",
+            "type": "string"
+          },
+          "preview": {
+            "const": "entries",
+            "default": "entries",
+            "title": "Preview",
+            "type": "string"
+          },
+          "reader": {
+            "title": "Reader",
+            "type": "string"
+          },
+          "supports_ocr": {
+            "default": false,
+            "title": "Supports Ocr",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "included",
+          "excluded",
+          "citation",
+          "extensions",
+          "media_type",
+          "reader"
+        ],
+        "title": "ArchiveRule",
+        "type": "object"
+      },
       "ArticleBlock": {
         "additionalProperties": false,
         "properties": {
@@ -5101,6 +5155,13 @@
             "title": "Archive Mib",
             "type": "integer"
           },
+          "archive_rules": {
+            "items": {
+              "$ref": "#/components/schemas/ArchiveRule"
+            },
+            "title": "Archive Rules",
+            "type": "array"
+          },
           "archives": {
             "items": {
               "type": "string"
@@ -5159,6 +5220,7 @@
           "formats",
           "refused",
           "archives",
+          "archive_rules",
           "archive_mib",
           "native",
           "ocr_languages",
@@ -31772,6 +31834,97 @@
           }
         ],
         "summary": "Ingestion Capabilities",
+        "x-archive-formats": [
+          {
+            "citation": {
+              "en": "Relative path, then the published file\u2019s own location. Scan support depends on each file.",
+              "fr": "Chemin relatif puis rep\u00e8re du fichier publi\u00e9. La lecture des scans d\u00e9pend de chaque fichier."
+            },
+            "excluded": {
+              "en": "Links, encryption and special files are forbidden. Nested archives stay closed.",
+              "fr": "Liens, chiffrement et fichiers sp\u00e9ciaux interdits. Pas d\u2019ouverture des sous-archives."
+            },
+            "extensions": [
+              "zip"
+            ],
+            "included": {
+              "en": "Folders and files stored directly or compressed with Deflate.",
+              "fr": "Dossiers et fichiers stock\u00e9s ou compress\u00e9s avec Deflate."
+            },
+            "max_ratio": 200,
+            "media_type": "application/zip",
+            "preview": "entries",
+            "reader": "zipfile",
+            "supports_ocr": false
+          },
+          {
+            "citation": {
+              "en": "Relative path, then the published file\u2019s own location. Scan support depends on each file.",
+              "fr": "Chemin relatif puis rep\u00e8re du fichier publi\u00e9. La lecture des scans d\u00e9pend de chaque fichier."
+            },
+            "excluded": {
+              "en": "Links, encryption and special files are forbidden. Nested archives stay closed.",
+              "fr": "Liens, chiffrement et fichiers sp\u00e9ciaux interdits. Pas d\u2019ouverture des sous-archives."
+            },
+            "extensions": [
+              "tar"
+            ],
+            "included": {
+              "en": "Regular TAR files, including GNU and PAX long names.",
+              "fr": "Fichiers ordinaires TAR, y compris les noms longs GNU ou PAX."
+            },
+            "max_ratio": 1,
+            "media_type": "application/x-tar",
+            "preview": "entries",
+            "reader": "tarfile",
+            "supports_ocr": false
+          },
+          {
+            "citation": {
+              "en": "Relative path, then the published file\u2019s own location. Scan support depends on each file.",
+              "fr": "Chemin relatif puis rep\u00e8re du fichier publi\u00e9. La lecture des scans d\u00e9pend de chaque fichier."
+            },
+            "excluded": {
+              "en": "Links, encryption and special files are forbidden. Nested archives stay closed.",
+              "fr": "Liens, chiffrement et fichiers sp\u00e9ciaux interdits. Pas d\u2019ouverture des sous-archives."
+            },
+            "extensions": [
+              "tar.gz",
+              "tgz"
+            ],
+            "included": {
+              "en": "One Gzip stream containing a TAR archive with its paths.",
+              "fr": "Un flux Gzip contenant une archive TAR avec ses chemins."
+            },
+            "max_ratio": 200,
+            "media_type": "application/gzip",
+            "preview": "entries",
+            "reader": "zlib + tarfile",
+            "supports_ocr": false
+          },
+          {
+            "citation": {
+              "en": "Relative path, then the published file\u2019s own location. Scan support depends on each file.",
+              "fr": "Chemin relatif puis rep\u00e8re du fichier publi\u00e9. La lecture des scans d\u00e9pend de chaque fichier."
+            },
+            "excluded": {
+              "en": "Header name ignored. Multiple streams and nested archives rejected.",
+              "fr": "Nom d\u2019en-t\u00eate ignor\u00e9. Flux multiples et sous-archives refus\u00e9s."
+            },
+            "extensions": [
+              "gz"
+            ],
+            "included": {
+              "en": "One file using the selected name without .gz, such as Notice.txt.",
+              "fr": "Un fichier sous le nom choisi sans le suffixe .gz, par exemple Notice.txt."
+            },
+            "max_ratio": 200,
+            "media_type": "application/gzip",
+            "preview": "entries",
+            "reader": "zlib",
+            "supports_ocr": false
+          }
+        ],
         "x-document-formats": [
           {
             "adapter": "visio",

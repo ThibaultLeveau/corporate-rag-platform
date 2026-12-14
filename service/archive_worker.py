@@ -12,6 +12,7 @@ from typing import IO, BinaryIO
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from service import tar_stream
 from service.packages import valid_path
 
 BLOCK = 1024**2
@@ -101,6 +102,8 @@ def main() -> None:
     stream = Stream(sys.stdout.buffer, maximum, int(count))
     if kind == "zip":
         read_zip(sys.stdin.buffer, stream)
+    elif kind in {"tar", "tar.gz", "tgz", "gz"}:
+        tar_stream.read(sys.stdin.buffer, kind, maximum, stream.append)
     if not stream.files:
         raise ValueError("invalid_file")
     sys.stdout.buffer.flush()
