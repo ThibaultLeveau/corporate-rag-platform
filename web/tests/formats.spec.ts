@@ -87,6 +87,10 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText(
     t === fr ? "cellule Draw.io" : "Draw.io cell ID",
   );
+  await formats.selectOption("txt");
+  await expect(dialog).toContainText(
+    t === fr ? "titres soulignés" : "headings underlined",
+  );
   for (const ext of ["tex", "latex"]) {
     await formats.selectOption(ext);
     await expect(dialog).toContainText("LaTeX");

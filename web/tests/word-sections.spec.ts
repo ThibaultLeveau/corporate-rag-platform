@@ -45,6 +45,7 @@ test("Distinguish matching section headings, inspect notes and return to the cit
     "pages",
     "tex",
     "latex",
+    "txt",
   ].entries()) {
     const latex = fmt === "tex" || fmt === "latex";
     const name = "Support · " + fmt.toUpperCase();
@@ -52,17 +53,20 @@ test("Distinguish matching section headings, inspect notes and return to the cit
     await label(t.audience).selectOption({ label: t.team + " · Réseau" });
     await label(t.files).setInputFiles({
       name: name + "." + fmt,
-      mimeType: latex
-        ? "application/x-latex"
-        : fmt === "docx"
-          ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          : fmt === "pages"
-            ? "application/vnd.apple.pages"
-            : fmt === "doc"
-              ? "application/msword"
-              : fmt === "rtf"
-                ? "application/rtf"
-                : "application/vnd.oasis.opendocument.text",
+      mimeType:
+        fmt === "txt"
+          ? "text/plain"
+          : latex
+            ? "application/x-latex"
+            : fmt === "docx"
+              ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              : fmt === "pages"
+                ? "application/vnd.apple.pages"
+                : fmt === "doc"
+                  ? "application/msword"
+                  : fmt === "rtf"
+                    ? "application/rtf"
+                    : "application/vnd.oasis.opendocument.text",
       buffer: readFileSync(
         process.env.FILES_DIR + "/support." + (latex ? "tex" : fmt),
       ),
@@ -103,7 +107,16 @@ test("Distinguish matching section headings, inspect notes and return to the cit
     await expect(focus).toBeInViewport({ ratio: 1 });
     await expect(focus).toHaveText("Support P1 sous 15 minutes.");
     await expect(dialog).toContainText("INC-0427");
-    await expect(dialog).toContainText(t.sourceFootnote);
+    if (fmt === "txt") {
+      await expect(dialog.locator(".sourceRange")).toHaveText(t.line + " 11");
+      await expect(
+        dialog.locator(".sectionEvidence [aria-current]"),
+      ).toContainText(t.line + " 11");
+      await expect(dialog.locator(".sectionEvidence")).toContainText(
+        t.line + " 13",
+      );
+      await expect(dialog).not.toContainText(/VDD_IO|Systèmes/);
+    } else await expect(dialog).toContainText(t.sourceFootnote);
     if (latex) {
       const range = dialog.locator(".sourceRange");
       await expect(range).toHaveText(t.lines + " 13–14");
@@ -125,7 +138,7 @@ test("Distinguish matching section headings, inspect notes and return to the cit
       );
       await expect(dialog).not.toContainText("Calcul");
     }
-    if (fmt === "pages" || latex)
+    if (fmt === "pages" || latex || fmt === "txt")
       await expect(dialog).toContainText("Conservation 90 jours");
     else await expect(dialog).toContainText(t.sourceEndnote);
     await expect(dialog).not.toContainText(/MASKED|45 minutes|Belgique/);
@@ -135,6 +148,7 @@ test("Distinguish matching section headings, inspect notes and return to the cit
     if (fmt === "doc") await save("doc-section");
     if (fmt === "pages") await save("pages-section");
     if (fmt === "tex") await save("latex-section");
+    if (fmt === "txt") await save("txt-section");
     await page.keyboard.press("Tab");
     await expect(button(t.closeSection)).toBeFocused();
     await button(t.closeSection).press("Enter");

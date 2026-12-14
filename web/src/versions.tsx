@@ -61,7 +61,11 @@ function Side({
     );
   const label = sourceLabel(value, copy);
   if (label) labels.push(label);
-  if (value.section && value.location?.kind !== "cell")
+  if (
+    value.section &&
+    value.location?.kind !== "cell" &&
+    value.location?.kind !== "section"
+  )
     labels.push(value.section);
   return (
     <div className="versionSide">
