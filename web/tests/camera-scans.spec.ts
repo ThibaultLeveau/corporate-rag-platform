@@ -19,6 +19,12 @@ for (const scenario of [
     group: "visualodp",
     files: ["odp"],
   },
+  {
+    title:
+      "Verify the cited region from the current edit of a binary PowerPoint slide",
+    group: "visualppt",
+    files: ["ppt"],
+  },
 ] as const)
   test(scenario.title, async ({ page, request }, info) => {
     test.setTimeout(100000);
@@ -98,8 +104,8 @@ for (const scenario of [
     let privateRegion = "";
     for (const [index, kind] of scenario.files.entries()) {
       const shared = kind !== "heic";
-      const presentation = kind === "pptx" || kind === "odp";
-      const capture = kind === "odp" ? "odp-capture" : "slide-capture";
+      const presentation = kind === "pptx" || kind === "odp" || kind === "ppt";
+      const capture = (kind === "pptx" ? "slide" : kind) + "-capture";
       const title = "Atlas · " + kind.toUpperCase();
       await nav(t.documents);
       await button(t.import).press("Enter");
@@ -107,11 +113,13 @@ for (const scenario of [
       await label(t.files).setInputFiles({
         name: title + "." + kind,
         mimeType:
-          kind === "odp"
-            ? "application/vnd.oasis.opendocument.presentation"
-            : presentation
-              ? "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-              : "image/" + kind,
+          kind === "ppt"
+            ? "application/vnd.ms-powerpoint"
+            : kind === "odp"
+              ? "application/vnd.oasis.opendocument.presentation"
+              : presentation
+                ? "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                : "image/" + kind,
         buffer: readFileSync(
           process.env.FILES_DIR +
             (presentation
