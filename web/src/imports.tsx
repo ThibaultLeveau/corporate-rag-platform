@@ -47,7 +47,6 @@ import {
 import { Review } from "./review";
 import {
   manifest,
-  payload,
   type SelectionPolicy,
   reconnect,
   type LocalSet,
@@ -273,7 +272,7 @@ export function ImportCenter({
             <div className="box batchRows">
               {rows.items.map((item) => {
                 const Icon =
-                  item.source === "zip"
+                  item.archive_format || item.source === "zip"
                     ? FileArchive
                     : item.source === "direct"
                       ? Upload
@@ -378,13 +377,14 @@ function CreateBatch({
         ...params(org.id),
         header: { "Idempotency-Key": input.id },
       };
-      const first = chosen.files[0];
+      const files = await manifest(chosen.files, policy.limits);
+      const first = files[0];
       const batch =
         chosen.zip && first
           ? await read(
-              api.POST("/api/v1/organizations/{org_id}/imports/zip", {
+              api.POST("/api/v1/organizations/{org_id}/imports/archives", {
                 params: selected,
-                body: { ...body, ...(await payload(first.file)) },
+                body: { ...body, archive: first },
               }),
             )
           : await read(
@@ -392,11 +392,11 @@ function CreateBatch({
                 params: selected,
                 body: {
                   ...body,
-                  files: await manifest(chosen.files, policy.limits),
+                  files,
                 },
               }),
             );
-      done(batch.id, chosen.zip ? undefined : chosen);
+      done(batch.id, chosen);
     } finally {
       lock(false);
     }
@@ -617,6 +617,7 @@ function BatchPage({
     data?.processing ? 1550 : 7500,
   );
   const items = data?.items ?? [];
+  const container = Boolean(data?.archive_format && !data.expanded);
   const missing = items.filter(
     (i) => i.state === "waiting" && !files.has(i.path),
   ).length;
@@ -737,7 +738,21 @@ function BatchPage({
       }
       if (pause.current) work.setNotice("batchPaused");
       else if (issues.size) throw new Failure("batchPartial");
-      else if (completed) work.setNotice("depositReady");
+      else if (container && mounted.current) {
+        processing(undefined);
+        const result = await read(
+          api.PUT("/api/v1/organizations/{org_id}/imports/{batch_id}/expand", {
+            params: { path },
+          }),
+        );
+        if (!mounted.current) return;
+        attach(new Map());
+        set(new Map());
+        batch.setValue(result);
+        if (!result.expanded)
+          throw new Failure(result.items[0]?.error ?? "invalid_file");
+        work.setNotice("archiveReady");
+      } else if (completed) work.setNotice("depositReady");
     } finally {
       processing(undefined);
       lock(false);
@@ -941,12 +956,27 @@ function BatchPage({
                       className="primary"
                       ref={previewButton}
                       onClick={() =>
-                        void work.run(deposits.length ? deposit : simulate)
+                        void work.run(
+                          deposits.length || container ? deposit : simulate,
+                        )
                       }
                     >
-                      {deposits.length ? <Upload /> : <Files />}
-                      {deposits.length ? t.depositBatch : t.previewBatch} (
-                      {number(deposits.length || targets.length)})
+                      {container ? (
+                        <>
+                          <FileArchive />
+                          {work.busy
+                            ? t.openingArchive
+                            : deposits.length
+                              ? t.transferArchive
+                              : t.openArchive}
+                        </>
+                      ) : (
+                        <>
+                          {deposits.length ? <Upload /> : <Files />}
+                          {deposits.length ? t.depositBatch : t.previewBatch} (
+                          {number(deposits.length || targets.length)})
+                        </>
+                      )}
                     </button>
                   )}
                 </>
@@ -1054,10 +1084,11 @@ function BatchPage({
               {waiting(item) ||
               (state === "rejected" &&
                 data.source === "files" &&
+                !data.archive_format &&
                 data.total > 1 &&
                 data.remaining > 0) ? (
                 <div className="entryActions">
-                  {waiting(item) && (
+                  {waiting(item) && !container && (
                     <select
                       aria-label={t.batchAction + " · " + item.path}
                       value={value.action}
@@ -1081,18 +1112,20 @@ function BatchPage({
                       <option value="skip">{t.skipBatch}</option>
                     </select>
                   )}
-                  {data.source === "files" && data.total > 1 && (
-                    <button
-                      className="icon"
-                      disabled={work.busy}
-                      onClick={() => askRemove(item)}
-                      aria-label={t.removeEntry + " · " + item.path}
-                      title={t.removeEntry}
-                    >
-                      <X size={15} />
-                    </button>
-                  )}
-                  {item.upload_id && (
+                  {data.source === "files" &&
+                    !data.archive_format &&
+                    data.total > 1 && (
+                      <button
+                        className="icon"
+                        disabled={work.busy}
+                        onClick={() => askRemove(item)}
+                        aria-label={t.removeEntry + " · " + item.path}
+                        title={t.removeEntry}
+                      >
+                        <X size={15} />
+                      </button>
+                    )}
+                  {item.upload_id && !data.expanded && (
                     <button
                       className="icon"
                       title={t.depositDiscard}

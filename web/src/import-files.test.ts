@@ -64,6 +64,8 @@ test("preflight omits hidden metadata and invalid paths before reading any bytes
     formats: ["txt", "png", "pdf"],
     large_formats: ["pdf", "png"],
     inline_mib: 8,
+    archives: ["zip"],
+    archive_mib: limits.file_mib,
   };
   const files = [
     ...names.map((path) => ({ path, file: unread })),
@@ -99,6 +101,8 @@ test("repeated image pastes get local filenames and effective format limits", ()
     formats: ["txt", "pdf"],
     large_formats: ["pdf"],
     inline_mib: 8,
+    archives: ["zip"],
+    archive_mib: limits.file_mib,
   };
   const checked = evaluateFiles(
     { files: asFiles([pdf, long]), zip: false },
@@ -107,6 +111,26 @@ test("repeated image pastes get local filenames and effective format limits", ()
   expect(checked.rows.map((r) => r.issue)).toEqual([undefined, "file_limit"]);
   expect(checked.accepted.files).toHaveLength(1);
 });
+test("archive transfers honor the current container limit separately from inline documents", () => {
+  const file = new File([new Uint8Array(9 * 1024 ** 2)], "A.ZIP");
+  const selection = { files: asFiles([file]), zip: true };
+  const policy = {
+    limits: { ...limits, file_mib: 32 },
+    formats: ["pdf"],
+    large_formats: ["pdf"],
+    inline_mib: 8,
+    archives: ["zip"],
+    archive_mib: 32,
+  };
+  expect(evaluateFiles(selection, policy).accepted.files).toHaveLength(1);
+  expect(
+    evaluateFiles(selection, { ...policy, archive_mib: 8 }).rows[0]?.issue,
+  ).toBe("file_limit");
+  expect(
+    evaluateFiles(selection, { ...policy, archives: [] }).rows[0]?.issue,
+  ).toBe("unsupported_format");
+});
+
 test("a resumed upload needs a unique path and intact bytes", async () => {
   const entries = await manifest(asFiles([original]), limits);
   const first = waiting("A/Atlas.txt", entries[0]?.sha256 ?? "");

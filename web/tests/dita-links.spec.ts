@@ -38,6 +38,7 @@ test("Follow a map pointer to the authorized DITA topic and lose it on withdrawa
   await label(t.audience).selectOption({ label: t.common });
   await page.getByRole("checkbox", { name: t.batchPreviewOnly }).check();
   await button(t.prepareBatch).press("Enter");
+  await button(t.transferArchive).press("Enter");
   await button(t.previewBatch + " (2)").press("Enter");
   await button(t.sendBatch).press("Enter");
   await expect(page.locator(".entryStatus.ready")).toHaveCount(2, {

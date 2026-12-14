@@ -57,7 +57,12 @@ export function Selection({
     selection,
     review,
     update,
-    policy: { limits, inline_mib: inline, large_formats: largeFormats },
+    policy: {
+      limits,
+      inline_mib: inline,
+      large_formats: largeFormats,
+      archive_mib: archiveLimit,
+    },
   } = input;
   function choose(readSelection: () => LocalSet) {
     if (work.busy) return;
@@ -144,7 +149,14 @@ export function Selection({
             </small>
           </>
         )}
-        {!append && (!hasSelection || archive) && <small>{t.zipHint}</small>}
+        {!append && (!hasSelection || archive) && (
+          <small>
+            {t.zipHint} · {number(archiveLimit)} {t.mib} ·{" "}
+            {number(limits.batch_mib)} {t.mib} {t.expandedLimit} ·{" "}
+            {number(limits.batch_files)}{" "}
+            {limits.batch_files === 1 ? t.batchFile : t.batchFiles}
+          </small>
+        )}
       </div>
       {selection.files.length > 0 && (
         <div className="batchSelection">

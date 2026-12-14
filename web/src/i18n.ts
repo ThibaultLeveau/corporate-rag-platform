@@ -283,7 +283,13 @@ export const fr = {
   batchDrop: "Déposez un dossier, des fichiers ou un ZIP",
   perBatch: "par lot",
   perFile: "par fichier",
-  zipHint: "ZIP seul · 8 Mio compressés, 32 Mio après décompression",
+  zipHint: "Un ZIP",
+  expandedLimit: "après ouverture",
+  transferArchive: "Déposer et ouvrir le ZIP",
+  openArchive: "Ouvrir le ZIP",
+  openingArchive: "Ouverture de l’archive…",
+  archiveReady:
+    "Archive ouverte. Vérifiez les fichiers et les décisions avant de simuler.",
   mib: "Mio",
   kib: "Kio",
   batchNotice:
@@ -1549,7 +1555,12 @@ export const en: typeof fr = {
   batchDrop: "Drop a folder, files or a ZIP here",
   perBatch: "per batch",
   perFile: "per file",
-  zipHint: "One ZIP · 8 MiB compressed, 32 MiB expanded",
+  zipHint: "One ZIP",
+  expandedLimit: "when expanded",
+  transferArchive: "Transfer and open ZIP",
+  openArchive: "Open ZIP",
+  openingArchive: "Opening archive…",
+  archiveReady: "Archive opened. Check the files and actions before preview.",
   mib: "MiB",
   kib: "KiB",
   batchNotice:
