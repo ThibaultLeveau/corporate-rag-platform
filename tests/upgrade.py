@@ -81,8 +81,25 @@ def check_reader_upgrade(
     command.upgrade(config, revision)
 
 
+def check_archive_actions(config: Config, org: UUID, user: UUID) -> None:
+    command.upgrade(config, "0086")
+    params = {"org": org, "user": user, "key": uuid4(), "digest": bytes(32)}
+    insert = text("""INSERT INTO archive_actions(org_id,user_id,operation,request_id,fingerprint,audiences)
+        VALUES(:org,:user,'purge',:key,:digest,CAST(:audiences AS jsonb))""")
+    with pytest.raises(DBAPIError), engine.begin() as conn:
+        conn.execute(insert, {**params, "audiences": "[]"})
+    with engine.begin() as conn:
+        conn.execute(insert, {**params, "audiences": "[{}]"})
+    with pytest.raises(DBAPIError, match="archive actions"):
+        command.downgrade(config, "0085")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM archive_actions WHERE request_id=:key"), params)
+    command.downgrade(config, "0085")
+
+
 def check_answer_requests(config: Config, org: UUID, user: UUID) -> None:
     command.upgrade(config, "0085")
+    check_archive_actions(config, org, user)
     params = {"org": org, "user": user, "key": uuid4()}
     with pytest.raises(DBAPIError), engine.begin() as conn:
         conn.execute(

@@ -116,6 +116,10 @@ In Documents, open Actions for a file with two ready versions. A contributor can
 
 ### Bibliothèque / Library
 
+**0086.** Dans **Documents → Archivés**, choisir un dossier ou sélectionner les documents, puis **Vérifier la suppression**. Contrôler les deux nombres avant de confirmer l’effacement définitif. Une reprise dans la même fenêtre retrouve la décision après une coupure. Tester exclusivement sur des archives fictives avec `tests/test_archive_actions.py` et `web/tests/library.spec.ts`. À l’arrêt, sauvegarder la base et les fichiers ensemble avant `alembic upgrade head`. Après la première décision enregistrée, un retour exige la paire de sauvegarde et les images de 0085.
+
+**0086.** In **Documents → Archived**, open a folder or select documents, then choose **Review deletion**. Verify both counts before confirming permanent removal. Retrying in the same dialog recovers a lost response. Test only with synthetic archives using `tests/test_archive_actions.py` and `web/tests/library.spec.ts`. Stop services and back up the database and files together before `alembic upgrade head`. After the first recorded decision, rollback requires the paired backup and 0085 images.
+
 **0081.** Après une coupure pendant la création d’un dossier, l’enregistrement d’une question témoin ou sa relance, réessayez dans la même fenêtre sans changer la saisie. Dans l’API, conservez la même `Idempotency-Key`. Une nouvelle clé démarre une nouvelle opération. Après le premier reçu, un retour à 0080 demande la restauration de la base, des fichiers et des images de la même sauvegarde.
 
 **0081.** If the connection drops while creating a folder, saving a test question or rerunning a check, retry in the same dialog without changing the input. In the API, keep the same `Idempotency-Key`. A new key starts a new operation. After the first receipt, returning to 0080 requires restoring database, files and images from the same backup.

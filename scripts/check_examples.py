@@ -115,6 +115,8 @@ def exercise(folder: Path) -> None:
         entry = entries[name]
         if not replay and name in {
             "ask",
+            "update_archive",
+            "purge_archive",
             "edit_article",
             "upload_illustration",
             "upload_attachment",
@@ -317,9 +319,12 @@ def exercise(folder: Path) -> None:
     assert run("move_resources", 409)["code"] == "conflict"
     env["ARCHIVED"] = "true"
     assert run("update_archive")["ok"]
+    assert run("update_archive", replay=True)["ok"]
     run("get_document", 404)
     env["ARCHIVED"] = "false"
+    assert run("update_archive", 409, replay=True)["code"] == "conflict"
     assert run("update_archive")["ok"]
+    assert run("update_archive", replay=True)["ok"]
     listing = run("list_documents")
     assert listing["total"] == 1 and listing["items"][0]["id"] == env["DOCUMENT_ID"]
     access = run("document_access")
@@ -415,6 +420,21 @@ def exercise(folder: Path) -> None:
     assert run("restore_version", 409)["code"] == "version_conflict"
     run("delete_document")
     run("delete_folder")
+    env["FOLDER_ID"] = run("create_folder")["id"]
+    env["PARENT_FOLDER_ID"] = env["FOLDER_ID"]
+    created = run("create_folder")
+    assert created["parent_id"] == env["FOLDER_ID"]
+    del env["PARENT_FOLDER_ID"]
+    env["ARCHIVED"] = "true"
+    assert run("update_archive")["ok"]
+    removal = run("preview_purge")
+    assert removal["folders"] == 2 and removal["documents"] == 0 and removal["expires"]
+    env["PURGE_CONFIRMATION"] = removal["confirmation"]
+    assert run("purge_archive")["ok"]
+    assert run("purge_archive", replay=True)["ok"]
+    run("preview_purge", 404)
+    env["ARCHIVED"] = "false"
+    del env["PURGE_CONFIRMATION"]
     for source in ("notice.msg", "guide.epub", "steps.dita"):
         env["SOURCE_FORMAT"] = source.rsplit(".", 1)[-1]
         env["SOURCE_BASE64"] = base64.b64encode(

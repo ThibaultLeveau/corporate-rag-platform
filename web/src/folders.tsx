@@ -327,7 +327,7 @@ export function FolderRail({
                 <button
                   className="folderEntry"
                   aria-label={
-                    (archived ? t.releaseItems + " · " : "") + name(node)
+                    (archived ? t.archiveActions + " · " : "") + name(node)
                   }
                   aria-current={active ? "location" : undefined}
                   title={name(node) + " · " + (option?.path ?? audience)}

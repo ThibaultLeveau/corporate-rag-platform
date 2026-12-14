@@ -487,12 +487,82 @@ function Archiving({
   close,
   finish,
 }: Props & { batch: Batch; archived: boolean }) {
-  const { t } = useText(),
+  const { t, number } = useText(),
     work = useWork();
   const [reindex, allow] = useState(false);
+  const [plan, setPlan] = useState<Model["PurgeImpact"]>();
+  const [accepted, accept] = useState(false);
+  const send = useRequestKey();
+  const selection = source(batch);
+  if (plan)
+    return (
+      <Modal
+        key="purge"
+        title={t.permanentDeletion}
+        close={close}
+        busy={work.busy}
+      >
+        <Form
+          submit={() => {
+            if (!accepted) return;
+            void work.run(async () => {
+              const body = { ...selection, confirmation: plan.confirmation };
+              try {
+                await send("purge", body, (header) =>
+                  read(
+                    api.POST("/api/v1/organizations/{org_id}/library/purges", {
+                      params: { ...params(org.id), header },
+                      body,
+                    }),
+                  ),
+                );
+                finish("archivePurged", "");
+              } catch (error) {
+                if (reason(error) === "preview_required") {
+                  setPlan(undefined);
+                  accept(false);
+                  throw new Failure("purgeExpired");
+                }
+                throw error;
+              }
+            });
+          }}
+        >
+          <div className="impact">
+            <Selection batch={batch} />
+            <dl>
+              <div>
+                <dt>{t.folders}</dt>
+                <dd>{number(plan.folders)}</dd>
+              </div>
+              <div>
+                <dt>{t.documents}</dt>
+                <dd>{number(plan.documents)}</dd>
+              </div>
+            </dl>
+            <small>{t.planUntil}</small>
+          </div>
+          <p>{t.purgeWarning}</p>
+          <label className="check">
+            <input
+              type="checkbox"
+              required
+              disabled={work.busy}
+              checked={accepted}
+              onChange={(event) => accept(event.target.checked)}
+            />
+            {t.purgeCheck}
+          </label>
+          <Feedback work={work} />
+          <Actions busy={work.busy} close={close} danger disabled={!accepted}>
+            {t.purgeConfirm}
+          </Actions>
+        </Form>
+      </Modal>
+    );
   return (
     <Modal
-      title={archived ? t.archiveTitle : t.releaseItems}
+      title={archived ? t.archiveTitle : t.archiveActions}
       close={close}
       busy={work.busy}
     >
@@ -500,11 +570,14 @@ function Archiving({
         submit={() =>
           work.run(async () => {
             try {
-              await read(
-                api.PUT("/api/v1/organizations/{org_id}/library/archive", {
-                  params: params(org.id),
-                  body: { ...source(batch), archived, reindex },
-                }),
+              const body = { ...selection, archived, reindex };
+              await send("archive", body, (header) =>
+                read(
+                  api.PUT("/api/v1/organizations/{org_id}/library/archive", {
+                    params: { ...params(org.id), header },
+                    body,
+                  }),
+                ),
               );
               finish(archived ? "archiveSaved" : "archiveReleased", "");
             } catch (e) {
@@ -526,6 +599,33 @@ function Archiving({
               : t.releaseItems}
         </Actions>
       </Form>
+      {!archived && (
+        <div className="divider">
+          <button
+            type="button"
+            className="textDanger"
+            disabled={work.busy}
+            onClick={() =>
+              work.run(async () => {
+                setPlan(
+                  await read(
+                    api.POST(
+                      "/api/v1/organizations/{org_id}/library/purges/preview",
+                      {
+                        params: params(org.id),
+                        body: selection,
+                      },
+                    ),
+                  ),
+                );
+              })
+            }
+          >
+            <Trash2 />
+            {t.reviewDeletion}
+          </button>
+        </div>
+      )}
     </Modal>
   );
 }

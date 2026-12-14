@@ -375,6 +375,22 @@ class TagEdit(Payload):
             raise ValueError("Choose distinct tags to add or remove")
 
 
+class ConfirmPurge(ResourceBatch):
+    confirmation: str = Field(
+        pattern=r"^[a-f0-9]{64}$",
+        description="One-use proof from the archive preview, bound to this exact selection and author.",
+    )
+
+
+class PurgeImpact(BaseModel):
+    documents: int = Field(ge=0, le=1000)
+    folders: int = Field(
+        ge=0, le=1000, description="Includes the selected archived folder."
+    )
+    confirmation: str = Field(pattern=r"^[a-f0-9]{64}$")
+    expires: datetime
+
+
 class ArchiveChange(ResourceBatch):
     archived: bool
     reindex: bool = False
