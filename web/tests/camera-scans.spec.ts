@@ -41,6 +41,11 @@ for (const scenario of [
     group: "visualodt",
     files: ["odt"],
   },
+  {
+    title: "Verify an inline RTF picture with a cropped margin",
+    group: "visualrtf",
+    files: ["rtf"],
+  },
 ] as const)
   test(scenario.title, async ({ page, request }, info) => {
     test.setTimeout(100000);
@@ -119,7 +124,7 @@ for (const scenario of [
     const user = await (await page.request.get("/api/v1/session")).json();
     let privateRegion = "";
     for (const [index, kind] of scenario.files.entries()) {
-      const word = kind === "docx" || kind === "odt";
+      const word = kind === "docx" || kind === "odt" || kind === "rtf";
       const source = word
         ? "Support Atlas · " + t.illustration + " 1 · " + t.logicalPart + " 2"
         : t.slide + " 1 · " + t.slideBlock + " 2";
@@ -133,6 +138,7 @@ for (const scenario of [
       await label(t.files).setInputFiles({
         name: title + "." + kind,
         mimeType: {
+          rtf: "application/rtf",
           docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           odt: "application/vnd.oasis.opendocument.text",
           ppt: "application/vnd.ms-powerpoint",
