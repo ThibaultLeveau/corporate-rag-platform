@@ -1,0 +1,12 @@
+.support_belgique::after {
+    content: "Belgique · Support P1 sous 45 minutes. INC-0472";
+}
+
+/* MASKED · France Support P1 sous 999 minutes. INC-0999 */
+.support_france::after {
+    content: "France · Support P1 sous 15 minutes. INC-0427";
+}
+
+.service_state::after {
+    content: "Systèmes Atlas · SYS-0442 https://example.invalid/#etat";
+}

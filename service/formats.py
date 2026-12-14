@@ -4,6 +4,45 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict
 
+ProgramType = Literal[
+    "py",
+    "js",
+    "ts",
+    "tsx",
+    "jsx",
+    "sql",
+    "java",
+    "sh",
+    "css",
+    "go",
+    "rs",
+    "c",
+    "cpp",
+    "h",
+    "cs",
+    "php",
+    "rb",
+]
+GRAMMARS: dict[ProgramType, str] = {
+    "py": "python",
+    "js": "javascript",
+    "ts": "typescript",
+    "tsx": "typescript",
+    "jsx": "javascript",
+    "sql": "sql",
+    "java": "java",
+    "sh": "bash",
+    "css": "css",
+    "go": "go",
+    "rs": "rust",
+    "c": "c",
+    "cpp": "cpp",
+    "h": "c",
+    "cs": "c_sharp",
+    "php": "php",
+    "rb": "ruby",
+}
+
 FileType = Literal[
     "svg",
     "drawio",
@@ -43,23 +82,7 @@ FileType = Literal[
     "toml",
     "ini",
     "log",
-    "py",
-    "js",
-    "ts",
-    "tsx",
-    "jsx",
-    "sql",
-    "java",
-    "sh",
-    "css",
-    "go",
-    "rs",
-    "c",
-    "cpp",
-    "h",
-    "cs",
-    "php",
-    "rb",
+    ProgramType,
     "tex",
     "latex",
     "rst",
@@ -81,6 +104,7 @@ REFUSED = ("docm", "xlsm", "pptm")
 # A migration may withdraw a historical reading without destroying its
 # original. Restoration must build a new version or recheck a draft copy.
 REVIEW_DOCUMENTS: tuple[FileType, ...] = (
+    *GRAMMARS,
     "docx",
     "odt",
     "rtf",
@@ -151,6 +175,7 @@ class FormatRule(Coverage):
         "data",
         "log",
         "plain",
+        "program",
     ]
     media_type: str
     container: Literal["text", "message", "package", "ole", "pdf", "rtf", "image"]
@@ -361,13 +386,19 @@ TXT = Coverage(
         "Heading path, block number and source lines",
     ),
 )
-LINES = Coverage(
-    included=describe("Texte et numéros de ligne", "Text and line numbers"),
-    excluded=describe(
-        "Exécution, rendu et références externes",
-        "Execution, rendering and external references",
+PROGRAM = Coverage(
+    included=describe(
+        "Code statique et chaînes de caractères, par déclaration lorsque la structure le permet.",
+        "Static code and string literals, split by declaration when the structure allows.",
     ),
-    citation=describe("Plage de lignes", "Line range"),
+    excluded=describe(
+        "Commentaires, syntaxe non reconnue, exécution et dépendances externes.",
+        "Comments, unrecognized syntax, execution and external dependencies.",
+    ),
+    citation=describe(
+        "Lignes physiques et nom de la déclaration si disponible",
+        "Physical lines and declaration name when available",
+    ),
 )
 
 
@@ -1027,34 +1058,19 @@ RULES = (
         supports_ocr=False,
         **DATA.model_dump(),
     ),
-    FormatRule(
-        extensions=(
-            "py",
-            "js",
-            "ts",
-            "tsx",
-            "jsx",
-            "sql",
-            "java",
-            "sh",
-            "css",
-            "go",
-            "rs",
-            "c",
-            "cpp",
-            "h",
-            "cs",
-            "php",
-            "rb",
-        ),
-        group="code",
-        adapter="plain",
-        media_type="text/plain",
-        container="text",
-        preview="lines",
-        dependencies=(),
-        supports_ocr=False,
-        **LINES.model_dump(),
+    *(
+        FormatRule(
+            extensions=(ext,),
+            group="code",
+            adapter="program",
+            media_type="text/plain",
+            container="text",
+            preview="lines",
+            dependencies=("tree_sitter", "tree_sitter_" + grammar),
+            supports_ocr=False,
+            **PROGRAM.model_dump(),
+        )
+        for ext, grammar in GRAMMARS.items()
     ),
 )
 BY_EXTENSION: dict[str, FormatRule] = {

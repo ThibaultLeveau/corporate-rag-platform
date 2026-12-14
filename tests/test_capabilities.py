@@ -104,6 +104,13 @@ def test_effective_limits_roles_and_ocr(operator: TestClient) -> None:
     with patch("service.capabilities.languages", return_value={"fr"}):
         assert select(person, path, "tif")["reason"] == "ocr_missing"
         assert not select(person, path, "tif")["available"]
+    with patch(
+        "service.capabilities.installed",
+        side_effect=lambda name: name != "tree_sitter_typescript",
+    ):
+        assert select(person, path, "tsx")["reason"] == "dependency_missing"
+        assert not select(person, path, "ts")["available"]
+        assert select(person, path, "js")["available"]
     with patch("service.capabilities.installed", return_value=False):
         assert select(person, path, "xls")["reason"] == "dependency_missing"
     assign(owner, org, person, [])

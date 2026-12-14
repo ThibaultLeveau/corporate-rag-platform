@@ -35,7 +35,7 @@ from service.scans import (
     ocr_command,
     read_frame,
 )
-from service.segments import Block, Row, bounded, cells, split
+from service.segments import Row, bounded, cells
 
 
 def delimited(text: str, fmt: str) -> Iterator[Row]:
@@ -54,16 +54,6 @@ def delimited(text: str, fmt: str) -> Iterator[Row]:
         if width < 2 or len(row) != width:
             raise ValueError("invalid_file")
         yield number, dict(enumerate(row, 1))
-
-
-def plain(text: str, fmt: str) -> Iterator[Chunk]:
-    if fmt == "txt":
-        from service import plain_text
-
-        yield from plain_text.chunks(text)
-        return
-    # Source files stay inert.
-    yield from split(Block(text, line=1))
 
 
 def chunks(
@@ -166,6 +156,11 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
 
             yield from log_events.chunks(text_sources.decode(data, preserve=True))
             return
+        if adapter == "program":
+            from service import source_code
+
+            yield from source_code.chunks(text_sources.decode(data, preserve=True), fmt)
+            return
         if adapter == "data":
             from service import data_sources
 
@@ -207,7 +202,9 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
 
             yield from latex.chunks(text)
         elif adapter == "plain":
-            yield from plain(text, fmt)
+            from service import plain_text
+
+            yield from plain_text.chunks(text)
         else:
             raise ValueError("invalid_file")
     else:
