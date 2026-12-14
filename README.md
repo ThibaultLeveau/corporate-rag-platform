@@ -42,6 +42,10 @@ External services are off by default. After `make init`, run `make enable-provid
 - Under **Settings → Providers**, the owner adds and tests a key per provider and purpose. Then choose the models under **Settings**. Other connections keep their keys. Choose **Platform default** to restore the platform model. Confirm reindexing for existing documents. The previous index stays available until cutover.
 - Store `ENCRYPTION_KEY` and `EMBEDDING_ENCRYPTION_KEY` separately outside the database. Only enter organization API keys in the app. Operators can type `/docs/technique?lang=en` directly after sign-in.
 
+En cas de changement pendant **Tester la connexion** ou **Actualiser**, choisir **Recharger les paramètres** et vérifier le modèle avant un nouvel appel. Le serveur écarte un résultat périmé avec `409 provider_changed`. Tester sur des données fictives avec `tests/test_provider_checks.py`. Aucun changement de schéma.
+
+If settings change during **Test connection** or **Refresh**, choose **Reload settings** and verify the model before another call. The server discards a stale result with `409 provider_changed`. Test with synthetic data using `tests/test_provider_checks.py`. The schema is unchanged.
+
 ### Indexation et première réponse / Indexing and first answer
 
 **0085.** Après une coupure, renvoyer la même question dans la même fenêtre. Avec `Idempotency-Key`, une réponse enregistrée reste récupérable sans nouvelle génération si ses sources restent lisibles. Le chat, la recherche et les questions témoins libèrent PostgreSQL pendant les appels aux modèles. Après un arrêt brutal, la réservation expire sous deux minutes. Vérifier `tests/test_answer_requests.py` et `web/tests/assistant.spec.ts`. À l’arrêt, sauvegarder base et fichiers ensemble avant `alembic upgrade head`. Après le premier reçu, restaurer cette paire et les images de 0084 pour revenir en arrière.

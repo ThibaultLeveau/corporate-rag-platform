@@ -9,7 +9,7 @@ from fastapi.security import APIKeyCookie
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import article_reviews, directory, generation, identity
+from service import article_reviews, directory, generation, identity, provider_checks
 from service import schemas as s
 from service.db import database
 from service.errors import Problem
@@ -285,14 +285,10 @@ def remove_key(org_id: UUID, db: Db, user: User) -> s.Settings:
 
 @router.post(org + "/generation/models")
 def discover_models(org_id: UUID, db: Db, user: User) -> s.AvailableModels:
-    identity.authorize(db, user, org_id, "settings", lock=True)
-    identity.limit("models:" + str(org_id), 12)
-    return generation.discover_models(db, org_id)
+    return provider_checks.models(db, org_id, user)
 
 
 @router.post(org + "/generation/test")
 def test_connection(org_id: UUID, db: Db, user: User) -> s.Done:
-    identity.authorize(db, user, org_id, "settings", lock=True)
-    identity.limit("provider:" + str(org_id), 6)
-    generation.test_connection(db, org_id)
+    provider_checks.test(db, org_id, user)
     return s.Done()

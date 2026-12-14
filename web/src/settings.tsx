@@ -38,6 +38,7 @@ import {
 import { message, useText } from "./i18n";
 
 import {
+  ConnectionChanged,
   IndexSettings,
   Providers,
   useDiscovery,
@@ -127,7 +128,15 @@ export function Settings({
         {!state.value ? (
           <Loading state={state} />
         ) : (
-          <Generation org={org} saved={state.value} refresh={state.setValue} />
+          <Generation
+            org={org}
+            saved={state.value}
+            refresh={state.setValue}
+            reload={() => {
+              state.setValue(undefined);
+              state.reload();
+            }}
+          />
         )}
         {!index.value ? (
           <Loading state={index} />
@@ -200,10 +209,12 @@ function Generation({
   org,
   saved,
   refresh,
+  reload,
 }: {
   org: Org;
   saved: Model["Settings"];
   refresh: (s: Model["Settings"]) => void;
+  reload: () => void;
 }) {
   const { t, number } = useText(),
     work = useWork();
@@ -224,6 +235,22 @@ function Generation({
     model !== saved.model ||
     !approved.includes(model);
   const missing = model && !models.includes(model);
+  if (
+    work.error === "provider_changed" ||
+    detected?.error === "provider_changed"
+  )
+    return (
+      <section className="box padded">
+        <h2>
+          <KeyRound />
+          {t.modelTitle}
+        </h2>
+        <ConnectionChanged
+          reload={reload}
+          focus={work.error === "provider_changed"}
+        />
+      </section>
+    );
   function discoveryStatus() {
     if (!detected) return t.detecting;
     if (detected.error) {

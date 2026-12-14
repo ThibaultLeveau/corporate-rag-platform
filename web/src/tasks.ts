@@ -2635,6 +2635,18 @@ export const fr: Task[] = [
     fix: "Si la liste est vide, vérifiez les modèles autorisés avec l’opérateur. Si la lecture est refusée, testez directement le modèle choisi. Vérifiez séparément les droits de génération et les crédits du projet.",
   },
   {
+    id: "provider-changed",
+    role: "owner",
+    title: "Reprendre un test après un changement de clé",
+    first:
+      "Dans Paramètres, choisissez Tester la connexion. Si une autre session modifie la clé ou le modèle pendant le test, le résultat de l’ancienne connexion est écarté.",
+    caption: "Alerte après modification de la connexion pendant le test",
+    second:
+      "Choisissez Recharger les paramètres. Vérifiez le fournisseur, le modèle et la mention Clé configurée. Sélectionnez Actualiser puis Tester la connexion. Un nouveau test peut être facturé.",
+    result: "Connexion réussie confirme le test avec les réglages actuels.",
+    fix: "Si la clé a été retirée, vérifiez la décision avec le responsable avant de la remplacer. Si la session est fermée, reconnectez-vous.",
+  },
+  {
     id: "providers",
     role: "owner",
     title: "Connecter plusieurs fournisseurs",
@@ -5278,6 +5290,19 @@ export const en: Task[] = [
     result:
       "A successful test shows Connection successful. The next request uses the new key or remains disabled after removal.",
     fix: "If the list is empty, check approved models with the operator. If listing is denied, test the selected model directly. Check generation permissions and project credits separately.",
+  },
+  {
+    id: "provider-changed",
+    role: "owner",
+    title: "Resume a test after a key change",
+    first:
+      "In Settings, choose Test connection. If another session changes the key or model during the test, the previous connection’s result is discarded.",
+    caption: "Alert when the connection changes during a test",
+    second:
+      "Choose Reload settings. Check the provider, model and Key configured status. Select Refresh and then Test connection. The provider may charge for another test.",
+    result:
+      "Connection successful confirms the test with the current settings.",
+    fix: "If the key was removed, check with the owner before replacing it. If signed out, sign in again.",
   },
   {
     id: "providers",

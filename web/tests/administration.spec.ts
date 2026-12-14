@@ -41,7 +41,8 @@ test("organization administration and access boundaries", async ({
   const dialog = page.getByRole("dialog");
   async function screen(name: string) {
     await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(() => window.scrollTo(0, 0));
+    if (name !== "provider-changed")
+      await page.evaluate(() => window.scrollTo(0, 0));
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -185,6 +186,29 @@ test("organization administration and access boundaries", async ({
   );
   await button(t.test).click();
   await expect(page.getByRole("alert")).toHaveText(t.key_refused);
+  await page.route(
+    "**/generation/test",
+    (route) =>
+      route.fulfill({ status: 409, json: { code: "provider_changed" } }),
+    { times: 1 },
+  );
+  await button(t.test).focus();
+  await page.keyboard.press("Enter");
+  const stale = page.getByRole("alert");
+  await expect(stale).toHaveText(t.provider_changed);
+  await expect(page.getByText(t.success)).toHaveCount(0);
+  expect(await page.content()).not.toContain(key);
+  await stale.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(stale).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(t.key_refused, { exact: false })).toHaveCount(0);
+  await expect(button(t.test)).toHaveCount(0);
+  await expect(button(t.reloadConnection)).toBeFocused();
+  await screen("provider-changed");
+  visible = ["alpha-mini"];
+  await button(t.reloadConnection).press("Enter");
+  await expect(stale).toHaveCount(0);
+  await expect(page.getByText(t.detectedOne)).toBeVisible();
+  visible = ["alpha"];
   await page.route(
     "**/generation/test",
     (route) => route.fulfill({ json: { ok: true } }),

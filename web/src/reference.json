@@ -904,8 +904,8 @@
   {
     "id": "discover_models",
     "role": "owner",
-    "fr": "Détecter les modèles approuvés visibles avec la clé enregistrée. Liste vide si aucun ne correspond",
-    "en": "Discover approved models visible to the saved key. Returns an empty list when none match",
+    "fr": "Détecter les modèles approuvés visibles avec la clé actuelle. Liste vide si aucun ne correspond. Réglages modifiés en cours de lecture, 409",
+    "en": "Discover approved models visible to the current key. An empty list means no match. Changed settings during discovery give 409",
     "route": "POST /api/v1/organizations/{org_id}/generation/models",
     "status": "200",
     "output": "AvailableModels · models, provider",
@@ -935,8 +935,8 @@
   {
     "id": "test_connection",
     "role": "owner",
-    "fr": "Tester la connexion avec un message synthétique potentiellement facturé",
-    "en": "Test the connection with a potentially billable synthetic message",
+    "fr": "Tester la connexion avec un message synthétique potentiellement facturé. Changement en cours de test, 409",
+    "en": "Test with a potentially billable synthetic message. Changes during the test give 409",
     "route": "POST /api/v1/organizations/{org_id}/generation/test",
     "status": "200",
     "output": "Done · ok",
@@ -1046,8 +1046,8 @@
   {
     "id": "provider_models",
     "role": "owner",
-    "fr": "Lister les modèles approuvés accessibles pour cet usage",
-    "en": "List approved models visible for this purpose",
+    "fr": "Lister les modèles approuvés accessibles pour cet usage. Clé modifiée pendant la lecture, 409",
+    "en": "List approved models visible for this purpose. Key changes during discovery give 409",
     "route": "POST /api/v1/organizations/{org_id}/providers/{purpose}/models",
     "status": "200",
     "output": "AvailableModels · models, provider",
@@ -1089,8 +1089,8 @@
   {
     "id": "test_provider",
     "role": "owner",
-    "fr": "Tester un modèle connecté sans document avant de le sélectionner",
-    "en": "Test a connected model without documents before selecting it",
+    "fr": "Tester un modèle connecté sans document avant de le sélectionner. Clé modifiée pendant le test, 409",
+    "en": "Test a connected model without documents before selecting it. Key changes during the test give 409",
     "route": "POST /api/v1/organizations/{org_id}/providers/{purpose}/test",
     "status": "200",
     "output": "Done · ok",

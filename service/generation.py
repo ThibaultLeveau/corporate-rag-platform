@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from service import providers
 from service.errors import Problem
 from service.providers import Destination, catalog
-from service.schemas import AvailableModels, Generation, Purpose, Settings
+from service.schemas import Generation, Settings
 
 __all__ = ["Destination"]
 
@@ -206,24 +206,6 @@ def credentials(db: Session, org: UUID) -> tuple[str, str, Destination, str]:
         dest,
         providers.open_key(db, org, "generation", row.provider, dest),
     )
-
-
-def discover_models(
-    db: Session, org: UUID, purpose: Purpose = "generation", provider: str | None = None
-) -> AvailableModels:
-    if provider is None:
-        provider, _, dest, key = credentials(db, org)
-    else:
-        dest = providers.destination(purpose, provider)
-        key = providers.open_key(db, org, purpose, provider, dest)
-    return AvailableModels(
-        provider=provider, models=asyncio.run(list_models(dest, key))
-    )
-
-
-def test_connection(db: Session, org: UUID) -> None:
-    _, model, dest, key = credentials(db, org)
-    asyncio.run(probe(dest, model, key))
 
 
 def complete(db: Session, org: UUID, system: str, prompt: str) -> str:

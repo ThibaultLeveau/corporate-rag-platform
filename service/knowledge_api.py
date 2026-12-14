@@ -1,4 +1,3 @@
-import asyncio
 from typing import Annotated
 from urllib.parse import quote
 from uuid import UUID
@@ -31,7 +30,6 @@ from service import (
     embeddings,
     filing,
     folders,
-    generation,
     identity,
     import_actions,
     import_preview,
@@ -47,6 +45,7 @@ from service import (
     page_jobs,
     probes,
     provenance,
+    provider_checks,
     providers,
     quotas,
     recognition,
@@ -1202,27 +1201,14 @@ def disconnect_provider(
 def provider_models(
     org_id: UUID, purpose: s.Purpose, data: s.ProviderName, db: Db, user: User
 ) -> s.AvailableModels:
-    identity.authorize(db, user, org_id, "settings", lock=True)
-    identity.limit(f"catalog:{org_id}:{purpose}", 24)
-    return generation.discover_models(db, org_id, purpose, data.provider)
+    return provider_checks.models(db, org_id, user, purpose, data.provider)
 
 
 @router.post(org + "/providers/{purpose}/test")
 def test_provider(
     org_id: UUID, purpose: s.Purpose, data: s.ModelSelection, db: Db, user: User
 ) -> s.Done:
-    identity.authorize(db, user, org_id, "settings", lock=True)
-    identity.limit("provider:" + str(org_id), 6)
-    dest = providers.destination(purpose, data.provider, data.model)
-    key = providers.open_key(db, org_id, purpose, data.provider, dest)
-    if purpose == "generation":
-        asyncio.run(generation.probe(dest, data.model, key))
-    else:
-        embeddings.validated(
-            lambda: embeddings.request_vectors(dest, key, data.model, ["Atlas"]),
-            1,
-            probe=True,
-        )
+    provider_checks.test(db, org_id, user, purpose, data)
     return s.Done()
 
 

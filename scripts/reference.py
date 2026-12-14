@@ -155,14 +155,14 @@ operations = {
     ),
     "discover_models": (
         "owner",
-        "Détecter les modèles approuvés visibles avec la clé enregistrée. Liste vide si aucun ne correspond",
-        "Discover approved models visible to the saved key. Returns an empty list when none match",
+        "Détecter les modèles approuvés visibles avec la clé actuelle. Liste vide si aucun ne correspond. Réglages modifiés en cours de lecture, 409",
+        "Discover approved models visible to the current key. An empty list means no match. Changed settings during discovery give 409",
         "",
     ),
     "test_connection": (
         "owner",
-        "Tester la connexion avec un message synthétique potentiellement facturé",
-        "Test the connection with a potentially billable synthetic message",
+        "Tester la connexion avec un message synthétique potentiellement facturé. Changement en cours de test, 409",
+        "Test with a potentially billable synthetic message. Changes during the test give 409",
         "",
     ),
     "remove_key": (
@@ -179,14 +179,14 @@ operations = {
     ),
     "provider_models": (
         "owner",
-        "Lister les modèles approuvés accessibles pour cet usage",
-        "List approved models visible for this purpose",
+        "Lister les modèles approuvés accessibles pour cet usage. Clé modifiée pendant la lecture, 409",
+        "List approved models visible for this purpose. Key changes during discovery give 409",
         "{provider:env.PROVIDER}",
     ),
     "test_provider": (
         "owner",
-        "Tester un modèle connecté sans document avant de le sélectionner",
-        "Test a connected model without documents before selecting it",
+        "Tester un modèle connecté sans document avant de le sélectionner. Clé modifiée pendant le test, 409",
+        "Test a connected model without documents before selecting it. Key changes during the test give 409",
         "{provider:env.PROVIDER,model:env.MODEL}",
     ),
     "disconnect_provider": (

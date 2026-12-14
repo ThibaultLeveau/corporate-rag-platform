@@ -202,18 +202,30 @@ def remove(db: Session, org: UUID, purpose: Purpose, provider: str) -> None:
     )
 
 
-def open_key(
-    db: Session, org: UUID, purpose: Purpose, provider: str, dest: Destination
-) -> str:
+def _sealed(db: Session, org: UUID, purpose: Purpose, provider: str) -> bytes | None:
     value = db.scalar(
         text("""SELECT sealed_key FROM provider_keys WHERE org_id=:org AND
        purpose=:purpose AND provider=:provider UNION ALL
        SELECT sealed_key FROM organizations WHERE id=:org AND :purpose='generation' AND provider=:provider"""),
         {"org": org, "purpose": purpose, "provider": provider},
     )
-    if not value:
+    return bytes(value) if value else None
+
+
+def key_revision(
+    db: Session, org: UUID, purpose: Purpose, provider: str
+) -> bytes | None:
+    # Encryption assigns a fresh nonce even if the owner saves the same key.
+    sealed = _sealed(db, org, purpose, provider)
+    return sealed[:12] if sealed else None
+
+
+def open_key(
+    db: Session, org: UUID, purpose: Purpose, provider: str, dest: Destination
+) -> str:
+    sealed = _sealed(db, org, purpose, provider)
+    if not sealed:
         raise Problem("key_required", 422)
-    sealed = bytes(value)
     try:
         return (
             cipher(purpose)
