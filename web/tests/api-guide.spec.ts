@@ -156,3 +156,88 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
   await expect(article).toHaveAttribute("id", "compare_versions");
   await expect(input("against")).toBeVisible();
 });
+test("Map interface actions to the contract and recover filters after opening an operation", async ({
+  page,
+}, info) => {
+  const french = info.project.name.startsWith("fr");
+  const lang = french ? "fr" : "en";
+  await page.goto("/docs/api?lang=" + lang + "#guide-interface");
+  const article = page.getByRole("article");
+  const title = article.getByRole("heading", { level: 1 });
+  const filter = article.getByRole("searchbox");
+  const mode = article.getByRole("combobox");
+  const count = article.getByRole("status");
+  const rows = article.locator("tbody tr");
+  await expect(title).toBeFocused();
+  await expect(count).toContainText("158");
+  await expect(rows).toHaveCount(10);
+  await article
+    .getByRole("button", { name: french ? "Suivant" : "Next", exact: true })
+    .press("Enter");
+  await expect(count).toContainText("11–20");
+  await mode.selectOption("api");
+  await expect(rows).toHaveCount(5);
+  await expect(article.locator("tbody a[href='#search']")).toBeVisible();
+  await filter.fill("no_route_like_this");
+  await expect(rows).toHaveCount(0);
+  await article
+    .getByRole("button", {
+      name: french ? "Effacer les filtres" : "Clear filters",
+    })
+    .press("Enter");
+  await expect(filter).toBeFocused();
+  await expect(mode).toHaveValue("all");
+  await mode.selectOption("automatic");
+  await filter.fill("health");
+  await expect(article.locator("tbody a[href='#health']")).toBeVisible();
+  await mode.selectOption("action");
+  await filter.fill("Idempotency-Key");
+  await expect(rows).toHaveCount(10);
+  await expect(article.locator("tbody a[href='#health']")).toHaveCount(0);
+  await expect(article.locator("tbody a[href='#submit_item']")).toHaveText(
+    french ? "Réessayer" : "Retry",
+  );
+  await expect(title).toBeInViewport();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  if (process.env.CAPTURE_GUIDES) {
+    await page.evaluate(() => document.fonts.ready);
+    await article.evaluate((element) =>
+      element.scrollIntoView({ block: "start" }),
+    );
+    await page.screenshot({
+      path: "../docs/validation/interface-map-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  }
+  const action = french ? "Envoyer la question" : "Send question";
+  await filter.fill(action);
+  await expect(rows).toHaveCount(1);
+  await filter.press("Enter");
+  await expect(article).toHaveAttribute("id", "ask");
+  await expect(title).toBeFocused();
+  const id = "ask_api_v1_organizations__org_id__answers_post";
+  await expect(article).toContainText(id);
+  await expect(article).toContainText(action);
+  await expect(article).toContainText(
+    french ? "Fournissez un UUID" : "Supply a UUID",
+  );
+  await page.goBack();
+  await expect(filter).toHaveValue(action);
+  await expect(mode).toHaveValue("action");
+  await filter.fill(id);
+  await expect(rows).toHaveCount(1);
+  await article.locator("tbody a[href='#ask']").press("Enter");
+  await article.locator("a[href='#guide-interface']").press("Enter");
+  await expect(filter).toHaveValue(id);
+  await page.locator("header a[lang]").click();
+  await expect(title).toHaveText(
+    french ? "Interface and API" : "Interface et API",
+  );
+  await expect(count).toContainText("158");
+  await page.locator("aside").getByRole("searchbox").fill(id);
+  await expect(page.locator("aside nav a")).toHaveCount(1);
+});

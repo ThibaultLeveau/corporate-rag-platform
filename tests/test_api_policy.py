@@ -34,6 +34,7 @@ def verify_policy(spec: dict[str, Any], entries: list[dict[str, Any]]) -> None:
     for row in entries:
         route = row["route"]
         operation = operations[route]
+        assert operation["operationId"] == row["operationId"], route
         assert operation["operationId"].split("_api_v1_")[0] == row["id"], route
         if "202" in operation["responses"]:
             assert {"Location", "Retry-After"} <= operation["responses"]["202"][

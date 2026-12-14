@@ -1,6 +1,7 @@
 [
   {
     "id": "health",
+    "operationId": "health_api_v1_health_get",
     "role": "public",
     "fr": "Vérifier PostgreSQL et pgvector",
     "en": "Check PostgreSQL and pgvector",
@@ -13,6 +14,7 @@
   },
   {
     "id": "login",
+    "operationId": "login_api_v1_session_post",
     "role": "public",
     "fr": "Ouvrir une session de 12 h",
     "en": "Start a 12-hour session",
@@ -50,6 +52,7 @@
   },
   {
     "id": "session",
+    "operationId": "session_api_v1_session_get",
     "role": "signed",
     "fr": "Lire son profil et les organisations actives",
     "en": "Read profile and active organizations",
@@ -74,6 +77,7 @@
   },
   {
     "id": "logout",
+    "operationId": "logout_api_v1_session_delete",
     "role": "signed",
     "fr": "Fermer la session courante",
     "en": "End current session",
@@ -98,6 +102,7 @@
   },
   {
     "id": "password",
+    "operationId": "password_api_v1_password_put",
     "role": "signed",
     "fr": "Changer son mot de passe et révoquer les autres sessions",
     "en": "Change password and revoke other sessions",
@@ -135,6 +140,7 @@
   },
   {
     "id": "organizations",
+    "operationId": "organizations_api_v1_organizations_get",
     "role": "operator",
     "fr": "Lister les organisations et leurs responsables",
     "en": "List organizations and owners",
@@ -159,6 +165,7 @@
   },
   {
     "id": "create_organization",
+    "operationId": "create_organization_api_v1_organizations_post",
     "role": "operator",
     "fr": "Créer une organisation et inviter son responsable",
     "en": "Create an organization and invite its owner",
@@ -196,6 +203,7 @@
   },
   {
     "id": "renew_owner_invitation",
+    "operationId": "renew_owner_invitation_api_v1_organizations__org_id__owner_invitation_post",
     "role": "operator",
     "fr": "Renouveler une invitation de responsable en attente",
     "en": "Renew a pending owner invitation",
@@ -227,6 +235,7 @@
   },
   {
     "id": "preview_invitation",
+    "operationId": "preview_invitation_api_v1_invitations_preview_post",
     "role": "public",
     "fr": "Vérifier une invitation privée",
     "en": "Preview a private invitation",
@@ -258,6 +267,7 @@
   },
   {
     "id": "accept",
+    "operationId": "accept_api_v1_invitations_accept_post",
     "role": "public",
     "fr": "Accepter une invitation avec le mot de passe choisi ou existant",
     "en": "Accept an invitation with a new or existing password",
@@ -301,6 +311,7 @@
   },
   {
     "id": "choose",
+    "operationId": "choose_api_v1_organizations__org_id__select_post",
     "role": "member",
     "fr": "Sélectionner une organisation active",
     "en": "Select an active organization",
@@ -332,6 +343,7 @@
   },
   {
     "id": "preference",
+    "operationId": "preference_api_v1_organizations__org_id__preference_put",
     "role": "member",
     "fr": "Changer sa langue ou rétablir la valeur par défaut avec null",
     "en": "Set personal language or restore default with null",
@@ -369,6 +381,7 @@
   },
   {
     "id": "access",
+    "operationId": "access_api_v1_organizations__org_id__access_get",
     "role": "member",
     "fr": "Vérifier ses équipes, branches et délégations effectives",
     "en": "Check effective teams, branches and grants",
@@ -400,6 +413,7 @@
   },
   {
     "id": "read_directory",
+    "operationId": "read_directory_api_v1_organizations__org_id__directory_get",
     "role": "admin",
     "fr": "Lire branches, équipes, membres et invitations",
     "en": "Read branches, teams, members and invitations",
@@ -431,6 +445,7 @@
   },
   {
     "id": "create_node",
+    "operationId": "create_node_api_v1_organizations__org_id__structure__kind__post",
     "role": "admin",
     "fr": "Créer une branche ou une équipe. Une équipe exige une branche",
     "en": "Create a branch or team. A team requires a branch",
@@ -480,6 +495,7 @@
   },
   {
     "id": "preview_move",
+    "operationId": "preview_move_api_v1_organizations__org_id__structure__kind___node_id__preview_post",
     "role": "admin",
     "fr": "Prévisualiser les effets avant déplacement",
     "en": "Preview the impact before moving",
@@ -535,6 +551,7 @@
   },
   {
     "id": "update_node",
+    "operationId": "update_node_api_v1_organizations__org_id__structure__kind___node_id__put",
     "role": "admin",
     "fr": "Renommer ou déplacer avec la confirmation de prévisualisation",
     "en": "Rename or move with the preview confirmation",
@@ -596,6 +613,7 @@
   },
   {
     "id": "delete_node",
+    "operationId": "delete_node_api_v1_organizations__org_id__structure__kind___node_id__delete",
     "role": "admin",
     "fr": "Supprimer une branche ou une équipe vide",
     "en": "Delete an empty branch or team",
@@ -639,6 +657,7 @@
   },
   {
     "id": "invite",
+    "operationId": "invite_api_v1_organizations__org_id__invitations_post",
     "role": "admin",
     "fr": "Inviter un membre ou renouveler son lien de 48 h",
     "en": "Invite a member or renew their 48-hour link",
@@ -682,6 +701,7 @@
   },
   {
     "id": "revoke",
+    "operationId": "revoke_api_v1_organizations__org_id__invitations__invitation_id__delete",
     "role": "admin",
     "fr": "Révoquer une invitation en attente",
     "en": "Revoke a pending invitation",
@@ -719,6 +739,7 @@
   },
   {
     "id": "update_member",
+    "operationId": "update_member_api_v1_organizations__org_id__members__user_id__put",
     "role": "admin",
     "fr": "Remplacer le rôle, l’état, les équipes et les délégations. Responsable protégé",
     "en": "Replace role, status, teams and grants. Owner protected",
@@ -780,6 +801,7 @@
   },
   {
     "id": "defaults",
+    "operationId": "defaults_api_v1_organizations__org_id__defaults_put",
     "role": "owner",
     "fr": "Renommer et définir la langue par défaut",
     "en": "Rename and set the default language",
@@ -823,6 +845,7 @@
   },
   {
     "id": "generation_settings",
+    "operationId": "generation_settings_api_v1_organizations__org_id__generation_get",
     "role": "owner",
     "fr": "Lister les modèles autorisés et vérifier la présence de la clé",
     "en": "List approved models and check key status",
@@ -854,6 +877,7 @@
   },
   {
     "id": "configure",
+    "operationId": "configure_api_v1_organizations__org_id__generation_put",
     "role": "owner",
     "fr": "Choisir la génération. Omettre key pour conserver la clé du fournisseur connecté",
     "en": "Choose generation. Omit key to keep the connected provider’s key",
@@ -903,6 +927,7 @@
   },
   {
     "id": "discover_models",
+    "operationId": "discover_models_api_v1_organizations__org_id__generation_models_post",
     "role": "owner",
     "fr": "Détecter les modèles approuvés visibles avec la clé actuelle. Liste vide si aucun ne correspond. Réglages modifiés en cours de lecture, 409",
     "en": "Discover approved models visible to the current key. An empty list means no match. Changed settings during discovery give 409",
@@ -934,6 +959,7 @@
   },
   {
     "id": "test_connection",
+    "operationId": "test_connection_api_v1_organizations__org_id__generation_test_post",
     "role": "owner",
     "fr": "Tester la connexion avec un message synthétique potentiellement facturé. Changement en cours de test, 409",
     "en": "Test with a potentially billable synthetic message. Changes during the test give 409",
@@ -965,6 +991,7 @@
   },
   {
     "id": "remove_key",
+    "operationId": "remove_key_api_v1_organizations__org_id__generation_key_delete",
     "role": "owner",
     "fr": "Retirer la clé et désactiver la génération",
     "en": "Remove the key and disable generation",
@@ -996,6 +1023,7 @@
   },
   {
     "id": "connect_provider",
+    "operationId": "connect_provider_api_v1_organizations__org_id__providers__purpose__put",
     "role": "owner",
     "fr": "Connecter ou renouveler une clé pour un fournisseur et un usage sans changer de modèle",
     "en": "Connect or rotate a key for one provider and purpose without switching models",
@@ -1045,6 +1073,7 @@
   },
   {
     "id": "provider_models",
+    "operationId": "provider_models_api_v1_organizations__org_id__providers__purpose__models_post",
     "role": "owner",
     "fr": "Lister les modèles approuvés accessibles pour cet usage. Clé modifiée pendant la lecture, 409",
     "en": "List approved models visible for this purpose. Key changes during discovery give 409",
@@ -1088,6 +1117,7 @@
   },
   {
     "id": "test_provider",
+    "operationId": "test_provider_api_v1_organizations__org_id__providers__purpose__test_post",
     "role": "owner",
     "fr": "Tester un modèle connecté sans document avant de le sélectionner. Clé modifiée pendant le test, 409",
     "en": "Test a connected model without documents before selecting it. Key changes during the test give 409",
@@ -1137,6 +1167,7 @@
   },
   {
     "id": "disconnect_provider",
+    "operationId": "disconnect_provider_api_v1_organizations__org_id__providers__purpose__delete",
     "role": "owner",
     "fr": "Retirer une clé par fournisseur et usage, sans bascule automatique",
     "en": "Remove a provider key for one purpose without automatic fallback",
@@ -1180,6 +1211,7 @@
   },
   {
     "id": "organization_index",
+    "operationId": "organization_index_api_v1_organizations__org_id__embeddings_get",
     "role": "owner",
     "fr": "Lire les modèles d’embedding, les connexions et le changement en cours",
     "en": "Read embedding models, connections and pending index changes",
@@ -1211,6 +1243,7 @@
   },
   {
     "id": "change_index",
+    "operationId": "change_index_api_v1_organizations__org_id__embeddings_put",
     "role": "owner",
     "fr": "Choisir l’embedding de cette organisation. Autoriser la réindexation avec reindex",
     "en": "Choose this organization’s embedding model. Set reindex to approve reindexing",
@@ -1260,6 +1293,7 @@
   },
   {
     "id": "cancel_index",
+    "operationId": "cancel_index_api_v1_organizations__org_id__embeddings_job_delete",
     "role": "owner",
     "fr": "Annuler la réindexation et conserver l’index actuel",
     "en": "Cancel reindexing and keep the current index",
@@ -1291,6 +1325,7 @@
   },
   {
     "id": "embedding_options",
+    "operationId": "embedding_options_api_v1_embeddings_get",
     "role": "operator",
     "fr": "Lister les modèles d’embedding et l’état de l’index",
     "en": "List embedding models and index status",
@@ -1315,6 +1350,7 @@
   },
   {
     "id": "choose_embedding",
+    "operationId": "choose_embedding_api_v1_embeddings_put",
     "role": "operator",
     "fr": "Choisir un modèle approuvé avant la première indexation",
     "en": "Choose an approved model before first indexing",
@@ -1346,6 +1382,7 @@
   },
   {
     "id": "get_import_limits",
+    "operationId": "get_import_limits_api_v1_organizations__org_id__import_limits_get",
     "role": "owner",
     "fr": "Consulter les quotas, le stockage et les octets réservés",
     "en": "Read quotas, storage use and reserved bytes",
@@ -1377,6 +1414,7 @@
   },
   {
     "id": "set_import_limits",
+    "operationId": "set_import_limits_api_v1_organizations__org_id__import_limits_put",
     "role": "owner",
     "fr": "Définir les plafonds des dépôts, lots et versions",
     "en": "Set file, batch and version storage limits",
@@ -1432,6 +1470,7 @@
   },
   {
     "id": "ingestion_capabilities",
+    "operationId": "ingestion_capabilities_api_v1_organizations__org_id__ingestion_capabilities_get",
     "role": "contributor",
     "fr": "Vérifier les formats, les limites et les langues OCR disponibles avant l’envoi",
     "en": "Check available formats, limits and OCR languages before upload",
@@ -1463,6 +1502,7 @@
   },
   {
     "id": "list_imports",
+    "operationId": "list_imports_api_v1_organizations__org_id__imports_get",
     "role": "member",
     "fr": "Suivre ses propres lots encore autorisés",
     "en": "Track your own accessible batches",
@@ -1512,6 +1552,7 @@
   },
   {
     "id": "create_import",
+    "operationId": "create_import_api_v1_organizations__org_id__imports_post",
     "role": "contributor",
     "fr": "Préparer un dossier avec ses chemins et empreintes",
     "en": "Prepare a directory with paths and checksums",
@@ -1585,6 +1626,7 @@
   },
   {
     "id": "create_archive_import",
+    "operationId": "create_archive_import_api_v1_organizations__org_id__imports_archives_post",
     "role": "contributor",
     "fr": "Préparer le transfert binaire d’une archive en aperçu seul",
     "en": "Prepare a binary archive transfer in preview-only mode",
@@ -1658,6 +1700,7 @@
   },
   {
     "id": "expand_archive",
+    "operationId": "expand_archive_api_v1_organizations__org_id__imports__batch_id__expand_put",
     "role": "contributor",
     "fr": "Ouvrir son archive vérifiée et contrôler chaque entrée avant simulation",
     "en": "Open your verified archive and check each entry before preview",
@@ -1701,6 +1744,7 @@
   },
   {
     "id": "import_zip",
+    "operationId": "import_zip_api_v1_organizations__org_id__imports_zip_post",
     "role": "contributor",
     "fr": "Importer un ZIP en base64 en aperçu seul (compatibilité)",
     "en": "Import a base64 ZIP in preview-only mode (legacy)",
@@ -1780,6 +1824,7 @@
   },
   {
     "id": "add_import_items",
+    "operationId": "add_import_items_api_v1_organizations__org_id__imports__batch_id__items_post",
     "role": "contributor",
     "fr": "Ajouter des fichiers à son lot en cours de réception",
     "en": "Append files to a batch that is still receiving items",
@@ -1829,6 +1874,7 @@
   },
   {
     "id": "remove_import_item",
+    "operationId": "remove_import_item_api_v1_organizations__org_id__imports__batch_id__items__position__delete",
     "role": "contributor",
     "fr": "Retirer une ligne avant confirmation du dépôt",
     "en": "Remove an entry before confirming the upload",
@@ -1872,6 +1918,7 @@
   },
   {
     "id": "list_import_items",
+    "operationId": "list_import_items_api_v1_organizations__org_id__imports__batch_id__items_get",
     "role": "contributor",
     "fr": "Consulter ses éléments par état, avec taille, temps et avertissements",
     "en": "Read your items by state, with size, timing and warnings",
@@ -1927,6 +1974,7 @@
   },
   {
     "id": "import_report_json",
+    "operationId": "import_report_json_api_v1_organizations__org_id__imports__batch_id__report_json_get",
     "role": "contributor",
     "fr": "Exporter tout le filtre du lot en JSON selon ses droits actuels",
     "en": "Export all matching items as JSON under current permissions",
@@ -1970,6 +2018,7 @@
   },
   {
     "id": "import_report_csv",
+    "operationId": "import_report_csv_api_v1_organizations__org_id__imports__batch_id__report_csv_get",
     "role": "contributor",
     "fr": "Exporter le même filtre en CSV avec chemins protégés pour le tableur",
     "en": "Export the same selection as CSV with spreadsheet-safe paths",
@@ -2013,6 +2062,7 @@
   },
   {
     "id": "get_import",
+    "operationId": "get_import_api_v1_organizations__org_id__imports__batch_id__get",
     "role": "contributor",
     "fr": "Relire les fichiers, conflits et statuts du lot",
     "en": "Read batch files, conflicts and live states",
@@ -2050,6 +2100,7 @@
   },
   {
     "id": "start_upload",
+    "operationId": "start_upload_api_v1_organizations__org_id__imports__batch_id__items__position__upload_put",
     "role": "contributor",
     "fr": "Réserver ou retrouver le dépôt privé de cette ligne",
     "en": "Reserve or resume this entry’s private upload",
@@ -2099,6 +2150,7 @@
   },
   {
     "id": "read_upload",
+    "operationId": "read_upload_api_v1_organizations__org_id__uploads__upload_id__get",
     "role": "contributor",
     "fr": "Lire les octets reçus et les parties manquantes",
     "en": "Read received byte counts and missing parts",
@@ -2136,6 +2188,7 @@
   },
   {
     "id": "upload_part",
+    "operationId": "upload_part_api_v1_organizations__org_id__uploads__upload_id__parts__part__put",
     "role": "contributor",
     "fr": "Transférer ou rejouer une partie avec son empreinte SHA-256",
     "en": "Send or replay a part with its SHA-256 checksum",
@@ -2191,6 +2244,7 @@
   },
   {
     "id": "complete_upload",
+    "operationId": "complete_upload_api_v1_organizations__org_id__uploads__upload_id__complete_put",
     "role": "contributor",
     "fr": "Vérifier le fichier complet avant publication",
     "en": "Verify the whole file before publication",
@@ -2234,6 +2288,7 @@
   },
   {
     "id": "abandon_upload",
+    "operationId": "abandon_upload_api_v1_organizations__org_id__uploads__upload_id__delete",
     "role": "contributor",
     "fr": "Abandonner ce dépôt temporaire et libérer sa réservation",
     "en": "Abandon this temporary upload and release its reservation",
@@ -2271,6 +2326,7 @@
   },
   {
     "id": "preview_import",
+    "operationId": "preview_import_api_v1_organizations__org_id__imports__batch_id__preview_post",
     "role": "contributor",
     "fr": "Simuler les décisions du lot privé sans publier",
     "en": "Preview private batch decisions before publishing",
@@ -2314,6 +2370,7 @@
   },
   {
     "id": "commit_import",
+    "operationId": "commit_import_api_v1_organizations__org_id__imports__batch_id__commit_post",
     "role": "contributor",
     "fr": "Confirmer la simulation et suivre le lot dans Location",
     "en": "Confirm the preview and track the batch using Location",
@@ -2369,6 +2426,7 @@
   },
   {
     "id": "submit_item",
+    "operationId": "submit_item_api_v1_organizations__org_id__imports__batch_id__items__position__put",
     "role": "contributor",
     "fr": "Envoyer un fichier manquant ou décider d’une action",
     "en": "Send a missing file or select an action",
@@ -2442,6 +2500,7 @@
   },
   {
     "id": "cancel_import",
+    "operationId": "cancel_import_api_v1_organizations__org_id__imports__batch_id__cancel_post",
     "role": "contributor",
     "fr": "Abandonner les dépôts et, sur demande, arrêter ses indexations en cours",
     "en": "Discard pending uploads and optionally stop your running indexing jobs",
@@ -2491,6 +2550,7 @@
   },
   {
     "id": "forget_import",
+    "operationId": "forget_import_api_v1_organizations__org_id__imports__batch_id__delete",
     "role": "contributor",
     "fr": "Retirer le suivi sans supprimer les documents reçus",
     "en": "Remove tracking while keeping submitted documents",
@@ -2528,6 +2588,7 @@
   },
   {
     "id": "get_capture",
+    "operationId": "get_capture_api_v1_organizations__org_id__capture_get",
     "role": "owner",
     "fr": "Lire les règles de reconnaissance et de contrôle",
     "en": "Read recognition and review rules",
@@ -2559,6 +2620,7 @@
   },
   {
     "id": "set_capture",
+    "operationId": "set_capture_api_v1_organizations__org_id__capture_put",
     "role": "owner",
     "fr": "Définir l’OCR local et le contrôle avant publication",
     "en": "Set local OCR and pre-publication review",
@@ -2626,6 +2688,7 @@
   },
   {
     "id": "read_review",
+    "operationId": "read_review_api_v1_organizations__org_id__documents__document_id__versions__version__review_get",
     "role": "contributor",
     "fr": "Repérer les valeurs incertaines, les passages prioritaires et la révision",
     "en": "Find uncertain values, priority passages and the revision",
@@ -2681,6 +2744,7 @@
   },
   {
     "id": "submit_review",
+    "operationId": "submit_review_api_v1_organizations__org_id__documents__document_id__versions__version__review_post",
     "role": "contributor",
     "fr": "Corriger un passage ou valider la révision relue",
     "en": "Correct a passage or approve the reviewed revision",
@@ -2766,6 +2830,7 @@
   },
   {
     "id": "start_recognition",
+    "operationId": "start_recognition_api_v1_organizations__org_id__documents__document_id__versions__version__recognitions_post",
     "role": "contributor",
     "fr": "Relire des pages en revue ou récupérer un scan sans texte",
     "en": "Reread pages in review or recover a scan with no text",
@@ -2839,6 +2904,7 @@
   },
   {
     "id": "compare_recognition",
+    "operationId": "compare_recognition_api_v1_organizations__org_id__documents__document_id__versions__version__recognitions__run_id__get",
     "role": "contributor",
     "fr": "Suivre la lecture et comparer une page avant et après",
     "en": "Track the reading and compare one page before and after",
@@ -2894,6 +2960,7 @@
   },
   {
     "id": "recognition_original",
+    "operationId": "recognition_original_api_v1_organizations__org_id__documents__document_id__versions__version__recognitions__run_id__pages__page__original_get",
     "role": "contributor",
     "fr": "Afficher une page sélectionnée de l’original pendant la comparaison",
     "en": "Inspect a selected page of the original during comparison",
@@ -2949,6 +3016,7 @@
   },
   {
     "id": "decide_recognition",
+    "operationId": "decide_recognition_api_v1_organizations__org_id__documents__document_id__versions__version__recognitions__run_id__decision_put",
     "role": "contributor",
     "fr": "Appliquer ou écarter la nouvelle lecture sans publier",
     "en": "Apply or discard the new reading without publishing",
@@ -3016,6 +3084,7 @@
   },
   {
     "id": "list_corrections",
+    "operationId": "list_corrections_api_v1_organizations__org_id__documents__document_id__versions__version__corrections_get",
     "role": "contributor",
     "fr": "Comparer les corrections d’un passage dans son audience d’origine",
     "en": "Compare revisions of a passage in its original audience",
@@ -3077,6 +3146,7 @@
   },
   {
     "id": "correction_region",
+    "operationId": "correction_region_api_v1_organizations__org_id__documents__document_id__versions__version__corrections__revision__region_get",
     "role": "contributor",
     "fr": "Ouvrir la zone d’origine associée à une correction",
     "en": "Open the original region for a correction",
@@ -3126,6 +3196,7 @@
   },
   {
     "id": "show_region",
+    "operationId": "show_region_api_v1_organizations__org_id__documents__document_id__versions__version__regions__position__get",
     "role": "member",
     "fr": "Ouvrir la zone d’origine, y compris un champ PDF vérifié, ou sa vue de lecture si disponible",
     "en": "Open the original region, including a verified PDF field, or its adjusted view when available",
@@ -3181,6 +3252,7 @@
   },
   {
     "id": "list_folders",
+    "operationId": "list_folders_api_v1_organizations__org_id__folders_get",
     "role": "member",
     "fr": "Lister les dossiers accessibles, par audience ou dans les archives",
     "en": "List readable folders by audience or in the archive",
@@ -3254,6 +3326,7 @@
   },
   {
     "id": "folder_path",
+    "operationId": "folder_path_api_v1_organizations__org_id__folders__folder_id__get",
     "role": "member",
     "fr": "Lire le fil d’Ariane et le chemin complet de l’audience",
     "en": "Read the breadcrumb and the full audience path",
@@ -3303,6 +3376,7 @@
   },
   {
     "id": "create_folder",
+    "operationId": "create_folder_api_v1_organizations__org_id__folders_post",
     "role": "contributor",
     "fr": "Créer un dossier de la même audience que son parent",
     "en": "Create a folder with the same audience as its parent",
@@ -3364,6 +3438,7 @@
   },
   {
     "id": "rename_folder",
+    "operationId": "rename_folder_api_v1_organizations__org_id__folders__folder_id__put",
     "role": "contributor",
     "fr": "Renommer le dossier sans changer son emplacement",
     "en": "Rename a folder in place",
@@ -3407,6 +3482,7 @@
   },
   {
     "id": "delete_folder",
+    "operationId": "delete_folder_api_v1_organizations__org_id__folders__folder_id__delete",
     "role": "contributor",
     "fr": "Supprimer un dossier vide et ses conversations restreintes",
     "en": "Delete an empty folder and its restricted conversations",
@@ -3444,6 +3520,7 @@
   },
   {
     "id": "list_tags",
+    "operationId": "list_tags_api_v1_organizations__org_id__library_tags_get",
     "role": "member",
     "fr": "Lister les étiquettes des documents lisibles",
     "en": "List tags on readable documents",
@@ -3523,6 +3600,7 @@
   },
   {
     "id": "update_tags",
+    "operationId": "update_tags_api_v1_organizations__org_id__library_tags_put",
     "role": "contributor",
     "fr": "Ajouter et retirer des étiquettes sur plusieurs documents",
     "en": "Add and remove tags on multiple documents",
@@ -3572,6 +3650,7 @@
   },
   {
     "id": "preview_transfer",
+    "operationId": "preview_transfer_api_v1_organizations__org_id__library_moves_preview_post",
     "role": "contributor",
     "fr": "Vérifier les lecteurs, les liens et les pièces avant transfert pendant dix minutes",
     "en": "Review readers, links and attachments before a transfer for ten minutes",
@@ -3621,6 +3700,7 @@
   },
   {
     "id": "move_resources",
+    "operationId": "move_resources_api_v1_organizations__org_id__library_moves_post",
     "role": "contributor",
     "fr": "Déplacer le dossier ou la sélection après simulation",
     "en": "Move a folder or document selection after preview",
@@ -3682,6 +3762,7 @@
   },
   {
     "id": "preview_purge",
+    "operationId": "preview_purge_api_v1_organizations__org_id__library_purges_preview_post",
     "role": "contributor",
     "fr": "Compter les dossiers et documents de l’archive avant suppression définitive",
     "en": "Count folders and documents in the archive before permanent deletion",
@@ -3725,6 +3806,7 @@
   },
   {
     "id": "purge_archive",
+    "operationId": "purge_archive_api_v1_organizations__org_id__library_purges_post",
     "role": "contributor",
     "fr": "Supprimer définitivement la sélection archivée après vérification de l’aperçu",
     "en": "Permanently delete the archived selection after reviewing the preview",
@@ -3780,6 +3862,7 @@
   },
   {
     "id": "update_archive",
+    "operationId": "update_archive_api_v1_organizations__org_id__library_archive_put",
     "role": "contributor",
     "fr": "Archiver ou rétablir un dossier ou des documents",
     "en": "Archive or reinstate a folder or documents",
@@ -3841,6 +3924,7 @@
   },
   {
     "id": "list_documents",
+    "operationId": "list_documents_api_v1_organizations__org_id__documents_get",
     "role": "member",
     "fr": "Rechercher par titre et texte publié et cumuler les filtres",
     "en": "Search titles and published text and combine filters",
@@ -4022,6 +4106,7 @@
   },
   {
     "id": "upload_document",
+    "operationId": "upload_document_api_v1_organizations__org_id__documents_post",
     "role": "contributor",
     "fr": "Publier un fichier encodé en base64 dans une équipe",
     "en": "Publish a base64-encoded file to a team",
@@ -4107,6 +4192,7 @@
   },
   {
     "id": "list_facets",
+    "operationId": "list_facets_api_v1_organizations__org_id__library_facets_get",
     "role": "member",
     "fr": "Compter les valeurs de filtre sur les documents accessibles",
     "en": "Count filter values across accessible documents",
@@ -4300,6 +4386,7 @@
   },
   {
     "id": "document_access",
+    "operationId": "document_access_api_v1_organizations__org_id__documents__document_id__access_get",
     "role": "member",
     "fr": "Comprendre son accès et lire la langue du document",
     "en": "Explain your access and read the document language",
@@ -4337,6 +4424,7 @@
   },
   {
     "id": "set_document_language",
+    "operationId": "set_document_language_api_v1_organizations__org_id__documents__document_id__language_put",
     "role": "contributor",
     "fr": "Déclarer ou effacer la langue du document",
     "en": "Declare or clear the document language",
@@ -4386,6 +4474,7 @@
   },
   {
     "id": "get_document",
+    "operationId": "get_document_api_v1_organizations__org_id__documents__document_id__get",
     "role": "member",
     "fr": "Suivre l’indexation et identifier la version publiée",
     "en": "Track indexing and find the published version",
@@ -4423,6 +4512,7 @@
   },
   {
     "id": "rename_document",
+    "operationId": "rename_document_api_v1_organizations__org_id__documents__document_id__put",
     "role": "contributor",
     "fr": "Renommer le document sans changer son audience",
     "en": "Rename the document without changing its audience",
@@ -4466,6 +4556,7 @@
   },
   {
     "id": "delete_document",
+    "operationId": "delete_document_api_v1_organizations__org_id__documents__document_id__delete",
     "role": "contributor",
     "fr": "Supprimer le document, les versions et les réponses dépendantes",
     "en": "Delete document, versions and dependent answers",
@@ -4509,6 +4600,7 @@
   },
   {
     "id": "ingestion_queue",
+    "operationId": "ingestion_queue_api_v1_organizations__org_id__ingestion_get",
     "role": "contributor",
     "fr": "Suivre l’indexation des versions les plus récentes dans un périmètre",
     "en": "Monitor processing of the latest versions in a scope",
@@ -4600,6 +4692,7 @@
   },
   {
     "id": "version_pages",
+    "operationId": "version_pages_api_v1_organizations__org_id__documents__document_id__versions__version__pages_get",
     "role": "contributor",
     "fr": "Vérifier la couverture, les rotations et les alertes par page de PDF ou d’image",
     "en": "Inspect coverage, rotations and warnings for PDF and image pages",
@@ -4655,6 +4748,7 @@
   },
   {
     "id": "version_blocks",
+    "operationId": "version_blocks_api_v1_organizations__org_id__documents__document_id__versions__version__blocks_get",
     "role": "contributor",
     "fr": "Inspecter les blocs sources et les segments d’une version prête",
     "en": "Inspect source blocks and segments for a ready version",
@@ -4710,6 +4804,7 @@
   },
   {
     "id": "version_diagnostic",
+    "operationId": "version_diagnostic_api_v1_organizations__org_id__documents__document_id__versions__version__diagnostic_get",
     "role": "contributor",
     "fr": "Contrôler le traitement, la qualité et les cellules indisponibles, y compris dans un XLSB",
     "en": "Inspect processing, extraction quality and unavailable cells, including XLSB",
@@ -4753,6 +4848,7 @@
   },
   {
     "id": "list_maintenance",
+    "operationId": "list_maintenance_api_v1_organizations__org_id__maintenance_get",
     "role": "contributor",
     "fr": "Retrouver les contenus à réviser ou à renouveler",
     "en": "Find content due for review or renewal",
@@ -4808,6 +4904,7 @@
   },
   {
     "id": "read_maintenance",
+    "operationId": "read_maintenance_api_v1_organizations__org_id__documents__document_id__maintenance_get",
     "role": "contributor",
     "fr": "Vérifier le responsable et les échéances",
     "en": "Read the content steward and deadlines",
@@ -4845,6 +4942,7 @@
   },
   {
     "id": "list_contributors",
+    "operationId": "list_contributors_api_v1_organizations__org_id__documents__document_id__maintenance_contributors_get",
     "role": "contributor",
     "fr": "Rechercher les responsables habilités pour cette audience",
     "en": "Find eligible stewards for this audience",
@@ -4900,6 +4998,7 @@
   },
   {
     "id": "schedule_maintenance",
+    "operationId": "schedule_maintenance_api_v1_organizations__org_id__documents__document_id__maintenance_put",
     "role": "contributor",
     "fr": "Attribuer le contenu et gérer les échéances",
     "en": "Assign the content and manage deadlines",
@@ -4973,6 +5072,7 @@
   },
   {
     "id": "confirm_review",
+    "operationId": "confirm_review_api_v1_organizations__org_id__documents__document_id__maintenance_confirm_post",
     "role": "contributor",
     "fr": "Confirmer la révision de la version publiée et fixer la prochaine date",
     "en": "Confirm review of the published version and set the next date",
@@ -5034,6 +5134,7 @@
   },
   {
     "id": "expire_document",
+    "operationId": "expire_document_api_v1_organizations__org_id__documents__document_id__maintenance_expire_post",
     "role": "contributor",
     "fr": "Faire expirer immédiatement le contenu",
     "en": "Expire content immediately",
@@ -5083,6 +5184,7 @@
   },
   {
     "id": "list_versions",
+    "operationId": "list_versions_api_v1_organizations__org_id__documents__document_id__versions_get",
     "role": "member",
     "fr": "Consulter les états et les causes d’échec des versions",
     "en": "Read version status and failure details",
@@ -5138,6 +5240,7 @@
   },
   {
     "id": "read_version_note",
+    "operationId": "read_version_note_api_v1_organizations__org_id__documents__document_id__versions__version__note_get",
     "role": "contributor",
     "fr": "Lire la note privée d’une version et sa révision",
     "en": "Read a private version note and its revision",
@@ -5181,6 +5284,7 @@
   },
   {
     "id": "update_version_note",
+    "operationId": "update_version_note_api_v1_organizations__org_id__documents__document_id__versions__version__note_put",
     "role": "contributor",
     "fr": "Enregistrer, corriger ou retirer une note de version",
     "en": "Save, edit or clear a version note",
@@ -5236,6 +5340,7 @@
   },
   {
     "id": "compare_versions",
+    "operationId": "compare_versions_api_v1_organizations__org_id__documents__document_id__versions__version__compare_get",
     "role": "contributor",
     "fr": "Comparer les passages de deux versions prêtes",
     "en": "Compare passages in two ready versions",
@@ -5303,6 +5408,7 @@
   },
   {
     "id": "open_review_copy",
+    "operationId": "open_review_copy_api_v1_organizations__org_id__documents__document_id__versions__version__review_copy_post",
     "role": "contributor",
     "fr": "Préparer une revue depuis la transcription publiée",
     "en": "Start a review from the published transcript",
@@ -5358,6 +5464,7 @@
   },
   {
     "id": "restore_version",
+    "operationId": "restore_version_api_v1_organizations__org_id__documents__document_id__versions__version__restore_post",
     "role": "contributor",
     "fr": "Restaurer un original dans une nouvelle version",
     "en": "Restore a previous original as a new version",
@@ -5413,6 +5520,7 @@
   },
   {
     "id": "document_reference",
+    "operationId": "document_reference_api_v1_organizations__org_id__documents__document_id__article_link_get",
     "role": "contributor",
     "fr": "Obtenir le lien interne opaque d’une publication accessible",
     "en": "Get an opaque internal link to a readable publication",
@@ -5450,6 +5558,7 @@
   },
   {
     "id": "resolve_reference",
+    "operationId": "resolve_reference_api_v1_organizations__org_id__article_links__reference__get",
     "role": "member",
     "fr": "Ouvrir les passages actuels du document lié",
     "en": "Open current passages from the linked document",
@@ -5499,6 +5608,7 @@
   },
   {
     "id": "parse_article_paste",
+    "operationId": "parse_article_paste_api_v1_organizations__org_id__article_paste_post",
     "role": "contributor",
     "fr": "Nettoyer le HTML du presse-papiers sans créer de brouillon",
     "en": "Clean clipboard HTML without creating a draft",
@@ -5536,6 +5646,7 @@
   },
   {
     "id": "list_article_templates",
+    "operationId": "list_article_templates_api_v1_organizations__org_id__article_templates_get",
     "role": "contributor",
     "fr": "Consulter les quatre modèles de départ dans la langue souhaitée",
     "en": "Read the four starting templates in the requested language",
@@ -5573,6 +5684,7 @@
   },
   {
     "id": "list_drafts",
+    "operationId": "list_drafts_api_v1_organizations__org_id__article_drafts_get",
     "role": "contributor",
     "fr": "Lister ses brouillons accessibles",
     "en": "List your accessible drafts",
@@ -5616,6 +5728,7 @@
   },
   {
     "id": "create_draft",
+    "operationId": "create_draft_api_v1_organizations__org_id__article_drafts_post",
     "role": "contributor",
     "fr": "Créer un brouillon privé avec une première saisie",
     "en": "Create a private draft with the initial text",
@@ -5683,6 +5796,7 @@
   },
   {
     "id": "import_markdown",
+    "operationId": "import_markdown_api_v1_organizations__org_id__article_drafts_markdown_post",
     "role": "contributor",
     "fr": "Créer un brouillon depuis un fichier Markdown autonome",
     "en": "Start a draft from a standalone Markdown file",
@@ -5762,6 +5876,7 @@
   },
   {
     "id": "export_markdown",
+    "operationId": "export_markdown_api_v1_organizations__org_id__article_drafts__draft_id__markdown_get",
     "role": "contributor",
     "fr": "Exporter la révision sauvegardée et ses illustrations dans OUT",
     "en": "Export the saved revision and its illustrations to OUT",
@@ -5805,6 +5920,7 @@
   },
   {
     "id": "read_draft",
+    "operationId": "read_draft_api_v1_organizations__org_id__article_drafts__draft_id__get",
     "role": "contributor",
     "fr": "Relire son brouillon et sa révision",
     "en": "Read your draft and its revision",
@@ -5842,6 +5958,7 @@
   },
   {
     "id": "upload_illustration",
+    "operationId": "upload_illustration_api_v1_organizations__org_id__article_drafts__draft_id__images_post",
     "role": "contributor",
     "fr": "Nettoyer une image et obtenir sa référence Markdown pour cette révision",
     "en": "Normalize an image and obtain its Markdown reference for this revision",
@@ -5915,6 +6032,7 @@
   },
   {
     "id": "draft_illustration",
+    "operationId": "draft_illustration_api_v1_organizations__org_id__article_drafts__draft_id__images__digest__get",
     "role": "contributor",
     "fr": "Lire une image privée du brouillon dans OUT",
     "en": "Read a private draft image into OUT",
@@ -5958,6 +6076,7 @@
   },
   {
     "id": "declare_attachment",
+    "operationId": "declare_attachment_api_v1_organizations__org_id__article_drafts__draft_id__attachments_post",
     "role": "contributor",
     "fr": "Réserver une pièce requise sur la révision sauvegardée",
     "en": "Reserve a required attachment on the saved revision",
@@ -6031,6 +6150,7 @@
   },
   {
     "id": "upload_attachment",
+    "operationId": "upload_attachment_api_v1_organizations__org_id__article_drafts__draft_id__attachments__attachment_id__file_put",
     "role": "contributor",
     "fr": "Envoyer la pièce déclarée et suivre sa validation via Location",
     "en": "Upload the declared file and track validation via Location",
@@ -6092,6 +6212,7 @@
   },
   {
     "id": "attachment_status",
+    "operationId": "attachment_status_api_v1_organizations__org_id__article_drafts__draft_id__attachments__attachment_id__get",
     "role": "contributor",
     "fr": "Vérifier la réception et l’état de la pièce",
     "en": "Check receipt and validation status",
@@ -6135,6 +6256,7 @@
   },
   {
     "id": "approve_attachment",
+    "operationId": "approve_attachment_api_v1_organizations__org_id__article_drafts__draft_id__attachments__attachment_id__approve_post",
     "role": "contributor",
     "fr": "Approuver la transcription de la pièce après vérification",
     "en": "Approve the attachment transcript after checking it",
@@ -6190,6 +6312,7 @@
   },
   {
     "id": "remove_attachment",
+    "operationId": "remove_attachment_api_v1_organizations__org_id__article_drafts__draft_id__attachments__attachment_id__delete",
     "role": "contributor",
     "fr": "Supprimer la pièce et incrémenter la révision",
     "en": "Remove an attachment and increment the revision",
@@ -6239,6 +6362,7 @@
   },
   {
     "id": "preview_attachment",
+    "operationId": "preview_attachment_api_v1_organizations__org_id__article_attachments__attachment_id__get",
     "role": "member",
     "fr": "Consulter les passages de la pièce dans le contexte autorisé",
     "en": "Read attachment passages in the authorized context",
@@ -6312,6 +6436,7 @@
   },
   {
     "id": "download_attachment",
+    "operationId": "download_attachment_api_v1_organizations__org_id__article_attachments__attachment_id__file_get",
     "role": "member",
     "fr": "Télécharger dans OUT un original explicitement partagé",
     "en": "Download an explicitly shared original into OUT",
@@ -6373,6 +6498,7 @@
   },
   {
     "id": "list_reviewers",
+    "operationId": "list_reviewers_api_v1_organizations__org_id__article_drafts__draft_id__reviewers_get",
     "role": "contributor",
     "fr": "Trouver les contributeurs disponibles pour relire cette révision",
     "en": "Find eligible peers to review the saved revision",
@@ -6434,6 +6560,7 @@
   },
   {
     "id": "request_review",
+    "operationId": "request_review_api_v1_organizations__org_id__article_drafts__draft_id__reviews_post",
     "role": "contributor",
     "fr": "Demander à un contributeur de relire une révision",
     "en": "Invite a contributor to review one revision",
@@ -6489,6 +6616,7 @@
   },
   {
     "id": "list_reviews",
+    "operationId": "list_reviews_api_v1_organizations__org_id__article_reviews_get",
     "role": "contributor",
     "fr": "Lister les relectures reçues ou envoyées",
     "en": "List received or sent review requests",
@@ -6538,6 +6666,7 @@
   },
   {
     "id": "read_article_review",
+    "operationId": "read_article_review_api_v1_organizations__org_id__article_reviews__review_id__get",
     "role": "contributor",
     "fr": "Lire la révision partagée et ses commentaires privés",
     "en": "Read the shared revision and its private comments",
@@ -6587,6 +6716,7 @@
   },
   {
     "id": "review_illustration",
+    "operationId": "review_illustration_api_v1_organizations__org_id__article_reviews__review_id__images__digest__get",
     "role": "contributor",
     "fr": "Télécharger une illustration de cette révision dans OUT",
     "en": "Download an illustration of this revision into OUT",
@@ -6630,6 +6760,7 @@
   },
   {
     "id": "comment_article",
+    "operationId": "comment_article_api_v1_organizations__org_id__article_reviews__review_id__comments_post",
     "role": "contributor",
     "fr": "Commenter la révision ou un bloc précis",
     "en": "Comment on the revision or a specific block",
@@ -6691,6 +6822,7 @@
   },
   {
     "id": "close_article_review",
+    "operationId": "close_article_review_api_v1_organizations__org_id__article_reviews__review_id__delete",
     "role": "contributor",
     "fr": "Retirer sa demande et supprimer les commentaires",
     "en": "Withdraw your request and delete its comments",
@@ -6734,6 +6866,7 @@
   },
   {
     "id": "save_draft",
+    "operationId": "save_draft_api_v1_organizations__org_id__article_drafts__draft_id__put",
     "role": "contributor",
     "fr": "Enregistrer le texte et vérifier la révision",
     "en": "Save the text and check the revision",
@@ -6789,6 +6922,7 @@
   },
   {
     "id": "compare_draft",
+    "operationId": "compare_draft_api_v1_organizations__org_id__article_drafts__draft_id__comparison_post",
     "role": "contributor",
     "fr": "Comparer une saisie locale au brouillon privé actuel",
     "en": "Compare local text with the current private draft",
@@ -6844,6 +6978,7 @@
   },
   {
     "id": "copy_draft",
+    "operationId": "copy_draft_api_v1_organizations__org_id__article_drafts__draft_id__copies_post",
     "role": "contributor",
     "fr": "Garder la saisie locale dans un autre brouillon privé",
     "en": "Keep local text in a separate private draft",
@@ -6905,6 +7040,7 @@
   },
   {
     "id": "publish_article",
+    "operationId": "publish_article_api_v1_organizations__org_id__article_drafts__draft_id__publish_post",
     "role": "contributor",
     "fr": "Valider et envoyer le brouillon en indexation",
     "en": "Validate and submit a draft for indexing",
@@ -6954,6 +7090,7 @@
   },
   {
     "id": "read_article",
+    "operationId": "read_article_api_v1_organizations__org_id__documents__document_id__versions__version__article_get",
     "role": "member",
     "fr": "Lire le Markdown de la publication active",
     "en": "Read the active publication as Markdown",
@@ -6997,6 +7134,7 @@
   },
   {
     "id": "article_illustration",
+    "operationId": "article_illustration_api_v1_organizations__org_id__documents__document_id__versions__version__article_images__digest__get",
     "role": "member",
     "fr": "Ouvrir une image publiée dans OUT",
     "en": "Open a published image in OUT",
@@ -7046,6 +7184,7 @@
   },
   {
     "id": "edit_article",
+    "operationId": "edit_article_api_v1_organizations__org_id__documents__document_id__draft_post",
     "role": "contributor",
     "fr": "Préparer ou reprendre une révision privée de l’article",
     "en": "Start or resume a private article revision",
@@ -7095,6 +7234,7 @@
   },
   {
     "id": "discard_draft",
+    "operationId": "discard_draft_api_v1_organizations__org_id__article_drafts__draft_id__delete",
     "role": "contributor",
     "fr": "Abandonner la révision de son brouillon et ses images",
     "en": "Discard the specified revision of your draft and its images",
@@ -7138,6 +7278,7 @@
   },
   {
     "id": "replace_document",
+    "operationId": "replace_document_api_v1_organizations__org_id__documents__document_id__versions_post",
     "role": "contributor",
     "fr": "Indexer une nouvelle version avant publication",
     "en": "Index a replacement before publishing",
@@ -7205,6 +7346,7 @@
   },
   {
     "id": "retry_index",
+    "operationId": "retry_index_api_v1_organizations__org_id__documents__document_id__retry_post",
     "role": "contributor",
     "fr": "Relancer la dernière version après un échec récupérable",
     "en": "Retry the latest version after a recoverable failure",
@@ -7254,6 +7396,7 @@
   },
   {
     "id": "preview_document",
+    "operationId": "preview_document_api_v1_organizations__org_id__documents__document_id__passages_get",
     "role": "member",
     "fr": "Lire les passages de la version publiée",
     "en": "Read passages in the published version",
@@ -7297,6 +7440,7 @@
   },
   {
     "id": "download",
+    "operationId": "download_api_v1_organizations__org_id__documents__document_id__versions__version__file_get",
     "role": "member",
     "fr": "Télécharger le fichier publié dans OUT si l’original est autorisé",
     "en": "Download the published file into OUT when originals are permitted",
@@ -7346,6 +7490,7 @@
   },
   {
     "id": "search",
+    "operationId": "search_api_v1_organizations__org_id__search_post",
     "role": "member",
     "fr": "Chercher des passages par recherche hybride",
     "en": "Find passages with hybrid search",
@@ -7419,6 +7564,7 @@
   },
   {
     "id": "create_search_check",
+    "operationId": "create_search_check_api_v1_organizations__org_id__search_checks_post",
     "role": "contributor",
     "fr": "Enregistrer une question témoin personnelle pour un passage publié",
     "en": "Save a private test question for a published passage",
@@ -7504,6 +7650,7 @@
   },
   {
     "id": "list_search_checks",
+    "operationId": "list_search_checks_api_v1_organizations__org_id__search_checks_get",
     "role": "contributor",
     "fr": "Suivre ses contrôles dans les périmètres toujours accessibles",
     "en": "Track personal checks in scopes that are still accessible",
@@ -7553,6 +7700,7 @@
   },
   {
     "id": "get_search_check",
+    "operationId": "get_search_check_api_v1_organizations__org_id__search_checks__check_id__get",
     "role": "contributor",
     "fr": "Lire sa question témoin et le rang du passage attendu",
     "en": "Read a personal search check and the rank of the expected passage",
@@ -7590,6 +7738,7 @@
   },
   {
     "id": "run_search_check",
+    "operationId": "run_search_check_api_v1_organizations__org_id__search_checks__check_id__runs_post",
     "role": "contributor",
     "fr": "Relancer son contrôle sans changer le périmètre",
     "en": "Run a personal check again with the same scope",
@@ -7633,6 +7782,7 @@
   },
   {
     "id": "delete_search_check",
+    "operationId": "delete_search_check_api_v1_organizations__org_id__search_checks__check_id__delete",
     "role": "contributor",
     "fr": "Supprimer sa question et arrêter le contrôle",
     "en": "Delete a personal test question and stop its check",
@@ -7670,6 +7820,7 @@
   },
   {
     "id": "ask",
+    "operationId": "ask_api_v1_organizations__org_id__answers_post",
     "role": "member",
     "fr": "Poser une question ou continuer une conversation dans son périmètre",
     "en": "Ask a question or continue a conversation in its scope",
@@ -7755,6 +7906,7 @@
   },
   {
     "id": "cited_section",
+    "operationId": "cited_section_api_v1_organizations__org_id__citations__passage_id__section_get",
     "role": "member",
     "fr": "Ouvrir le bloc cité avec au plus quatre voisins de chaque côté sous le même titre",
     "en": "Open the cited block with up to four neighbors on each side under the same heading",
@@ -7792,6 +7944,7 @@
   },
   {
     "id": "cited_references",
+    "operationId": "cited_references_api_v1_organizations__org_id__citations__passage_id__references_post",
     "role": "member",
     "fr": "Suivre les renvois DITA autorisés du bloc dans le lot initial, par dix",
     "en": "Follow the block’s authorized DITA references within the original batch, ten at a time",
@@ -7871,6 +8024,7 @@
   },
   {
     "id": "cited_row",
+    "operationId": "cited_row_api_v1_organizations__org_id__citations__passage_id__row_get",
     "role": "member",
     "fr": "Lire une ligne du même tableau, sur la même feuille, page ou diapositive, par segments",
     "en": "Read a row of the same table, sheet, page or slide in segments",
@@ -7920,6 +8074,7 @@
   },
   {
     "id": "get_citation",
+    "operationId": "get_citation_api_v1_organizations__org_id__citations__passage_id__get",
     "role": "member",
     "fr": "Vérifier le passage cité et son éventuel repère dans l’article",
     "en": "Check the cited passage and its optional article target",
@@ -7957,6 +8112,7 @@
   },
   {
     "id": "list_conversations",
+    "operationId": "list_conversations_api_v1_organizations__org_id__conversations_get",
     "role": "member",
     "fr": "Lister ses conversations privées encore lisibles",
     "en": "List private conversations still readable",
@@ -8000,6 +8156,7 @@
   },
   {
     "id": "get_conversation",
+    "operationId": "get_conversation_api_v1_organizations__org_id__conversations__conversation_id__get",
     "role": "member",
     "fr": "Relire les tours encore accessibles",
     "en": "Read turns that are still accessible",
@@ -8037,6 +8194,7 @@
   },
   {
     "id": "delete_conversation",
+    "operationId": "delete_conversation_api_v1_organizations__org_id__conversations__conversation_id__delete",
     "role": "member",
     "fr": "Effacer sa conversation et les réponses",
     "en": "Delete your conversation and answers",

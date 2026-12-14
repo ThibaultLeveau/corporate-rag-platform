@@ -12,6 +12,8 @@ Dans `/docs/api?lang=fr`, recherchez `examples.transfer`, appuyez sur Tab puis E
 
 Recherchez ensuite `examples.article` et ouvrez [le parcours](../../examples/article.py) dans le guide, sur [ordinateur](article-python-fr-desktop.png) et [mobile](article-python-fr-mobile.png). Avec `make example-article`, vérifiez le conflit de révision, le délai de 15 minutes tant que la modification reste privée puis les 5 minutes dans la seconde édition. L’ancre du titre reste stable. Les deux paragraphes sont conservés. Le retrait de l’équipe coupe l’accès dans la session ouverte.
 
+Dans `/docs/api?lang=fr#guide-interface`, vérifiez les 158 opérations. Choisissez **Action utilisateur** et recherchez `Idempotency-Key` sur [ordinateur](interface-map-fr-desktop.png) et [mobile](interface-map-fr-mobile.png). Remplacez la recherche par **Envoyer la question** et appuyez sur Entrée. Comparez l’identifiant de `ask` au contrat, puis revenez au tableau. Le filtre doit rester en place. Contrôlez séparément les cinq opérations **API uniquement** et la lecture automatique de `health`.
+
 ## 1. Rejouer les requêtes de la version 1.2
 
 Connectez-vous, publiez un TXT sans métadonnées et posez une question P1. Retrouvez le fil et ouvrez sa source. Un client strict accepte le document sans champ de classement vide. Une session fermée ne peut plus le lire. Dans la pile de test, vérifiez également la [compilation du client V1](../../web/check-v1.js) et son [exécution](../../web/compat/consumer.ts). Le même catalogue contient un XLSX lu en texte avec 149 € HT et un scan en attente dont le téléchargement est refusé. Dans l’application actuelle, le classeur conserve son format et ses octets.

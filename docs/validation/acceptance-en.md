@@ -12,6 +12,8 @@ In `/docs/api?lang=en`, search for `examples.transfer`, press Tab then Enter. Ch
 
 Next search for `examples.article` and open the [walkthrough](../../examples/article.py) in the guide on [desktop](article-python-en-desktop.png) and [mobile](article-python-en-mobile.png). Run `make example-article` and check the revision conflict, the 15-minute response time while the edit remains private and 5 minutes in the second edition. The heading anchor stays the same. Both paragraphs survive. Removal from the team ends access in the open session.
 
+In `/docs/api?lang=en#guide-interface`, check all 158 operations. Choose **User action** and search for `Idempotency-Key` on [desktop](interface-map-en-desktop.png) and [mobile](interface-map-en-mobile.png). Replace the search with **Send question** and press Enter. Compare the `ask` identifier with the contract, then return to the table. The filter should persist. Separately check the five **API only** operations and the automatic `health` call.
+
 ## 1. Replay version 1.2 requests
 
 Sign in, publish a TXT file without metadata and ask about P1. Find the conversation and open its source. A strict client accepts the document without empty filing fields. A signed-out session can no longer read it. On the test stack also check the [V1 client build](../../web/check-v1.js) and its [execution](../../web/compat/consumer.ts). The same library contains an XLSX rendered as text with 149 € HT and a pending scan which cannot be downloaded. In the current application the workbook retains its format and bytes.

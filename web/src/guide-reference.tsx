@@ -4,6 +4,9 @@ import operations from "./reference.json";
 export const referenceText = {
   fr: {
     topics: "Guides pratiques",
+    interfaceMap: "Interface et API",
+    mapText:
+      "Retrouvez l’opération d’un écran ou d’une commande. Ouvrez sa fiche pour vérifier les paramètres, les conditions de reprise et l’exemple cURL.",
     prepare: "Préparer les exemples",
     credentials: "Ouvrir une session",
     errors: "Comprendre un refus",
@@ -66,6 +69,9 @@ export const referenceText = {
   },
   en: {
     topics: "Practical guides",
+    interfaceMap: "Interface and API",
+    mapText:
+      "Find the operation behind a screen or control. Open its entry to check parameters, retry conditions and the cURL example.",
     prepare: "Prepare the examples",
     credentials: "Start a session",
     errors: "Understand a denial",

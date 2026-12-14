@@ -2723,7 +2723,7 @@ export const fr: Task[] = [
     second: "Sélectionnez Vérifier à nouveau.",
     caption: "État de disponibilité du service",
     result: "Service disponible confirme l’accès à l’application et à sa base.",
-    fix: "Pour comprendre un code HTTP, ouvrez Guide API et recherchez le code, par exemple 401. Si l’incident persiste, signalez l’heure et le message à l’administrateur, sans mot de passe, clé ou lien d’invitation.",
+    fix: "Pour comprendre un code HTTP, ouvrez Guide API et recherchez le code, par exemple 401. Pour retrouver une commande, ouvrez Interface et API et saisissez son libellé. Si l’incident persiste, signalez l’heure et le message à l’administrateur, sans mot de passe, clé ou lien d’invitation.",
   },
 ];
 export const en: Task[] = [
@@ -5409,6 +5409,6 @@ export const en: Task[] = [
     caption: "Service availability",
     result:
       "Service available confirms access to the application and its database.",
-    fix: "To look up an HTTP code, open API guide and search for the code, for example 401. If the problem persists, report the time and message to your administrator without passwords, keys or invitation links.",
+    fix: "To look up an HTTP code, open API guide and search for the code, for example 401. To look up a control, open Interface and API and enter its label. If the problem persists, report the time and message to your administrator without passwords, keys or invitation links.",
   },
 ];
