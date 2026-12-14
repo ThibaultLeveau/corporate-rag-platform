@@ -14,3 +14,4 @@ services:
     volumes:
       - ./tests/fixtures.py:/app/fixtures.py:ro
       - ./tests/data/columns.pdf:/app/columns.pdf:ro
+      - ./tests/data/scan-tables.pdf:/app/scan-tables.pdf:ro

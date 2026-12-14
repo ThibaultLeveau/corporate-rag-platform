@@ -327,7 +327,13 @@ def inspect_page(
         if isinstance(settings, PageSettings) and settings.force:
             # The rendered page is the only evidence for a forced read.
             texts.clear()
-        grids = pdf_grids.detect(image) if len(texts) >= 4 and not layer.warning else []
+        has_scan = settings.enabled and (regions or not texts)
+        grids = (
+            pdf_grids.detect(image)
+            if (len(texts) >= 4 or has_scan) and not layer.warning
+            else []
+        )
+        ruled: set[pdf_grids.Grid] = set()
         if layer.reread and texts:
             # Text regions that failed validation remain unmasked. A full
             # pass covers suspect lines outside image objects, too.
@@ -343,7 +349,9 @@ def inspect_page(
                 number=number,
                 total=len(document),
                 status=status,
-                chunks=pdf_tables.order(texts, page_label(document, number - 1), grids),
+                chunks=pdf_tables.order(
+                    texts, page_label(document, number - 1), grids, ruled
+                ),
                 scanned=scanned,
                 error=error,
             )
@@ -374,6 +382,9 @@ def inspect_page(
             if used >= settings.page_limit:
                 raise ValueError("parser_limit")
             scanned = True
+            for grid in grids:
+                if grid not in ruled and pdf_grids.clear_rules(image, grid, crop):
+                    ruled.add(grid)
             try:
                 recognized = list(
                     scan(image, number, settings, crop, separate_columns=True)

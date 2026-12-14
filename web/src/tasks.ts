@@ -375,6 +375,34 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "pdf-scan-review",
+    role: "contributor",
+    title: "Relire un tarif numérisé",
+    first:
+      "Dans Documents, importez le PDF Atlas · Scan. Si le rapport demande une validation, choisissez Vérifier le texte.",
+    second:
+      "Dans la liste des passages, choisissez le passage 44. Comparez le montant et la devise de la cellule B2 à la Zone d’origine. Sur mobile, passez de Transcription à Zone d’origine.",
+    caption:
+      "Le tableau 2 de la page 2 donne 149 € HT. La même adresse existe aussi dans les autres tableaux.",
+    result:
+      "Vérifiez aussi les valeurs signalées, les libellés de ligne et les en-têtes. Enregistrez chaque correction puis choisissez Valider la version et confirmez. Les corrections des libellés s’appliquent aux cellules correspondantes.",
+    fix: "Si la grille reste illisible ou sans repère, demandez un scan droit et net avec les bordures et les en-têtes complets. N’approuvez pas un montant incertain.",
+  },
+  {
+    id: "pdf-scan-price",
+    role: "member",
+    title: "Vérifier le montant d’un devis numérisé",
+    first:
+      "Dans Documents, cochez Atlas · Scan, choisissez Interroger la sélection et demandez « Quel est le tarif Pro France 2026 ? ».",
+    second:
+      "Ouvrez Consulter la source 1. Vérifiez la page, le tableau et l’année puis comparez 149 € HT à la zone encadrée.",
+    caption:
+      "La cellule B2 du tableau 2 se trouve sur la page physique 2. Le libellé T-04 figure sur les deux pages.",
+    result:
+      "Choisissez Voir la ligne pour vérifier que Pro France et 12 mois correspondent bien au tarif.",
+    fix: "En aperçu seul, vérifiez la ligne publiée. Si les chiffres ou l’année diffèrent de l’original, indiquez au contributeur la version, la page, le tableau et la cellule.",
+  },
+  {
     id: "pdf-field",
     role: "member",
     title: "Lire la valeur d’un formulaire PDF",
@@ -2586,6 +2614,34 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "pdf-scan-review",
+    role: "contributor",
+    title: "Review a scanned price",
+    first:
+      "In Documents upload the Atlas · Scan PDF. If the report requires approval, choose Review text.",
+    second:
+      "Select passage 44. Compare the amount and currency for cell B2 with Original region. On mobile switch from Transcript to Original region.",
+    caption:
+      "Table 2 on page 2 gives 149 € HT. The same address occurs in the other tables.",
+    result:
+      "Check flagged values, row labels and column headings. Save each correction, choose Approve version and confirm. Label changes apply to the corresponding cells.",
+    fix: "If the table remains hard to read or has no address, request a clear, straight scan with complete borders and headings. Leave uncertain amounts unapproved.",
+  },
+  {
+    id: "pdf-scan-price",
+    role: "member",
+    title: "Verify an amount in a scanned quote",
+    first:
+      "In Documents select Atlas · Scan, choose Ask about selection and ask “What is the Pro France price for 2026?”",
+    second:
+      "Choose Open source 1. Check the page, table and year, then compare 149 € HT with the outlined region.",
+    caption:
+      "Cell B2 in table 2 is on physical page 2. Both pages have the label T-04.",
+    result:
+      "Choose View row to check that Pro France and 12 mois belong to the same price.",
+    fix: "In preview-only mode check the published row. If the figures or the year differ from the original, report the version, page, table and cell to the contributor.",
   },
   {
     id: "pdf-field",

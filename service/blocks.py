@@ -111,7 +111,27 @@ class FormField(Source):
             raise ValueError("Unexpected control state")
 
 
+class GridPosition(Source):
+    table: int = Field(
+        ge=1, le=32, description="One-based ruled grid on the physical page."
+    )
+    row: int = Field(ge=1, le=1200)
+    column: int = Field(ge=1, le=1200)
+    address: str = Field(pattern=r"^[A-Z]{1,3}[1-9][0-9]{0,3}$")
+
+    def model_post_init(self, context: object) -> None:
+        from service.segments import column_name
+
+        if self.address != column_name(self.column) + str(self.row):
+            raise ValueError("Invalid grid address")
+
+
 class Region(Source):
+    grid: GridPosition | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Address of a single transcribed PDF value. The worker binds approved row and column labels before indexing.",
+    )
     field: FormField | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
@@ -160,6 +180,14 @@ class Region(Source):
     corrected: bool = False
 
     def model_post_init(self, context: object) -> None:
+        if self.grid is not None and (
+            self.confidence is None
+            or self.rotation
+            or self.column is not None
+            or self.slide is not None
+            or self.illustration is not None
+        ):
+            raise ValueError("Ambiguous scanned grid")
         if self.field is not None and (
             self.confidence is not None
             or self.slide is not None
@@ -201,7 +229,14 @@ class Cell(Source):
             or self.region.field is not None
             or self.region.slide is not None
             or self.region.illustration is not None
-            or self.region.confidence is not None
+            or (self.region.confidence is not None and self.region.grid is None)
+            or (
+                self.region.grid is not None
+                and (
+                    self.region.grid.address != self.address
+                    or str(self.region.grid.table) != self.table
+                )
+            )
         ):
             raise ValueError("Ambiguous PDF table")
         if (self.slide is None) != (self.block is None):
@@ -331,6 +366,12 @@ class Chunk(Source):
     location: Location | None = None
     body: str = Field(min_length=1, max_length=550)
 
+    @property
+    def region(self) -> Region | None:
+        if isinstance(self.location, Cell):
+            return self.location.region
+        return self.location if isinstance(self.location, Region) else None
+
     def model_post_init(self, context: object) -> None:
         if (
             isinstance(self.location, Region)
@@ -344,6 +385,8 @@ class Chunk(Source):
             and self.page is None
         ):
             raise ValueError("A PDF cell requires a physical page")
+        if isinstance(self.location, Region) and self.location.grid and not self.page:
+            raise ValueError("A scanned cell requires a physical page")
         if isinstance(self.location, Region) and self.location.field is not None:
             control = self.location.field
             if self.page is None or self.body != control.label + "\n" + control.value:

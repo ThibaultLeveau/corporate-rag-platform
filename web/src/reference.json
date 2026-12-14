@@ -2537,7 +2537,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review?offset=0&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review?offset=${PASSAGE_OFFSET:-0}&limit=20\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "submit_review",
@@ -3805,7 +3805,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{title:\"Incident P1\",team_id:env.TEAM_ID} + (if env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:env.SOURCE_BASE64,preview_only:((env.PREVIEW_ONLY // \"false\")|fromjson)} elif env.XLS_BASE64 then {format:\"xls\",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:\"png\",content:env.IMAGE_BASE64} else {format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64),sha256:\"6369b59ab0a44950f0f6eef73fc8bd58efaee1b97541dd4336682b618a84c818\"} end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "if [ -n \"${SOURCE_FILE:-}\" ]; then openssl base64 -A -in \"$SOURCE_FILE\"; fi | jq -Rsc '{title:\"Incident P1\",team_id:env.TEAM_ID} + (if env.SOURCE_FILE or env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:(if env.SOURCE_FILE then . else env.SOURCE_BASE64 end),preview_only:((env.PREVIEW_ONLY // \"false\")|fromjson)} elif env.XLS_BASE64 then {format:\"xls\",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:\"png\",content:env.IMAGE_BASE64} else {format:\"txt\",content:(\"Incident P1 : 15 minutes.\"|@base64),sha256:\"6369b59ab0a44950f0f6eef73fc8bd58efaee1b97541dd4336682b618a84c818\"} end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "list_facets",

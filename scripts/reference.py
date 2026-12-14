@@ -497,7 +497,7 @@ operations = {
         "contributor",
         "Publier un fichier encodé en base64 dans une équipe",
         "Publish a base64-encoded file to a team",
-        '{title:"Incident P1",team_id:env.TEAM_ID} + (if env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:env.SOURCE_BASE64,preview_only:((env.PREVIEW_ONLY // "false")|fromjson)} elif env.XLS_BASE64 then {format:"xls",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:"png",content:env.IMAGE_BASE64} else {'
+        '{title:"Incident P1",team_id:env.TEAM_ID} + (if env.SOURCE_FILE or env.SOURCE_BASE64 then {format:env.SOURCE_FORMAT,content:(if env.SOURCE_FILE then . else env.SOURCE_BASE64 end),preview_only:((env.PREVIEW_ONLY // "false")|fromjson)} elif env.XLS_BASE64 then {format:"xls",content:env.XLS_BASE64} elif env.IMAGE_BASE64 then {format:"png",content:env.IMAGE_BASE64} else {'
         + example_file("txt", "Incident P1 : 15 minutes.")
         + "} end)",
     ),
@@ -1074,7 +1074,7 @@ def generate() -> None:
         if action == "correction_region":
             url = url.replace("$REVISION", "$CORRECTION_REVISION")
         if action == "read_review":
-            url += "?offset=0&limit=20"
+            url += "?offset=${PASSAGE_OFFSET:-0}&limit=20"
         if action == "preview_document":
             url += "?offset=${PASSAGE_OFFSET:-0}"
         if action == "cited_row":
@@ -1110,6 +1110,13 @@ def generate() -> None:
             command += ' -H "Content-Type: application/octet-stream" --data-binary "@$ATTACHMENT_FILE"'
         elif body == "application/octet-stream":
             command += ' -H "Content-Type: application/octet-stream" -H "X-Part-SHA256: $PART_SHA256" --data-binary "@$PART_FILE"'
+        elif action == "upload_document":
+            command = (
+                'if [ -n "${SOURCE_FILE:-}" ]; then openssl base64 -A -in "$SOURCE_FILE"; fi | '
+                + f"jq -Rsc '{body}' | "
+                + command
+                + " --json @-"
+            )
         elif action == "import_markdown":
             command = (
                 'openssl base64 -A -in "$MARKDOWN_FILE" | '

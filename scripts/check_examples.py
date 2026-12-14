@@ -547,6 +547,48 @@ def exercise(folder: Path) -> None:
         ).decode(),
         VERSION="1",
     )
+    # Stream binary input through jq. An encoded scan can exceed the
+    # per-variable limit of the operating system long before the API limit.
+    env.update(
+        SOURCE_FORMAT="pdf",
+        SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / "scan-tables.pdf"),
+    )
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    del env["SOURCE_FORMAT"], env["SOURCE_FILE"]
+    ready("review")
+    env["PASSAGE_OFFSET"] = "40"
+    ready_scan = run("read_review")
+    target = next(
+        item for item in ready_scan["items"] if item["chunk"]["body"] == "149 € HT"
+    )
+    zone = target["chunk"]["location"]
+    assert zone["grid"] == {"table": 2, "row": 2, "column": 2, "address": "B2"}
+    assert target["chunk"]["page"] == 2 and zone["confidence"] is not None
+    env.update(
+        POSITION=str(target["position"]),
+        REVIEW_REVISION=str(ready_scan["revision"]),
+        REVIEW_ACTION="approve",
+    )
+    run("show_region")
+    run("submit_review")
+    ready()
+    result = next(
+        item
+        for item in run("preview_document")
+        if item["position"] == target["position"]
+    )
+    del env["PASSAGE_OFFSET"]
+    assert result["origin"]["method"] == "ocr" and result["location"]["region"] == zone
+    env["PASSAGE_ID"] = result["id"]
+    assert run("get_citation") == result
+    row = run("cited_row")
+    assert [c["cell"]["value"] for c in row["items"]] == [
+        "Pro France",
+        "149 € HT",
+        "12 mois",
+    ]
+    run("delete_document")
+    run("cited_row", 404)
     for fmt in ("pptx", "odp", "ppt", "key", "docx", "odt", "rtf", "doc", "pages"):
         word = fmt in ("docx", "odt", "rtf", "doc", "pages")
         index = 2 if word else 1

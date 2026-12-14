@@ -110,7 +110,7 @@ def test_select_apply_and_replay(operator: TestClient) -> None:
             page_jobs, "parse_page", side_effect=[result(1), result(4)]
         ) as call,
         patch.object(page_jobs, "PAGES_PER_TURN", 1),
-        patch.object(embeddings, "remote") as sent,
+        patch.object(embeddings, "embed") as sent,
         patch.object(generation, "complete") as chat,
     ):
         assert ingestion.process()

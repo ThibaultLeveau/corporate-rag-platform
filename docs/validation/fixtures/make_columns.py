@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12,<3.13"
-# dependencies = ["reportlab==4.4.9", "pypdf==7.3.1", "pillow==13.0.0"]
+# dependencies = ["reportlab==4.4.9", "pypdf==7.3.1", "pillow==13.0.0", "pypdfium2==5.15.2"]
 # ///
 """Build a synthetic, two-column PDF/A-2b reference with printed page labels."""
 
@@ -135,8 +135,10 @@ def build() -> None:
 
 if __name__ == "__main__":
     from make_pdf_fields import agreements
+    from make_pdf_scans import scans
     from make_pdf_tables import prices
 
     build()
     prices()
     agreements()
+    scans()
