@@ -1048,14 +1048,16 @@ def cited_row(
 @router.post(org + "/search")
 def search(org_id: UUID, data: s.Search, db: Db, user: User) -> list[s.Passage]:
     identity.limit("search:" + str(user.id), 30)
-    result = retrieval.interactive(db, visibility(db, org_id, user), user, data)
-    retrieval.verify(
-        db,
-        visibility(db, org_id, user, lock=True),
-        data,
-        {(p.document_id, p.version) for p in result},
-    )
-    return result
+    db.close()
+    with Session(engine) as work:
+        result = retrieval.interactive(work, visibility(work, org_id, user), user, data)
+        retrieval.verify(
+            work,
+            visibility(work, org_id, user, lock=True),
+            data,
+            {(p.document_id, p.version) for p in result},
+        )
+        return result
 
 
 checks = org + "/search-checks"
@@ -1127,9 +1129,23 @@ def delete_search_check(org_id: UUID, check_id: UUID, db: Db, user: User) -> s.D
 
 
 @router.post(org + "/answers")
-def ask(org_id: UUID, data: s.Ask, db: Db, user: User) -> s.Transcript:
+def ask(
+    org_id: UUID,
+    data: s.Ask,
+    db: Db,
+    user: User,
+    key: Annotated[
+        UUID | None,
+        Header(
+            alias="Idempotency-Key",
+            description="Reuse this UUID to recover the same visible turn for this member and organization. A different question, conversation or selection conflicts. While the first request is running, retry later with this key.",
+        ),
+    ] = None,
+) -> s.Transcript:
     identity.limit("ask:" + str(user.id), 15)
-    return assistant.answer_question(db, org_id, user, data)
+    db.close()
+    with Session(engine) as work:
+        return assistant.answer_question(work, org_id, user, data, key)
 
 
 @router.get(chats)

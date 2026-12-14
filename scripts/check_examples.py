@@ -114,6 +114,7 @@ def exercise(folder: Path) -> None:
     def run(name: str, expected: int | None = None, *, replay: bool = False) -> Any:
         entry = entries[name]
         if not replay and name in {
+            "ask",
             "edit_article",
             "upload_illustration",
             "upload_attachment",
@@ -368,9 +369,11 @@ def exercise(folder: Path) -> None:
     assert "support" not in tagged["body"].lower()
     del env["SEARCH_TERM"]
     result = run("ask")
+    assert run("ask", replay=True) == result
     assert result["include_subfolders"] is True and "recursive" not in result
     assert result["document_ids"] == [env["DOCUMENT_ID"]]
     env["CONVERSATION_ID"] = result["id"]
+    run("ask", 409, replay=True)
     env["PASSAGE_ID"] = result["turns"][0]["citations"][0]
     citation = run("get_citation")
     assert "15 minutes" in citation["body"]

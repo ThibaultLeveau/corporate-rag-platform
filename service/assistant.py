@@ -8,7 +8,14 @@ from pydantic import Field, StrictInt, ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import conversations, evidence, generation, identity, retrieval
+from service import (
+    answer_requests,
+    conversations,
+    evidence,
+    generation,
+    identity,
+    retrieval,
+)
 from service import schemas as s
 from service.blocks import Section
 from service.errors import Problem
@@ -163,6 +170,34 @@ def resolve(
 
 
 def answer_question(
+    db: Session,
+    org: UUID,
+    actor: identity.Actor,
+    query: s.Ask,
+    request_id: UUID | None = None,
+) -> s.Transcript:
+    reservation = None
+    if request_id is not None:
+        with db.begin():
+            attempt = answer_requests.reserve(db, org, actor, query, request_id)
+            if isinstance(attempt, s.Transcript):
+                return attempt
+            reservation = attempt
+    try:
+        result = _answer(db, org, actor, query)
+        if reservation is not None:
+            reservation.accept(db, query, result)
+        db.commit()
+        return result
+    except Exception:
+        db.rollback()
+        if reservation is not None:
+            with db.begin():
+                reservation.release(db)
+        raise
+
+
+def _answer(
     db: Session, org: UUID, actor: identity.Actor, query: s.Ask
 ) -> s.Transcript:
     rights = visibility(db, org, actor)
@@ -258,5 +293,10 @@ def answer_question(
         )
     recheck(lock=True)
     return conversations.record(
-        db, visibility(db, org, actor), query, answer, citations, used
+        db,
+        visibility(db, org, actor),
+        query,
+        answer,
+        citations,
+        used,
     )
