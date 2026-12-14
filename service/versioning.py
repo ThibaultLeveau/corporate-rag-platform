@@ -126,15 +126,18 @@ def copy_original(
 ) -> s.Document:
     doc = previous.id
     row = db.execute(
-        text("""SELECT storage,format,size,sha256,disk_original,preview_only,article_layout::text FROM versions v JOIN documents d ON
+        text("""SELECT storage,format,size,sha256,disk_original,preview_only,article_layout::text,state FROM versions v JOIN documents d ON
        (d.org_id,d.id)=(v.org_id,v.document_id)
-       WHERE v.org_id=:org AND number>=first_visible AND document_id=:doc AND number=:number AND state='ready'"""),
+       WHERE v.org_id=:org AND number>=first_visible AND document_id=:doc AND number=:number AND (state='ready' OR
+            (state='failed' AND error='presentation_review' AND format IN ('odp','pptx') AND profile IS NOT NULL))"""),
         {"org": rights.org, "doc": doc, "number": version},
     ).one_or_none()
     if not row:
         raise Problem()
     raw: originals.Original
-    if row.disk_original:
+    # A withdrawn presentation must be parsed afresh from verified bytes. Never copy
+    # its old blocks, corrections, or cached embedding results.
+    if row.disk_original and row.state == "ready":
         raw = originals.Stored(library.FILES / str(row.storage), row.size, row.sha256)
         raw.check()
     else:

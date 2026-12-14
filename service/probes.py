@@ -33,6 +33,11 @@ SELECT = (
      AND p.location->>'kind' IS NOT DISTINCT FROM original.location->>'kind'
      AND p.location->>'address' IS NOT DISTINCT FROM original.location->>'address'
      AND p.location->>'sheet' IS NOT DISTINCT FROM original.location->>'sheet'
+     AND p.location->>'table' IS NOT DISTINCT FROM original.location->>'table'
+     AND p.location->>'slide' IS NOT DISTINCT FROM original.location->>'slide'
+     AND p.location->>'block' IS NOT DISTINCT FROM original.location->>'block'
+     AND p.location->>'number' IS NOT DISTINCT FROM original.location->>'number'
+     AND p.attachment_id IS NOT DISTINCT FROM original.attachment_id
      ORDER BY (p.location IS NOT DISTINCT FROM original.location) DESC,
        (p.page IS NOT DISTINCT FROM original.page) DESC, abs(p.position-original.position),p.position LIMIT 1
  ) matched ON true

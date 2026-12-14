@@ -181,6 +181,17 @@ def duplicate(
         params,
     )
     if to_draft:
+        if doc is not None:
+            db.execute(
+                text("""UPDATE article_attachments a SET
+                   state=CASE WHEN content IS NULL THEN 'failed' ELSE 'pending' END,
+                   error=CASE WHEN content IS NULL THEN 'presentation_review' END,
+                   attempts=0,available=clock_timestamp(),lease=NULL,preview=NULL,checksum=NULL
+                   WHERE a.org_id=:org AND a.draft_id=:target AND lower(a.filename) LIKE ANY(ARRAY['%.odp','%.pptx'])
+                     AND EXISTS (SELECT FROM versions WHERE org_id=:org AND document_id=:doc
+                       AND number=:version AND error='presentation_review')"""),
+                params,
+            )
         db.execute(
             text(
                 "UPDATE article_drafts SET attachment_count=:count WHERE org_id=:org AND id=:target"

@@ -20,6 +20,12 @@ class CellSegment(BaseModel):
 
 
 class CitedRow(BaseModel):
+    slide: int | None = Field(
+        default=None, ge=1, le=300, exclude_if=lambda value: value is None
+    )
+    block: int | None = Field(
+        default=None, ge=1, le=1200, exclude_if=lambda value: value is None
+    )
     sheet: str | None
     table: str | None = Field(
         default=None,
@@ -66,6 +72,8 @@ def read(
               AND p.article_index IS NOT DISTINCT FROM a.article_index
               AND p.location->>'sheet' IS NOT DISTINCT FROM a.location->>'sheet'
               AND p.location->>'table' IS NOT DISTINCT FROM a.location->>'table'
+              AND p.location->>'slide' IS NOT DISTINCT FROM a.location->>'slide'
+              AND p.location->>'block' IS NOT DISTINCT FROM a.location->>'block'
           WHERE a.org_id=:org AND a.id=:passage AND a.document_id=:doc AND a.version=:version
             AND p.location->>'kind'='cell' AND p.location->>'address' ~ :pattern
         )
@@ -92,6 +100,8 @@ def read(
     if offset is None:
         offset = target // limit * limit
     result = CitedRow(
+        slide=anchor.slide,
+        block=anchor.block,
         sheet=anchor.sheet,
         table=anchor.table,
         row=int(row),

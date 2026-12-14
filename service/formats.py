@@ -161,13 +161,16 @@ ODS = Coverage(
 )
 SLIDES = Coverage(
     included=describe(
-        "Texte visible des diapositives et des tableaux", "Visible slide and table text"
+        "Blocs visibles dans l’ordre du diaporama, lignes et cellules de tableau",
+        "Visible blocks in presentation order, table rows and cells",
     ),
     excluded=describe(
         "Diapositives masquées, notes privées et images",
         "Hidden slides, private notes and images",
     ),
-    citation=describe("Numéro de diapositive", "Slide number"),
+    citation=describe(
+        "Diapositive, bloc et cellule du tableau", "Slide, block and table cell"
+    ),
 )
 TABLE = Coverage(
     included=describe(

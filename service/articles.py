@@ -496,16 +496,21 @@ def edit(db: Session, rights: Visibility, doc: UUID, expected: int) -> ArticleDr
         raise Problem("draft_outdated", 409)
     if previous.latest.state == "failed":
         row = db.execute(
-            text("""SELECT pending,size,sha256,author FROM versions
+            text("""SELECT pending,size,sha256,author,error,storage,profile FROM versions
           WHERE org_id=:org AND document_id=:doc AND number=:version AND state='failed'"""),
             params,
         ).one()
         if row.author != rights.user:
             raise Problem()
-        if row.pending is None:
+        if row.error == "presentation_review" and row.profile is not None:
+            # Only the submitter with a current grant can recover the article
+            # body. Its withdrawn attachment is checked again on the draft.
+            raw = originals.read(library.FILES / str(row.storage), row.size, row.sha256)
+        elif row.pending is not None:
+            raw = bytes(row.pending)
+            originals.verify(raw, row.size, row.sha256)
+        else:
             raise Problem("integrity_failed", 503)
-        raw = bytes(row.pending)
-        originals.verify(raw, row.size, row.sha256)
     else:
         _, raw = library.download(db, rights, doc, expected)
     markdown, images = unpack(raw)

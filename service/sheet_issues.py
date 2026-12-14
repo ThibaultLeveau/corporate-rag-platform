@@ -28,6 +28,8 @@ class SheetIssues:
         *,
         repeats: int = 1,
         table: str | None = None,
+        slide: int | None = None,
+        block: int | None = None,
     ) -> None:
         if not columns:
             return
@@ -46,6 +48,8 @@ class SheetIssues:
                     CellIssue(
                         sheet=clean(sheet),
                         table=table,
+                        slide=slide,
+                        block=block,
                         address=column_name(column) + str(number),
                         reason=reason,
                     )

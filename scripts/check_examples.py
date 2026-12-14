@@ -392,6 +392,32 @@ def exercise(folder: Path) -> None:
         else:
             assert row["range"] == "A12:E12" and cell["value"] == "149 € HT"
         run("delete_document")
+    for fmt in ("pptx", "odp"):
+        env["SOURCE_FORMAT"] = fmt
+        env["SOURCE_BASE64"] = base64.b64encode(
+            (Path(os.environ["FILES_DIR"]) / ("rates." + fmt)).read_bytes()
+        ).decode()
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        ready()
+        shown = run("preview_document")
+        assert "MASKED" not in str(shown) and len(shown) == 15
+        env["PASSAGE_ID"] = next(
+            p["id"]
+            for p in shown
+            if p["location"].get("address") == "B2" and p["location"].get("block") == 3
+        )
+        row = run("cited_row")
+        assert (
+            row["slide"] == row["block"] == 3
+            and row["range"] == "A2:C2"
+            and "179 €" not in str(row)
+        )
+        assert [x["cell"]["value"] for x in row["items"]] == [
+            "Pro France",
+            "149 € HT",
+            "12 mois",
+        ]
+        run("delete_document")
     del env["SOURCE_BASE64"], env["SOURCE_FORMAT"]
     env["XLS_BASE64"] = base64.b64encode(
         (Path(os.environ["FILES_DIR"]) / "rates.xls").read_bytes()

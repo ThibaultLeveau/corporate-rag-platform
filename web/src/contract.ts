@@ -2505,6 +2505,8 @@ export interface components {
     Cell: {
       /** Address */
       address: string;
+      /** Block */
+      block?: number | null;
       /** Heading */
       heading?: string | null;
       /**
@@ -2516,6 +2518,8 @@ export interface components {
       label?: string | null;
       /** Sheet */
       sheet?: string | null;
+      /** Slide */
+      slide?: number | null;
       /** Table */
       table?: string | null;
       /** Value */
@@ -2527,6 +2531,8 @@ export interface components {
       address: string;
       /** Attachment Id */
       attachment_id?: string | null;
+      /** Block */
+      block?: number | null;
       /**
        * Reason
        * @enum {string}
@@ -2534,6 +2540,8 @@ export interface components {
       reason: "missing" | "error";
       /** Sheet */
       sheet: string;
+      /** Slide */
+      slide?: number | null;
       /** Table */
       table?: string | null;
     };
@@ -2658,6 +2666,8 @@ export interface components {
     };
     /** CitedRow */
     CitedRow: {
+      /** Block */
+      block?: number | null;
       /** Items */
       items: components["schemas"]["CellSegment"][];
       /** Offset */
@@ -2671,6 +2681,8 @@ export interface components {
       row: number;
       /** Sheet */
       sheet: string | null;
+      /** Slide */
+      slide?: number | null;
       /** Table */
       table?: string | null;
       /**
@@ -5051,6 +5063,8 @@ export interface components {
     };
     /** Slide */
     Slide: {
+      /** Block */
+      block?: number | null;
       /**
        * @description discriminator enum property added by openapi-typescript
        * @enum {string}
@@ -24652,7 +24666,10 @@ export const documentFormats = [
   },
   {
     adapter: "ooxml",
-    citation: { en: "Slide number", fr: "Numéro de diapositive" },
+    citation: {
+      en: "Slide, block and table cell",
+      fr: "Diapositive, bloc et cellule du tableau",
+    },
     container: "package",
     dependencies: ["defusedxml"],
     excluded: {
@@ -24662,8 +24679,8 @@ export const documentFormats = [
     extensions: ["pptx"],
     group: "office",
     included: {
-      en: "Visible slide and table text",
-      fr: "Texte visible des diapositives et des tableaux",
+      en: "Visible blocks in presentation order, table rows and cells",
+      fr: "Blocs visibles dans l’ordre du diaporama, lignes et cellules de tableau",
     },
     media_type:
       "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -24710,7 +24727,10 @@ export const documentFormats = [
   },
   {
     adapter: "odf",
-    citation: { en: "Slide number", fr: "Numéro de diapositive" },
+    citation: {
+      en: "Slide, block and table cell",
+      fr: "Diapositive, bloc et cellule du tableau",
+    },
     container: "package",
     dependencies: ["defusedxml"],
     excluded: {
@@ -24720,8 +24740,8 @@ export const documentFormats = [
     extensions: ["odp"],
     group: "office",
     included: {
-      en: "Visible slide and table text",
-      fr: "Texte visible des diapositives et des tableaux",
+      en: "Visible blocks in presentation order, table rows and cells",
+      fr: "Blocs visibles dans l’ordre du diaporama, lignes et cellules de tableau",
     },
     media_type: "application/vnd.oasis.opendocument.presentation",
     preview: "slide",

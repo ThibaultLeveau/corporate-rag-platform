@@ -1251,6 +1251,19 @@
             "title": "Address",
             "type": "string"
           },
+          "block": {
+            "anyOf": [
+              {
+                "maximum": 1200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
           "heading": {
             "anyOf": [
               {
@@ -1292,6 +1305,19 @@
               }
             ],
             "title": "Sheet"
+          },
+          "slide": {
+            "anyOf": [
+              {
+                "maximum": 300.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slide"
           },
           "table": {
             "anyOf": [
@@ -1340,6 +1366,19 @@
             ],
             "title": "Attachment Id"
           },
+          "block": {
+            "anyOf": [
+              {
+                "maximum": 1200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
           "reason": {
             "enum": [
               "missing",
@@ -1353,6 +1392,19 @@
             "minLength": 1,
             "title": "Sheet",
             "type": "string"
+          },
+          "slide": {
+            "anyOf": [
+              {
+                "maximum": 300.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slide"
           },
           "table": {
             "anyOf": [
@@ -1771,6 +1823,19 @@
       },
       "CitedRow": {
         "properties": {
+          "block": {
+            "anyOf": [
+              {
+                "maximum": 1200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/CellSegment"
@@ -1802,6 +1867,19 @@
               }
             ],
             "title": "Sheet"
+          },
+          "slide": {
+            "anyOf": [
+              {
+                "maximum": 300.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slide"
           },
           "table": {
             "anyOf": [
@@ -8341,6 +8419,19 @@
       "Slide": {
         "additionalProperties": false,
         "properties": {
+          "block": {
+            "anyOf": [
+              {
+                "maximum": 1200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
           "kind": {
             "const": "slide",
             "default": "slide",
@@ -29946,8 +30037,8 @@
           {
             "adapter": "ooxml",
             "citation": {
-              "en": "Slide number",
-              "fr": "Num\u00e9ro de diapositive"
+              "en": "Slide, block and table cell",
+              "fr": "Diapositive, bloc et cellule du tableau"
             },
             "container": "package",
             "dependencies": [
@@ -29962,8 +30053,8 @@
             ],
             "group": "office",
             "included": {
-              "en": "Visible slide and table text",
-              "fr": "Texte visible des diapositives et des tableaux"
+              "en": "Visible blocks in presentation order, table rows and cells",
+              "fr": "Blocs visibles dans l\u2019ordre du diaporama, lignes et cellules de tableau"
             },
             "media_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
             "preview": "slide",
@@ -30024,8 +30115,8 @@
           {
             "adapter": "odf",
             "citation": {
-              "en": "Slide number",
-              "fr": "Num\u00e9ro de diapositive"
+              "en": "Slide, block and table cell",
+              "fr": "Diapositive, bloc et cellule du tableau"
             },
             "container": "package",
             "dependencies": [
@@ -30040,8 +30131,8 @@
             ],
             "group": "office",
             "included": {
-              "en": "Visible slide and table text",
-              "fr": "Texte visible des diapositives et des tableaux"
+              "en": "Visible blocks in presentation order, table rows and cells",
+              "fr": "Blocs visibles dans l\u2019ordre du diaporama, lignes et cellules de tableau"
             },
             "media_type": "application/vnd.oasis.opendocument.presentation",
             "preview": "slide",
