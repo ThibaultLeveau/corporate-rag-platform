@@ -242,7 +242,13 @@ Migration 0018 adds four formats to versions. The isolated parser still enforces
 - For RTF 1, the reader retains text, line breaks and Unicode escapes with a maximum nesting depth of 128. It skips common fields, objects, images, deletions and hidden groups. ANSI 1252 and 1250, Latin-1 and Mac Roman are supported. Export unusual files as UTF-8. Exclusions during indexing do not remove content from the downloadable original.
 
 <!-- excel -->
-## Excel workbooks
+## Excel and Numbers workbooks
+
+**Numbers and migration 0051.** Pause writes, back up the database and originals together, run `alembic upgrade head`, then restart the API and worker on matching versions. Check health and the registry, then import `tests/data/atlas.numbers` in isolation. Ask for the France Pro price for 2026. Verify 149 € in D12 of the France table and a row A12:F12 without column C or the Belgian price. Running `alembic downgrade 0050` refuses versions, article attachments or outstanding imports of this type. In that case restore both backups and their matching images in a new instance and verify permissions again.
+
+The reader follows the active document’s sheets and tables. It skips hidden sheets, hidden rows and columns, comments and previews. Each table starts at A1. The passage and row must match on sheet, table, attachment, version, document and organization. Storage v5 cells use saved results without executing formulas. Dates and common units are normalized. Custom or conditional formatting is not reproduced. Never rely on formatting to hide sensitive data. Publish a redacted export or restrict original access with preview only.
+
+The isolated process handles single files up to 8 MiB. Limits are 1,500 ZIP entries, 32 MiB after ZIP, 32 MiB after Snappy and 50,000 IWA objects. For `parser_limit`, split the file into self-contained sheets. For `encrypted`, request an authorized unencrypted copy. For `invalid_file`, check for duplicate table names, hidden data, active filters, categories and pivot tables. Export only the values to disclose in a new simple table. Legacy formats and objects requiring reconstruction from changes are unsupported.
 
 **XLSB and migration 0050.** Stop the API and worker, back up the database and originals together, then run `alembic upgrade head`. Restart both services on matching code and check health, the registry and the sample file. Expect a ready version with two cell errors and a verifiable price on Tarifs 2026. To return to 0049, stop writes. Downgrade refuses existing versions, attachments or pending imports of this format. In that case restore the previous volumes and matching images together. Never delete publications to force a downgrade.
 

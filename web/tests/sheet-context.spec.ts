@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { fr, en } from "../src/i18n";
 
-for (const format of ["xlsx", "xlsb"]) {
+for (const format of ["xlsx", "xlsb", "numbers"]) {
   test(
     "Find a price on the right sheet and open the cited row · " + format,
     async ({ page, request }, info) => {
@@ -12,10 +12,11 @@ for (const format of ["xlsx", "xlsb"]) {
 
       const french = project.startsWith("fr");
       const t = french ? fr : en;
+      const apple = format === "numbers";
       const binary = format === "xlsb";
       const domain =
         project +
-        (binary ? ".binaryprices." : ".prices.") +
+        (apple ? ".appleprices." : binary ? ".binaryprices." : ".prices.") +
         "atlas.example.com";
       const label = (name: string) => page.getByLabel(name, { exact: true });
       const button = (name: string) =>
@@ -42,8 +43,11 @@ for (const format of ["xlsx", "xlsb"]) {
           expect(
             await node.evaluate((el) => el.clientWidth >= el.scrollWidth),
           ).toBe(true);
-        if (process.env.CAPTURE && (!binary || name === "sheet-row")) {
-          if (binary) name = "xlsb-row";
+        if (
+          process.env.CAPTURE &&
+          (format === "xlsx" || name === "sheet-row")
+        ) {
+          if (apple || binary) name = format + "-row";
           await page.screenshot({
             path: "public/guide/" + name + "-" + project + ".png",
             animations: "disabled",
@@ -59,21 +63,27 @@ for (const format of ["xlsx", "xlsb"]) {
       ).toBeVisible();
       const user = await (await page.request.get("/api/v1/session")).json();
       const book = readFileSync(process.env.FILES_DIR + "/prices." + format);
-      const title = binary
+      const title = apple
         ? french
-          ? "Tarifs Atlas · XLSB"
-          : "Atlas rates · XLSB"
-        : french
-          ? "Catalogue Atlas"
-          : "Atlas catalogue";
+          ? "Tarifs Atlas · Numbers"
+          : "Atlas rates · Numbers"
+        : binary
+          ? french
+            ? "Tarifs Atlas · XLSB"
+            : "Atlas rates · XLSB"
+          : french
+            ? "Catalogue Atlas"
+            : "Atlas catalogue";
       await nav(t.documents);
       await button(t.import).press("Enter");
       await label(t.audience).selectOption({ label: t.team + " · API" });
       await label(t.files).setInputFiles({
         name: title + "." + format,
-        mimeType: binary
-          ? "application/vnd.ms-excel.sheet.binary.macroEnabled.12"
-          : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        mimeType: apple
+          ? "application/vnd.apple.numbers"
+          : binary
+            ? "application/vnd.ms-excel.sheet.binary.macroEnabled.12"
+            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         buffer: book,
       });
       const control = dialog.getByRole("checkbox", { name: t.previewOnly });
@@ -111,48 +121,61 @@ for (const format of ["xlsx", "xlsb"]) {
           (await page.request.get(doc + "/versions/1/file" + suffix)).status(),
         ).toBe(404);
       }
-      await button(title).press("Enter");
-      await button(t.catalogueProcessing).press("Enter");
-      const warnings = dialog.locator(".cellIssues");
-      await warnings.locator("summary").press("Enter");
-      await expect(warnings).toContainText("Tarifs 2026 · F12");
-      await expect(
-        warnings.getByText(binary ? t.diagCellError : t.diagNoValue),
-      ).toHaveCount(2);
-      await expect(warnings).not.toContainText(/MASKED|2027|100\+200/);
-      await expect(warnings).toBeInViewport({ ratio: 1 });
-      await capture("sheet-issues");
-      await page.keyboard.press("Escape");
-      await expect(dialog).toHaveCount(0);
+      if (!apple) {
+        await button(title).press("Enter");
+        await button(t.catalogueProcessing).press("Enter");
+        const warnings = dialog.locator(".cellIssues");
+        await warnings.locator("summary").press("Enter");
+        await expect(warnings).toContainText("Tarifs 2026 · F12");
+        await expect(
+          warnings.getByText(binary ? t.diagCellError : t.diagNoValue),
+        ).toHaveCount(2);
+        await expect(warnings).not.toContainText(/MASKED|2027|100\+200/);
+        await expect(warnings).toBeInViewport({ ratio: 1 });
+        await capture("sheet-issues");
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
+      }
       await nav(t.assistant);
-      const question = french
-        ? "Quel est le tarif Pro 2026 ?"
-        : "What is the Pro price for 2026?";
+      const question = apple
+        ? french
+          ? "Quel est le tarif Pro France 2026 ?"
+          : "What is the France Pro price for 2026?"
+        : french
+          ? "Quel est le tarif Pro 2026 ?"
+          : "What is the Pro price for 2026?";
+      const price = apple ? "149 €" : "149 € HT";
       await label(t.question).fill(question);
       await label(t.question).press("Enter");
-      await expect(page.locator(".answer")).toContainText("149 € HT");
+      await expect(page.locator(".answer")).toContainText(price);
       await expect(page.locator(".cite")).toHaveCount(1);
       await button(t.seeSource + " 1").press("Enter");
-      await expect(dialog).toContainText("Tarifs 2026 · " + t.cell + " D12");
+      await expect(dialog).toContainText(
+        "Tarifs 2026 · " + (apple ? "France · " : "") + t.cell + " D12",
+      );
       await expect(dialog.getByRole("rowheader")).toHaveText("Pro");
-      await expect(dialog.getByRole("cell")).toHaveText("149 € HT");
+      await expect(dialog.getByRole("cell")).toHaveText(price);
       await expect(dialog).toContainText(t.previewOnly);
       await expect(dialog.getByRole("link")).toHaveCount(0);
       await button(t.viewRow).focus();
       await capture("sheet-source");
       await button(t.viewRow).press("Enter");
       const row = dialog.locator(".sheetRow");
-      await expect(row).toContainText("A12:E12");
+      await expect(row).toContainText(apple ? "A12:F12" : "A12:E12");
       const target = row.locator("tr[aria-current]");
       await expect(target).toBeFocused();
       await expect(target).toBeInViewport({ ratio: 1 });
       await expect(target.getByRole("rowheader")).toHaveText("D12");
       await expect(target.getByRole("cell")).toHaveText([
         "Tarif / Price",
-        "149 € HT",
+        price,
       ]);
       await expect(row).toContainText("2026-01-01");
-      await expect(row).not.toContainText(/MASKED|119 €|999 €|C12|F12/);
+      await expect(row).not.toContainText(
+        /MASKED|119 €|999 €|C12|Belgique|179 €|955 €/,
+      );
+      if (apple) await expect(row).toContainText("15 %");
+      else await expect(row).not.toContainText("F12");
       await capture("sheet-row");
       await button(t.closeRow).press("Enter");
       await expect(row).toHaveCount(0);
@@ -165,7 +188,7 @@ for (const format of ["xlsx", "xlsb"]) {
       expect(revocation.ok()).toBeTruthy();
       await page.evaluate(() => window.dispatchEvent(new Event("focus")));
       await expect(page.locator(".sheetRow")).toHaveCount(0);
-      await expect(page.getByText("149 € HT", { exact: false })).toHaveCount(0);
+      await expect(page.getByText(price, { exact: false })).toHaveCount(0);
     },
   );
 }

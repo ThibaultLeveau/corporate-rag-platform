@@ -220,7 +220,9 @@ export function sourceLabel(
 ) {
   const loc = value.location;
   if (loc?.kind === "cell")
-    return [loc.sheet, t.cell + " " + loc.address].filter(Boolean).join(" · ");
+    return [loc.sheet, loc.table, t.cell + " " + loc.address]
+      .filter(Boolean)
+      .join(" · ");
   if (loc?.kind === "slide") return t.slide + " " + number(loc.number);
   if (loc?.kind === "lines")
     return loc.start === loc.end

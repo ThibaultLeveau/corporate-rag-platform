@@ -68,6 +68,7 @@ function CellReport({
             key={JSON.stringify([
               issue.attachment_id,
               issue.sheet,
+              issue.table,
               issue.address,
             ])}
           >
@@ -77,7 +78,9 @@ function CellReport({
                   {files?.[issue.attachment_id] ?? issue.attachment_id}
                 </small>
               )}
-              {issue.sheet} · {issue.address}
+              {[issue.sheet, issue.table, issue.address]
+                .filter(Boolean)
+                .join(" · ")}
             </dt>
             <dd>
               {issue.reason === "missing" ? t.diagNoValue : t.diagCellError}
