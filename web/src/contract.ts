@@ -3008,6 +3008,7 @@ export interface components {
         | "htm"
         | "eml"
         | "msg"
+        | "mbox"
         | "epub"
         | "xhtml"
         | "rtf"
@@ -3522,6 +3523,7 @@ export interface components {
         | "htm"
         | "eml"
         | "msg"
+        | "mbox"
         | "epub"
         | "xhtml"
         | "rtf"
@@ -4035,6 +4037,7 @@ export interface components {
         | "htm"
         | "eml"
         | "msg"
+        | "mbox"
         | "epub"
         | "xhtml"
         | "rtf"
@@ -4701,6 +4704,7 @@ export interface components {
         | "htm"
         | "eml"
         | "msg"
+        | "mbox"
         | "epub"
         | "xhtml"
         | "rtf"
@@ -4798,6 +4802,7 @@ export interface components {
         | "htm"
         | "eml"
         | "msg"
+        | "mbox"
         | "epub"
         | "xhtml"
         | "rtf"
@@ -5820,6 +5825,7 @@ export interface components {
         | "htm"
         | "eml"
         | "msg"
+        | "mbox"
         | "epub"
         | "xhtml"
         | "rtf"
@@ -6042,6 +6048,7 @@ export interface components {
         | "htm"
         | "eml"
         | "msg"
+        | "mbox"
         | "epub"
         | "xhtml"
         | "rtf"
@@ -12229,6 +12236,7 @@ export interface operations {
               | "htm"
               | "eml"
               | "msg"
+              | "mbox"
               | "epub"
               | "xhtml"
               | "rtf"
@@ -21479,6 +21487,7 @@ export interface operations {
               | "htm"
               | "eml"
               | "msg"
+              | "mbox"
               | "epub"
               | "xhtml"
               | "rtf"
@@ -26048,6 +26057,28 @@ export const documentFormats = [
       fr: "Objet, auteur, date, corps texte ou HTML nettoyé et pièces lisibles avec leurs propres repères",
     },
     media_type: "application/vnd.ms-outlook",
+    preview: "text",
+    supports_ocr: true,
+  },
+  {
+    adapter: "mail",
+    citation: {
+      en: "Message, part, attachment number and name, then the source location",
+      fr: "Message, partie, numéro et nom de la pièce, puis repère interne",
+    },
+    container: "message",
+    dependencies: ["defusedxml", "tinycss2"],
+    excluded: {
+      en: "Transport envelopes and recipients excluded. Length-based mailboxes and ambiguous separators rejected. Export as EML when unsure.",
+      fr: "Enveloppes de transport et destinataires exclus. Boîtes à longueur déclarée ou séparateurs ambigus refusés. Exportez en EML en cas de doute.",
+    },
+    extensions: ["mbox"],
+    group: "web",
+    included: {
+      en: "MBOX with From separators, up to 100 messages, 24 attachments per message and 64 overall. Subject, author, date, body and readable attachments.",
+      fr: "MBOX avec séparateurs From, jusqu’à 100 messages, 24 pièces par message et 64 au total. Objet, auteur, date, corps et pièces lisibles.",
+    },
+    media_type: "application/mbox",
     preview: "text",
     supports_ocr: true,
   },

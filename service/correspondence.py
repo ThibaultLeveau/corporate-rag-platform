@@ -64,25 +64,57 @@ def file_bytes(file: Enclosure) -> tuple[str, FileType, bytes]:
     return name, fmt, raw
 
 
-def read(fmt: str, data: bytes) -> Envelope:
+def messages(fmt: str, data: bytes) -> Iterator[Envelope]:
     if fmt == "eml":
         from service import rfc822
 
-        return rfc822.read(data)
-    if fmt == "msg":
+        yield rfc822.read(data)
+    elif fmt == "msg":
         from service import outlook
 
-        return outlook.read(data)
-    raise ValueError("invalid_file")
+        yield outlook.read(data)
+    elif fmt == "mbox":
+        from service import mbox
+
+        yield from mbox.messages(data)
+    else:
+        raise ValueError("invalid_file")
+
+
+def chunks(fmt: str, data: bytes, settings: CaptureSettings) -> Iterator[Chunk]:
+    pages = settings.page_limit
+    files = 0
+    for number, mail in enumerate(messages(fmt, data), 1):
+        files += len(mail.files)
+        if files > 64:
+            raise ValueError("parser_limit")
+        scanned: set[tuple[int, int | None]] = set()
+        for chunk in message_chunks(mail, number, limited(settings, pages)):
+            region = chunk.region
+            if (
+                region
+                and region.confidence is not None
+                and region.mail
+                and region.mail.attachment
+            ):
+                scanned.add((region.mail.attachment.number, chunk.page))
+            yield chunk
+        pages -= len(scanned)
+
+
+def limited(settings: CaptureSettings, pages: int) -> CaptureSettings:
+    return settings.model_copy(
+        update={"page_limit": max(1, pages), "enabled": settings.enabled and pages > 0}
+    )
 
 
 def preview_part(
     fmt: str, data: bytes, message: int, number: int
 ) -> tuple[FileType, bytes]:
-    if message != 1:
-        raise ValueError("invalid_file")
-    mail = read(fmt, data)
-    if not 1 <= number <= len(mail.files):
+    mail = next(
+        (m for pos, m in enumerate(messages(fmt, data), 1) if pos == message), None
+    )
+    if mail is None or not 1 <= number <= len(mail.files):
         raise ValueError("invalid_file")
     _, kind, raw = file_bytes(mail.files[number - 1])
     return kind, raw
@@ -158,12 +190,7 @@ def message_chunks(
             info, items = attachment(
                 file,
                 i,
-                settings.model_copy(
-                    update={
-                        "page_limit": max(1, pages),
-                        "enabled": settings.enabled and pages > 0,
-                    }
-                ),
+                limited(settings, pages),
             )
         except (MemoryError, RecursionError) as error:
             raise ValueError("parser_limit") from error

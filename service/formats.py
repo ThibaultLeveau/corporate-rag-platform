@@ -69,6 +69,7 @@ FileType = Literal[
     "htm",
     "eml",
     "msg",
+    "mbox",
     "epub",
     "xhtml",
     "rtf",
@@ -873,6 +874,25 @@ RULES = (
         dependencies=("olefile", "defusedxml", "tinycss2"),
         supports_ocr=True,
         **MAIL.model_dump(),
+    ),
+    FormatRule(
+        extensions=("mbox",),
+        group="web",
+        adapter="mail",
+        media_type="application/mbox",
+        container="message",
+        preview="text",
+        dependencies=("defusedxml", "tinycss2"),
+        supports_ocr=True,
+        included=describe(
+            "MBOX avec séparateurs From, jusqu’à 100 messages, 24 pièces par message et 64 au total. Objet, auteur, date, corps et pièces lisibles.",
+            "MBOX with From separators, up to 100 messages, 24 attachments per message and 64 overall. Subject, author, date, body and readable attachments.",
+        ),
+        excluded=describe(
+            "Enveloppes de transport et destinataires exclus. Boîtes à longueur déclarée ou séparateurs ambigus refusés. Exportez en EML en cas de doute.",
+            "Transport envelopes and recipients excluded. Length-based mailboxes and ambiguous separators rejected. Export as EML when unsure.",
+        ),
+        citation=MAIL.citation,
     ),
     FormatRule(
         extensions=("epub",),
