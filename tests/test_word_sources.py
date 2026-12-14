@@ -107,6 +107,9 @@ def changed(fmt: str, filename: str, before: str, after: str) -> bytes:
         "htm",
         "xhtml",
         "epub",
+        "adoc",
+        "asciidoc",
+        "rst",
     ],
 )
 @pytest.mark.parametrize("question", [FR, EN])
@@ -173,6 +176,15 @@ def test_scoped_section(
     if fmt in ("txt", "md", "html", "htm", "xhtml", "epub"):
         assert data["location"]["lines"] == {"kind": "lines", "start": 11, "end": 11}
         assert context["items"][2]["lines"]["start"] == 13
+        assert "VDD_IO" not in str(context)
+    if fmt in ("adoc", "asciidoc", "rst"):
+        line = 15 if fmt == "rst" else 14
+        assert data["location"]["lines"] == {
+            "kind": "lines",
+            "start": line,
+            "end": line,
+        }
+        assert context["items"][2]["lines"]["start"] == line + 2
         assert "VDD_IO" not in str(context)
     if fmt == "epub":
         assert context["anchor"]["chapter"] == 2

@@ -9,7 +9,7 @@ from pydantic import Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import quotas
+from service import formats, quotas
 from service import schemas as s
 from service.errors import Problem
 
@@ -182,16 +182,18 @@ def duplicate(
     )
     if to_draft:
         if doc is not None:
+            documents = ["%." + ext for ext in formats.REVIEW_DOCUMENTS]
+            slides = ["%." + ext for ext in formats.REVIEW_PRESENTATIONS]
             db.execute(
                 text("""UPDATE article_attachments a SET
                    state=CASE WHEN content IS NULL THEN 'failed' ELSE 'pending' END,
                    error=CASE WHEN content IS NULL THEN
-                     CASE WHEN lower(a.filename) LIKE ANY(ARRAY['%.docx','%.odt','%.rtf','%.xml','%.dita','%.ditamap','%.md','%.html','%.htm','%.xhtml','%.epub']) THEN 'document_review' ELSE 'presentation_review' END END,
+                     CASE WHEN lower(a.filename) LIKE ANY(:documents) THEN 'document_review' ELSE 'presentation_review' END END,
                    attempts=0,available=clock_timestamp(),lease=NULL,preview=NULL,checksum=NULL
-                   WHERE a.org_id=:org AND a.draft_id=:target AND lower(a.filename) LIKE ANY(ARRAY['%.odp','%.pptx','%.odt','%.docx','%.rtf','%.xml','%.dita','%.ditamap','%.md','%.html','%.htm','%.xhtml','%.epub'])
+                   WHERE a.org_id=:org AND a.draft_id=:target AND lower(a.filename) LIKE ANY(:review)
                      AND EXISTS (SELECT FROM versions WHERE org_id=:org AND document_id=:doc
                        AND number=:version AND error IN ('presentation_review','document_review'))"""),
-                params,
+                {**params, "documents": documents, "review": documents + slides},
             )
         db.execute(
             text(

@@ -31,13 +31,15 @@ def withdraw(fmt: str = "docx") -> None:
     )
     if fmt in ("html", "htm", "xhtml", "epub"):
         module = "0065_web_chapters"
+    if fmt in ("rst", "adoc"):
+        module = "0066_handbooks"
     migration = import_module("migrations.versions." + module)
     with engine.begin() as conn:
         migration.recheck(conn)
 
 
 @pytest.mark.parametrize(
-    "fmt", ["odt", "docx", "rtf", "md", "html", "htm", "xhtml", "epub"]
+    "fmt", ["odt", "docx", "rtf", "md", "html", "htm", "xhtml", "epub", "rst", "adoc"]
 )
 def test_restore_from_bytes_cannot_restore_old_evidence(
     operator: TestClient, fmt: str
@@ -86,7 +88,7 @@ def test_restore_from_bytes_cannot_restore_old_evidence(
     assert owner.get(org + "/conversations").json() == []
 
 
-@pytest.mark.parametrize("fmt", ["rtf", "odt", "md", "html", "epub"])
+@pytest.mark.parametrize("fmt", ["rtf", "odt", "md", "html", "epub", "rst", "adoc"])
 @pytest.mark.parametrize("downloadable", [True, False])
 def test_withdraw_sealed_and_unsealed_word_files(
     operator: TestClient, downloadable: bool, fmt: str

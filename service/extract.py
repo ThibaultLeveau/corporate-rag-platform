@@ -192,6 +192,14 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
             from service import markup
 
             yield from markup.xml(text)
+        elif adapter == "asciidoc":
+            from service import asciidoc, handbook
+
+            yield from handbook.read(text, asciidoc.blocks)
+        elif adapter == "rst":
+            from service import handbook, rest_text
+
+            yield from handbook.read(text, rest_text.blocks)
         elif adapter == "markdown":
             from service import markdown_source
 

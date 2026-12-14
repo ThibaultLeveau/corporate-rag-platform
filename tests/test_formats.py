@@ -70,6 +70,7 @@ SAMPLES = {
     "log": b"INFO Atlas",
     "rst": b"Atlas\n=====",
     "adoc": b"= Atlas",
+    "asciidoc": document("asciidoc"),
     "sh": b"echo Atlas",
     "py": b'raise RuntimeError("Atlas")',
     "sql": b"SELECT 'Atlas';",

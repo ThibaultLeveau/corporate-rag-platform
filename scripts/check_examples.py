@@ -456,7 +456,8 @@ def exercise(folder: Path) -> None:
         ]
         run("delete_document")
     del env["SOURCE_BASE64"]
-    for fmt in ("txt", "md", "html", "htm", "xhtml", "epub"):
+    for fmt in ("txt", "md", "html", "htm", "xhtml", "epub", "rst", "adoc", "asciidoc"):
+        handbook = fmt in ("rst", "adoc", "asciidoc")
         env.update(
             SOURCE_FORMAT=fmt,
             VERSION="1",
@@ -469,23 +470,27 @@ def exercise(folder: Path) -> None:
         env["PASSAGE_OFFSET"] = "17" if fmt == "epub" else "0"
         shown = run("preview_document")
         del env["PASSAGE_OFFSET"]
-        assert len(shown) == {"txt": 12, "md": 16}.get(fmt, 17) and "MASKED" not in str(
-            shown
-        )
+        assert len(shown) == {"txt": 12, "md": 16}.get(
+            fmt, 16 if handbook else 17
+        ) and "MASKED" not in str(shown)
         env["PASSAGE_ID"] = shown[5]["id"]
         proof = run("get_citation")
         assert proof["body"] == "Support P1 sous 15 minutes."
         result = run("cited_section")
         assert result["anchor"] == proof["location"]
-        assert result["anchor"]["lines"] == {"kind": "lines", "start": 11, "end": 11}
-        assert [row["lines"]["start"] for row in result["items"]] == [
-            9 if fmt in ("txt", "md") else 10,
-            11,
-            13,
-            15,
-            17,
-            19,
-        ]
+        positions = [9, 11, 13, 15, 17, 19]
+        if fmt in ("html", "htm", "xhtml", "epub"):
+            positions[0] = 10
+        elif fmt == "rst":
+            positions = [12, 15, 17, 19, 21, 25]
+        elif handbook:
+            positions = [12, 14, 16, 18, 20, 24]
+        assert result["anchor"]["lines"] == {
+            "kind": "lines",
+            "start": positions[1],
+            "end": positions[1],
+        }
+        assert [row["lines"]["start"] for row in result["items"]] == positions
         assert "Belgique" not in str(result) and "VDD_IO" not in str(result)
         if fmt == "epub":
             assert result["anchor"]["chapter"] == 2 and "OPS-001" not in str(result)
@@ -496,7 +501,7 @@ def exercise(folder: Path) -> None:
             row = run("cited_row")
             target = row["items"][row["target"]]["cell"]
             assert row["range"] == "A2:B2" and target["value"] == "12 heures"
-            line = 30 if fmt == "md" else 22
+            line = 30 if fmt == "md" or handbook else 22
             assert target["lines"] == {"kind": "lines", "start": line, "end": line}
             if fmt == "epub":
                 assert target["chapter"] == 2 and "48 heures" not in str(row)

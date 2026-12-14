@@ -64,6 +64,7 @@ FileType = Literal[
     "latex",
     "rst",
     "adoc",
+    "asciidoc",
     "png",
     "jpg",
     "jpeg",
@@ -77,6 +78,24 @@ FileType = Literal[
 ]
 
 REFUSED = ("docm", "xlsm", "pptm")
+# A migration may withdraw a historical reading without destroying its
+# original. Restoration must build a new version or recheck a draft copy.
+REVIEW_DOCUMENTS: tuple[FileType, ...] = (
+    "docx",
+    "odt",
+    "rtf",
+    "xml",
+    "dita",
+    "ditamap",
+    "md",
+    "html",
+    "htm",
+    "xhtml",
+    "epub",
+    "adoc",
+    "rst",
+)
+REVIEW_PRESENTATIONS: tuple[FileType, ...] = ("odp", "pptx")
 
 
 class Label(BaseModel):
@@ -121,6 +140,8 @@ class FormatRule(Coverage):
         "dita",
         "latex",
         "markdown",
+        "asciidoc",
+        "rst",
         "plain",
     ]
     media_type: str
@@ -861,11 +882,49 @@ RULES = (
         ),
     ),
     FormatRule(
-        extensions=(
-            "rst",
-            "adoc",
-            "log",
+        extensions=("adoc", "asciidoc"),
+        group="text",
+        adapter="asciidoc",
+        media_type="text/asciidoc",
+        container="text",
+        preview="lines",
+        dependencies=(),
+        supports_ocr=False,
+        included=describe(
+            "AsciiDoc statique, sections, listes, citations, code littéral et tableaux simples.",
+            "Static AsciiDoc, sections, lists, quotes, literal code and simple tables.",
         ),
+        excluded=describe(
+            "Commentaires, attributs et cibles de liens exclus. Inclusions, conditions et substitutions non résolues refusées.",
+            "Comments, attributes and link targets excluded. Includes, conditions and unresolved substitutions rejected.",
+        ),
+        citation=describe(
+            "Section, bloc, lignes et cellule", "Section, block, lines and cell"
+        ),
+    ),
+    FormatRule(
+        extensions=("rst",),
+        group="text",
+        adapter="rst",
+        media_type="text/x-rst",
+        container="text",
+        preview="lines",
+        dependencies=(),
+        supports_ocr=False,
+        included=describe(
+            "reStructuredText statique, sections, listes, citations, code littéral et tableaux simples.",
+            "Static reStructuredText, sections, lists, quotes, literal code and simple tables.",
+        ),
+        excluded=describe(
+            "Commentaires et cibles de liens exclus. Inclusions, directives actives et substitutions refusées.",
+            "Comments and link targets excluded. Includes, active directives and substitutions rejected.",
+        ),
+        citation=describe(
+            "Section, bloc, lignes et cellule", "Section, block, lines and cell"
+        ),
+    ),
+    FormatRule(
+        extensions=("log",),
         group="text",
         adapter="plain",
         media_type="text/plain",

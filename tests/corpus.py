@@ -86,6 +86,9 @@ if __name__ == "__main__":
         "htm",
         "xhtml",
         "epub",
+        "adoc",
+        "asciidoc",
+        "rst",
     ):
         name = "support." + fmt
         (target / name).write_bytes(

@@ -1,0 +1,41 @@
+== Atlas Belgique
+
+// MASKED 901
+=== Escalade
+
+// Ancienne fiche
+Support P1 sous 45 minutes.
+
+== Atlas France
+
+// MASKED 902
+=== Escalade
+
+Support P1 sous *15 minutes*.
+
+Référence https://example.invalid/MASKED[INC-0427]
+
+* Contacter la permanence.
+
+* Archiver le dossier.
+
+[quote]
+____
+Conservation 90 jours
+____
+
+[cols="1,1",options="header"]
+|===
+|Offre |Retard
+|Opale |12 heures
+|===
+
+////
+MASKED 903
+////
+== Systèmes
+
+[source,text]
+----
+PDK_3.4 – VDD_IO (3,3 V).
+----
