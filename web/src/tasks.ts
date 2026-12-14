@@ -264,6 +264,20 @@ export const fr: Task[] = [
     fix: "En cas de doute, utilisez Télécharger le fichier pour vérifier le contexte. Si la citation a disparu, vérifiez l’organisation et les droits, puis interrogez à nouveau la version active.",
   },
   {
+    id: "gif-source",
+    role: "member",
+    title: "Vérifier le délai affiché dans une animation GIF",
+    first:
+      "Dans Documents, cochez Atlas · GIF, puis choisissez Interroger la sélection et demandez « Quel délai pour P1 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Comparez le passage avec la zone de la page 3. Utilisez Agrandir la zone au besoin.",
+    caption:
+      "La troisième vue affiche « P1 sous 15 minutes ». La deuxième, blanche, compte dans la numérotation.",
+    result:
+      "Chaque vue d’un tour du GIF possède son propre numéro de page, quelle que soit sa durée.",
+    fix: "Si la zone manque, vérifiez si le fichier a été publié en aperçu seul. Demandez au contributeur de vérifier les vues dans Rapport par page.",
+  },
+  {
     id: "tiff-source",
     role: "member",
     title: "Retrouver une ligne dans un TIFF",
@@ -921,6 +935,19 @@ export const fr: Task[] = [
     fix: "Si une zone est illisible, comparez-la à l’original et remplacez le fichier par une copie nette. Si l’OCR est désactivé, demandez son activation au responsable avant de cliquer sur Réessayer.",
   },
   {
+    id: "heif-review",
+    role: "contributor",
+    title: "Vérifier une photo HEIC ou HEIF avant publication",
+    first:
+      "Si les scans nécessitent une validation, importez la photo Atlas · HEIC dans Documents. Cochez Aperçu seul pour garder l’original hors de portée des lecteurs.",
+    second:
+      "Choisissez Vérifier le texte. Sur mobile, ouvrez Zone d’origine. Comparez l’orientation et le délai avec Texte reconnu dans la transcription.",
+    caption: "La photo est redressée. La zone contient « P1 sous 15 minutes ».",
+    result:
+      "Corrigez les écarts, puis choisissez Valider la version et confirmez. En aperçu seul, le lecteur voit le texte publié sans accès à la photo ni à la zone.",
+    fix: "Pour une séquence ou une collection refusée, exportez chaque photo utile en JPEG ou rassemblez-les dans un TIFF multipage.",
+  },
+  {
     id: "tiff-pages",
     role: "contributor",
     title: "Vérifier toutes les pages d’un TIFF",
@@ -932,7 +959,7 @@ export const fr: Task[] = [
       "La page 2 est blanche. La page 3 contient un délai et son texte a été redressé pour la reconnaissance.",
     result:
       "Une page blanche ne crée aucun passage. Après une coupure, Lecture réutilisée indique les pages déjà traitées. Sur une image PNG, JPG, JPEG, BMP ou WebP, le rapport porte sur une seule page.",
-    fix: "Si le nombre de pages ne correspond pas, vérifiez l’état du traitement et la limite de pages. Remplacez une image animée par une image fixe ou un TIFF multipage. Faites vérifier une page illisible avant toute publication.",
+    fix: "Si le nombre de pages ne correspond pas, vérifiez l’état du traitement et la limite de pages. Remplacez un PNG ou WebP animé par une image fixe ou un TIFF multipage. Faites vérifier une page illisible avant toute publication.",
   },
   {
     id: "source-blocks",
@@ -2075,6 +2102,20 @@ export const en: Task[] = [
     fix: "If in doubt, choose Download file to read the context. If the citation disappears, check your organization and access, then ask again about the current version.",
   },
   {
+    id: "gif-source",
+    role: "member",
+    title: "Check the time shown in a GIF animation",
+    first:
+      "In Documents, select Atlas · GIF, choose Ask about selection and ask “P1 response time?”",
+    second:
+      "Choose Open source 1. Compare the passage with the region on page 3. Use Enlarge region if needed.",
+    caption:
+      "The third frame reads “P1 sous 15 minutes”. The blank second frame still counts toward page numbers.",
+    result:
+      "Each frame in one cycle of the GIF has its own page number, regardless of duration.",
+    fix: "If there is no region, check whether the file was published in preview-only mode. Ask the contributor to check the frames in Page report.",
+  },
+  {
     id: "tiff-source",
     role: "member",
     title: "Find a line in a TIFF",
@@ -2721,6 +2762,19 @@ export const en: Task[] = [
     fix: "For an unreadable region, check the original and replace the file with a clear copy. If OCR is disabled, ask the owner to enable it before clicking Retry.",
   },
   {
+    id: "heif-review",
+    role: "contributor",
+    title: "Review a HEIC or HEIF photo before publication",
+    first:
+      "When scans require approval, upload Atlas · HEIC in Documents. Select Preview only to keep the original private.",
+    second:
+      "Choose Review text. On mobile, open Original region. Compare the orientation and the response time with Recognized text in the transcript.",
+    caption: "The photo is upright. Its region reads “P1 sous 15 minutes”.",
+    result:
+      "Correct any differences, then choose Approve version and confirm. In preview-only mode the reader sees published text without the photo or its region.",
+    fix: "If a sequence or collection is rejected, export the useful photos as individual JPEG files or combine them into a multipage TIFF.",
+  },
+  {
     id: "tiff-pages",
     role: "contributor",
     title: "Check every page of a TIFF",
@@ -2732,7 +2786,7 @@ export const en: Task[] = [
       "Page 2 is blank. Page 3 contains a response time and was rotated for recognition.",
     result:
       "A blank page creates no passage. After an interruption, Previous reading reused identifies pages already processed. The report covers one page for a PNG, JPG, JPEG, BMP or WebP image.",
-    fix: "If the page count differs, check processing status and the page limit. Replace an animation with a still image or a multipage TIFF. Have an unreadable page checked before publication.",
+    fix: "If the page count differs, check processing status and the page limit. Replace an animated PNG or WebP with a still image or a multipage TIFF. Have an unreadable page checked before publication.",
   },
   {
     id: "source-blocks",

@@ -58,6 +58,7 @@ ERRORS = frozenset(
         "presentation_reupload",
         "no_text",
         "unresolved_cells",
+        "image_sequence",
         "dependency_missing",
         "macros_refused",
         "ocr_disabled",

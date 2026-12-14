@@ -64,6 +64,9 @@ FileType = Literal[
     "tif",
     "tiff",
     "bmp",
+    "gif",
+    "heic",
+    "heif",
 ]
 
 REFUSED = ("docm", "xlsm", "pptm")
@@ -196,6 +199,17 @@ IMAGE = Coverage(
         "Animated files with multiple frames are rejected",
     ),
     citation=describe("Image et zone OCR", "Image and OCR region"),
+)
+HEIF = Coverage(
+    included=describe(
+        "Photo HEIC ou HEIF fixe en HEVC, orientée avant lecture.",
+        "Single HEIC or HEIF photo in HEVC, oriented before reading.",
+    ),
+    excluded=describe(
+        "Métadonnées, miniatures et images auxiliaires. Les collections et séquences sont refusées.",
+        "Metadata, thumbnails and auxiliary images. Collections and sequences are rejected.",
+    ),
+    citation=IMAGE.citation,
 )
 TIFF = Coverage(
     included=describe(
@@ -531,6 +545,47 @@ RULES = (
         **IMAGE.model_dump(),
     ),
     FormatRule(
+        extensions=("gif",),
+        group="image",
+        adapter="image",
+        media_type="image/gif",
+        container="image",
+        preview="region",
+        dependencies=("pillow",),
+        supports_ocr=True,
+        included=describe(
+            "Chaque vue du GIF, même brève, dans l’ordre de la première boucle. Limite de 96 millions de pixels cumulés.",
+            "Every GIF frame, even a brief one, in first-loop order. Up to 96 million pixels across frames.",
+        ),
+        excluded=describe(
+            "Commentaires et boucles répétées. Au-delà des limites, le fichier entier est refusé.",
+            "Comments and repeated loops. Exceeding a limit rejects the entire file.",
+        ),
+        citation=describe("Vue et zone OCR", "Frame and OCR region"),
+    ),
+    FormatRule(
+        extensions=("heic",),
+        group="image",
+        adapter="image",
+        media_type="image/heic",
+        container="image",
+        preview="region",
+        dependencies=("pillow", "pillow_heif"),
+        supports_ocr=True,
+        **HEIF.model_dump(),
+    ),
+    FormatRule(
+        extensions=("heif",),
+        group="image",
+        adapter="image",
+        media_type="image/heif",
+        container="image",
+        preview="region",
+        dependencies=("pillow", "pillow_heif"),
+        supports_ocr=True,
+        **HEIF.model_dump(),
+    ),
+    FormatRule(
         extensions=(
             "html",
             "htm",
@@ -750,7 +805,7 @@ if set(BY_EXTENSION) != set(get_args(FileType)) or len(BY_EXTENSION) != sum(
     raise RuntimeError("The document registry must map every file type exactly once")
 
 IMAGE_TYPES = {
-    ext: rule.media_type.split("/")[1].upper()
+    ext: "HEIF" if ext == "heic" else rule.media_type.split("/")[1].upper()
     for ext, rule in BY_EXTENSION.items()
     if rule.adapter == "image"
 }

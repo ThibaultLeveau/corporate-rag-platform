@@ -79,6 +79,8 @@ export const fr = {
   diagSample: "20 premières adresses affichées",
   diagCellFix:
     "Corrigez les cellules dans le tableur, vérifiez les résultats puis enregistrez une nouvelle version du fichier.",
+  image_sequence:
+    "Choisissez une seule photo HEIC ou HEIF. Pour une séquence, exportez chaque vue séparément.",
   unresolved_cells:
     "Aucune cellule exploitable. Vérifiez les erreurs et enregistrez le classeur avec les résultats des formules avant de remplacer le fichier.",
   diagRepeat: "Passages identiques",
@@ -1276,6 +1278,8 @@ export const en: typeof fr = {
   diagSample: "First 20 addresses shown",
   diagCellFix:
     "Correct the cells in the spreadsheet, check the results and save a new version of the file.",
+  image_sequence:
+    "Choose a single HEIC or HEIF photo. For a sequence, export each frame separately.",
   unresolved_cells:
     "No usable cells. Check errors and save the workbook with formula results before replacing the file.",
   diagRepeat: "Duplicate passages",

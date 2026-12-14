@@ -12,6 +12,7 @@ from typing import BinaryIO
 
 from PIL import Image, ImageDraw, ImageOps
 
+from service import image_containers
 from service.blocks import (
     IMAGE_TYPES,
     CaptureSettings,
@@ -38,15 +39,26 @@ type Pixels = tuple[int, int, int, int]
 def frames(
     fmt: str, data: bytes | BinaryIO, limit: int, *, only: int | None = None
 ) -> Iterator[tuple[int, int, Image.Image]]:
-    with Image.open(
-        io.BytesIO(data) if isinstance(data, bytes) else data,
-        formats=[IMAGE_TYPES[fmt]],
-    ) as source:
+    stream = io.BytesIO(data) if isinstance(data, bytes) else data
+    codec = IMAGE_TYPES[fmt]
+    expected = None
+    if codec == "GIF":
+        expected = image_containers.gif_count(stream, limit, MAX_PIXELS)
+    elif codec == "HEIF":
+        image_containers.prepare_heif(stream)
+    with Image.open(stream, formats=[codec]) as source:
         count = getattr(source, "n_frames", 1)
-        if count > limit or (count > 1 and IMAGE_TYPES[fmt] != "TIFF"):
+        if expected is not None and count != expected:
+            raise ValueError("invalid_file")
+        if codec == "HEIF" and (count != 1 or not source.info.get("primary")):
+            raise ValueError("image_sequence")
+        if count > limit or (count > 1 and codec not in {"TIFF", "GIF"}):
             raise ValueError("parser_limit")
         for index in range(count) if only is None else [only - 1]:
             source.seek(index)
+            if source.width * source.height > MAX_PIXELS or max(source.size) > 16000:
+                raise ValueError("parser_limit")
+            source.load()
             if source.width * source.height > MAX_PIXELS or max(source.size) > 16000:
                 raise ValueError("parser_limit")
             image = ImageOps.exif_transpose(source)

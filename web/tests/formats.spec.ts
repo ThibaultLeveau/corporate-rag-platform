@@ -52,6 +52,7 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await summary.press("Enter");
   await expect(dialog).toContainText("XLSX, XLSB, XLS, NUMBERS");
   await expect(dialog).toContainText("PPTX, PPT, KEY");
+  await expect(dialog).toContainText("GIF, HEIC, HEIF");
   await expect(dialog).toContainText("DITAMAP");
   await expect(dialog).toContainText("XHTML, EML, MSG, EPUB");
   // Both decision buttons must fit below the expanded list at the guide sizes.
@@ -85,6 +86,15 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText(
     t === fr ? "Diapositives ignorées" : "Skipped slides",
   );
+  await formats.selectOption("gif");
+  await expect(dialog).toContainText(
+    t === fr ? "Chaque vue" : "Every GIF frame",
+  );
+  for (const format of ["heic", "heif"]) {
+    await formats.selectOption(format);
+    await expect(dialog).toContainText("HEVC");
+    await expect(dialog).toContainText(t === fr ? "séquences" : "sequences");
+  }
   await formats.selectOption("numbers");
   await expect(dialog).toContainText(
     t === fr ? "Feuille, tableau et cellule" : "Sheet, table and cell",
