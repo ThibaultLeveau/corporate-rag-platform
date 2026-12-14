@@ -70,6 +70,11 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   });
   await expect(formats).toBeFocused();
   await expect(dialog).toContainText("FR + EN");
+  for (const name of ["zip", "tar", "tar.gz", "tgz", "gz"]) {
+    await formats.selectOption(name);
+    await expect(dialog).toContainText(t.separateArchive);
+    await expect(dialog).toContainText(t.expandedLimit);
+  }
   await formats.selectOption("pdf");
   await expect(dialog).toContainText("PDF/A");
   await expect(dialog).toContainText(

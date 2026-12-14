@@ -1,5 +1,6 @@
 import { test, expect, vi } from "vitest";
 import {
+  archiveExtension,
   asFiles,
   manifest,
   reconnect,
@@ -74,7 +75,7 @@ test("preflight omits hidden metadata and invalid paths before reading any bytes
     { path: "Macro.XLSM", file: unread },
     { path: "Documents/Équipe/Atlas.txt", file: original },
   ];
-  const checked = evaluateFiles({ files, zip: false }, policy);
+  const checked = evaluateFiles({ files, archive: false }, policy);
   expect(checked.hidden).toBe(names.length);
   expect(checked.invalid).toBe(absolute.length);
   expect(checked.rows[0]?.issue).toBe("unsupported_format");
@@ -105,15 +106,20 @@ test("repeated image pastes get local filenames and effective format limits", ()
     archive_mib: limits.file_mib,
   };
   const checked = evaluateFiles(
-    { files: asFiles([pdf, long]), zip: false },
+    { files: asFiles([pdf, long]), archive: false },
     policy,
   );
   expect(checked.rows.map((r) => r.issue)).toEqual([undefined, "file_limit"]);
   expect(checked.accepted.files).toHaveLength(1);
 });
 test("archive transfers honor the current container limit separately from inline documents", () => {
+  expect(archiveExtension("Atlas.TAR.GZ")).toBe("tar.gz");
+  expect(archiveExtension("Atlas.TAR")).toBe("tar");
+  expect(archiveExtension("Équipe.TgZ")).toBe("tgz");
+  expect(archiveExtension("G.txt.gz")).toBe("gz");
+  expect(archiveExtension("Atlas.gz.exe")).toBeUndefined();
   const file = new File([new Uint8Array(9 * 1024 ** 2)], "A.ZIP");
-  const selection = { files: asFiles([file]), zip: true };
+  const selection = { files: asFiles([file]), archive: true };
   const policy = {
     limits: { ...limits, file_mib: 32 },
     formats: ["pdf"],

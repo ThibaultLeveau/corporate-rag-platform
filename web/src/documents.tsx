@@ -86,7 +86,11 @@ import {
 import { FilingDialog, type Batch, type Filing } from "./filing";
 import type { Initial } from "./imports";
 import { Diagnostic } from "./diagnostics";
-import { dropped as dropFiles, payload } from "./import-files";
+import {
+  dropped as dropFiles,
+  payload,
+  archiveExtension,
+} from "./import-files";
 import { SearchChecks } from "./probes";
 import { Articles, ArticleLink } from "./articles";
 import { Review } from "./review";
@@ -244,7 +248,7 @@ export function Documents({
       if (
         directory ||
         transfer.files.length > 1 ||
-        /\.zip$/i.test(transfer.files[0]?.name ?? "")
+        archiveExtension(transfer.files[0]?.name ?? "")
       ) {
         void work.run(async () =>
           showCenter({

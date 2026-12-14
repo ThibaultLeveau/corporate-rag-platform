@@ -1300,7 +1300,7 @@ export const fr: Task[] = [
       "Deux fichiers retenus, dont une image collée, et deux fichiers ignorés avant envoi",
     result:
       "Seuls les fichiers retenus sont proposés à la préparation. Les fichiers masqués ou temporaires sont écartés localement. Choisissez l’audience et le dossier avant Préparer le lot.",
-    fix: "Si le collage échoue, enregistrez l’image et choisissez le fichier. Si Choisir un dossier manque, créez un ZIP du répertoire et utilisez Choisir un ZIP dans un lot distinct.",
+    fix: "Si le collage échoue, enregistrez l’image et choisissez le fichier. Si Choisir un dossier manque, créez un ZIP du répertoire et utilisez Choisir une archive dans un lot distinct.",
   },
   {
     id: "import-add",
@@ -1313,7 +1313,7 @@ export const fr: Task[] = [
     caption: "Ajout d’une image au lot, avec un fichier temporaire écarté",
     result:
       "Les ajouts reprennent la destination du lot. Un retrait efface aussi le dépôt privé de cette ligne. Déposez les fichiers manquants et simulez à nouveau avant de confirmer.",
-    fix: "Si l’ajout est indisponible, créez un autre lot. Les ZIP, les anciens lots, les lots terminés et ceux ayant utilisé 500 positions ne peuvent plus recevoir de fichier.",
+    fix: "Si l’ajout est indisponible, créez un autre lot. Les archives, les anciens lots, les lots terminés et ceux ayant utilisé 500 positions ne peuvent plus recevoir de fichier.",
   },
   {
     id: "import-resume",
@@ -1349,7 +1349,7 @@ export const fr: Task[] = [
     first:
       "Dans Documents, ouvrez Centre d’import, Nouveau lot. Vérifiez l’Audience et la destination. Ne mélangez pas les audiences dans une archive.",
     second:
-      "Cliquez sur Choisir un ZIP, sélectionnez une archive et cochez Aperçu seul pour tout le lot pour garder les originaux privés. Choisissez Préparer le lot.",
+      "Cliquez sur Choisir une archive, sélectionnez une archive et cochez Aperçu seul pour tout le lot pour garder les originaux privés. Choisissez Préparer le lot.",
     caption:
       "L’option choisie pour Support.zip conserve les fichiers de l’archive en aperçu seul.",
     result:
@@ -1363,12 +1363,26 @@ export const fr: Task[] = [
     first:
       "Dans Centre d’import, ouvrez le lot que vous avez préparé. Vérifiez le nom et la destination. Si la page a été fermée pendant l’envoi, choisissez à nouveau le même fichier.",
     second:
-      "Cliquez sur Déposer et ouvrir le ZIP. Si le transfert est déjà vérifié, choisissez Ouvrir le ZIP. Le serveur lit chaque entrée sans publier de document.",
+      "Cliquez sur Déposer et ouvrir. Si le transfert est déjà vérifié, choisissez Ouvrir l’archive. Le serveur lit chaque entrée sans publier de document.",
     caption:
       "Support.zip est prêt pour le transfert. Le lot conserve l’option Aperçu seul.",
     result:
       "Vérifiez chaque chemin, les fichiers écartés et les conflits. Choisissez les actions puis Simuler et Confirmer l’import. Vous pouvez aussi annuler les fichiers restants.",
     fix: "Après une interruption, rouvrez le lot sous le même compte dans les 24 heures. Retirez liens, chiffrement et chemins ambigus avant de préparer une nouvelle archive. Un ZIP inclus dans un autre reste refusé.",
+  },
+  {
+    id: "archive-paths",
+    role: "contributor",
+    title: "Contrôler les chemins d’un TAR ou d’un fichier Gzip",
+    first:
+      "Dans Centre d’import, choisissez Nouveau lot. Déposez un seul TAR, TAR.GZ, TGZ ou GZ. Pour un fichier seul, gardez son extension avant .gz, comme Notice.txt.gz. Vérifiez l’Audience et cliquez sur Préparer le lot.",
+    second:
+      "Choisissez Déposer et ouvrir. Contrôlez les chemins et les états, en particulier les homonymes dans des dossiers différents. Vérifiez le nombre indiqué sur Simuler.",
+    caption:
+      "Dans Atlas.tar.gz, seul Échéances.txt est prêt. Note.pdf est refusé et le fichier masqué est ignoré.",
+    result:
+      "Cliquez sur Simuler puis Confirmer l’import. Après indexation, une citation ouvre le passage du fichier publié. Le nom d’en-tête Gzip est ignoré.",
+    fix: "Si le conteneur entier est refusé, recréez une archive avec des fichiers ordinaires sans liens. Utilisez un seul flux Gzip. Pour une erreur sur une ligne, corrigez le fichier indiqué et importez-le dans un autre lot.",
   },
   {
     id: "import-conflicts",
@@ -1706,7 +1720,7 @@ export const fr: Task[] = [
     role: "owner",
     title: "Régler les limites d’import",
     first:
-      "Dans Paramètres, ouvrez Stockage et imports. Comparez l’espace utilisé, y compris les versions archivées, et les réservations des dépôts et ZIP avec le quota.",
+      "Dans Paramètres, ouvrez Stockage et imports. Comparez l’espace utilisé, y compris les versions archivées, et les réservations des dépôts et archives avec le quota.",
     second:
       "Réglez Stockage total, Taille par fichier, Fichiers par lot et Taille par lot. Pour un PDF de 50 Mio, fixez les deux tailles à 50 ou plus, puis sélectionnez Enregistrer les limites.",
     caption:
@@ -3837,7 +3851,7 @@ export const en: Task[] = [
       "Two selected files including a pasted image and two files skipped before transfer",
     result:
       "Only accepted files are prepared. The browser skips hidden and temporary files locally. Select the audience and folder before choosing Prepare batch.",
-    fix: "If pasting fails, save the image and choose the file. If Choose folder is missing, create a ZIP of the directory and use Choose ZIP in a separate batch.",
+    fix: "If pasting fails, save the image and choose the file. If Choose folder is missing, create a ZIP of the directory and use Choose archive in a separate batch.",
   },
   {
     id: "import-add",
@@ -3850,7 +3864,7 @@ export const en: Task[] = [
     caption: "Adding an image to a batch with a temporary file skipped",
     result:
       "Additional files inherit the destination. Removing a row also clears its private upload. Transfer missing files and preview again before confirming.",
-    fix: "If adding files is unavailable, create another batch. ZIP, legacy and completed batches and those that used all 500 positions cannot accept more files.",
+    fix: "If adding files is unavailable, create another batch. Archive, legacy and completed batches and those that used all 500 positions cannot accept more files.",
   },
   {
     id: "import-resume",
@@ -3886,7 +3900,7 @@ export const en: Task[] = [
     first:
       "In Documents, open Import center and select New batch. Check Audience and destination. Use a separate archive for each audience.",
     second:
-      "Click Choose ZIP, select an archive and check Preview only for the entire batch to keep originals private. Choose Prepare batch.",
+      "Click Choose archive, select an archive and check Preview only for the entire batch to keep originals private. Choose Prepare batch.",
     caption:
       "The option chosen for Support.zip keeps all files in the archive in preview-only mode.",
     result:
@@ -3900,12 +3914,26 @@ export const en: Task[] = [
     first:
       "In Import center, open the batch you prepared. Check the name and destination. If you closed the page during upload, select the same file again.",
     second:
-      "Choose Transfer and open ZIP. For an already verified transfer, choose Open ZIP. The server reads each entry without publishing any documents.",
+      "Choose Transfer and open. For an already verified transfer, choose Open archive. The server reads each entry without publishing any documents.",
     caption:
       "Support.zip is ready for transfer. The batch retains the Preview only setting.",
     result:
       "Check each path, skipped file and conflict. Choose actions, then Preview and Confirm import. You can also cancel the remaining files.",
     fix: "After an interruption, reopen the batch with the same account within 24 hours. Remove links, encryption and ambiguous paths before preparing a new archive. A ZIP inside another archive remains rejected.",
+  },
+  {
+    id: "archive-paths",
+    role: "contributor",
+    title: "Check paths in a TAR archive or Gzip file",
+    first:
+      "In Import center, choose New batch. Drop a single TAR, TAR.GZ, TGZ or GZ file. For a single file, keep its extension before .gz, as in Notice.txt.gz. Check Audience and choose Prepare batch.",
+    second:
+      "Choose Transfer and open. Check the paths and states, especially identical names in different folders. Check the count on Preview.",
+    caption:
+      "Only Échéances.txt is ready in Atlas.tar.gz. Note.pdf is rejected and the hidden file is skipped.",
+    result:
+      "Choose Preview and Confirm import. Once indexed, a citation opens the published file’s passage. The Gzip header name is ignored.",
+    fix: "If the entire container is rejected, rebuild the archive using regular files without links. Use a single Gzip stream. For a row error, correct the specified file and import it in another batch.",
   },
   {
     id: "import-conflicts",
@@ -4239,7 +4267,7 @@ export const en: Task[] = [
     role: "owner",
     title: "Set import limits",
     first:
-      "In Settings, open Storage and imports. Compare storage usage, including archived versions and reservations for uploads and ZIPs, with your quota.",
+      "In Settings, open Storage and imports. Compare storage usage, including archived versions and reservations for uploads and archives, with your quota.",
     second:
       "Set Total storage, File size, Files per batch and Batch size. For a 50 MiB PDF, set both sizes to at least 50 and choose Save limits.",
     caption: "Organization storage quota and batch limits after saving",

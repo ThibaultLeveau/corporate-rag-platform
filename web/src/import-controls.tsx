@@ -11,7 +11,8 @@ import {
 } from "./client";
 import { Feedback, Loading, Form, Submit } from "./shared";
 import { useText } from "./i18n";
-import { asFiles, type LocalSet } from "./import-files";
+import { archiveExtensions } from "./contract";
+import { asFiles, archiveExtension, type LocalSet } from "./import-files";
 import "./imports.css";
 
 const endpoint = "/api/v1/organizations/{org_id}/import-limits";
@@ -128,10 +129,10 @@ export function PickFiles({
         [
           ["files", Files, t.browse],
           ["directory", FolderOpen, t.pickDirectory],
-          ["zip", FileArchive, t.pickZip],
+          ["archive", FileArchive, t.pickArchive],
         ] as const
       ).map(([type, Icon, label]) =>
-        (type === "zip" && resume) ||
+        (type === "archive" && resume) ||
         (type === "directory" &&
           !("webkitdirectory" in HTMLInputElement.prototype)) ? null : (
           <label key={type} className="pickSource">
@@ -141,8 +142,12 @@ export function PickFiles({
               aria-label={label}
               type="file"
               disabled={disabled}
-              multiple={type !== "zip"}
-              accept={type === "zip" ? ".zip" : undefined}
+              multiple={type !== "archive"}
+              accept={
+                type === "archive"
+                  ? archiveExtensions.map((ext) => "." + ext).join(",")
+                  : undefined
+              }
               ref={(node) => {
                 if (node && type === "directory")
                   node.setAttribute("webkitdirectory", "");
@@ -152,11 +157,11 @@ export function PickFiles({
                 if (files.length)
                   onPick({
                     files,
-                    zip:
-                      type === "zip" ||
+                    archive:
+                      type === "archive" ||
                       (files.length === 1 &&
                         type === "files" &&
-                        /\.zip$/i.test(files[0]?.path ?? "")),
+                        Boolean(archiveExtension(files[0]?.path ?? ""))),
                   });
                 e.target.value = "";
               }}

@@ -149,7 +149,13 @@ function FormatSheet({
   const match = policy.formats.find((item) =>
     item.rule.extensions.some((ext) => ext === selected),
   );
-  const options = policy.formats.flatMap((item) => item.rule.extensions).sort();
+  const options = [
+    ...policy.formats.flatMap((item) => item.rule.extensions),
+    ...policy.archives,
+  ].sort();
+  const archive = policy.archive_rules.find((rule) =>
+    rule.extensions.includes(selected),
+  );
   const rule = match?.rule;
   return (
     <Modal title={t.formatCheck} close={close}>
@@ -164,6 +170,39 @@ function FormatSheet({
             ))}
           </select>
         </label>
+        {archive && (
+          <>
+            <dl>
+              <div>
+                <dt>{t.formatRead}</dt>
+                <dd>{archive.included[lang]}</dd>
+              </div>
+              <div>
+                <dt>{t.formatExcluded}</dt>
+                <dd>{archive.excluded[lang]}</dd>
+              </div>
+              <div>
+                <dt>{t.formatPointer}</dt>
+                <dd>{archive.citation[lang]}</dd>
+              </div>
+              <div>
+                <dt>{t.importCenter}</dt>
+                <dd>
+                  {number(policy.archive_mib)} {t.mib} ·{" "}
+                  {number(policy.limits.batch_mib)} {t.mib} {t.expandedLimit}
+                </dd>
+              </div>
+              <div>
+                <dt>{t.formatMulti}</dt>
+                <dd>
+                  {number(policy.limits.batch_files)}{" "}
+                  {policy.limits.batch_files === 1 ? t.batchFile : t.batchFiles}
+                </dd>
+              </div>
+            </dl>
+            <p>{t.separateArchive}</p>
+          </>
+        )}
         {match && rule && (
           <>
             {match.reason && (

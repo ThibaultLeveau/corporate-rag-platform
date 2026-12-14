@@ -15,7 +15,7 @@ import { Actions, Feedback, Form, Modal, type Close } from "./shared";
 
 export function useSelection(policy: SelectionPolicy, initial?: LocalSet) {
   const [selection, pick] = useState<LocalSet>(
-    () => initial ?? { files: [], zip: false },
+    () => initial ?? { files: [], archive: false },
   );
   // Several inputs can arrive before React renders the previous selection.
   const latest = useRef(selection);
@@ -61,6 +61,7 @@ export function Selection({
       limits,
       inline_mib: inline,
       large_formats: largeFormats,
+      archives,
       archive_mib: archiveLimit,
     },
   } = input;
@@ -76,21 +77,21 @@ export function Selection({
   function add(incoming: LocalSet) {
     const selection = input.current();
     if (
-      (incoming.zip && (append || selection.files.length > 0)) ||
-      selection.zip
+      (incoming.archive && (append || selection.files.length > 0)) ||
+      selection.archive
     )
       throw new Failure("separateArchive");
     if (selection.files.length + incoming.files.length > 500)
       throw new Failure("import_limit");
     update({
       files: [...selection.files, ...incoming.files],
-      zip: incoming.zip,
+      archive: incoming.archive,
     });
-    if (incoming.zip) zone.current?.focus();
+    if (incoming.archive) zone.current?.focus();
   }
   const count = review.accepted.files.length;
   const hasSelection = selection.files.length > 0;
-  const archive = selection.zip && hasSelection;
+  const archive = selection.archive && hasSelection;
   return (
     <>
       <div
@@ -151,8 +152,8 @@ export function Selection({
         )}
         {!append && (!hasSelection || archive) && (
           <small>
-            {t.zipHint} · {number(archiveLimit)} {t.mib} ·{" "}
-            {number(limits.batch_mib)} {t.mib} {t.expandedLimit} ·{" "}
+            {archives.join(", ").toUpperCase()} · {number(archiveLimit)} {t.mib}{" "}
+            · {number(limits.batch_mib)} {t.mib} {t.expandedLimit} ·{" "}
             {number(limits.batch_files)}{" "}
             {limits.batch_files === 1 ? t.batchFile : t.batchFiles}
           </small>
@@ -170,7 +171,7 @@ export function Selection({
               disabled={work.busy}
               className="textButton"
               onClick={() => {
-                update({ files: [], zip: false });
+                update({ files: [], archive: false });
                 work.clear();
                 zone.current?.focus();
               }}
@@ -214,7 +215,7 @@ export function Selection({
                     aria-label={t.removeLocal + " · " + item.path}
                     onClick={() => {
                       update({
-                        zip: false,
+                        archive: false,
                         files: selection.files.filter((_, i) => i !== index),
                       });
                       work.clear();
