@@ -33,6 +33,7 @@ SAMPLES = {
     "msg": msg(),
     "xhtml": XHTML,
     "pptx": deck(),
+    "key": Path(__file__).with_name("data").joinpath("atlas.key").read_bytes(),
     "ppt": Path(__file__).with_name("data").joinpath("atlas.ppt").read_bytes(),
     "xlsx": spreadsheet(),
     "xlsb": xlsb.workbook(),

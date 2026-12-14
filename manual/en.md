@@ -244,6 +244,12 @@ Migration 0018 adds four formats to versions. The isolated parser still enforces
 <!-- excel -->
 ## Excel and Numbers workbooks
 
+**Keynote presentations and migration 0054.** Pause writes, the API and workers, back up both volumes, apply `alembic upgrade head`, then restart the API and workers on matching versions. KEY versions, attachments or pending imports block a downgrade to 0053. Restore the paired backup and previous images in that case. Organizations keeping presenter notes private must choose **Preview only** or remove the notes from the file before uploading.
+
+`service/keynote.py` uses the iWork reader from Numbers and shared package controls. After archive checks, IWA expansion is limited to 32 MiB and 50,000 objects. The reader follows presentation references and then each slide’s shapes, groups and tables. It caps nesting at 32 and includes skipped slides in the 300-slide limit. Check one-based physical slide and block numbers. Search excludes presenter notes, masters, comments and visual resources. This structural reading does not reproduce animations or pixel-level overlaps.
+
+For `encrypted`, request an authorized decrypted copy. For `invalid_file`, check the actual file type, availability of a complete edit, links between components, tracked changes and complex tables. Request a freshly saved single-file KEY copy or a verified PPTX export. Check row A2:C2 in the fixture from `tests/test_keynote.py`. If values differ, archive the publication and verify the source before replacing the version.
+
 **Binary PowerPoint and migration 0053.** Stop the API and workers, back up the database and originals together, apply `alembic upgrade head`, restart matching service images, then check health and a B2 citation. Downgrading to 0052 refuses any PPT version, waiting or staged PPT import or PPT attachment. If necessary, restore both backups with the previous images. PPT presentations do not need the recovery procedure for PPTX and ODP introduced in migration 0052.
 
 The worker uses olefile 0.47 in the isolated process to read the control and presentation streams of a PowerPoint 97–2003 file up to 8 MiB. It follows at most 256 edits and 50,000 directory entries backwards from the last save. It keeps the latest reference to each object and follows slide order in the active document. Each container allows 20,000 records, with a nesting depth of 24 for groups. The 300-slide cap applies alongside passage, text, memory and time limits.

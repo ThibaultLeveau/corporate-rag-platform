@@ -109,9 +109,11 @@ class Table:
     archive: Archive
     model: Message
     sheet: str
-    name: str
+    name: str | None
 
-    def rows(self, issues: SheetIssues) -> Iterator[Row]:
+    def rows(
+        self, issues: SheetIssues, slide: int | None = None, block: int | None = None
+    ) -> Iterator[Row]:
         model = self.model
         store = model.child(4)
         reject_filters(self.archive, model, 38)
@@ -155,7 +157,14 @@ class Table:
                         failures[column + 1] = issue
                     elif text:
                         visible[column + 1] = text
-                issues.record(self.sheet, index + 1, failures, table=self.name)
+                issues.record(
+                    self.sheet,
+                    index + 1,
+                    failures,
+                    table=self.name,
+                    slide=slide,
+                    block=block,
+                )
                 if visible:
                     yield index + 1, visible
 

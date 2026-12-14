@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { fr, en } from "../src/i18n";
 
-test("Recover ODP and read the exact slide table in ODP, PPTX and PPT", async ({
+test("Recover ODP and read the exact slide table in ODP, PPTX, PPT and Keynote", async ({
   page,
 }, info) => {
   test.setTimeout(80000);
@@ -53,15 +53,17 @@ test("Recover ODP and read the exact slide table in ODP, PPTX and PPT", async ({
   await expect(page.locator(".docRow .green")).toHaveCount(1, {
     timeout: 16000,
   });
-  for (const kind of ["pptx", "ppt"] as const) {
+  for (const [index, kind] of ["pptx", "ppt", "key"].entries()) {
     await button(t.import).press("Enter");
     await label(t.audience).selectOption({ label: t.team + " · Réseau" });
     await label(t.files).setInputFiles({
       name: "Atlas · " + kind.toUpperCase() + "." + kind,
       mimeType:
-        kind === "ppt"
-          ? "application/vnd.ms-powerpoint"
-          : "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        kind === "key"
+          ? "application/vnd.apple.keynote"
+          : kind === "ppt"
+            ? "application/vnd.ms-powerpoint"
+            : "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       buffer: readFileSync(process.env.FILES_DIR + "/rates." + kind),
     });
     const protect = dialog.getByRole("checkbox", { name: t.previewOnly });
@@ -75,14 +77,16 @@ test("Recover ODP and read the exact slide table in ODP, PPTX and PPT", async ({
       await save("slide-ppt");
     }
     await publish.press("Enter");
-    await expect(page.locator(".docRow .green")).toHaveCount(
-      kind === "ppt" ? 3 : 2,
-      {
-        timeout: 16000,
-      },
-    );
+    await expect(page.locator(".docRow .green")).toHaveCount(index + 2, {
+      timeout: 16000,
+    });
   }
-  for (const name of ["Atlas · ODP", "Atlas · PPTX", "Atlas · PPT"]) {
+  for (const name of [
+    "Atlas · ODP",
+    "Atlas · PPTX",
+    "Atlas · PPT",
+    "Atlas · KEY",
+  ]) {
     await label(t.pickFile + " · " + name).check();
     // Enter replaces the library, so the button disappears before keyup.
     await button(t.askFrom).focus();
@@ -99,8 +103,18 @@ test("Recover ODP and read the exact slide table in ODP, PPTX and PPT", async ({
     await expect(page.locator(".cite")).toHaveCount(1);
     await button(t.seeSource + " 1").press("Enter");
     await expect(dialog).toContainText(name);
+    const marker = name.endsWith("KEY") ? 2 : 3;
     await expect(dialog).toContainText(
-      t.slide + " 3 · " + t.slideBlock + " 3 · " + t.cell + " B2",
+      t.slide +
+        " " +
+        marker +
+        " · " +
+        t.slideBlock +
+        " " +
+        marker +
+        " · " +
+        t.cell +
+        " B2",
     );
     await expect(dialog.getByRole("link")).toHaveCount(0);
     await button(t.viewRow).press("Enter");
@@ -112,8 +126,9 @@ test("Recover ODP and read the exact slide table in ODP, PPTX and PPT", async ({
     await expect(row).toContainText("A2:C2");
     await expect(row).toContainText("Pro France");
     await expect(row).toContainText("12 mois");
-    await expect(dialog).not.toContainText(/MASKED|179 €|900 €|Belgique/);
+    await expect(dialog).not.toContainText(/MASKED|179 €|900 €|809 €|Belgique/);
     if (name.endsWith("PPTX")) await save("slide-table");
+    if (name.endsWith("KEY")) await save("slide-key");
     await page.keyboard.press("Escape");
     await documents();
   }

@@ -551,6 +551,20 @@ export const fr: Task[] = [
     fix: "Vérifiez que le texte est visible sur la diapositive. Les images seules et les notes n’apportent pas de preuve textuelle dans une présentation.",
   },
   {
+    id: "slide-key",
+    role: "member",
+    title: "Vérifier un montant dans Keynote",
+    first:
+      "Dans Documents, cochez Atlas · KEY et choisissez Interroger la sélection. Demandez « Quel est le tarif Pro France 2026 ? ».",
+    second:
+      "Choisissez Consulter la source 1, puis Voir la ligne. Comparez le nom de l’offre et la durée avec la cellule encadrée.",
+    caption:
+      "La diapositive 2 contient le tableau du bloc 2. Pour Pro France, B2 indique 149 € HT et C2 précise 12 mois.",
+    result:
+      "Une diapositive ignorée garde son numéro. Ses prix et les notes du présentateur ne participent pas à la réponse. Aperçu seul empêche le téléchargement de l’original.",
+    fix: "Si le prix figure dans une image ou une note, demandez au contributeur une copie avec le prix en texte visible. Pour les anciennes présentations, enregistrez une copie récente en un seul fichier.",
+  },
+  {
     id: "slide-ppt",
     role: "contributor",
     title: "Partager une présentation PowerPoint 97–2003",
@@ -2339,6 +2353,20 @@ export const en: Task[] = [
     result:
       "Numbers follow presentation order. Speaker notes are excluded. For code and log files, the location gives the line numbers.",
     fix: "Check that the text is visible on the slide. Images alone and presenter notes do not supply text evidence in a presentation.",
+  },
+  {
+    id: "slide-key",
+    role: "member",
+    title: "Check an amount in Keynote",
+    first:
+      "In Documents, check Atlas · KEY and choose Ask about selection. Ask “What is the Pro France price for 2026?”",
+    second:
+      "Choose Open source 1, then View row. Compare the plan name and term with the outlined cell.",
+    caption:
+      "Slide 2 contains the table in block 2. For Pro France, B2 shows 149 € HT and C2 specifies 12 months.",
+    result:
+      "A skipped slide keeps its number. The answer excludes its prices and the presenter notes. Preview only prevents downloading the original.",
+    fix: "If the price is in an image or a note, ask the contributor for a copy with the price as visible text. For older presentations, save a recent single-file copy.",
   },
   {
     id: "slide-ppt",
