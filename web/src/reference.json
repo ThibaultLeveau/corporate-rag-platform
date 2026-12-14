@@ -3519,11 +3519,11 @@
   {
     "id": "preview_transfer",
     "role": "contributor",
-    "fr": "Simuler les changements d’accès avant un déplacement",
-    "en": "Preview access changes before moving items",
+    "fr": "Simuler un déplacement ou un transfert d’audience pour dix minutes",
+    "en": "Preview a move or audience transfer for ten minutes",
     "route": "POST /api/v1/organizations/{org_id}/library/moves/preview",
     "status": "200",
-    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, folders, gained, lost, originals, removed_notes",
+    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, expires, folders, gained, lost, originals, removed_notes",
     "inputs": [
       {
         "name": "org_id",
@@ -3536,6 +3536,12 @@
         "source": "body",
         "type": "MoveTarget",
         "required": true
+      },
+      {
+        "name": "intent",
+        "source": "body",
+        "type": "string | null",
+        "required": false
       },
       {
         "name": "source",
@@ -3557,7 +3563,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID}}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/library/moves/preview\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{intent:(env.MOVE_INTENT // \"relocate\"),source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID}}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/library/moves/preview\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "move_resources",
@@ -3566,13 +3572,19 @@
     "en": "Move a folder or document selection after preview",
     "route": "POST /api/v1/organizations/{org_id}/library/moves",
     "status": "200",
-    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, folders, gained, lost, originals, removed_notes",
+    "output": "MoveImpact · attachments, changes_audience, confirmation, documents, expires, folders, gained, lost, originals, removed_notes",
     "inputs": [
       {
         "name": "org_id",
         "source": "path",
         "type": "uuid",
         "required": true
+      },
+      {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
       },
       {
         "name": "confirmation",
@@ -3587,6 +3599,12 @@
         "required": true
       },
       {
+        "name": "intent",
+        "source": "body",
+        "type": "string | null",
+        "required": false
+      },
+      {
         "name": "source",
         "source": "body",
         "type": "ResourceBatch",
@@ -3606,7 +3624,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID},confirmation:env.MOVE_CONFIRMATION}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/library/moves\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{intent:(env.MOVE_INTENT // \"relocate\"),source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID},confirmation:env.MOVE_CONFIRMATION}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/library/moves\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "update_archive",

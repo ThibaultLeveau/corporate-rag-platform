@@ -2208,6 +2208,22 @@
           "destination": {
             "$ref": "#/components/schemas/MoveTarget"
           },
+          "intent": {
+            "anyOf": [
+              {
+                "enum": [
+                  "relocate",
+                  "transfer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Relocate requires an unchanged audience. Transfer requires a new audience. Omit only for older clients.",
+            "title": "Intent"
+          },
           "source": {
             "$ref": "#/components/schemas/ResourceBatch"
           }
@@ -6014,6 +6030,22 @@
           "destination": {
             "$ref": "#/components/schemas/MoveTarget"
           },
+          "intent": {
+            "anyOf": [
+              {
+                "enum": [
+                  "relocate",
+                  "transfer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Relocate requires an unchanged audience. Transfer requires a new audience. Omit only for older clients.",
+            "title": "Intent"
+          },
           "source": {
             "$ref": "#/components/schemas/ResourceBatch"
           }
@@ -6043,6 +6075,12 @@
             "title": "Documents",
             "type": "integer"
           },
+          "expires": {
+            "description": "PostgreSQL deadline for first use of the one-time confirmation.",
+            "format": "date-time",
+            "title": "Expires",
+            "type": "string"
+          },
           "folders": {
             "title": "Folders",
             "type": "integer"
@@ -6065,6 +6103,7 @@
           }
         },
         "required": [
+          "expires",
           "documents",
           "folders",
           "gained",
@@ -34721,6 +34760,23 @@
               "format": "uuid",
               "title": "Org Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],

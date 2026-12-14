@@ -483,15 +483,15 @@ operations = {
     ),
     "preview_transfer": (
         "contributor",
-        "Simuler les changements d’accès avant un déplacement",
-        "Preview access changes before moving items",
-        "{source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID}}",
+        "Simuler un déplacement ou un transfert d’audience pour dix minutes",
+        "Preview a move or audience transfer for ten minutes",
+        '{intent:(env.MOVE_INTENT // "relocate"),source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID}}',
     ),
     "move_resources": (
         "contributor",
         "Déplacer le dossier ou la sélection après simulation",
         "Move a folder or document selection after preview",
-        "{source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID},confirmation:env.MOVE_CONFIRMATION}",
+        '{intent:(env.MOVE_INTENT // "relocate"),source:{document_ids:[env.DOCUMENT_ID]},destination:{folder_id:env.FOLDER_ID,team_id:env.TEAM_ID},confirmation:env.MOVE_CONFIRMATION}',
     ),
     "update_archive": (
         "contributor",
@@ -1112,6 +1112,7 @@ def generate() -> None:
             command += ' -H "Idempotency-Key: $REQUEST_ID"'
         if action in (
             "commit_import",
+            "move_resources",
             "add_import_items",
             "start_recognition",
             "decide_recognition",

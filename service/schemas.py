@@ -328,6 +328,10 @@ class MoveTarget(Destination):
 
 
 class Move(Payload):
+    intent: Literal["relocate", "transfer"] | None = Field(
+        default=None,
+        description="Relocate requires an unchanged audience. Transfer requires a new audience. Omit only for older clients.",
+    )
     source: ResourceBatch
     destination: MoveTarget
 
@@ -337,6 +341,9 @@ class ConfirmMove(Move):
 
 
 class MoveImpact(BaseModel):
+    expires: datetime = Field(
+        description="PostgreSQL deadline for first use of the one-time confirmation."
+    )
     removed_notes: int = Field(default_factory=int, exclude_if=lambda n: not n)
     attachments: int = Field(default_factory=int, exclude_if=lambda n: not n)
     originals: int = Field(default_factory=int, exclude_if=lambda n: not n)

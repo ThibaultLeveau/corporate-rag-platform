@@ -11,8 +11,8 @@ from service import (
     directory,
     embeddings,
     folders,
-    identity,
     library,
+    move_receipts,
     quotas,
 )
 from service import schemas as s
@@ -141,10 +141,24 @@ def ensure_idle(db: Session, rights: Visibility, batch: Batch) -> None:
         raise Problem("index_busy", 409)
 
 
-def transfer(db: Session, rights: Visibility, move: s.Move) -> s.MoveImpact:
+def transfer(
+    db: Session, rights: Visibility, move: s.Move, key: UUID | None = None
+) -> s.MoveImpact:
     target = move.destination
     batch = collect(db, rights, move.source)
     path = folders.destination(db, rights, target, target.folder_id)
+    selection = move_receipts.digest(
+        repr(([n.id for n in batch.nodes], [(d.id, d.published) for d in batch.files]))
+    )
+    if isinstance(move, s.ConfirmMove) and key:
+        prior = move_receipts.remembered(db, rights, move, key, selection)
+        if prior:
+            if any(
+                (x.branch_id, x.team_id) != (target.branch_id, target.team_id)
+                for x in [*batch.nodes, *batch.files]
+            ):
+                raise Problem()
+            return prior
     if any(n.id == move.source.folder_id for n in path):
         raise Problem("cycle", 409)
     if batch.depth + len(path) > folders.MAX_DEPTH:
@@ -175,6 +189,8 @@ def transfer(db: Session, rights: Visibility, move: s.Move) -> s.MoveImpact:
         lost.update(before - new)
         changes_by_scope.append((branch, team, sorted(before)))
         changes |= (branch, team) != (target.branch_id, target.team_id)
+    if move.intent is not None and (move.intent == "transfer") != changes:
+        raise Problem("preview_required", 409)
     # A failed replacement could accidentally reveal a previous upload on retry.
     if changes and any(d.published != d.latest.number for d in batch.files):
         raise Problem("unpublished_move", 409)
@@ -204,13 +220,36 @@ def transfer(db: Session, rights: Visibility, move: s.Move) -> s.MoveImpact:
         .tuples()
         .all()
     )
-    signature = identity.digest(
+    # Content may appear identical after a policy edit, a round trip or
+    # a rename. Bind the actual revisions as well as the visible impact.
+    revisions = (
+        db.execute(
+            text("""SELECT id,policy_revision,updated FROM documents
+        WHERE org_id=:org AND id=ANY(CAST(:docs AS uuid[])) ORDER BY id FOR SHARE"""),
+            batch.params(rights),
+        )
+        .tuples()
+        .all()
+    )
+    folder_versions = (
+        db.execute(
+            text("""SELECT id,move_revision FROM folders WHERE org_id=:org
+      AND id=ANY(CAST(:ids AS uuid[])) ORDER BY id FOR SHARE"""),
+            {"org": rights.org, "ids": [n.id for n in [*batch.nodes, *path]]},
+        )
+        .tuples()
+        .all()
+    )
+    signature = move_receipts.digest(
         repr(
             (
                 rights.org,
                 rights.user,
                 move.source,
+                move.intent,
                 target,
+                [tuple(r) for r in revisions],
+                [tuple(f) for f in folder_versions],
                 batch,
                 path,
                 changes_by_scope,
@@ -220,7 +259,14 @@ def transfer(db: Session, rights: Visibility, move: s.Move) -> s.MoveImpact:
             )
         )
     )
+    proof, expires = move_receipts.authorize(
+        db,
+        rights,
+        signature,
+        move.confirmation if isinstance(move, s.ConfirmMove) else None,
+    )
     result = s.MoveImpact(
+        expires=expires,
         removed_notes=len(notes),
         documents=len(batch.files),
         attachments=sum(a[2] for a in assets),
@@ -229,11 +275,9 @@ def transfer(db: Session, rights: Visibility, move: s.Move) -> s.MoveImpact:
         gained=len(gained),
         lost=len(lost),
         changes_audience=changes,
-        confirmation=signature,
+        confirmation=proof,
     )
     if isinstance(move, s.ConfirmMove):
-        if signature != move.confirmation:
-            raise Problem("preview_required", 409)
         params = {
             **batch.params(rights),
             "root": move.source.folder_id,
@@ -248,14 +292,24 @@ def transfer(db: Session, rights: Visibility, move: s.Move) -> s.MoveImpact:
                WHERE org_id=:org AND id=ANY(CAST(:folders AS uuid[]))"""),
                 params,
             )
-        db.execute(
-            text("""UPDATE documents SET team_id=:team,branch_id=:branch,
+        moved = db.scalars(
+            text(
+                """UPDATE documents d SET team_id=:team,branch_id=:branch,
             first_visible=CASE WHEN (team_id,branch_id) IS DISTINCT FROM (:team,:branch)
                                THEN published ELSE first_visible END,
             folder_id=CASE WHEN CAST(:root AS uuid) IS NULL THEN :target ELSE folder_id END,
-            updated=now() WHERE org_id=:org AND id=ANY(CAST(:docs AS uuid[]))"""),
+            updated=now() WHERE org_id=:org AND id=ANY(CAST(:docs AS uuid[])) AND """
+                + CURRENT
+                + " RETURNING id"
+            ),
             params,
-        )
+        ).all()
+        if len(moved) != len(batch.files):
+            raise Problem()
+        if key:
+            move_receipts.remember(
+                db, rights, move, key, selection, source_audiences, result
+            )
     return result
 
 

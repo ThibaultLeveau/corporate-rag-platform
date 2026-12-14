@@ -777,6 +777,11 @@ def ingest_version(job: Job) -> str:
 def purge() -> bool:
     with engine.begin() as conn:
         conn.execute(
+            text("""DELETE FROM move_previews WHERE (org_id,user_id,proof) IN
+          (SELECT org_id,user_id,proof FROM move_previews WHERE expires<=clock_timestamp()
+           ORDER BY expires LIMIT 500 FOR UPDATE SKIP LOCKED)""")
+        )
+        conn.execute(
             text("""WITH expired AS (
             SELECT org_id,id FROM ocr_runs WHERE state IN ('pending','ready') AND expires_at<=clock_timestamp()
             ORDER BY expires_at LIMIT 100 FOR UPDATE SKIP LOCKED)
