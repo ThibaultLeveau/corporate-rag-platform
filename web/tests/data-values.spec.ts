@@ -64,7 +64,7 @@ function evidence(fmt: string, t: typeof fr) {
       view: t.viewSection,
       value: "France · Support P1 sous 15 minutes.",
     };
-  if (fmt === "eml")
+  if (fmt === "eml" || fmt === "msg")
     return {
       address: t.mailMessage + " 1 · " + t.mailFile + " 2 · Délais.txt",
       range: t.line + " 1",
@@ -125,7 +125,7 @@ for (const [account, title, types] of [
   [
     "mailparts",
     "Identify the second attachment even when both files have the same name",
-    { eml: "message/rfc822" },
+    { eml: "message/rfc822", msg: "application/vnd.ms-outlook" },
   ],
   [
     "valuesources",
@@ -243,7 +243,7 @@ for (const [account, title, types] of [
         ).toContainText("ticket[1]");
         await save("xml-element");
       }
-      if (fmt === "eml") {
+      if (fmt === "eml" || fmt === "msg") {
         const message = dialog.getByRole("region", { name: t.mailSource });
         await expect(message).toContainText("Atlas · Permanence");
         await expect(message).toContainText(
@@ -251,13 +251,15 @@ for (const [account, title, types] of [
         );
         await expect(message.locator("time")).toHaveAttribute(
           "datetime",
-          "2026-03-17T09:00:00+01:00",
+          fmt === "eml"
+            ? "2026-03-17T09:00:00+01:00"
+            : "2026-03-17T08:00:00+00:00",
         );
         await expect(dialog.locator(".sectionEvidence > div")).toHaveCount(2);
         await expect(dialog).not.toContainText(
           /MAIL-782|hidden@atlas|INC-0472/,
         );
-        await save("mail-attachment");
+        await save(fmt === "eml" ? "mail-attachment" : "outlook-attachment");
       }
       if (codeLines[fmt]) {
         const panel = dialog.getByRole("group", { name: t.codeFormat });

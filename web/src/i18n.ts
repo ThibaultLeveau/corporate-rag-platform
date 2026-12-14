@@ -932,6 +932,8 @@ export const fr = {
   formatMulti: "Centre d’import · par fichier",
   formatNoCapture:
     "OCR désactivé pour cette organisation. Demandez au responsable de l’activer ou importez une version texte.",
+  attachment_hidden:
+    "Pièce masquée ou liée à la mise en page. Demandez une copie séparée.",
   macros_refused:
     "Les formats à macros DOCM, XLSM et PPTM sont refusés. Exportez en DOCX, XLSX ou PPTX sans macros.",
   dependency_missing:
@@ -2174,6 +2176,8 @@ export const en: typeof fr = {
   formatMulti: "Import center · per file",
   formatNoCapture:
     "OCR is off for this organization. Ask the owner to enable it or upload a text version.",
+  attachment_hidden:
+    "Hidden attachment or layout resource. Ask for a separate copy.",
   macros_refused:
     "Macro formats DOCM, XLSM and PPTM are rejected. Export as DOCX, XLSX or PPTX without macros.",
   dependency_missing:
