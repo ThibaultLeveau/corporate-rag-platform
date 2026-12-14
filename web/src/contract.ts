@@ -2897,6 +2897,7 @@ export interface components {
         | "xls"
         | "pptx"
         | "ppt"
+        | "key"
         | "odt"
         | "ods"
         | "odp"
@@ -3303,6 +3304,7 @@ export interface components {
         | "pdf"
         | "ooxml"
         | "ppt"
+        | "keynote"
         | "rtf"
         | "xls"
         | "xlsb"
@@ -3338,6 +3340,7 @@ export interface components {
         | "xls"
         | "pptx"
         | "ppt"
+        | "key"
         | "odt"
         | "ods"
         | "odp"
@@ -4342,6 +4345,7 @@ export interface components {
         | "xls"
         | "pptx"
         | "ppt"
+        | "key"
         | "odt"
         | "ods"
         | "odp"
@@ -4427,6 +4431,7 @@ export interface components {
         | "xls"
         | "pptx"
         | "ppt"
+        | "key"
         | "odt"
         | "ods"
         | "odp"
@@ -5264,6 +5269,7 @@ export interface components {
         | "xls"
         | "pptx"
         | "ppt"
+        | "key"
         | "odt"
         | "ods"
         | "odp"
@@ -5464,6 +5470,7 @@ export interface components {
         | "xls"
         | "pptx"
         | "ppt"
+        | "key"
         | "odt"
         | "ods"
         | "odp"
@@ -11388,6 +11395,7 @@ export interface operations {
               | "xls"
               | "pptx"
               | "ppt"
+              | "key"
               | "odt"
               | "ods"
               | "odp"
@@ -20626,6 +20634,7 @@ export interface operations {
               | "xls"
               | "pptx"
               | "ppt"
+              | "key"
               | "odt"
               | "ods"
               | "odp"
@@ -24715,6 +24724,28 @@ export const documentFormats = [
       fr: "PowerPoint 97–2003, textes visibles et tableaux rectangulaires de la dernière édition",
     },
     media_type: "application/vnd.ms-powerpoint",
+    preview: "slide",
+    supports_ocr: false,
+  },
+  {
+    adapter: "keynote",
+    citation: {
+      en: "Slide, block and table cell",
+      fr: "Diapositive, bloc et cellule du tableau",
+    },
+    container: "package",
+    dependencies: ["defusedxml"],
+    excluded: {
+      en: "Skipped slides, notes, masters, images, charts and comments. Encrypted or legacy documents are rejected.",
+      fr: "Diapositives ignorées, notes, masques, images, graphiques et commentaires. Documents chiffrés ou anciens refusés.",
+    },
+    extensions: ["key"],
+    group: "office",
+    included: {
+      en: "Modern single-file Keynote presentations, slide text and saved table values",
+      fr: "Keynote récent en un seul fichier, texte des diapositives et valeurs enregistrées des tableaux",
+    },
+    media_type: "application/vnd.apple.keynote",
     preview: "slide",
     supports_ocr: false,
   },

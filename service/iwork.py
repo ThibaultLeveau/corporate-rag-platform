@@ -165,6 +165,7 @@ class Message:
 class Object:
     kind: int
     body: bytes | None
+    component: str = ""
 
 
 @dataclass(frozen=True)
@@ -217,6 +218,6 @@ class Archive:
                 # patches may be skipped, but never resolve one as evidence.
                 complete = len(parts) == 1 and not entry.number(3, 0)
                 objects[ident] = Object(
-                    parts[0].number(1), payload if complete else None
+                    parts[0].number(1), payload if complete else None, path
                 )
         return cls(objects)

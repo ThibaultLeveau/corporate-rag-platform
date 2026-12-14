@@ -131,7 +131,7 @@ def test_invalid_slide_relationship_and_repetition() -> None:
         ingestion.extract("odp", repeated)
 
 
-@pytest.mark.parametrize("fmt", ["pptx", "odp", "ppt"])
+@pytest.mark.parametrize("fmt", ["pptx", "odp", "ppt", "key"])
 @pytest.mark.parametrize("question", [FR, EN])
 def test_scoped_slide_table(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str, fmt: str
@@ -154,6 +154,7 @@ def test_scoped_slide_table(
         b"Pro France 2026 Tarif Price 400 EUR",
         team_id=other,
     )
+    slide = block = 2 if fmt == "key" else 3
     doc = publish(author, org, "Atlas", deck(fmt), fmt, team_id=team)
     drain()
     with Session(engine) as db:
@@ -187,7 +188,7 @@ def test_scoped_slide_table(
             assert positions == [1]
             first = hits[0]
             assert isinstance(first.location, Cell)
-            assert first.location.address == "B2" and first.location.block == 3
+            assert first.location.address == "B2" and first.location.block == block
     with patch.object(generation, "complete", wraps=generation.complete) as outbound:
         turn = (
             reader.post(org + "/answers", json={"question": question})
@@ -200,9 +201,9 @@ def test_scoped_slide_table(
     assert turn["citations"] == [str(first.id)]
     proof = org + "/citations/" + str(first.id)
     cell = reader.get(proof).raise_for_status().json()["location"]
-    assert cell["slide"] == 3 and cell["block"] == 3
+    assert cell["slide"] == slide and cell["block"] == block
     row = reader.get(proof + "/row").raise_for_status().json()
-    assert row["slide"] == row["block"] == 3 and row["range"] == "A2:C2"
+    assert row["slide"] == slide and row["block"] == block and row["range"] == "A2:C2"
     assert [item["cell"]["value"] for item in row["items"]] == [
         "Pro France",
         "149 € HT",

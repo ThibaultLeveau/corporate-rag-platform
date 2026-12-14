@@ -100,8 +100,9 @@ def test_select_only_the_referenced_outline_and_preserve_accented_bytes() -> Non
     assert textbox(Record(0xF00D, 0, memoryview(raw)), []) == "été!"
 
 
+@pytest.mark.parametrize("fmt", ["ppt", "key"])
 def test_binary_preview_only_and_unrelated_organization(
-    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, fmt: str
 ) -> None:
     monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
     owner, org = organization(operator)
@@ -109,7 +110,7 @@ def test_binary_preview_only_and_unrelated_organization(
     configured(owner, org, "prices")
     publication = owner.post(
         org + "/documents",
-        json={"title": "Atlas", "preview_only": True, **file(deck("ppt"), "ppt")},
+        json={"title": "Atlas", "preview_only": True, **file(deck(fmt), fmt)},
     )
     assert publication.status_code == 202
     path = "/documents/" + publication.json()["id"]

@@ -392,28 +392,31 @@ def exercise(folder: Path) -> None:
         else:
             assert row["range"] == "A12:E12" and cell["value"] == "149 € HT"
         run("delete_document")
-    for fmt in ("pptx", "odp", "ppt"):
+    for fmt in ("pptx", "odp", "ppt", "key"):
+        restricted = fmt in {"ppt", "key"}
+        number = 2 if fmt == "key" else 3
         env["SOURCE_FORMAT"] = fmt
         env["SOURCE_BASE64"] = base64.b64encode(
             (Path(os.environ["FILES_DIR"]) / ("rates." + fmt)).read_bytes()
         ).decode()
-        env["PREVIEW_ONLY"] = "true" if fmt == "ppt" else "false"
+        env["PREVIEW_ONLY"] = "true" if restricted else "false"
         env["DOCUMENT_ID"] = run("upload_document")["id"]
         del env["PREVIEW_ONLY"]
         ready()
-        if fmt == "ppt":
+        if restricted:
             assert run("get_document")["published_preview_only"]
             assert run("download", 404)["code"] == "not_found"
         shown = run("preview_document")
-        assert "MASKED" not in str(shown) and len(shown) == 15
+        assert "MASKED" not in str(shown) and len(shown) == (10 if fmt == "key" else 15)
         env["PASSAGE_ID"] = next(
             p["id"]
             for p in shown
-            if p["location"].get("address") == "B2" and p["location"].get("block") == 3
+            if p["location"].get("address") == "B2"
+            and p["location"].get("block") == number
         )
         row = run("cited_row")
         assert (
-            row["slide"] == row["block"] == 3
+            row["slide"] == row["block"] == number
             and row["range"] == "A2:C2"
             and "179 €" not in str(row)
         )

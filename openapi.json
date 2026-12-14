@@ -2436,6 +2436,7 @@
               "xls",
               "pptx",
               "ppt",
+              "key",
               "odt",
               "ods",
               "odp",
@@ -3714,6 +3715,7 @@
               "pdf",
               "ooxml",
               "ppt",
+              "keynote",
               "rtf",
               "xls",
               "xlsb",
@@ -3770,6 +3772,7 @@
                 "xls",
                 "pptx",
                 "ppt",
+                "key",
                 "odt",
                 "ods",
                 "odp",
@@ -6583,6 +6586,7 @@
               "xls",
               "pptx",
               "ppt",
+              "key",
               "odt",
               "ods",
               "odp",
@@ -6700,6 +6704,7 @@
               "xls",
               "pptx",
               "ppt",
+              "key",
               "odt",
               "ods",
               "odp",
@@ -8956,6 +8961,7 @@
               "xls",
               "pptx",
               "ppt",
+              "key",
               "odt",
               "ods",
               "odp",
@@ -9355,6 +9361,7 @@
               "xls",
               "pptx",
               "ppt",
+              "key",
               "odt",
               "ods",
               "odp",
@@ -17613,6 +17620,7 @@
                     "xls",
                     "pptx",
                     "ppt",
+                    "key",
                     "odt",
                     "ods",
                     "odp",
@@ -30095,6 +30103,32 @@
             "supports_ocr": false
           },
           {
+            "adapter": "keynote",
+            "citation": {
+              "en": "Slide, block and table cell",
+              "fr": "Diapositive, bloc et cellule du tableau"
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml"
+            ],
+            "excluded": {
+              "en": "Skipped slides, notes, masters, images, charts and comments. Encrypted or legacy documents are rejected.",
+              "fr": "Diapositives ignor\u00e9es, notes, masques, images, graphiques et commentaires. Documents chiffr\u00e9s ou anciens refus\u00e9s."
+            },
+            "extensions": [
+              "key"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Modern single-file Keynote presentations, slide text and saved table values",
+              "fr": "Keynote r\u00e9cent en un seul fichier, texte des diapositives et valeurs enregistr\u00e9es des tableaux"
+            },
+            "media_type": "application/vnd.apple.keynote",
+            "preview": "slide",
+            "supports_ocr": false
+          },
+          {
             "adapter": "odf",
             "citation": {
               "en": "Section and passage",
@@ -31472,6 +31506,7 @@
                     "xls",
                     "pptx",
                     "ppt",
+                    "key",
                     "odt",
                     "ods",
                     "odp",
