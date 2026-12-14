@@ -167,6 +167,7 @@ class Object:
     body: bytes | None
     component: str = ""
     resources: tuple[int, ...] = ()
+    links: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -198,6 +199,7 @@ class Archive:
         archive.getinfo(prefix + "Document.iwa")
         remaining = MAX_BYTES
         objects: dict[int, Object] = {}
+        remaining_links = 250000
         for path in archive.namelist():
             if not path.startswith(prefix) or not path.endswith(".iwa"):
                 continue
@@ -218,6 +220,23 @@ class Archive:
                 # Delta objects are not standalone representations. Inactive
                 # patches may be skipped, but never resolve one as evidence.
                 complete = len(parts) == 1 and not entry.number(3, 0)
+                links: set[int] = set()
+                if complete and parts[0].number(1) in (
+                    10000,
+                    2001,
+                    2003,
+                    2008,
+                    6000,
+                    6001,
+                    6005,
+                    6218,
+                    6372,
+                ):
+                    for key in parts[0].numbers(5):
+                        remaining_links -= 1
+                        if remaining_links < 0:
+                            raise ValueError("parser_limit")
+                        links.add(key)
                 objects[ident] = Object(
                     parts[0].number(1),
                     payload if complete else None,
@@ -225,5 +244,6 @@ class Archive:
                     tuple(parts[0].numbers(6))
                     if complete and parts[0].number(1) == 3005
                     else (),
+                    frozenset(links),
                 )
         return cls(objects)

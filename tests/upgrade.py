@@ -948,6 +948,30 @@ def upgrade_originals(org: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0058")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0059")
+    with engine.begin() as conn:
+        old_pages_format = conn.scalar(
+            text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),
+            keys,
+        )
+        conn.execute(
+            text(
+                "UPDATE versions SET format='pages' WHERE document_id=:doc AND number=2"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="Pages"):
+        command.downgrade(config, "0058")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE versions SET format=:previous WHERE document_id=:doc AND number=2"
+            ),
+            {**keys, "previous": old_pages_format},
+        )
+    command.downgrade(config, "0058")
     with engine.begin() as conn:
         old_doc_format = conn.scalar(
             text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),

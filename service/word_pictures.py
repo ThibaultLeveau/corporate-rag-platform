@@ -17,7 +17,11 @@ from service.writer import Writer
 
 
 def parts(archive: ZipFile, fmt: str) -> Iterator[Part]:
-    if fmt == "docx":
+    if fmt == "pages":
+        from service import pages
+
+        yield from pages.Document(archive).read()
+    elif fmt == "docx":
         name = ooxml.checked_main(archive, fmt)
         yield from Story(archive).read(part(archive, name, ooxml.W + "document"))
     elif fmt == "odt":

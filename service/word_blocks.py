@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from service.blocks import Chunk, Section, WordRole
 from service.segments import Block, Row, cells, clean, split
+from service.sheet_issues import SheetIssues
 from service.slide_images import Picture
 
 
@@ -18,6 +19,7 @@ class Paragraph:
 @dataclass(frozen=True)
 class Table:
     rows: Iterable[Row]
+    issues: SheetIssues | None = None
 
 
 @dataclass(frozen=True)
@@ -67,7 +69,8 @@ def ordered(parts: Iterable[Part]) -> Iterator[Chunk | Figure]:
             continue
         if isinstance(part, Table):
             table += 1
-            yield from cells(part.rows, table=str(table), section=label or None)
+            items = cells(part.rows, table=str(table), section=label or None)
+            yield from (part.issues.extract(items) if part.issues else items)
             continue
         number += 1
         if number > 1200:

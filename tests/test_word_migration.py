@@ -167,7 +167,7 @@ def test_verified_v1_passages_keep_ids_and_originals(operator: TestClient) -> No
     assert owner.get(org + "/citations/" + old[0]["id"]).status_code == 404
 
 
-@pytest.mark.parametrize("fmt", ["docx", "doc"])
+@pytest.mark.parametrize("fmt", ["docx", "doc", "pages"])
 def test_identical_attachment_blocks_never_share_neighbors(
     operator: TestClient,
     fmt: str,
@@ -183,7 +183,7 @@ def test_identical_attachment_blocks_never_share_neighbors(
         else document("doc").replace(
             PROOF.encode("utf-16le"), PROOF.replace("15", "43").encode("utf-16le")
         ),
-        "Next." + fmt,
+        "Next.docx" if fmt == "docx" else "Next.doc",
         2,
     )
     doc = publish(owner, path, revision=3)
