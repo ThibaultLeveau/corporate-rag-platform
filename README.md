@@ -360,6 +360,10 @@ After migration 0016, search includes titles and sections. In **Assistant**, ent
 
 ### Présentations et tableurs · Presentations and spreadsheets
 
+**Keynote · 0054.** Pour un fichier KEY en un seul paquet iWork, contrôler la diapositive, le bloc et la cellule. Choisir **Aperçu seul** pour empêcher le téléchargement du fichier qui contient encore les notes. Sauvegarder la base et les fichiers avant migration. Le retour à 0053 refuse les versions, pièces ou imports en attente au format KEY. [Exemple, mesures et limites](docs/validation/keynote-fr.md).
+
+**Keynote · 0054.** For a single-file iWork presentation, check the slide, block and cell. Choose **Preview only** to keep readers from downloading a file that still contains notes. Back up the database and files before migrating. Downgrading to 0053 refuses KEY versions, attachments or pending imports. [Example, measurements and limitations](docs/validation/keynote-en.md).
+
 **PowerPoint 97–2003 · 0053.** Sauvegarder ensemble la base et les originaux avant migration. Le retour à 0052 refuse les versions, pièces ou imports en attente et préparés au format PPT. Dans ce cas restaurer les deux sauvegardes. Dans **Importer**, choisir **Aperçu seul** pour un diaporama contenant des notes ou des éditions privées. Vérifier la [lecture des deux tableaux de la diapositive 3](docs/validation/ppt-fr.md) avec `make check`.
 
 **PowerPoint 97–2003 · 0053.** Back up the database and originals together before migration. Downgrading to 0052 refuses PPT versions, attachments and pending or staged imports. Restore both backups in that case. In **Upload**, choose **Preview only** for a deck with private notes or previous edits. Check [both tables on slide 3](docs/validation/ppt-en.md) with `make check`.

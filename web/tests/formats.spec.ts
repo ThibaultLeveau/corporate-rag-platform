@@ -51,7 +51,7 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   const summary = dialog.locator("summary");
   await summary.press("Enter");
   await expect(dialog).toContainText("XLSX, XLSB, XLS, NUMBERS");
-  await expect(dialog).toContainText("PPTX, PPT");
+  await expect(dialog).toContainText("PPTX, PPT, KEY");
   await expect(dialog).toContainText("DITAMAP");
   await expect(dialog).toContainText("XHTML, EML, MSG, EPUB");
   // Both decision buttons must fit below the expanded list at the guide sizes.
@@ -79,6 +79,11 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText("PowerPoint 97–2003");
   await expect(dialog).toContainText(
     t === fr ? "Grilles ambiguës refusées" : "Ambiguous grids are rejected",
+  );
+  await formats.selectOption("key");
+  await expect(dialog).toContainText("Keynote");
+  await expect(dialog).toContainText(
+    t === fr ? "Diapositives ignorées" : "Skipped slides",
   );
   await formats.selectOption("numbers");
   await expect(dialog).toContainText(
