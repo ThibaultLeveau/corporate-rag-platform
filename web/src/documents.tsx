@@ -581,7 +581,7 @@ export function Documents({
                   }
                 >
                   <Archive />
-                  {archived ? t.releaseItems : t.archiveItems}
+                  {archived ? t.archiveActions : t.archiveItems}
                 </button>
               )}
             </div>
@@ -730,12 +730,12 @@ export function Documents({
                         {archived ? (
                           <button
                             className="icon"
-                            aria-label={t.releaseItems + " · " + d.title}
+                            aria-label={t.archiveActions + " · " + d.title}
                             onClick={() =>
                               file({ action: "release", batch: { docs: [d] } })
                             }
                           >
-                            <RotateCcw />
+                            <Ellipsis />
                           </button>
                         ) : (
                           <button

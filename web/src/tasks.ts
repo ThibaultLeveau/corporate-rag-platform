@@ -2431,8 +2431,22 @@ export const fr: Task[] = [
     caption:
       "Confirmation du retrait du dossier Opérations et de ses documents",
     result:
-      "Les sources, les réponses associées et les liens directs deviennent indisponibles. Dans Archivés, choisissez le dossier ou la commande Désarchiver du document, puis confirmez pour rétablir l’accès.",
+      "Les sources, les réponses associées et les liens directs deviennent indisponibles. Dans Archivés, choisissez le dossier ou Gérer l’archive pour les documents, puis Désarchiver pour rétablir l’accès. En cas de coupure, réessayez dans la même fenêtre.",
     fix: "Terminez l’indexation et désarchivez les éléments déjà archivés dans le dossier avant de l’archiver. Si le modèle a changé, choisissez Désarchiver et réindexer après vérification.",
+  },
+  {
+    id: "archive-purge",
+    role: "contributor",
+    title: "Supprimer définitivement une archive",
+    first:
+      "Dans Documents → Archivés, ouvrez le dossier ou cochez les documents et choisissez Gérer l’archive. Sélectionnez Vérifier la suppression.",
+    caption:
+      "Le dossier Opérations et son sous-dossier contiennent deux documents. Vérifiez les deux nombres avant de confirmer.",
+    second:
+      "Pour conserver l’archive, choisissez Annuler. Pour effacer toutes les versions et les pièces jointes, cochez la confirmation puis choisissez Supprimer définitivement dans les dix minutes.",
+    result:
+      "Les éléments quittent les archives. Les conversations limitées aux dossiers supprimés sont effacées et les fichiers privés sont retirés en arrière-plan.",
+    fix: "Si la réponse manque, répétez la confirmation dans la même fenêtre. Après expiration de l’aperçu, vérifiez à nouveau les nombres. Pour une archive protégée, désarchivez et terminez les opérations en cours.",
   },
   {
     id: "version-note",
@@ -5090,8 +5104,22 @@ export const en: Task[] = [
     caption:
       "Confirming the removal of Opérations and its documents from the library",
     result:
-      "Sources, dependent answers and direct links become unavailable. In Archived, choose the folder or the document’s Unarchive action, then confirm to restore access.",
+      "Sources, dependent answers and direct links become unavailable. In Archived, choose the folder or Manage archive for documents, then Unarchive to restore access. After a disconnect, retry in the same dialog.",
     fix: "Wait for indexing and unarchive any previously archived items in the folder before archiving it. If the model has changed, review and choose Unarchive and reindex.",
+  },
+  {
+    id: "archive-purge",
+    role: "contributor",
+    title: "Permanently delete an archive",
+    first:
+      "In Documents → Archived, open a folder or select documents and choose Manage archive. Select Review deletion.",
+    caption:
+      "The Opérations folder and its subfolder contain two documents. Verify both counts before confirming.",
+    second:
+      "To keep the archive, choose Cancel. To erase all versions and attachments, tick the confirmation box and choose Delete permanently within ten minutes.",
+    result:
+      "The items leave the archive. Conversations restricted to deleted folders are erased and private files are removed in the background.",
+    fix: "If the response is lost, repeat the confirmation in the same dialog. After the preview expires, review both counts again. For a protected archive, unarchive it and finish work in progress.",
   },
   {
     id: "version-note",

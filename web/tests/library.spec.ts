@@ -305,12 +305,38 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await tree(t.folderOptions + " · Opérations");
   await button(t.archiveItems).click();
   await screen("archive");
-  await button(t.archiveItems).click();
+  async function disconnectOnce(path: string) {
+    const keys: string[] = [];
+    await page.route(path, async (route) => {
+      keys.push(route.request().headers()["idempotency-key"] ?? "");
+      if (keys.length !== 1) return route.continue();
+      expect((await route.fetch()).status()).toBe(200);
+      await route.abort("connectionreset");
+    });
+    return keys;
+  }
+  const archived = await disconnectOnce("**/library/archive");
+  await button(t.archiveItems).press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText(t.deliveryUnknown);
+  await button(t.archiveItems).press("Enter");
+  await expect(dialog).toHaveCount(0);
+  expect(archived[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(archived).toEqual([archived[0], archived[0]]);
   await expect(page.locator(".fileButton")).toHaveCount(0);
   await tree(t.catalogueArchive);
-  await tree(t.releaseItems + " · Opérations");
+  await tree(t.archiveActions + " · Opérations");
+  await button(t.reviewDeletion).press("Enter");
+  await expect(dialog.locator("dd")).toHaveText(["2", "2"]);
+  await expect(label(t.purgeCheck)).toBeFocused();
+  await expect(button(t.purgeConfirm)).toBeDisabled();
+  await expect(button(t.purgeConfirm)).toBeInViewport({ ratio: 1 });
+  await screen("archive-purge");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await tree(t.archiveActions + " · Opérations");
   await button(t.releaseItems).click();
   await expect(dialog).toHaveCount(0);
+  expect(archived[2]).not.toBe(archived[0]);
   await tree(t.catalogueRecent);
   await expect(page.locator(".fileButton")).toHaveCount(2);
   await expect(page.locator(".viewNote")).toContainText(t.catalogueMonth);
@@ -396,4 +422,33 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await page.locator(".answer .cite").press("Enter");
   await expect(dialog).toContainText(t.page + " 2");
   await expect(dialog).toContainText("Accueil Atlas");
+  await page.keyboard.press("Escape");
+  await nav(t.documents);
+  await tree(t.allDocs);
+  await tree(t.subfolders + " · Ingénierie");
+  const longName = "Opérations " + "A".repeat(80);
+  await tree(t.folderOptions + " · " + longName);
+  await button(t.archiveItems).press("Enter");
+  await button(t.archiveItems).press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await tree(t.catalogueArchive);
+  await tree(t.archiveActions + " · " + longName);
+  await button(t.reviewDeletion).press("Enter");
+  await expect(label(t.purgeCheck)).toBeFocused();
+  await label(t.purgeCheck).press("Space");
+  await expect(button(t.purgeConfirm)).toBeEnabled();
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  const purged = await disconnectOnce("**/library/purges");
+  await button(t.purgeConfirm).press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText(t.deliveryUnknown);
+  await expect(label(t.purgeCheck)).toBeChecked();
+  await button(t.purgeConfirm).press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText(t.archivePurged)).toBeVisible();
+  expect(purged[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(purged).toEqual([purged[0], purged[0]]);
+  await tree(t.allDocs);
+  await expect(page.locator(".fileButton")).toHaveText(["Accueil Atlas"]);
 });

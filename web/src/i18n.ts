@@ -662,6 +662,19 @@ export const fr = {
   archives: "Archives",
   archiveItems: "Archiver",
   releaseItems: "Désarchiver",
+  archiveActions: "Gérer l’archive",
+  reviewDeletion: "Vérifier la suppression",
+  permanentDeletion: "Suppression définitive",
+  purgeWarning:
+    "Toutes les versions, les pièces jointes et les conversations limitées aux dossiers supprimés seront effacées.",
+  purgeCheck: "Je comprends que cette suppression est irréversible.",
+  purgeExpired:
+    "L’aperçu a expiré ou l’archive a changé. Vérifiez à nouveau la suppression.",
+  purgeConfirm: "Supprimer définitivement",
+  archivePurged:
+    "Archive supprimée. Les fichiers privés sont en cours d’effacement.",
+  archive_protected:
+    "Cette archive ne peut pas être supprimée en l’état. Désarchivez-la et terminez les opérations en cours.",
   archiveTitle: "Archiver cette sélection ?",
   archiveHint:
     "Les documents et les réponses qui les utilisent seront masqués. Vous pourrez les rétablir dans les archives.",
@@ -1935,6 +1948,18 @@ export const en: typeof fr = {
   archives: "Archive",
   archiveItems: "Archive items",
   releaseItems: "Unarchive",
+  archiveActions: "Manage archive",
+  reviewDeletion: "Review deletion",
+  permanentDeletion: "Permanent deletion",
+  purgeWarning:
+    "All versions, attachments and conversations restricted to deleted folders will be erased.",
+  purgeCheck: "I understand that this deletion cannot be undone.",
+  purgeExpired:
+    "The preview expired or the archive changed. Review the deletion again.",
+  purgeConfirm: "Delete permanently",
+  archivePurged: "Archive deleted. Private files are being erased.",
+  archive_protected:
+    "This archive cannot be deleted in its current state. Unarchive it and finish any work in progress.",
   archiveTitle: "Archive these items?",
   archiveHint:
     "Documents and answers that use them will be hidden. You can reinstate them from the archive.",
