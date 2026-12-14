@@ -282,11 +282,12 @@ export function sourceLabel(
       .join(" · ");
   if (loc?.kind === "section") {
     return [
+      loc.chapter && t.bookChapter + " " + number(loc.chapter),
       loc.path.join(" › "),
       t[sectionLabels[loc.role]] +
         " · " +
         t.slideBlock +
-        " " +
+        "\u00a0" +
         number(loc.block),
       !separateLines && loc.lines && sourceLines(loc.lines, language),
     ]
@@ -305,6 +306,7 @@ export function sourceLabel(
       loc.kind === "region" && loc.corrected ? t.reviewCorrected : undefined,
       ...(loc.kind === "cell"
         ? [
+            loc.chapter && t.bookChapter + " " + number(loc.chapter),
             loc.sheet ?? (!slide && loc.table ? value.section : null),
             loc.table,
             t.cell + " " + loc.address,
