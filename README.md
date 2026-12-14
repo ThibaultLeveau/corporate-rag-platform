@@ -426,6 +426,10 @@ Les [deux encodages Draw.io](docs/validation/drawio-fr.md) doivent restituer la 
 
 The [two Draw.io encodings](docs/validation/drawio-en.md) must show the same `response` shape ID on two pages with different values. Check passage 8 and page 2 with `make check`. Apply 0061 offline as for 0060 to withdraw earlier XML readings of drawings. A Draw.io version, attachment or waiting or staged item prevents downgrade. After use restore paired volumes with the earlier images and isolate affected readings.
 
+Un courriel dont une pièce est écartée reste hors recherche jusqu’à validation, y compris dans un article. Examiner le numéro et le motif dans **Pièces écartées**. Vérifier les deux cas avec `tests/test_mail_approval.py`.
+
+Pour [vérifier le lecteur de courriels](docs/validation/mail-parts-fr.md), importer `support.eml` en aperçu seul et retrouver la seconde pièce Délais.txt avec son numéro et la ligne 1. La migration 0072 retire les anciennes lectures EML sans identité de partie. Sauvegarder la base et les fichiers ensemble, monter les originaux et préparer les nouvelles lectures avant la mise à niveau.
+
 Pour vérifier les renvois DITA, exécuter `python -m tests.corpus` avec un `FILES_DIR` temporaire. Importer `dita.zip` en aperçu seul et comparer le passage 6 de Guide au sujet support. Vérifier le retrait des renvois après remplacement avec `tests/test_dita_links.py`. Appliquer 0071 hors ligne après sauvegarde. Réimporter ensemble les sujets et cartes plus anciens pour activer les renvois.
 
 Pour les [sujets et cartes DITA](docs/validation/dita-sections-fr.md), contrôler l’identifiant, le numéro d’étape et les lignes du bloc. La migration 0070 retire les anciennes lectures incertaines. Sauvegarder la base et les fichiers ensemble et monter les originaux avant la migration.
@@ -451,6 +455,10 @@ Pour une [source LaTeX](docs/validation/latex-fr.md), importer le document auton
 Pour un [dessin Visio](docs/validation/visio-fr.md), contrôler la page et la forme dans l’aperçu PNG. Conserver les valeurs des formules dans le VSDX. Exporter les tracés complexes en PDF. Avant 0062, arrêter API et workers et sauvegarder base et fichiers ensemble. Un VSDX conservé ou en attente bloque le retour à 0061. Après utilisation, restaurer cette sauvegarde avec les images précédentes.
 
 Pour vérifier les [tarifs numérisés](docs/validation/pdf-scans-fr.md), lancez `make check`. Dans `scan-tables.pdf`, vérifiez les deux pages, les alertes et la cellule B2 du tableau 2 en page 2 avant et après validation. Les guides couvrent la correction des libellés et la relecture privée. Alignez API et workers et sauvegardez base et fichiers ensemble avant mise à jour.
+
+A message with a skipped attachment stays out of search until approved, including inside an article. Check the number and reason under **Skipped attachments**. Test both cases with `tests/test_mail_approval.py`.
+
+To [check the email reader](docs/validation/mail-parts-en.md), upload `support.eml` in preview-only mode and verify line 1 in the second Délais.txt attachment. Migration 0072 withdraws earlier EML readings without part identity. Back up the database and files together, mount the originals and plan reprocessing before the upgrade.
 
 To test DITA references run `python -m tests.corpus` with a temporary `FILES_DIR`. Import `dita.zip` in preview-only mode and compare passage 6 of Guide to topic support. Check withdrawal after replacement with `tests/test_dita_links.py`. Apply 0071 offline after backup. Import earlier topics and maps together again to enable references.
 

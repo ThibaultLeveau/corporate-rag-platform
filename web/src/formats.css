@@ -170,6 +170,40 @@
   gap: 7px;
   font-size: 13px;
 }
+.messageSource {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.messageSource > b {
+  font-size: 14px;
+}
+.messageSource > span,
+.messageSource time {
+  color: var(--muted);
+}
+.messageSource details {
+  margin-top: 4px;
+}
+.messageSource summary {
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--accent);
+}
+.messageSource ul {
+  padding-inline-start: 18px;
+  margin-block: 8px 0;
+}
+.messageSource li + li {
+  margin-top: 6px;
+}
+
 .sourceRange {
   display: inline-block;
   max-width: 100%;

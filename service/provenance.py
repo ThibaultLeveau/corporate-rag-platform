@@ -99,6 +99,7 @@ def describe(chunk: Chunk, *, article: bool) -> tuple[BlockType, ReadingMethod]:
     if (
         isinstance(loc, Section)
         and loc.lines
+        and not loc.mail
         and not loc.heading
         and not loc.chapter
         and loc.role == "paragraph"

@@ -143,6 +143,8 @@ def seed() -> None:
                 "mobile.topics",
                 "desktop.ditalinks",
                 "mobile.ditalinks",
+                "desktop.mailparts",
+                "mobile.mailparts",
                 "desktop.routines",
                 "mobile.routines",
                 "desktop.methods",

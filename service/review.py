@@ -47,6 +47,10 @@ def configure(db: Session, org: UUID, value: CaptureSettings) -> CaptureSettings
 
 
 def requires_review(policy: CaptureSettings, chunks: list[Chunk]) -> bool:
+    # A usable message body does not establish that the contributor has
+    # accepted the loss of an enclosure. Apply this to article previews too.
+    if any(c.location and c.location.mail and c.location.mail.skipped for c in chunks):
+        return True
     if policy.validation == "all":
         return True
     return any(
@@ -409,6 +413,14 @@ def render(
                         }
                     ),
                     "enhanced" if enhanced else "original",
+                    *(
+                        [
+                            str(location.mail.message),
+                            str(location.mail.attachment.number),
+                        ]
+                        if location.mail and location.mail.attachment
+                        else []
+                    ),
                 ],
                 stdin=stream,
                 input=data if isinstance(data, bytes) else None,

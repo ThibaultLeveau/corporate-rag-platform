@@ -94,6 +94,7 @@ if __name__ == "__main__":
         *GRAMMARS,
         "dita",
         "ditamap",
+        "eml",
         "xml",
         "json",
         "jsonl",

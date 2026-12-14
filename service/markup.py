@@ -1,13 +1,11 @@
-"""Static text only. Never resolve DITA references, MIME attachments or HTML URLs."""
+"""Legacy Outlook HTML body reader. Never fetch linked resources."""
 
 import re
 from collections.abc import Iterator
-from email import policy
-from email.parser import BytesParser
 from html.parser import HTMLParser
 
 from service.blocks import Chunk
-from service.segments import Block, clean, split
+from service.segments import Block, split
 
 BLOCKS = {
     "div",
@@ -121,26 +119,3 @@ def html(text: str, subject: str | None = None) -> Iterator[Chunk]:
             yield from split(
                 Block((subject + "\n" if subject else "") + content, title or subject)
             )
-
-
-def mail(data: bytes) -> Iterator[Chunk]:
-    message = BytesParser(policy=policy.default).parsebytes(data)
-    if message.defects or not any(
-        name in message for name in ("from", "to", "subject", "message-id")
-    ):
-        raise ValueError("invalid_file")
-    if sum(1 for _ in message.walk()) > 100:
-        raise ValueError("parser_limit")
-    part = message.get_body(preferencelist=("plain", "html"))
-    if part is None or part.get_filename() or part.is_attachment():
-        raise ValueError("no_text")
-    payload = part.get_content()
-    if not isinstance(payload, str) or "\ufffd" in payload:
-        raise ValueError("invalid_file")
-    subject = clean(str(message.get("subject", ""))).strip()[:160]
-    if part.get_content_type() == "text/html":
-        yield from html(payload, subject)
-    elif payload.strip():
-        yield from split(
-            Block((subject + "\n" if subject else "") + payload, subject or None)
-        )

@@ -62,6 +62,7 @@ def read(db: Session, rights: Visibility, passage: UUID) -> CitedSection:
           (b.org_id,b.document_id,b.version)=(a.org_id,a.document_id,a.version)
         WHERE a.org_id=:org AND a.id=:passage AND a.document_id=:doc AND a.version=:version
           AND b.kind IN ('section','paragraph') AND b.location->>'kind'='section'
+          AND b.location->'mail' IS NOT DISTINCT FROM a.location->'mail'
           AND b.location->'chapter' IS NOT DISTINCT FROM a.location->'chapter'
           AND (b.location->'data' IS NULL)=(a.location->'data' IS NULL)
           AND b.location->'data'->'record' IS NOT DISTINCT FROM a.location->'data'->'record'

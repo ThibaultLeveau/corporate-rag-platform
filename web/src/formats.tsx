@@ -3,7 +3,7 @@ import { Contrast, ZoomIn, ZoomOut } from "lucide-react";
 import type { Model } from "./client";
 import { documentFormats } from "./contract";
 import { Modal } from "./shared";
-import { useText, type Messages } from "./i18n";
+import { message, useText, type Messages } from "./i18n";
 import "./formats.css";
 
 type Format = Model["Upload"]["format"];
@@ -28,7 +28,9 @@ export function wordParts(format: string | undefined) {
 }
 
 export const pageFormats: ReadonlySet<string> = new Set(
-  rules.filter((rule) => rule.supports_ocr).flatMap((rule) => rule.extensions),
+  rules
+    .filter((rule) => rule.supports_ocr && rule.adapter !== "mail")
+    .flatMap((rule) => rule.extensions),
 );
 export const acceptFiles = supported.map((ext) => "." + ext).join(",");
 export function extension(name: string) {
@@ -253,7 +255,80 @@ export function sourceLines(
     : t.lines + " " + number(lines.start) + "–" + number(lines.end);
 }
 
+function partLabel(
+  mail: Model["MailOrigin"],
+  { t, number }: ReturnType<typeof useText>,
+) {
+  const file = mail.attachment;
+  return [
+    t.mailMessage + " " + number(mail.message),
+    file
+      ? t.mailFile + " " + number(file.number)
+      : mail.part === "body"
+        ? t.mailBody
+        : t.mailHeader,
+    file?.name,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export function MessageSource({ mail }: { mail: Model["MailOrigin"] }) {
+  const copy = useText();
+  const { t, number, utc, date } = copy;
+  const sent = mail.sent;
+  return (
+    <section className="messageSource" aria-label={t.mailSource}>
+      <b>{partLabel(mail, copy)}</b>
+      {mail.subject && <span>{mail.subject}</span>}
+      {mail.author && (
+        <span>
+          {t.mailAuthor} · <bdi>{mail.author}</bdi>
+        </span>
+      )}
+      {sent && (
+        <time dateTime={sent}>
+          {/[+-]\d\d:\d\d$|Z$/.test(sent)
+            ? utc(sent)
+            : date(sent) + " · " + t.mailZoneMissing}
+        </time>
+      )}
+      {mail.skipped?.length ? (
+        <details>
+          <summary>
+            {t.mailSkipped} ({number(mail.skipped.length)})
+          </summary>
+          <ul>
+            {mail.skipped.map((item) => (
+              <li key={item.number}>
+                {t.mailFile} {number(item.number)} · {message(t, item.reason)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
 export function sourceLabel(
+  value: Pick<Model["Passage"], "location" | "page" | "section">,
+  language: ReturnType<typeof useText>,
+  { separateLines = false } = {},
+) {
+  const label = innerLabel(value, language, { separateLines });
+  const mail = value.location?.mail;
+  if (!mail || separateLines) return label;
+  return [
+    partLabel(mail, language),
+    label,
+    mail.skipped?.length ? language.t.mailSkipped : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function innerLabel(
   value: Pick<Model["Passage"], "location" | "page" | "section">,
   language: ReturnType<typeof useText>,
   { separateLines = false } = {},

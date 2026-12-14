@@ -15,6 +15,7 @@ from service import (
     manifest,
     originals,
     quotas,
+    signatures,
     uploads,
 )
 from service import schemas as s
@@ -227,7 +228,7 @@ def queue(
 ) -> s.Document:
     fmt = uploads.file_type(item.path)
     if isinstance(raw, bytes):
-        library.validate_signature(fmt, raw[:16], has_null=b"\0" in raw)
+        signatures.validate_signature(fmt, raw[:16], has_null=b"\0" in raw)
     digest = bytes.fromhex(item.sha256)
     if decision.action == "replace":
         if (

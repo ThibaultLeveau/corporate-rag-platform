@@ -30,7 +30,78 @@ WordRole = Literal[
 ]
 
 
-class Lines(Source):
+class MailAttachment(Source):
+    number: int = Field(
+        ge=1,
+        le=24,
+        description="Original attachment ordinal within the message, counting rejected files.",
+    )
+    name: str = Field(min_length=1, max_length=255)
+    format: FileType
+
+
+class MailFailure(Source):
+    number: int = Field(ge=1, le=24)
+    reason: Literal[
+        "invalid_file",
+        "no_text",
+        "unsupported_format",
+        "macros_refused",
+        "encrypted",
+        "parser_limit",
+        "dependency_missing",
+        "ocr_disabled",
+        "ocr_missing",
+        "ocr_failed",
+        "unresolved_cells",
+        "image_sequence",
+    ]
+
+
+class MailOrigin(Source):
+    message: int = Field(
+        ge=1,
+        le=1200,
+        description="Message position in the original file, starting at one.",
+    )
+    part: Literal["header", "body", "attachment"]
+    subject: str | None = Field(
+        default=None, min_length=1, max_length=160, exclude_if=lambda x: x is None
+    )
+    author: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=320,
+        exclude_if=lambda x: x is None,
+        description="Declared author. Does not verify sender identity.",
+    )
+    sent: str | None = Field(
+        default=None,
+        max_length=40,
+        exclude_if=lambda x: x is None,
+        description="Declared send time in ISO 8601 with the source offset when known.",
+    )
+    attachment: MailAttachment | None = Field(
+        default=None, exclude_if=lambda x: x is None
+    )
+    skipped: list[MailFailure] = Field(
+        default_factory=list, max_length=24, exclude_if=lambda x: not x
+    )
+
+    def model_post_init(self, context: object) -> None:
+        if (self.attachment is not None) != (self.part == "attachment"):
+            raise ValueError("Invalid mail origin")
+
+
+class Located(Source):
+    mail: MailOrigin | None = Field(
+        default=None,
+        exclude_if=lambda x: x is None,
+        description="Containing message and optional attachment for this specific anchor.",
+    )
+
+
+class Lines(Located):
     kind: Literal["lines"] = "lines"
     start: int = Field(ge=1)
     end: int = Field(ge=1)
@@ -89,7 +160,7 @@ class DitaAnchor(Source):
             raise ValueError("Invalid map address")
 
 
-class Section(Source):
+class Section(Located):
     dita: DitaAnchor | None = Field(
         default=None,
         exclude_if=lambda x: x is None,
@@ -197,7 +268,7 @@ class Section(Source):
             raise ValueError("Invalid section anchor")
 
 
-class Slide(Source):
+class Slide(Located):
     block: int | None = Field(
         default=None, ge=1, le=1200, exclude_if=lambda value: value is None
     )
@@ -259,7 +330,7 @@ class GridPosition(Source):
             raise ValueError("Invalid grid address")
 
 
-class Region(Source):
+class Region(Located):
     diagram: Literal[True] | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
@@ -363,7 +434,7 @@ class Region(Source):
             raise ValueError("Invalid bounds")
 
 
-class Cell(Source):
+class Cell(Located):
     chapter: int | None = Field(
         default=None,
         ge=1,

@@ -20,7 +20,9 @@ def run[T](
     *options: str,
 ) -> T:
     # Preserve the bounded, offline 0056 preflight when OCR is disabled.
-    timed_ocr = fmt in PAGED_FORMATS and (fmt not in WORD_IMAGES or policy.enabled)
+    timed_ocr = (
+        fmt in PAGED_FORMATS and (fmt not in WORD_IMAGES or policy.enabled)
+    ) or (fmt == "eml" and policy.enabled)
     try:
         with originals.input_stream(raw) as stream:
             proc = subprocess.run(

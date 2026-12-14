@@ -80,6 +80,7 @@ def read(
               AND p.article_index IS NOT DISTINCT FROM a.article_index
               AND p.page IS NOT DISTINCT FROM a.page
               AND p.location->>'sheet' IS NOT DISTINCT FROM a.location->>'sheet'
+              AND p.location->'mail' IS NOT DISTINCT FROM a.location->'mail'
               AND p.location->'chapter' IS NOT DISTINCT FROM a.location->'chapter'
               AND p.location->>'table' IS NOT DISTINCT FROM a.location->>'table'
               AND p.location->>'slide' IS NOT DISTINCT FROM a.location->>'slide'

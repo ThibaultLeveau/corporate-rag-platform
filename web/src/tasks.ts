@@ -1165,6 +1165,34 @@ export const fr: Task[] = [
     fix: "En cas d’erreur, demandez une copie autorisée sans chiffrement avec des chapitres XHTML. Les pages uniquement illustrées demandent un import d’images ou un PDF.",
   },
   {
+    id: "mail-review",
+    role: "contributor",
+    title: "Vérifier un courriel incomplet",
+    first:
+      "Dans Documents, choisissez Vérifier le texte à côté du courriel à vérifier. Utilisez Suivant pour examiner les passages et leur message d’origine.",
+    second:
+      "Ouvrez Pièces écartées. Contrôlez le numéro et le motif. Si la pièce manquante peut changer le sens du message, choisissez Refuser et confirmez. Sinon, après relecture, choisissez Valider la version et confirmez.",
+    caption:
+      "Le message Atlas reste en attente. La première pièce est illisible.",
+    result:
+      "Seule une validation explicite permet d’indexer les passages lisibles. Chaque source concernée conserve la liste des pièces écartées.",
+    fix: "Demandez au contributeur un original corrigé. Si le message contient des données à masquer, expurgez-le avant le dépôt ou choisissez Aperçu seul.",
+  },
+  {
+    id: "mail-attachment",
+    role: "member",
+    title: "Identifier la bonne pièce jointe d’un courriel",
+    first:
+      "Dans Documents, cochez Support · EML. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Vérifiez le message, le nom Délais.txt et le numéro de la pièce jointe.",
+    caption:
+      "La pièce jointe 2 affiche 15 minutes pour la France et le ticket INC-0427. Le message indique aussi son auteur déclaré et sa date.",
+    result:
+      "Deux fichiers peuvent porter le même nom. Le premier concerne la Belgique. L’auteur et la date proviennent du courriel et ne prouvent pas son authenticité.",
+    fix: "Si Pièces écartées apparaît, ouvrez le détail et demandez une copie lisible. Avant publication, retirez les données privées de l’original, y compris les destinataires cachés, ou choisissez Aperçu seul.",
+  },
+  {
     id: "outlook-source",
     role: "member",
     title: "Vérifier le corps d’un message Outlook",
@@ -1174,7 +1202,7 @@ export const fr: Task[] = [
       "Ouvrez [1]. Comparez l’objet Atlas · Équipe et le texte cité au message d’origine.",
     caption: "La source Support reprend l’objet du courriel et son corps.",
     result:
-      "Les fichiers MSG et EML fournissent le corps texte ou HTML. Les pièces jointes restent dans l’original téléchargeable.",
+      "Le fichier MSG fournit le corps texte ou HTML. Ses pièces jointes restent dans l’original téléchargeable.",
     fix: "Si l’information est dans une pièce jointe, faites-la importer séparément. Pour un message uniquement en texte enrichi, exportez son corps en RTF ou en texte. Retirez les éléments confidentiels avant tout import.",
   },
   {
@@ -3634,6 +3662,34 @@ export const en: Task[] = [
     fix: "If processing fails, ask for an authorized, unencrypted copy with XHTML chapters. For pages consisting entirely of illustrations, upload images or a PDF.",
   },
   {
+    id: "mail-review",
+    role: "contributor",
+    title: "Check an incomplete email",
+    first:
+      "In Documents, choose Review text next to the email awaiting review. Use Next to check each passage and its source message.",
+    second:
+      "Open Skipped attachments. Check the number and reason. If the missing attachment could change the meaning of the message, choose Reject and confirm. Otherwise, after reviewing the text, choose Approve version and confirm.",
+    caption:
+      "The Atlas message is awaiting review. The first attachment cannot be read.",
+    result:
+      "Only explicit approval allows the readable passages to be indexed. Each affected source keeps the list of skipped attachments.",
+    fix: "Ask the contributor for a corrected original. If the message contains private details, redact it before upload or choose Preview only.",
+  },
+  {
+    id: "mail-attachment",
+    role: "member",
+    title: "Identify the correct email attachment",
+    first:
+      "In Documents select Support · EML. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Check the message, the filename Délais.txt and the attachment number.",
+    caption:
+      "Attachment 2 shows 15 minutes for France and ticket INC-0427. The message also shows its declared author and date.",
+    result:
+      "Two files can share a name. The first is for Belgium. The author and date come from the email and do not prove authenticity.",
+    fix: "If Skipped attachments appears, open the details and ask for a readable copy. Before publishing, remove private data from the original, including blind recipients, or choose Preview only.",
+  },
+  {
     id: "outlook-source",
     role: "member",
     title: "Check the body of an Outlook message",
@@ -3643,7 +3699,7 @@ export const en: Task[] = [
       "Open [1]. Compare the subject Atlas · Équipe and the quoted text with the original message.",
     caption: "The Support source shows the email subject and body.",
     result:
-      "MSG and EML files supply the plain text or HTML body. Attachments remain in the downloadable original.",
+      "The MSG file supplies the plain text or HTML body. Its attachments remain in the downloadable original.",
     fix: "If the information is in an attachment, ask for it to be uploaded separately. For a rich text only message, export the body to RTF or plain text. Remove confidential material before uploading.",
   },
   {

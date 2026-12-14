@@ -1328,6 +1328,17 @@
             ],
             "description": "Inclusive source lines of the row in a text table, starting at one."
           },
+          "mail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MailOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Containing message and optional attachment for this specific anchor."
+          },
           "region": {
             "anyOf": [
               {
@@ -5181,6 +5192,17 @@
             "title": "Kind",
             "type": "string"
           },
+          "mail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MailOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Containing message and optional attachment for this specific anchor."
+          },
           "start": {
             "minimum": 1.0,
             "title": "Start",
@@ -5265,6 +5287,227 @@
           "password"
         ],
         "title": "Login",
+        "type": "object"
+      },
+      "MailAttachment": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "enum": [
+              "svg",
+              "drawio",
+              "vsdx",
+              "pdf",
+              "docx",
+              "doc",
+              "pages",
+              "xlsx",
+              "xlsb",
+              "numbers",
+              "xls",
+              "pptx",
+              "ppt",
+              "key",
+              "odt",
+              "ods",
+              "odp",
+              "md",
+              "txt",
+              "csv",
+              "tsv",
+              "html",
+              "htm",
+              "eml",
+              "msg",
+              "epub",
+              "xhtml",
+              "rtf",
+              "xml",
+              "dita",
+              "ditamap",
+              "json",
+              "jsonl",
+              "yaml",
+              "yml",
+              "toml",
+              "ini",
+              "log",
+              "py",
+              "js",
+              "ts",
+              "tsx",
+              "jsx",
+              "sql",
+              "java",
+              "sh",
+              "css",
+              "go",
+              "rs",
+              "c",
+              "cpp",
+              "h",
+              "cs",
+              "php",
+              "rb",
+              "tex",
+              "latex",
+              "rst",
+              "adoc",
+              "asciidoc",
+              "png",
+              "jpg",
+              "jpeg",
+              "webp",
+              "tif",
+              "tiff",
+              "bmp",
+              "gif",
+              "heic",
+              "heif"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "description": "Original attachment ordinal within the message, counting rejected files.",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "name",
+          "format"
+        ],
+        "title": "MailAttachment",
+        "type": "object"
+      },
+      "MailFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Number",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "invalid_file",
+              "no_text",
+              "unsupported_format",
+              "macros_refused",
+              "encrypted",
+              "parser_limit",
+              "dependency_missing",
+              "ocr_disabled",
+              "ocr_missing",
+              "ocr_failed",
+              "unresolved_cells",
+              "image_sequence"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "reason"
+        ],
+        "title": "MailFailure",
+        "type": "object"
+      },
+      "MailOrigin": {
+        "additionalProperties": false,
+        "properties": {
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MailAttachment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "author": {
+            "anyOf": [
+              {
+                "maxLength": 320,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Declared author. Does not verify sender identity.",
+            "title": "Author"
+          },
+          "message": {
+            "description": "Message position in the original file, starting at one.",
+            "maximum": 1200.0,
+            "minimum": 1.0,
+            "title": "Message",
+            "type": "integer"
+          },
+          "part": {
+            "enum": [
+              "header",
+              "body",
+              "attachment"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "sent": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Declared send time in ISO 8601 with the source offset when known.",
+            "title": "Sent"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/MailFailure"
+            },
+            "maxItems": 24,
+            "title": "Skipped",
+            "type": "array"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "message",
+          "part"
+        ],
+        "title": "MailOrigin",
         "type": "object"
       },
       "Manifest": {
@@ -7784,6 +8027,17 @@
             "title": "Left",
             "type": "number"
           },
+          "mail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MailOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Containing message and optional attachment for this specific anchor."
+          },
           "ocr_languages": {
             "anyOf": [
               {
@@ -8957,6 +9211,17 @@
             ],
             "description": "Inclusive physical line range of this block in the source file, starting at one."
           },
+          "mail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MailOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Containing message and optional attachment for this specific anchor."
+          },
           "path": {
             "items": {
               "maxLength": 160,
@@ -9254,6 +9519,17 @@
             "default": "slide",
             "title": "Kind",
             "type": "string"
+          },
+          "mail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MailOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Containing message and optional attachment for this specific anchor."
           },
           "number": {
             "maximum": 300.0,
@@ -31854,28 +32130,29 @@
           {
             "adapter": "mail",
             "citation": {
-              "en": "Subject and passage",
-              "fr": "Objet et passage"
+              "en": "Message, part, attachment number and name, then the source location",
+              "fr": "Message, partie, num\u00e9ro et nom de la pi\u00e8ce, puis rep\u00e8re interne"
             },
             "container": "message",
             "dependencies": [
-              "defusedxml"
+              "defusedxml",
+              "tinycss2"
             ],
             "excluded": {
-              "en": "Attachments and embedded objects",
-              "fr": "Pi\u00e8ces jointes et objets int\u00e9gr\u00e9s"
+              "en": "Recipients, related resources, other alternatives, archives and nested mail. Check skipped files and private details in the original.",
+              "fr": "Destinataires, ressources li\u00e9es, autres variantes, archives et courriers imbriqu\u00e9s. V\u00e9rifiez les pi\u00e8ces \u00e9cart\u00e9es et les donn\u00e9es priv\u00e9es de l\u2019original."
             },
             "extensions": [
               "eml"
             ],
             "group": "web",
             "included": {
-              "en": "Subject and plain or HTML body",
-              "fr": "Objet et corps texte ou HTML"
+              "en": "Subject, author, date, plain or cleaned HTML body and readable attachments with their own anchors",
+              "fr": "Objet, auteur, date, corps texte ou HTML nettoy\u00e9 et pi\u00e8ces lisibles avec leurs propres rep\u00e8res"
             },
             "media_type": "message/rfc822",
             "preview": "text",
-            "supports_ocr": false
+            "supports_ocr": true
           },
           {
             "adapter": "msg",

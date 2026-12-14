@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import import_views, library, manifest, originals, quotas
+from service import import_views, library, manifest, originals, quotas, signatures
 from service.blocks import FileType
 from service.errors import Problem
 from service.formats import refusal
@@ -210,7 +210,7 @@ def verify(slot: Slot) -> None:
         raise Problem("unavailable", 503) from None
     if digest.digest() != slot.digest:
         raise Problem("checksum_mismatch", 422)
-    library.validate_signature(file_type(slot.path), header, has_null=has_null)
+    signatures.validate_signature(file_type(slot.path), header, has_null=has_null)
 
 
 def complete(db: Session, rights: Visibility, ident: UUID) -> UploadStatus | None:

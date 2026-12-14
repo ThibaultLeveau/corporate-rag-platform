@@ -2563,6 +2563,8 @@ export interface components {
       label?: string | null;
       /** @description Inclusive source lines of the row in a text table, starting at one. */
       lines?: components["schemas"]["Lines"] | null;
+      /** @description Containing message and optional attachment for this specific anchor. */
+      mail?: components["schemas"]["MailOrigin"] | null;
       /** @description PDF cell value on the physical page. Table numbers restart on each page. */
       region?: components["schemas"]["Region"] | null;
       /** Sheet */
@@ -3961,6 +3963,8 @@ export interface components {
        * @enum {string}
        */
       kind: "lines";
+      /** @description Containing message and optional attachment for this specific anchor. */
+      mail?: components["schemas"]["MailOrigin"] | null;
       /** Start */
       start: number;
     };
@@ -3998,6 +4002,141 @@ export interface components {
        * Format: password
        */
       password: string;
+    };
+    /** MailAttachment */
+    MailAttachment: {
+      /**
+       * Format
+       * @enum {string}
+       */
+      format:
+        | "svg"
+        | "drawio"
+        | "vsdx"
+        | "pdf"
+        | "docx"
+        | "doc"
+        | "pages"
+        | "xlsx"
+        | "xlsb"
+        | "numbers"
+        | "xls"
+        | "pptx"
+        | "ppt"
+        | "key"
+        | "odt"
+        | "ods"
+        | "odp"
+        | "md"
+        | "txt"
+        | "csv"
+        | "tsv"
+        | "html"
+        | "htm"
+        | "eml"
+        | "msg"
+        | "epub"
+        | "xhtml"
+        | "rtf"
+        | "xml"
+        | "dita"
+        | "ditamap"
+        | "json"
+        | "jsonl"
+        | "yaml"
+        | "yml"
+        | "toml"
+        | "ini"
+        | "log"
+        | "py"
+        | "js"
+        | "ts"
+        | "tsx"
+        | "jsx"
+        | "sql"
+        | "java"
+        | "sh"
+        | "css"
+        | "go"
+        | "rs"
+        | "c"
+        | "cpp"
+        | "h"
+        | "cs"
+        | "php"
+        | "rb"
+        | "tex"
+        | "latex"
+        | "rst"
+        | "adoc"
+        | "asciidoc"
+        | "png"
+        | "jpg"
+        | "jpeg"
+        | "webp"
+        | "tif"
+        | "tiff"
+        | "bmp"
+        | "gif"
+        | "heic"
+        | "heif";
+      /** Name */
+      name: string;
+      /**
+       * Number
+       * @description Original attachment ordinal within the message, counting rejected files.
+       */
+      number: number;
+    };
+    /** MailFailure */
+    MailFailure: {
+      /** Number */
+      number: number;
+      /**
+       * Reason
+       * @enum {string}
+       */
+      reason:
+        | "invalid_file"
+        | "no_text"
+        | "unsupported_format"
+        | "macros_refused"
+        | "encrypted"
+        | "parser_limit"
+        | "dependency_missing"
+        | "ocr_disabled"
+        | "ocr_missing"
+        | "ocr_failed"
+        | "unresolved_cells"
+        | "image_sequence";
+    };
+    /** MailOrigin */
+    MailOrigin: {
+      attachment?: components["schemas"]["MailAttachment"] | null;
+      /**
+       * Author
+       * @description Declared author. Does not verify sender identity.
+       */
+      author?: string | null;
+      /**
+       * Message
+       * @description Message position in the original file, starting at one.
+       */
+      message: number;
+      /**
+       * Part
+       * @enum {string}
+       */
+      part: "header" | "body" | "attachment";
+      /**
+       * Sent
+       * @description Declared send time in ISO 8601 with the source offset when known.
+       */
+      sent?: string | null;
+      /** Skipped */
+      skipped?: components["schemas"]["MailFailure"][];
+      /** Subject */
+      subject?: string | null;
     };
     /** Manifest */
     Manifest: {
@@ -4963,6 +5102,8 @@ export interface components {
       kind: "region";
       /** Left */
       left: number;
+      /** @description Containing message and optional attachment for this specific anchor. */
+      mail?: components["schemas"]["MailOrigin"] | null;
       /** Ocr Languages */
       ocr_languages?: ("fr" | "en" | "fr+en") | null;
       /**
@@ -5353,6 +5494,8 @@ export interface components {
       level?: number | null;
       /** @description Inclusive physical line range of this block in the source file, starting at one. */
       lines?: components["schemas"]["Lines"] | null;
+      /** @description Containing message and optional attachment for this specific anchor. */
+      mail?: components["schemas"]["MailOrigin"] | null;
       /** Path */
       path: string[];
       /**
@@ -5467,6 +5610,8 @@ export interface components {
        * @enum {string}
        */
       kind: "slide";
+      /** @description Containing message and optional attachment for this specific anchor. */
+      mail?: components["schemas"]["MailOrigin"] | null;
       /** Number */
       number: number;
     };
@@ -25863,22 +26008,25 @@ export const documentFormats = [
   },
   {
     adapter: "mail",
-    citation: { en: "Subject and passage", fr: "Objet et passage" },
+    citation: {
+      en: "Message, part, attachment number and name, then the source location",
+      fr: "Message, partie, numéro et nom de la pièce, puis repère interne",
+    },
     container: "message",
-    dependencies: ["defusedxml"],
+    dependencies: ["defusedxml", "tinycss2"],
     excluded: {
-      en: "Attachments and embedded objects",
-      fr: "Pièces jointes et objets intégrés",
+      en: "Recipients, related resources, other alternatives, archives and nested mail. Check skipped files and private details in the original.",
+      fr: "Destinataires, ressources liées, autres variantes, archives et courriers imbriqués. Vérifiez les pièces écartées et les données privées de l’original.",
     },
     extensions: ["eml"],
     group: "web",
     included: {
-      en: "Subject and plain or HTML body",
-      fr: "Objet et corps texte ou HTML",
+      en: "Subject, author, date, plain or cleaned HTML body and readable attachments with their own anchors",
+      fr: "Objet, auteur, date, corps texte ou HTML nettoyé et pièces lisibles avec leurs propres repères",
     },
     media_type: "message/rfc822",
     preview: "text",
-    supports_ocr: false,
+    supports_ocr: true,
   },
   {
     adapter: "msg",

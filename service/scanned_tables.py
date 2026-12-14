@@ -41,6 +41,7 @@ def project(values: dict[tuple[int, int], Chunk]) -> list[Chunk] | None:
             return None
         cell = Cell(
             region=loc,
+            mail=loc.mail,
             table=table,
             address=loc.grid.address,
             label=label,
@@ -60,12 +61,20 @@ def project(values: dict[tuple[int, int], Chunk]) -> list[Chunk] | None:
 
 
 def contextualize(chunks: list[Chunk]) -> list[Chunk]:
-    groups: dict[tuple[UUID | None, int, int], dict[tuple[int, int], int]] = {}
+    groups: dict[
+        tuple[UUID | None, int, int, int, int], dict[tuple[int, int], int]
+    ] = {}
     for i, chunk in enumerate(chunks):
         loc = chunk.location
         if isinstance(loc, Region) and loc.grid and chunk.page:
             asset = chunk.attachment_id if isinstance(chunk, AttachmentChunk) else None
-            positions = groups.setdefault((asset, chunk.page, loc.grid.table), {})
+            message = loc.mail.message if loc.mail else 0
+            enclosure = (
+                loc.mail.attachment.number if loc.mail and loc.mail.attachment else 0
+            )
+            positions = groups.setdefault(
+                (asset, message, enclosure, chunk.page, loc.grid.table), {}
+            )
             address = loc.grid.row, loc.grid.column
             if address in positions:
                 raise Problem("integrity_failed", 503)

@@ -16,7 +16,7 @@ import {
   useWork,
   type Model,
 } from "./client";
-import { extension, wordParts } from "./formats";
+import { extension, wordParts, MessageSource } from "./formats";
 import { message, useText } from "./i18n";
 import { checksum, maximumSize } from "./import-files";
 import { Pager, useRefresh } from "./knowledge";
@@ -238,6 +238,9 @@ function Preview({
                       : "§ " + number(block.position)}
                     {block.section ? " · " + block.section : ""}
                   </small>
+                  {block.location?.mail?.skipped?.length ? (
+                    <MessageSource mail={block.location.mail} />
+                  ) : null}
                   <p>{block.body}</p>
                 </div>
               ))
