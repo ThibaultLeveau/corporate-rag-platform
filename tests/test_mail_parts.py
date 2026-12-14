@@ -16,7 +16,7 @@ from service.errors import Problem
 from service.extract import parse
 from service.schemas import Search
 from service.visibility import visibility
-from tests import fixtures
+from tests import fixtures, outlook_files
 from tests.test_access import add, create, organization
 from tests.test_article_attachments import BINARY, reserve
 from tests.test_articles import start
@@ -152,7 +152,7 @@ def test_too_many_mime_parts_fail_closed() -> None:
 
 
 @pytest.mark.parametrize("question", [FR, EN])
-@pytest.mark.parametrize("fmt", ["eml"])
+@pytest.mark.parametrize("fmt", ["eml", "msg"])
 def test_mail_retrieval(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str, fmt: str
 ) -> None:
@@ -264,8 +264,9 @@ def test_attachment_context_stays_inside_the_same_file_after_replacement(
 @pytest.mark.parametrize(
     "kind", ["document", "restricted", "article", "article_preview"]
 )
+@pytest.mark.parametrize("fmt", ["eml", "msg"])
 def test_pdf_attached_to_mail_has_its_own_original_and_page(
-    operator: TestClient, monkeypatch: pytest.MonkeyPatch, kind: str
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, kind: str, fmt: str
 ) -> None:
     monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
     owner, org = organization(operator)
@@ -276,13 +277,19 @@ def test_pdf_attached_to_mail_has_its_own_original_and_page(
     mail.add_attachment(
         SOURCE.read_bytes(), maintype="application", subtype="pdf", filename="Rates.pdf"
     )
-    raw = mail.as_bytes()
+    raw = (
+        mail.as_bytes()
+        if fmt == "eml"
+        else outlook_files.message(
+            [("Intro.txt", b"First"), ("Rates.pdf", SOURCE.read_bytes())]
+        )
+    )
     if kind.startswith("article"):
         draft = start(owner, org, markdown="Policy")
         if kind == "article_preview":
-            slot = attach(owner, draft, raw, "Support.eml")
+            slot = attach(owner, draft, raw, "Support." + fmt)
         else:
-            link = reserve(owner, draft, raw, "Support.eml", 1, True)
+            link = reserve(owner, draft, raw, "Support." + fmt, 1, True)
             owner.put(
                 link + "/file?revision=2", content=raw, headers=BINARY
             ).raise_for_status()
@@ -296,7 +303,7 @@ def test_pdf_attached_to_mail_has_its_own_original_and_page(
                 json={
                     "title": "PDF",
                     "preview_only": kind == "restricted",
-                    **file(raw, "eml"),
+                    **file(raw, fmt),
                 },
             )
             .raise_for_status()

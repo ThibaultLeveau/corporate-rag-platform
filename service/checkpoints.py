@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import formats, review
-from service.blocks import IMAGE_TYPES, CaptureSettings, Chunk
+from service.blocks import IMAGE_TYPES, MAIL_FORMATS, CaptureSettings, Chunk
 from service.errors import Problem
 from service.segments import bounded
 
@@ -53,7 +53,7 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
         schema = b"drawio-visible-labels-v1\0"
     elif job.format == "svg":
         schema = b"svg-visible-labels-v1\0"
-    elif job.format == "eml":
+    elif job.format in MAIL_FORMATS:
         schema = b"mail-parts-v1\0"
     elif job.format == "xml":
         schema = b"xml-elements-v1\0"

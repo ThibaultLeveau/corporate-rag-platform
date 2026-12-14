@@ -1193,17 +1193,31 @@ export const fr: Task[] = [
     fix: "Si Pièces écartées apparaît, ouvrez le détail et demandez une copie lisible. Avant publication, retirez les données privées de l’original, y compris les destinataires cachés, ou choisissez Aperçu seul.",
   },
   {
+    id: "outlook-attachment",
+    role: "member",
+    title: "Retrouver un fichier joint à une note Outlook",
+    first:
+      "Dans Documents, cochez Support · MSG puis choisissez Interroger la sélection. Demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Vérifiez le nom Délais.txt, la mention Pièce jointe 2 et le ticket de la ligne 3.",
+    caption:
+      "La pièce du message Atlas · Permanence indique 15 minutes et le ticket INC-0427. La date d’envoi est affichée en UTC.",
+    result:
+      "Le numéro de la pièce distingue les fichiers homonymes. Le nom de l’auteur et la date sont déclaratifs. Ils peuvent manquer.",
+    fix: "Ouvrez Pièces écartées si la pièce manque. Demandez un export autonome pour une pièce liée, un objet ou un message imbriqué. Avant de publier, vérifiez l’original ou choisissez Aperçu seul.",
+  },
+  {
     id: "outlook-source",
     role: "member",
     title: "Vérifier le corps d’un message Outlook",
     first:
       "Dans Documents, cochez le message Support puis choisissez Interroger la sélection et demandez le délai pour un incident P1.",
     second:
-      "Ouvrez [1]. Comparez l’objet Atlas · Équipe et le texte cité au message d’origine.",
+      "Choisissez Consulter la source 1. Vérifiez la mention Corps du message puis comparez l’objet Atlas · Équipe et le texte cité au message d’origine.",
     caption: "La source Support reprend l’objet du courriel et son corps.",
     result:
-      "Le fichier MSG fournit le corps texte ou HTML. Ses pièces jointes restent dans l’original téléchargeable.",
-    fix: "Si l’information est dans une pièce jointe, faites-la importer séparément. Pour un message uniquement en texte enrichi, exportez son corps en RTF ou en texte. Retirez les éléments confidentiels avant tout import.",
+      "Le corps a son propre repère. Une pièce jointe lisible affiche un numéro et un nom.",
+    fix: "Si une pièce est écartée, demandez une copie lisible. Pour un message uniquement en texte enrichi, exportez son corps en RTF ou en texte. Retirez les éléments confidentiels avant tout import.",
   },
   {
     id: "probe-create",
@@ -3690,17 +3704,31 @@ export const en: Task[] = [
     fix: "If Skipped attachments appears, open the details and ask for a readable copy. Before publishing, remove private data from the original, including blind recipients, or choose Preview only.",
   },
   {
+    id: "outlook-attachment",
+    role: "member",
+    title: "Find a file attached to an Outlook note",
+    first:
+      "In Documents select Support · MSG and choose Ask about selection. Ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Check the name Délais.txt, the label Attachment 2 and the ticket on line 3.",
+    caption:
+      "The attachment in Atlas · Permanence shows 15 minutes and ticket INC-0427. The sending time appears in UTC.",
+    result:
+      "The number distinguishes attachments that share a name. The author and date are declared by the message and can be missing.",
+    fix: "Open Skipped attachments if the file is missing. Request a separate export for a linked file, object or nested message. Before publishing, check the original or choose Preview only.",
+  },
+  {
     id: "outlook-source",
     role: "member",
     title: "Check the body of an Outlook message",
     first:
       "In Documents, check the Support message and choose Ask about selection. Ask for the response time for a P1 incident.",
     second:
-      "Open [1]. Compare the subject Atlas · Équipe and the quoted text with the original message.",
+      "Choose Open source 1. Check the Message body label and compare the subject Atlas · Équipe and quoted text with the original message.",
     caption: "The Support source shows the email subject and body.",
     result:
-      "The MSG file supplies the plain text or HTML body. Its attachments remain in the downloadable original.",
-    fix: "If the information is in an attachment, ask for it to be uploaded separately. For a rich text only message, export the body to RTF or plain text. Remove confidential material before uploading.",
+      "The body has its own location. A readable attachment shows a number and name.",
+    fix: "If an attachment was skipped, ask for a readable copy. For a rich text only message, export the body to RTF or plain text. Remove confidential material before uploading.",
   },
   {
     id: "probe-create",

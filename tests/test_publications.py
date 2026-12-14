@@ -47,7 +47,16 @@ def test_topics_in_reading_order() -> None:
     for html in (True, False):
         message = ingestion.extract("msg", msg(markup=html))
         assert message[0].section == "Atlas · Équipe"
-        assert message[0].body == "Atlas · Équipe\nIncident P1 : 15 minutes."
+        assert [p.body for p in message] == [
+            "Atlas · Équipe",
+            "Incident P1 : 15 minutes.",
+        ]
+        assert (
+            message[1].location
+            and message[1].location.mail
+            and message[1].location.mail.part == "body"
+        )
+        assert "MASKED" not in str(message)
     for encoding in ("utf-16", "utf-32", "utf-8-sig"):
         assert (
             parse("txt", "Procédure Atlas".encode(encoding))[0].body

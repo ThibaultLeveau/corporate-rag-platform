@@ -426,6 +426,8 @@ Les [deux encodages Draw.io](docs/validation/drawio-fr.md) doivent restituer la 
 
 The [two Draw.io encodings](docs/validation/drawio-en.md) must show the same `response` shape ID on two pages with different values. Check passage 8 and page 2 with `make check`. Apply 0061 offline as for 0060 to withdraw earlier XML readings of drawings. A Draw.io version, attachment or waiting or staged item prevents downgrade. After use restore paired volumes with the earlier images and isolate affected readings.
 
+Pour [vérifier le lecteur Outlook](docs/validation/outlook-parts-fr.md), importer `support.msg` en aperçu seul et vérifier la déclaration d’envoi, la pièce 2 et le ticket INC-0427. La migration 0073 retire les anciennes lectures MSG. Monter les originaux après sauvegarde et préparer leur nouvelle lecture.
+
 Un courriel dont une pièce est écartée reste hors recherche jusqu’à validation, y compris dans un article. Examiner le numéro et le motif dans **Pièces écartées**. Vérifier les deux cas avec `tests/test_mail_approval.py`.
 
 Pour [vérifier le lecteur de courriels](docs/validation/mail-parts-fr.md), importer `support.eml` en aperçu seul et retrouver la seconde pièce Délais.txt avec son numéro et la ligne 1. La migration 0072 retire les anciennes lectures EML sans identité de partie. Sauvegarder la base et les fichiers ensemble, monter les originaux et préparer les nouvelles lectures avant la mise à niveau.
@@ -455,6 +457,8 @@ Pour une [source LaTeX](docs/validation/latex-fr.md), importer le document auton
 Pour un [dessin Visio](docs/validation/visio-fr.md), contrôler la page et la forme dans l’aperçu PNG. Conserver les valeurs des formules dans le VSDX. Exporter les tracés complexes en PDF. Avant 0062, arrêter API et workers et sauvegarder base et fichiers ensemble. Un VSDX conservé ou en attente bloque le retour à 0061. Après utilisation, restaurer cette sauvegarde avec les images précédentes.
 
 Pour vérifier les [tarifs numérisés](docs/validation/pdf-scans-fr.md), lancez `make check`. Dans `scan-tables.pdf`, vérifiez les deux pages, les alertes et la cellule B2 du tableau 2 en page 2 avant et après validation. Les guides couvrent la correction des libellés et la relecture privée. Alignez API et workers et sauvegardez base et fichiers ensemble avant mise à jour.
+
+To [check the Outlook reader](docs/validation/outlook-parts-en.md), upload `support.msg` in preview-only mode and verify the declared sending time, attachment 2 and ticket INC-0427. Migration 0073 withdraws previous MSG readings. Mount the originals after backup and plan reprocessing.
 
 A message with a skipped attachment stays out of search until approved, including inside an article. Check the number and reason under **Skipped attachments**. Test both cases with `tests/test_mail_approval.py`.
 
@@ -548,9 +552,9 @@ Migration 0017 enables binary XLS uploads. New XLSX and XLS imports retain dates
 
 ### Manuels et messages · Manuals and messages
 
-La migration 0018 ajoute EPUB, XHTML, MSG et RTF. Le lecteur DITA accepte les déclarations publiques OASIS usuelles et garde les étapes et blocs de code. Les textes UTF-16 et UTF-32 nécessitent une marque d’ordre des octets. `olefile` permet au lecteur MSG de limiter la lecture aux propriétés du message principal. Importer les pièces jointes séparément. Sauf en aperçu seul, un lecteur autorisé peut télécharger l’original. Avant migration, sauvegarder base et fichiers et suspendre les écritures. Mettre à jour API et worker ensemble. Le retour vers 0017 est bloqué si une version ou un import en cours utilise une nouvelle extension. Restaurer alors la sauvegarde sur une instance isolée.
+La migration 0018 ajoute EPUB, XHTML, MSG et RTF. Le lecteur DITA accepte les déclarations publiques OASIS usuelles et garde les étapes et blocs de code. Les textes UTF-16 et UTF-32 nécessitent une marque d’ordre des octets. Depuis 0073, le lecteur MSG vérifie aussi les pièces par valeur. Sauf en aperçu seul, un lecteur autorisé peut télécharger l’original. Avant migration, sauvegarder base et fichiers et suspendre les écritures. Mettre à jour API et worker ensemble. Le retour vers 0017 est bloqué si une version ou un import en cours utilise une nouvelle extension. Restaurer alors la sauvegarde sur une instance isolée.
 
-Migration 0018 adds EPUB, XHTML, MSG and RTF. DITA topics accept common OASIS public declarations and retain steps and code blocks. UTF-16 and UTF-32 text require a byte-order mark. The MSG reader uses `olefile` to restrict reads to top-level message properties. Upload attachments separately. Authorized readers can download the original unless the file is preview only. Back up the database and files and suspend writes before migration. Upgrade the API and worker together. Rollback to 0017 is blocked if a version or ongoing import uses a new extension. In that case restore the backup on an isolated instance.
+Migration 0018 adds EPUB, XHTML, MSG and RTF. DITA topics accept common OASIS public declarations and retain steps and code blocks. UTF-16 and UTF-32 text require a byte-order mark. Starting with 0073, the MSG reader also checks attachments stored by value. Authorized readers can download the original unless the file is preview only. Back up the database and files and suspend writes before migration. Upgrade the API and worker together. Rollback to 0017 is blocked if a version or ongoing import uses a new extension. In that case restore the backup on an isolated instance.
 
 ### Compatibilité et recette · Compatibility and acceptance
 

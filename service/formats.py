@@ -106,6 +106,7 @@ REFUSED = ("docm", "xlsm", "pptm")
 REVIEW_DOCUMENTS: tuple[FileType, ...] = (
     *GRAMMARS,
     "eml",
+    "msg",
     "docx",
     "odt",
     "rtf",
@@ -338,13 +339,6 @@ MAIL = Coverage(
         "Message, partie, numéro et nom de la pièce, puis repère interne",
         "Message, part, attachment number and name, then the source location",
     ),
-)
-MESSAGE = Coverage(
-    included=describe("Objet et corps texte ou HTML", "Subject and plain or HTML body"),
-    excluded=describe(
-        "Pièces jointes et objets intégrés", "Attachments and embedded objects"
-    ),
-    citation=describe("Objet et passage", "Subject and passage"),
 )
 EPUB = Coverage(
     included=describe(
@@ -876,12 +870,9 @@ RULES = (
         media_type="application/vnd.ms-outlook",
         container="ole",
         preview="text",
-        dependencies=(
-            "olefile",
-            "defusedxml",
-        ),
-        supports_ocr=False,
-        **MESSAGE.model_dump(),
+        dependencies=("olefile", "defusedxml", "tinycss2"),
+        supports_ocr=True,
+        **MAIL.model_dump(),
     ),
     FormatRule(
         extensions=("epub",),

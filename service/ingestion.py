@@ -35,6 +35,7 @@ from service import (
     windows,
 )
 from service.blocks import (
+    MAIL_FORMATS,
     OFFICE_IMAGES,
     PAGED_FORMATS,
     AttachmentChunk,
@@ -738,7 +739,7 @@ def ingest_version(job: Job) -> str:
     if job.format == "article":
         chunks = include_attachments(job, chunks)
         quality = diagnostics.measure(chunks, policy.threshold)
-    if job.format in {"pdf", "article", "eml"}:
+    if job.format in {"pdf", "article"} or job.format in MAIL_FORMATS:
         chunks = scanned_tables.contextualize(chunks)
     # Keep private references out of public chunks, previews, checkpoints
     # and model inputs. Run this bounded, offline pass on the verified bytes.

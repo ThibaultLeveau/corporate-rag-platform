@@ -29,7 +29,10 @@ export function wordParts(format: string | undefined) {
 
 export const pageFormats: ReadonlySet<string> = new Set(
   rules
-    .filter((rule) => rule.supports_ocr && rule.adapter !== "mail")
+    .filter(
+      (rule) =>
+        rule.supports_ocr && rule.adapter !== "mail" && rule.adapter !== "msg",
+    )
     .flatMap((rule) => rule.extensions),
 );
 export const acceptFiles = supported.map((ext) => "." + ext).join(",");

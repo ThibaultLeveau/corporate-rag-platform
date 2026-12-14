@@ -4108,7 +4108,8 @@ export interface components {
         | "ocr_missing"
         | "ocr_failed"
         | "unresolved_cells"
-        | "image_sequence";
+        | "image_sequence"
+        | "attachment_hidden";
     };
     /** MailOrigin */
     MailOrigin: {
@@ -26030,22 +26031,25 @@ export const documentFormats = [
   },
   {
     adapter: "msg",
-    citation: { en: "Subject and passage", fr: "Objet et passage" },
+    citation: {
+      en: "Message, part, attachment number and name, then the source location",
+      fr: "Message, partie, numéro et nom de la pièce, puis repère interne",
+    },
     container: "ole",
-    dependencies: ["olefile", "defusedxml"],
+    dependencies: ["olefile", "defusedxml", "tinycss2"],
     excluded: {
-      en: "Attachments and embedded objects",
-      fr: "Pièces jointes et objets intégrés",
+      en: "Recipients, related resources, other alternatives, archives and nested mail. Check skipped files and private details in the original.",
+      fr: "Destinataires, ressources liées, autres variantes, archives et courriers imbriqués. Vérifiez les pièces écartées et les données privées de l’original.",
     },
     extensions: ["msg"],
     group: "web",
     included: {
-      en: "Subject and plain or HTML body",
-      fr: "Objet et corps texte ou HTML",
+      en: "Subject, author, date, plain or cleaned HTML body and readable attachments with their own anchors",
+      fr: "Objet, auteur, date, corps texte ou HTML nettoyé et pièces lisibles avec leurs propres repères",
     },
     media_type: "application/vnd.ms-outlook",
     preview: "text",
-    supports_ocr: false,
+    supports_ocr: true,
   },
   {
     adapter: "epub",

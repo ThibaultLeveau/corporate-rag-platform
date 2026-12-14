@@ -64,14 +64,24 @@ def file_bytes(file: Enclosure) -> tuple[str, FileType, bytes]:
     return name, fmt, raw
 
 
+def read(fmt: str, data: bytes) -> Envelope:
+    if fmt == "eml":
+        from service import rfc822
+
+        return rfc822.read(data)
+    if fmt == "msg":
+        from service import outlook
+
+        return outlook.read(data)
+    raise ValueError("invalid_file")
+
+
 def preview_part(
     fmt: str, data: bytes, message: int, number: int
 ) -> tuple[FileType, bytes]:
-    if fmt != "eml" or message != 1:
+    if message != 1:
         raise ValueError("invalid_file")
-    from service import rfc822
-
-    mail = rfc822.read(data)
+    mail = read(fmt, data)
     if not 1 <= number <= len(mail.files):
         raise ValueError("invalid_file")
     _, kind, raw = file_bytes(mail.files[number - 1])

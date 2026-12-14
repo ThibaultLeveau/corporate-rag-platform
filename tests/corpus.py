@@ -95,6 +95,7 @@ if __name__ == "__main__":
         "dita",
         "ditamap",
         "eml",
+        "msg",
         "xml",
         "json",
         "jsonl",

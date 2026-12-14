@@ -5412,7 +5412,8 @@
               "ocr_missing",
               "ocr_failed",
               "unresolved_cells",
-              "image_sequence"
+              "image_sequence",
+              "attachment_hidden"
             ],
             "title": "Reason",
             "type": "string"
@@ -32157,29 +32158,30 @@
           {
             "adapter": "msg",
             "citation": {
-              "en": "Subject and passage",
-              "fr": "Objet et passage"
+              "en": "Message, part, attachment number and name, then the source location",
+              "fr": "Message, partie, num\u00e9ro et nom de la pi\u00e8ce, puis rep\u00e8re interne"
             },
             "container": "ole",
             "dependencies": [
               "olefile",
-              "defusedxml"
+              "defusedxml",
+              "tinycss2"
             ],
             "excluded": {
-              "en": "Attachments and embedded objects",
-              "fr": "Pi\u00e8ces jointes et objets int\u00e9gr\u00e9s"
+              "en": "Recipients, related resources, other alternatives, archives and nested mail. Check skipped files and private details in the original.",
+              "fr": "Destinataires, ressources li\u00e9es, autres variantes, archives et courriers imbriqu\u00e9s. V\u00e9rifiez les pi\u00e8ces \u00e9cart\u00e9es et les donn\u00e9es priv\u00e9es de l\u2019original."
             },
             "extensions": [
               "msg"
             ],
             "group": "web",
             "included": {
-              "en": "Subject and plain or HTML body",
-              "fr": "Objet et corps texte ou HTML"
+              "en": "Subject, author, date, plain or cleaned HTML body and readable attachments with their own anchors",
+              "fr": "Objet, auteur, date, corps texte ou HTML nettoy\u00e9 et pi\u00e8ces lisibles avec leurs propres rep\u00e8res"
             },
             "media_type": "application/vnd.ms-outlook",
             "preview": "text",
-            "supports_ocr": false
+            "supports_ocr": true
           },
           {
             "adapter": "epub",

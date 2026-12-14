@@ -349,7 +349,13 @@ test("Structured evidence opens the exact cell and slide within a selection", as
             t.line +
             " 5",
         );
-      } else await expect(dialog).toContainText(t.section + " · " + section);
+      } else {
+        const message = dialog.getByRole("region", { name: t.mailSource });
+        await expect(message).toContainText(section);
+        await expect(message).toContainText(
+          t.mailMessage + " 1 · " + t.mailBody,
+        );
+      }
       const excerpt = dialog.locator("blockquote");
       await expect(excerpt).toContainText("Incident P1 : 15 minutes.");
       if (title === "Atlas") {
