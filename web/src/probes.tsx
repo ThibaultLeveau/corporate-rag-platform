@@ -13,6 +13,7 @@ import {
   read,
   useLoad,
   useWork,
+  useRequestKey,
   type Model,
   type Org,
 } from "./client";
@@ -95,6 +96,7 @@ export function SearchChecks({
   const { options } = useScopes(org);
   const folders = useFolders(org, focus.scope, true);
   const work = useWork();
+  const submit = useRequestKey();
   const path = { org_id: org.id, document_id: doc.id };
   const passages = useLoad(
     () =>
@@ -241,15 +243,18 @@ export function SearchChecks({
               submit={() =>
                 work.run(async () => {
                   if (invalid || !match) return;
-                  const saved = await read(
-                    api.POST(endpoint, {
-                      params: params(org.id),
-                      body: {
-                        ...restriction,
-                        passage_id: match.id,
-                        question: question.trim(),
-                      },
-                    }),
+                  const body = {
+                    ...restriction,
+                    passage_id: match.id,
+                    question: question.trim(),
+                  };
+                  const saved = await submit(org.id, body, (header) =>
+                    read(
+                      api.POST(endpoint, {
+                        params: { ...params(org.id), header },
+                        body,
+                      }),
+                    ),
                   );
                   reveal(saved.id);
                   type("");
@@ -324,14 +329,15 @@ export function SearchChecks({
                       disabled={work.busy || waiting(item)}
                       onClick={() =>
                         void work.run(async () => {
-                          await read(
-                            api.POST(
-                              "/api/v1/organizations/{org_id}/search-checks/{check_id}/runs",
-                              {
-                                params: {
-                                  path: { org_id: org.id, check_id: item.id },
+                          const path = { org_id: org.id, check_id: item.id };
+                          await submit(item.id, path, (header) =>
+                            read(
+                              api.POST(
+                                "/api/v1/organizations/{org_id}/search-checks/{check_id}/runs",
+                                {
+                                  params: { path, header },
                                 },
-                              },
+                              ),
                             ),
                           );
                           history.reload();

@@ -1123,6 +1123,9 @@ def generate() -> None:
             command += ' -H "Idempotency-Key: $REQUEST_ID"'
         if action in (
             "commit_import",
+            "create_folder",
+            "create_search_check",
+            "run_search_check",
             "upload_document",
             "replace_document",
             "retry_index",

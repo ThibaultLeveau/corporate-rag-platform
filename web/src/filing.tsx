@@ -11,6 +11,7 @@ import {
   api,
   params,
   read,
+  useRequestKey,
   useWork,
   type Org,
   type Model,
@@ -84,6 +85,7 @@ export function FilingDialog({
   const { t } = useText(),
     work = useWork();
   const { org, scope, editors, close, finish } = props;
+  const createFolder = useRequestKey();
   const parent = value.action === "new" ? value.parent : undefined;
   const [audience, choose] = useState(
     parent
@@ -249,11 +251,18 @@ export function FilingDialog({
               finish("folderSaved");
             } else {
               if (!writable) throw new Failure("invalid");
-              const added = await read(
-                api.POST("/api/v1/organizations/{org_id}/folders", {
-                  params: params(org.id),
-                  body: { name, parent_id: parent?.id, ...scopeOf(audience) },
-                }),
+              const body = {
+                name,
+                parent_id: parent?.id,
+                ...scopeOf(audience),
+              };
+              const added = await createFolder(org.id, body, (header) =>
+                read(
+                  api.POST("/api/v1/organizations/{org_id}/folders", {
+                    params: { ...params(org.id), header },
+                    body,
+                  }),
+                ),
               );
               finish("folderCreated", added.id);
             }

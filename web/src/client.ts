@@ -1,6 +1,6 @@
 import createClient from "openapi-fetch";
 import type { components, paths } from "./contract";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 export type Model = components["schemas"];
 export function versionDetails(
   version: Model["Version"],
@@ -44,6 +44,31 @@ export async function read<T>(
 export function reason(e: unknown) {
   return e instanceof Failure ? e.message : "unavailable";
 }
+// The form owns the UUID only while a response is missing. A different
+// selection starts a new intent. Never persist the request or replay it automatically.
+export function useRequestKey() {
+  const pending = useRef(new Map<string, { signature: string; key: string }>());
+  return async function submit<T>(
+    slot: string,
+    input: object,
+    send: (header: { "Idempotency-Key": string }) => Promise<T>,
+  ): Promise<T> {
+    const signature = JSON.stringify(input);
+    const previous = pending.current.get(slot);
+    const key =
+      previous?.signature === signature ? previous.key : crypto.randomUUID();
+    pending.current.set(slot, { signature, key });
+    try {
+      const result = await send({ "Idempotency-Key": key });
+      pending.current.delete(slot);
+      return result;
+    } catch (error) {
+      if (error instanceof Failure) throw error;
+      throw new Failure("deliveryUnknown");
+    }
+  };
+}
+
 export function useWork() {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),

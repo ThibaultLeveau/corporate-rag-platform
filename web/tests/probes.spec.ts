@@ -103,11 +103,25 @@ test("Track a private question through index cutover, inspect its passage and de
   await expect(
     modal.getByRole("textbox", { name: t.probeQuestion, exact: true }),
   ).toHaveValue(question);
+  const submissionKeys: string[] = [];
+  await page.route(url, async (route) => {
+    if (!isSave(route.request())) return route.continue();
+    submissionKeys.push(route.request().headers()["idempotency-key"] ?? "");
+    if (submissionKeys.length > 1) return route.continue();
+    expect((await route.fetch()).status()).toBe(202);
+    await route.abort("connectionreset");
+  });
   await button(t.probeSave).click();
+  await expect(modal.getByRole("alert")).toHaveText(t.deliveryUnknown);
+  await button(t.probeSave).press("Enter");
   await expect(modal.locator(".checkResult")).toHaveText(
     t.probeHit + " 1 / 5",
     { timeout: 12000 },
   );
+  expect(submissionKeys[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(submissionKeys).toEqual([submissionKeys[0], submissionKeys[0]]);
+  expect((await (await page.request.get(url)).json()).total).toBe(1);
+  await page.unroute(url);
   await expect(modal.locator(".checkHistory")).toContainText(question);
   await expect(button(t.probeDelete)).toBeInViewport({ ratio: 1 });
   await expect(button(t.probeInspect)).toBeInViewport({ ratio: 1 });
@@ -162,9 +176,21 @@ test("Track a private question through index cutover, inspect its passage and de
   await nav(t.documents);
   await button(title).click();
   await button(t.testSearch).click();
+  const rerunKeys: string[] = [];
+  await page.route(url + "/" + first.id + "/runs", async (route) => {
+    rerunKeys.push(route.request().headers()["idempotency-key"] ?? "");
+    if (rerunKeys.length > 1) return route.continue();
+    expect((await route.fetch()).status()).toBe(202);
+    await route.abort("connectionreset");
+  });
+  await button(t.probeRetry).click();
+  await expect(modal.getByRole("alert")).toHaveText(t.deliveryUnknown);
   await button(t.probeRetry).click();
   await expect(modal.getByRole("status")).toContainText(t.probeRestarted);
   await expect(button(t.probeRetry)).toBeEnabled({ timeout: 10000 });
+  expect(rerunKeys[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(rerunKeys).toEqual([rerunKeys[0], rerunKeys[0]]);
+  expect(rerunKeys[0]).not.toBe(submissionKeys[0]);
   expect(
     (
       await page.request.post(record + "/versions", {

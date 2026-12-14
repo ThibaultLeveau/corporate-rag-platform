@@ -114,6 +114,9 @@ def exercise(folder: Path) -> None:
     def run(name: str, expected: int | None = None, *, replay: bool = False) -> Any:
         entry = entries[name]
         if not replay and name in {
+            "create_folder",
+            "create_search_check",
+            "run_search_check",
             "upload_document",
             "replace_document",
             "retry_index",
@@ -288,6 +291,7 @@ def exercise(folder: Path) -> None:
     assert run("upload_document", replay=True)["id"] == env["DOCUMENT_ID"]
     env["FOLDER_ID"] = run("create_folder")["id"]
     assert run("rename_folder")["name"] == "Operations"
+    assert run("create_folder", replay=True)["id"] == env["FOLDER_ID"]
     assert run("list_folders")["total"] == 1
     assert run("folder_path")["trail"][-1]["id"] == env["FOLDER_ID"]
     assert run("update_tags")["ok"]
@@ -374,12 +378,14 @@ def exercise(folder: Path) -> None:
         check = run("get_search_check")
         if check["state"] not in ("pending", "running"):
             assert run("list_search_checks")["items"][0] == check
+            assert run("create_search_check", replay=True) == check
             assert check["state"] == "hit" and 1 <= check["rank"] <= 5
             break
         time.sleep(0.25)
     else:
         raise TimeoutError("retrieval check")
     assert run("run_search_check")["id"] == env["CHECK_ID"]
+    assert run("run_search_check", replay=True)["id"] == env["CHECK_ID"]
     assert run("delete_search_check")["ok"]
     run("get_search_check", 404)
     run("run_search_check", 404)

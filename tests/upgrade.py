@@ -81,8 +81,44 @@ def check_reader_upgrade(
     command.upgrade(config, revision)
 
 
+def check_library_requests(config: Config, org: UUID, user: UUID) -> None:
+    command.upgrade(config, "0081")
+    params = {"org": org, "user": user, "key": uuid4()}
+    insert = text("""INSERT INTO library_requests(org_id,user_id,operation,request_id,folder_id,fingerprint)
+        VALUES (:org,:user,'folder',:key,:folder,sha256('input'))""")
+    with pytest.raises(DBAPIError), engine.begin() as conn:
+        conn.execute(insert, {**params, "folder": uuid4()})
+    with engine.begin() as conn:
+        folder = conn.scalar(
+            text(
+                """INSERT INTO folders(org_id,name) VALUES (:org,'Request fixture') RETURNING id"""
+            ),
+            params,
+        )
+        conn.execute(insert, {**params, "folder": folder})
+        conn.execute(
+            text("DELETE FROM folders WHERE id=:folder AND org_id=:org"),
+            {**params, "folder": folder},
+        )
+        assert (
+            conn.scalar(
+                text(
+                    """SELECT count(*) FROM library_requests WHERE request_id=:key AND fingerprint IS NULL AND folder_id IS NULL"""
+                ),
+                params,
+            )
+            == 1
+        )
+    with pytest.raises(DBAPIError, match="library requests"):
+        command.downgrade(config, "0080")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM library_requests WHERE request_id=:key"), params)
+    command.downgrade(config, "0080")
+
+
 def check_document_requests(config: Config, org: UUID, user: UUID, doc: UUID) -> None:
     command.upgrade(config, "0080")
+    check_library_requests(config, org, user)
     params = {"org": org, "user": user, "doc": doc, "key": uuid4()}
     insert = text("""INSERT INTO document_requests(org_id,user_id,operation,request_id,document_id,version,fingerprint)
       VALUES (:org,:user,'restore',:key,:doc,:number,sha256('input'))""")

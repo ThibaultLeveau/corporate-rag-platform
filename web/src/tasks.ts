@@ -1259,7 +1259,7 @@ export const fr: Task[] = [
       "Question sur la référence REF-7421 et passage attendu avant enregistrement",
     result:
       "Vous seul voyez ce contrôle. La recherche se relance quand la source change de titre, qu’une version est publiée ou que l’index est reconstruit. Le service d’indexation peut facturer les vérifications. Après un changement de titre, un passage proche peut rester bien classé. Vérifiez que le code demandé figure toujours dans la source avant de vous y fier.",
-    fix: "Si le document est exclu, corrigez votre sélection. Vérifiez le droit de contribution et la limite de 50 questions par organisation.",
+    fix: "Si la réponse manque, gardez la fenêtre ouverte et recommencez avec la même question, le même passage et le même périmètre. Si le document est exclu, corrigez votre sélection. Vérifiez le droit de contribution et la limite de 50 questions par organisation.",
   },
   {
     id: "probe-result",
@@ -2203,6 +2203,19 @@ export const fr: Task[] = [
     result:
       "Seules les publications destinées à l’organisation entière peuvent servir de source. Global avec Tous les documents inclut aussi vos branches et équipes.",
     fix: "Si le dossier est absent, revenez à Global. Si vous ne voyez pas Interroger ce dossier, vérifiez qu’une publication est disponible et que l’assistant est configuré.",
+  },
+  {
+    id: "folder-recovery",
+    role: "contributor",
+    title: "Retrouver un dossier après une coupure",
+    first:
+      "Si Réponse non reçue apparaît après Enregistrer, gardez la fenêtre Nouveau dossier ouverte. Vérifiez le nom du dossier et son audience.",
+    second:
+      "Une fois reconnecté, choisissez à nouveau Enregistrer avec les mêmes informations. Vérifiez le chemin qui s’ouvre.",
+    caption: "La création d’Opérations peut être reprise dans l’équipe API",
+    result:
+      "Vous ouvrez le dossier déjà créé ou terminez sa création. Le dossier n’apparaît qu’une fois.",
+    fix: "Si la fenêtre est fermée, cherchez le dossier dans son parent avant de recommencer. Si l’audience a changé, faites vérifier vos droits.",
   },
   {
     id: "folders",
@@ -3853,7 +3866,7 @@ export const en: Task[] = [
       "Question about reference REF-7421 and expected passage before saving",
     result:
       "Only you can see this check. The search runs again when the source is renamed, a new version is published or the index is rebuilt. Your indexing service may charge for checks. After a title change, a related passage may still rank highly. Check that the source still contains the requested code before relying on it.",
-    fix: "If the document is excluded, correct your selection. Check your contribution rights and the limit of 50 questions per organization.",
+    fix: "If you receive no response, keep the dialog open and retry with the same question, passage and scope. If the document is excluded, correct your selection. Check your contribution rights and the limit of 50 questions per organization.",
   },
   {
     id: "probe-result",
@@ -4784,6 +4797,19 @@ export const en: Task[] = [
     result:
       "Only publications intended for the whole organization can supply evidence. Global with All documents also includes your branches and teams.",
     fix: "If the folder is missing, switch back to Global. If Ask about this folder is missing, check that a publication is available and the assistant is configured.",
+  },
+  {
+    id: "folder-recovery",
+    role: "contributor",
+    title: "Recover a folder after a disconnect",
+    first:
+      "If you see No response received after Save, keep the New folder dialog open. Check the folder name and audience.",
+    second:
+      "Once reconnected, choose Save again with the same details. Check the path that opens.",
+    caption: "Creating Opérations can resume in the API team",
+    result:
+      "You open the existing folder or finish creating it. The folder appears only once.",
+    fix: "If you closed the dialog, look in the parent folder before starting over. If the audience changed, have your access checked.",
   },
   {
     id: "folders",
