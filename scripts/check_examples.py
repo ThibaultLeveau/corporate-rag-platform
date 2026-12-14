@@ -17,7 +17,11 @@ from uuid import UUID, uuid4
 
 
 def request(command: str, values: dict[str, str], expected: int) -> None:
-    dump = ' -D "$OUT.headers"' if expected == 202 or expected >= 400 else ""
+    dump = (
+        ' -D "$OUT.headers"'
+        if expected >= 400 and ' -D "$OUT.headers"' not in command
+        else ""
+    )
     result = subprocess.run(
         [
             "bash",
@@ -140,6 +144,14 @@ def exercise(folder: Path) -> None:
             request(entry["curl"], env, expected or int(entry["status"]))
             if upload:
                 uploads.append(time.monotonic())
+            if expected is None and entry["status"] == "202":
+                with (folder / "response.headers").open("rb") as stream:
+                    stream.readline()
+                    headers = parse_headers(stream)
+                assert headers["Location"].startswith(
+                    "/api/v1/organizations/" + env["ORG_ID"] + "/"
+                )
+                assert headers["Retry-After"] == "2"
         except AssertionError as error:
             raise AssertionError(name) from error
         if (
@@ -350,8 +362,9 @@ def exercise(folder: Path) -> None:
     env["CHECK_ID"] = run("create_search_check")["id"]
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
-        check = run("list_search_checks")["items"][0]
+        check = run("get_search_check")
         if check["state"] not in ("pending", "running"):
+            assert run("list_search_checks")["items"][0] == check
             assert check["state"] == "hit" and 1 <= check["rank"] <= 5
             break
         time.sleep(0.25)
@@ -359,6 +372,7 @@ def exercise(folder: Path) -> None:
         raise TimeoutError("retrieval check")
     assert run("run_search_check")["id"] == env["CHECK_ID"]
     assert run("delete_search_check")["ok"]
+    run("get_search_check", 404)
     run("run_search_check", 404)
     assert run("list_conversations")[0]["id"] == result["id"]
     assert run("get_conversation")["turns"] == result["turns"]

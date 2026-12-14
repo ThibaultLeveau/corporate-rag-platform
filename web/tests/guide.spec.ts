@@ -111,6 +111,27 @@ for (let start = 0; start < operations.length; start += groupSize) {
       await page.locator("aside nav a[href='#" + op.id + "']").click();
       await expect(page.locator("article h1")).toContainText(op[lang]);
       await expect(page.locator("article pre")).toHaveText(op.curl);
+      const tracking = page.locator("section[aria-labelledby=job-tracking]");
+      if (op.status === "202") {
+        await expect(tracking).toContainText("Location");
+        await expect(tracking).toContainText("Retry-After");
+        await expect(tracking).toContainText(
+          lang === "fr" ? "Suivre le traitement" : "Track progress",
+        );
+        if (op.id === "create_search_check") {
+          await expect(tracking).toContainText("changed");
+          if (process.env.CAPTURE) {
+            await page.evaluate(() => document.fonts.ready);
+            await tracking.evaluate((el) =>
+              el.scrollIntoView({ block: "center" }),
+            );
+            await page.screenshot({
+              path: "public/guide/job-tracking-" + info.project.name + ".png",
+              animations: "disabled",
+            });
+          }
+        }
+      } else await expect(tracking).toHaveCount(0);
       await expect(page.locator("article [data-field]")).toHaveCount(
         op.inputs.length,
       );

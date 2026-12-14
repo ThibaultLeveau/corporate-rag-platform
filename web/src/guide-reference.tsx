@@ -21,6 +21,19 @@ export const referenceText = {
     reviews: "Révision et expiration",
     retrieval: "Recherche et citations",
     checks: "Questions témoins",
+    tracking: "Suivre le traitement",
+    follow:
+      "Lisez Location dans $OUT.headers. Attendez 2 secondes (Retry-After) entre deux GET avec la même session, sur la même origine. Arrêtez après 5 minutes et conservez le chemin pour reprendre. Un 404 met fin au suivi.",
+    acceptedVersion:
+      "Le diagnostic reste lié au numéro accepté. Attendez pendant pending ou indexing. Avec review, contrôlez les passages. Avec failed, vérifiez error. Avec ready, vérifiez les pages exclues et comparez number à published avant d’utiliser la version.",
+    acceptedCheck:
+      "Attendez pendant pending ou running. Le résultat hit donne le rang de 1 à 5. Avec miss, le passage ne figure pas dans les cinq premiers. Avec changed, choisissez un nouveau passage. Avec failed, vérifiez l’index. Seul l’auteur peut lire le contrôle.",
+    acceptedBatch:
+      "Terminez les envois si status vaut receiving. Attendez pendant processing. Avec attention, filtrez le rapport sur les éléments en échec ou à vérifier. Avec completed, comparez ready, skipped et total. Une ligne ignorée ne crée aucune version.",
+    acceptedRecognition:
+      "Attendez pendant pending. Avec ready, comparez les zones et validez ou écartez le résultat avant son expiration. Les états applied, discarded, failed et expired terminent la demande.",
+    acceptedAttachment:
+      "Avec waiting, vérifiez l’envoi. Attendez pendant pending ou checking. Seul ready permet de publier. Avec review ou failed, vérifiez le fichier et remplacez-le ou retirez-le.",
     related: "Opérations associées",
     guide: "Guide",
     path: "Chemin",
@@ -70,6 +83,19 @@ export const referenceText = {
     reviews: "Reviews and expiry",
     retrieval: "Search and citations",
     checks: "Test questions",
+    tracking: "Track progress",
+    follow:
+      "Read Location in $OUT.headers. Wait 2 seconds (Retry-After) between GET requests with the same session on the same origin. Stop after 5 minutes and keep the path to resume. Stop on 404.",
+    acceptedVersion:
+      "The diagnostic tracks the accepted version number. Wait during pending or indexing. For review, check the passages. For failed, inspect error. For ready, check excluded pages and compare number with published before using this version.",
+    acceptedCheck:
+      "Wait during pending or running. A hit includes a rank from 1 to 5. A miss means the passage is outside the top five. For changed, choose another passage. For failed, check the index. Only the author can read the check.",
+    acceptedBatch:
+      "Finish uploads if status is receiving. Wait during processing. For attention, filter the report to see failures and items awaiting review. For completed, compare ready, skipped and total. Skipped entries produce no new version.",
+    acceptedRecognition:
+      "Wait during pending. For ready, compare regions and accept or discard the result before it expires. The request ends with applied, discarded, failed or expired.",
+    acceptedAttachment:
+      "For waiting, check the upload. Wait during pending or checking. Only ready allows publication. For review or failed, check the file and replace or remove it.",
     related: "Related operations",
     guide: "Guide",
     path: "Path",
@@ -110,6 +136,33 @@ export type Topic = {
 };
 
 export type Operation = (typeof operations)[number];
+
+export function JobTracking({ operation }: { operation: Operation }) {
+  const { lang } = useText(),
+    c = referenceText[lang];
+  const result = () => {
+    switch (operation.id) {
+      case "commit_import":
+        return c.acceptedBatch;
+      case "upload_attachment":
+        return c.acceptedAttachment;
+      case "start_recognition":
+        return c.acceptedRecognition;
+      case "create_search_check":
+      case "run_search_check":
+        return c.acceptedCheck;
+      default:
+        return c.acceptedVersion;
+    }
+  };
+  return (
+    <section aria-labelledby="job-tracking" className="guideSection">
+      <h3 id="job-tracking">{c.tracking}</h3>
+      <p>{c.follow}</p>
+      <p>{result()}</p>
+    </section>
+  );
+}
 
 export function TopicPage({ topic }: { topic: Topic }) {
   const { lang } = useText(),

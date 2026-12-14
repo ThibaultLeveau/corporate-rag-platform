@@ -187,6 +187,34 @@ def verify_contract(original: Object, current: Object) -> None:
                             "X-Excluded-Pages": header,
                         },
                     }
+                if (
+                    method == "post"
+                    and code == "202"
+                    and "headers" in actual
+                    and path
+                    in {
+                        "/api/v1/organizations/{org_id}/documents",
+                        "/api/v1/organizations/{org_id}/documents/{document_id}/versions",
+                        "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
+                    }
+                ):
+                    # Only the two polling headers are additive. Preserve every
+                    # field in the original response and its JSON schema.
+                    headers = actual["headers"]
+                    assert set(headers) == {"Location", "Retry-After"}
+                    for header in headers.values():
+                        assert set(header) == {"description", "schema"}
+                        assert header["description"]
+                    assert headers["Location"]["schema"] == {
+                        "type": "string",
+                        "format": "uri-reference",
+                    }
+                    assert headers["Retry-After"]["schema"] == {
+                        "type": "integer",
+                        "minimum": 1,
+                        "example": 2,
+                    }
+                    response = {**response, "headers": headers}
                 assert actual == response, (path, method, code)
             old, new = parameters(operation), parameters(updated)
             assert old.keys() <= new.keys(), path
@@ -248,6 +276,8 @@ def test_released_operations_and_instructions() -> None:
         "new_format",
         "required_header",
         "binary_body",
+        "job_body",
+        "job_header",
     ],
 )
 def test_breaking_contract_is_rejected(change: str) -> None:
@@ -286,6 +316,22 @@ def test_breaking_contract_is_rejected(change: str) -> None:
                 binary["headers"]["X-Excluded-Pages"]["required"] = True
             else:
                 binary["content"] = {}
+        case "job_body" | "job_header":
+            job = documents["post"]["responses"]["202"]
+            job["headers"] = {
+                "Location": {
+                    "description": "resource",
+                    "schema": {"type": "string", "format": "uri-reference"},
+                },
+                "Retry-After": {
+                    "description": "seconds",
+                    "schema": {"type": "integer", "minimum": 1, "example": 2},
+                },
+            }
+            if change == "job_body":
+                job["content"] = {}
+            else:
+                job["headers"]["Location"]["required"] = True
         case "status":
             del documents["post"]["responses"]["202"]
         case "body":

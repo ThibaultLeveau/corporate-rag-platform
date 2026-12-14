@@ -1254,7 +1254,7 @@ export const fr: Task[] = [
     first:
       "Dans Documents, ouvrez le titre de la publication puis Tester la recherche. Sous Mes questions témoins, repérez la question et son périmètre.",
     second:
-      "Lisez le rang puis choisissez Ouvrir le passage. Comparez l’extrait avec la réponse attendue. Revenez et utilisez Relancer le contrôle ou Supprimer la question.",
+      "Si En attente ou Contrôle en cours apparaît, laissez la liste se mettre à jour. Lisez le rang puis choisissez Ouvrir le passage. Comparez l’extrait avec la réponse attendue. Revenez et utilisez Relancer le contrôle ou Supprimer la question.",
     caption: "Le passage attendu apparaît au premier rang pour REF-7421",
     result:
       "Un rang entre 1 et 5 indique que le passage a été retrouvé. Hors des 5 premiers invite à vérifier l’extraction et le vocabulaire. Une suppression annule les prochaines vérifications.",
@@ -3835,7 +3835,7 @@ export const en: Task[] = [
     first:
       "In Documents, open the publication by title and choose Test search. Under My test questions, find the question and its scope.",
     second:
-      "Read the rank and choose Open passage. Compare the excerpt with the expected answer. Go back and choose Rerun check or Delete question.",
+      "If you see Pending or Checking, wait for the list to refresh. Read the rank and choose Open passage. Compare the excerpt with the expected answer. Go back and choose Rerun check or Delete question.",
     caption: "The expected passage ranks first for REF-7421",
     result:
       "Ranks 1 to 5 mean the passage was found. For Outside the top 5, review extraction and wording. Deletion cancels future checks.",
