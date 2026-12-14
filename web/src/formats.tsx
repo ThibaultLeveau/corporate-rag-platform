@@ -232,6 +232,8 @@ export const sectionLabels = {
   list: "sourceItem",
   footnote: "sourceFootnote",
   endnote: "sourceEndnote",
+  quote: "sourceQuote",
+  code: "sourceCode",
 } as const satisfies Record<Model["Section"]["role"], keyof Messages>;
 
 export function sourceRegion(
@@ -306,6 +308,7 @@ export function sourceLabel(
             loc.sheet ?? (!slide && loc.table ? value.section : null),
             loc.table,
             t.cell + " " + loc.address,
+            loc.lines && sourceLines(loc.lines, language),
           ]
         : []),
     ]
