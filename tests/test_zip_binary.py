@@ -243,6 +243,17 @@ def test_idempotency_is_specific_to_binary_archives(operator: TestClient) -> Non
         (archive({"A.txt": b"A" * 200000}), "parser_limit"),
         (archive({"A.txt": b"A"})[:31], "invalid_file"),
     ],
+    # The ZIP timestamp changes between collection and execution on separate
+    # runners. Case identities must describe the scenario, never the bytes.
+    ids=[
+        "parent-path",
+        "backslash",
+        "symlink",
+        "unicode-collision",
+        "file-as-directory",
+        "compression-ratio",
+        "truncated-header",
+    ],
 )
 def test_unsafe_container_never_writes_derived_files(
     operator: TestClient, raw: bytes, error: str
