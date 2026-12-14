@@ -22,6 +22,8 @@ TOPICS = {
 }
 SKIP = {
     "svg",
+    "mxfile",
+    "mxGraphModel",
     "script",
     "style",
     "metadata",

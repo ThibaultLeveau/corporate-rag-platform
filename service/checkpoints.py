@@ -31,10 +31,12 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
     schema = b"extraction-v2\0"
     if job.format == "article":
         schema = b"article-anchors-v2\0"
+    elif job.format == "drawio":
+        schema = b"drawio-visible-labels-v1\0"
     elif job.format == "svg":
         schema = b"svg-visible-labels-v1\0"
     elif job.format in {"xml", "dita", "ditamap"}:
-        schema = b"xml-no-diagrams-v1\0"
+        schema = b"xml-no-diagrams-v2\0"
     elif job.format == "pages":
         schema = b"pages-graph-v1\0"
     elif job.format == "doc":

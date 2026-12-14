@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 FileType = Literal[
     "svg",
+    "drawio",
     "pdf",
     "docx",
     "doc",
@@ -93,6 +94,7 @@ class FormatRule(Coverage):
     group: Literal["office", "diagram", "image", "web", "text", "code"]
     adapter: Literal[
         "svg",
+        "drawio",
         "pdf",
         "ooxml",
         "ppt",
@@ -296,6 +298,28 @@ LINES = Coverage(
 
 
 RULES = (
+    FormatRule(
+        extensions=("drawio",),
+        group="diagram",
+        adapter="drawio",
+        media_type="application/vnd.jgraph.mxfile",
+        container="text",
+        preview="region",
+        dependencies=("defusedxml", "pillow", "resvg_py"),
+        supports_ocr=False,
+        included=describe(
+            "Jusqu’à 64 pages XML ou compressées. Libellés latins des formes simples, groupes et liaisons directes. Aperçu PNG avec la police Inter.",
+            "Up to 64 XML or compressed pages. Latin labels on basic shapes, groups and direct connectors. PNG preview using Inter.",
+        ),
+        excluded=describe(
+            "Calques cachés, propriétés et info-bulles ignorés. Liens, images et tracés complexes refusés. Exportez en PDF si nécessaire.",
+            "Hidden layers, properties and tooltips ignored. Links, images and complex routes rejected. Export to PDF if needed.",
+        ),
+        citation=describe(
+            "Page, identifiant de cellule Draw.io et zone surlignée.",
+            "Page, Draw.io cell ID and highlighted region.",
+        ),
+    ),
     FormatRule(
         extensions=("svg",),
         group="diagram",

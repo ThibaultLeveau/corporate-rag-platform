@@ -134,6 +134,10 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
         from service import svg
 
         yield from svg.load(data).chunks(1)
+    elif adapter == "drawio":
+        from service import drawio
+
+        yield from drawio.chunks(data)
     elif adapter == "msg":
         from service import outlook
 
@@ -226,6 +230,10 @@ def image_preview(
     *,
     enhanced: bool = False,
 ) -> bytes:
+    if fmt == "drawio" and isinstance(data, bytes) and not enhanced:
+        from service import drawio
+
+        return drawio.preview(data, number, region)
     if fmt == "svg" and isinstance(data, bytes):
         from service import svg
 

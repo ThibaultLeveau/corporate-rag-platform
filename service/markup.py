@@ -35,6 +35,8 @@ IGNORE = {
     "iframe",
     "embed",
     "svg",
+    "mxfile",
+    "mxgraphmodel",
     "canvas",
     "template",
     "noscript",
@@ -147,14 +149,17 @@ def mail(data: bytes) -> Iterator[Chunk]:
         )
 
 
+DRAWINGS = {"svg", "mxfile", "mxGraphModel"}
+
+
 def xml(text: str) -> Iterator[Chunk]:
     root = fromstring(text, forbid_dtd=True)
     # Never route a diagram through the generic XML text walker:
     # inactive or covered labels require the visual evidence checks.
-    if root.tag.split("}")[-1] == "svg":
+    if root.tag.split("}")[-1] in DRAWINGS:
         raise ValueError("invalid_file")
     for n in root.iter():
-        if n.tag.split("}")[-1] == "svg":
+        if n.tag.split("}")[-1] in DRAWINGS:
             tail = n.tail
             n.clear()
             n.tail = tail

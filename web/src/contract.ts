@@ -2945,6 +2945,7 @@ export interface components {
        */
       format:
         | "svg"
+        | "drawio"
         | "pdf"
         | "docx"
         | "doc"
@@ -3388,6 +3389,7 @@ export interface components {
        */
       adapter:
         | "svg"
+        | "drawio"
         | "pdf"
         | "ooxml"
         | "ppt"
@@ -3422,6 +3424,7 @@ export interface components {
       /** Extensions */
       extensions: (
         | "svg"
+        | "drawio"
         | "pdf"
         | "docx"
         | "doc"
@@ -4458,6 +4461,7 @@ export interface components {
        */
       format:
         | "svg"
+        | "drawio"
         | "pdf"
         | "docx"
         | "doc"
@@ -4550,6 +4554,7 @@ export interface components {
        */
       format:
         | "svg"
+        | "drawio"
         | "pdf"
         | "docx"
         | "doc"
@@ -5477,6 +5482,7 @@ export interface components {
        */
       format:
         | "svg"
+        | "drawio"
         | "pdf"
         | "docx"
         | "doc"
@@ -5694,6 +5700,7 @@ export interface components {
        */
       format:
         | "svg"
+        | "drawio"
         | "pdf"
         | "docx"
         | "doc"
@@ -11748,6 +11755,7 @@ export interface operations {
         file_type?:
           | (
               | "svg"
+              | "drawio"
               | "pdf"
               | "docx"
               | "doc"
@@ -20993,6 +21001,7 @@ export interface operations {
         file_type?:
           | (
               | "svg"
+              | "drawio"
               | "pdf"
               | "docx"
               | "doc"
@@ -24919,6 +24928,28 @@ export interface operations {
 }
 
 export const documentFormats = [
+  {
+    adapter: "drawio",
+    citation: {
+      en: "Page, Draw.io cell ID and highlighted region.",
+      fr: "Page, identifiant de cellule Draw.io et zone surlignée.",
+    },
+    container: "text",
+    dependencies: ["defusedxml", "pillow", "resvg_py"],
+    excluded: {
+      en: "Hidden layers, properties and tooltips ignored. Links, images and complex routes rejected. Export to PDF if needed.",
+      fr: "Calques cachés, propriétés et info-bulles ignorés. Liens, images et tracés complexes refusés. Exportez en PDF si nécessaire.",
+    },
+    extensions: ["drawio"],
+    group: "diagram",
+    included: {
+      en: "Up to 64 XML or compressed pages. Latin labels on basic shapes, groups and direct connectors. PNG preview using Inter.",
+      fr: "Jusqu’à 64 pages XML ou compressées. Libellés latins des formes simples, groupes et liaisons directes. Aperçu PNG avec la police Inter.",
+    },
+    media_type: "application/vnd.jgraph.mxfile",
+    preview: "region",
+    supports_ocr: false,
+  },
   {
     adapter: "svg",
     citation: {

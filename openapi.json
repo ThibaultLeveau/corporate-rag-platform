@@ -2509,6 +2509,7 @@
           "format": {
             "enum": [
               "svg",
+              "drawio",
               "pdf",
               "docx",
               "doc",
@@ -3851,6 +3852,7 @@
           "adapter": {
             "enum": [
               "svg",
+              "drawio",
               "pdf",
               "ooxml",
               "ppt",
@@ -3906,6 +3908,7 @@
             "items": {
               "enum": [
                 "svg",
+                "drawio",
                 "pdf",
                 "docx",
                 "doc",
@@ -6778,6 +6781,7 @@
           "format": {
             "enum": [
               "svg",
+              "drawio",
               "pdf",
               "docx",
               "doc",
@@ -6902,6 +6906,7 @@
           "format": {
             "enum": [
               "svg",
+              "drawio",
               "pdf",
               "docx",
               "doc",
@@ -9414,6 +9419,7 @@
           "format": {
             "enum": [
               "svg",
+              "drawio",
               "pdf",
               "docx",
               "doc",
@@ -9830,6 +9836,7 @@
           "format": {
             "enum": [
               "svg",
+              "drawio",
               "pdf",
               "docx",
               "doc",
@@ -18254,6 +18261,7 @@
                 {
                   "enum": [
                     "svg",
+                    "drawio",
                     "pdf",
                     "docx",
                     "doc",
@@ -30515,6 +30523,34 @@
         "summary": "Ingestion Capabilities",
         "x-document-formats": [
           {
+            "adapter": "drawio",
+            "citation": {
+              "en": "Page, Draw.io cell ID and highlighted region.",
+              "fr": "Page, identifiant de cellule Draw.io et zone surlign\u00e9e."
+            },
+            "container": "text",
+            "dependencies": [
+              "defusedxml",
+              "pillow",
+              "resvg_py"
+            ],
+            "excluded": {
+              "en": "Hidden layers, properties and tooltips ignored. Links, images and complex routes rejected. Export to PDF if needed.",
+              "fr": "Calques cach\u00e9s, propri\u00e9t\u00e9s et info-bulles ignor\u00e9s. Liens, images et trac\u00e9s complexes refus\u00e9s. Exportez en PDF si n\u00e9cessaire."
+            },
+            "extensions": [
+              "drawio"
+            ],
+            "group": "diagram",
+            "included": {
+              "en": "Up to 64 XML or compressed pages. Latin labels on basic shapes, groups and direct connectors. PNG preview using Inter.",
+              "fr": "Jusqu\u2019\u00e0 64 pages XML ou compress\u00e9es. Libell\u00e9s latins des formes simples, groupes et liaisons directes. Aper\u00e7u PNG avec la police Inter."
+            },
+            "media_type": "application/vnd.jgraph.mxfile",
+            "preview": "region",
+            "supports_ocr": false
+          },
+          {
             "adapter": "svg",
             "citation": {
               "en": "Page, shape ID when available and highlighted region.",
@@ -32310,6 +32346,7 @@
                 {
                   "enum": [
                     "svg",
+                    "drawio",
                     "pdf",
                     "docx",
                     "doc",
