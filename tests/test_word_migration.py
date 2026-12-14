@@ -25,13 +25,17 @@ def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(generation, "request_provider", fixtures.reply)
 
 
-def withdraw() -> None:
-    migration = import_module("migrations.versions.0056_visible_sections")
+def withdraw(fmt: str = "docx") -> None:
+    migration = import_module(
+        "migrations.versions.0057_visible_rtf"
+        if fmt == "rtf"
+        else "migrations.versions.0056_visible_sections"
+    )
     with engine.begin() as conn:
         migration.recheck(conn)
 
 
-@pytest.mark.parametrize("fmt", ["odt", "docx"])
+@pytest.mark.parametrize("fmt", ["odt", "docx", "rtf"])
 def test_restore_from_bytes_cannot_restore_old_evidence(
     operator: TestClient, fmt: str
 ) -> None:
@@ -52,7 +56,7 @@ def test_restore_from_bytes_cannot_restore_old_evidence(
             text("UPDATE passages SET body='MASKED-OLD' WHERE document_id=:doc"),
             {"doc": doc},
         )
-    withdraw()
+    withdraw(fmt)
     for path in [
         citation,
         citation + "/section",
@@ -76,14 +80,15 @@ def test_restore_from_bytes_cannot_restore_old_evidence(
     assert owner.get(org + "/conversations").json() == []
 
 
+@pytest.mark.parametrize("fmt", ["rtf", "odt"])
 @pytest.mark.parametrize("downloadable", [True, False])
 def test_withdraw_sealed_and_unsealed_word_files(
-    operator: TestClient, downloadable: bool
+    operator: TestClient, downloadable: bool, fmt: str
 ) -> None:
     owner, org = organization(operator)
     path = start(owner, org, markdown="Policy")
-    data = document("odt")
-    attachment = attach(owner, path, data, "Atlas.ODT")
+    data = document(fmt)
+    attachment = attach(owner, path, data, "Atlas." + fmt.upper())
     doc = publish(owner, path)
     drain()
     base = org + "/documents/" + doc
@@ -97,13 +102,13 @@ def test_withdraw_sealed_and_unsealed_word_files(
     )
     assert owner.get(endpoint).is_success
     other = start(owner, org, markdown="Rates", title="Not published")
-    draft = reserve(owner, other, data, "Atlas.odt", 1, downloadable)
+    draft = reserve(owner, other, data, "Atlas." + fmt, 1, downloadable)
     owner.put(
         draft + "/file?revision=2", content=data, headers=BINARY
     ).raise_for_status()
     drain()
     assert owner.get(draft).json()["state"] == "ready"
-    withdraw()
+    withdraw(fmt)
     assert owner.get(endpoint).status_code == 404
     assert owner.get(base + "/passages").raise_for_status().json() == []
     assert (

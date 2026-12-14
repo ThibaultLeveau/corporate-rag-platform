@@ -30,16 +30,21 @@ def layout(archive: ZipFile, fmt: str, number: int) -> Layout:
 
 @contextmanager
 def pages(fmt: str, data: bytes) -> Iterator[Callable[[int], "Layout | Unit"]]:
-    if fmt == "ppt":
+    if fmt == "rtf":
+        from service import rtf
+        from service.word_pictures import Document
+
+        yield Document(rtf.parts(data)).layout
+    elif fmt == "ppt":
         from service.powerpoint import Presentation
 
         yield Presentation(data).layout
     else:
         with office_package(data) as archive:
             if fmt in WORD_IMAGES:
-                from service.word_pictures import Document
+                from service.word_pictures import Document, parts
 
-                yield Document(archive, fmt).layout
+                yield Document(parts(archive, fmt)).layout
             elif fmt == "key":
                 from service.keynote import Presentation as Keynote
 

@@ -27,14 +27,14 @@ def change(fmt: str, name: str, before: str, after: str) -> bytes:
     return package(entries)
 
 
-@pytest.mark.parametrize("fmt", ["docx", "odt"])
+@pytest.mark.parametrize("fmt", ["docx", "odt", "rtf"])
 def test_inline_illustration(fmt: str) -> None:
     raw = sample(fmt)
     with pytest.raises(Problem, match="ocr_disabled"):
         ingestion.extract(fmt, raw, CaptureSettings(enabled=False))
     page = office_images.preview(fmt, raw, 2)
     assert page.width == 2600
-    assert 985 <= page.height <= 998
+    assert page.height == (975 if fmt == "rtf" else 990)
     # Compare against a separately cropped source. The raw PNG carries
     # one private line above the crop and another to the right of it.
     expected = (

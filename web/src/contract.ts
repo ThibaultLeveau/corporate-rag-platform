@@ -24871,19 +24871,25 @@ export const documentFormats = [
   },
   {
     adapter: "rtf",
-    citation: { en: "Passage", fr: "Passage" },
+    citation: {
+      en: "Section, block, cell or illustration region",
+      fr: "Section, bloc, cellule ou zone d’illustration",
+    },
     container: "rtf",
     dependencies: [],
     excluded: {
-      en: "Objects, fields and images",
-      fr: "Objets, champs et images",
+      en: "Fields, objects, comments, deletions and hidden text. Nested or merged grids, floating shapes and ambiguous pictures are rejected.",
+      fr: "Champs, objets, commentaires, suppressions et texte masqué. Grilles imbriquées ou fusionnées, dessins flottants et images ambiguës refusés.",
     },
     extensions: ["rtf"],
     group: "office",
-    included: { en: "Text and line breaks", fr: "Texte et sauts de ligne" },
+    included: {
+      en: "Headings, lists, paragraphs, referenced notes, cells and inline PNG or JPEG images",
+      fr: "Titres, listes, paragraphes, notes appelées, cellules et images PNG ou JPEG alignées sur le texte",
+    },
     media_type: "application/rtf",
     preview: "text",
-    supports_ocr: false,
+    supports_ocr: true,
   },
   {
     adapter: "ooxml",
