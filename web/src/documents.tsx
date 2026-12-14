@@ -50,6 +50,7 @@ import {
   read,
   useLoad,
   useWork,
+  useRequestKey,
   reason,
   Failure,
   type Model,
@@ -976,6 +977,7 @@ function Details({
   const { t, date, number } = useText();
   const work = useWork();
   const [page, move] = useState(0);
+  const openDraft = useRequestKey();
   const [section, browse] = useState(initial);
   const items: Record<Section, string> = {
     preview: t.articlePreview,
@@ -1225,16 +1227,24 @@ function Details({
                         onClick={() =>
                           void work.run(async () =>
                             editArticle(
-                              await read(
-                                api.POST(
-                                  "/api/v1/organizations/{org_id}/documents/{document_id}/draft",
-                                  {
-                                    params: path(org, doc),
-                                    body: {
-                                      expected_latest: doc.latest.number,
-                                    },
-                                  },
-                                ),
+                              await openDraft(
+                                "article",
+                                {
+                                  ...path(org, doc),
+                                  expected_latest: doc.latest.number,
+                                },
+                                (header) =>
+                                  read(
+                                    api.POST(
+                                      "/api/v1/organizations/{org_id}/documents/{document_id}/draft",
+                                      {
+                                        params: { ...path(org, doc), header },
+                                        body: {
+                                          expected_latest: doc.latest.number,
+                                        },
+                                      },
+                                    ),
+                                  ),
                               ),
                             ),
                           )

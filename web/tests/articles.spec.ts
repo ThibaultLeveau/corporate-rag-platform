@@ -357,12 +357,43 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   await capture("article-read");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
+  // Keep the interception installed until the browser has actually lost
+  // the acknowledgement. A successful POST alone does not test recovery.
+  const editPath = "**/documents/*/draft";
+  let editKey = "";
+  let acceptedEdit: unknown;
+  let editAttempts = 0;
+  await page.route(editPath, async (route) => {
+    expect(route.request().method()).toBe("POST");
+    editAttempts++;
+    editKey = route.request().headers()["idempotency-key"] ?? "";
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    acceptedEdit = await response.json();
+    await route.abort("failed");
+  });
   await nav(t.documents);
   await button(t.more + " · " + title).click();
   await expect(page.locator(".versionLine")).toContainText(t.activeVersion);
   await button(t.articleEdit).focus();
   await capture("article-edit");
+  const failedEdit = page.waitForEvent(
+    "requestfailed",
+    (r) => r.method() === "POST" && r.url().endsWith("/draft"),
+  );
   await page.keyboard.press("Enter");
+  expect((await failedEdit).failure()).toBeTruthy();
+  await expect(page.getByRole("alert")).toContainText(t.deliveryUnknown);
+  expect(editAttempts).toBe(1);
+  expect(editKey).toBeTruthy();
+  expect(acceptedEdit).toMatchObject({ title, base_version: 1 });
+  await page.unroute(editPath);
+  const recoveredEdit = page.waitForResponse(editPath);
+  await button(t.articleEdit).press("Enter");
+  const replay = await recoveredEdit;
+  expect(replay.request().headers()["idempotency-key"]).toBe(editKey);
+  expect(await replay.json()).toEqual(acceptedEdit);
+  expect((await (await page.request.get(collection)).json()).total).toBe(1);
   await expect(body).toContainText(summary);
   await button(t.articleMarkdown).click();
   await code.fill(updated.replace("15 minutes", "20 minutes"));

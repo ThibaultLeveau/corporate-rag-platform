@@ -35,7 +35,7 @@ import {
 import { useText } from "./i18n";
 import { ArticleContents, type Layout } from "./article-contents";
 import { Actions, Modal, Feedback } from "./shared";
-import { useWork, Failure, type Model } from "./client";
+import { useWork, useRequestKey, Failure, type Model } from "./client";
 import { ArticleTarget } from "./article-target";
 import {
   imageFormat,
@@ -291,6 +291,7 @@ function Tools({
   const [picked, show] = useState<"image" | "link" | "internal">();
   const tool = picture ? "image" : picked;
   const work = useWork();
+  const recover = useRequestKey();
   const close = () => {
     show(undefined);
     chooseFile("");
@@ -497,7 +498,7 @@ function Tools({
                         .run();
                     }
                   } else {
-                    await insertImage(e, imageTarget, data, picture);
+                    await insertImage(e, imageTarget, data, recover, picture);
                   }
                   close();
                 });

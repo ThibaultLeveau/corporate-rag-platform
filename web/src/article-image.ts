@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { EditorState } from "@tiptap/pm/state";
-import { api, read, Failure } from "./client";
+import { api, read, Failure, type useRequestKey } from "./client";
 import { payload } from "./import-files";
 
 export type PastedImage = { file: File; state: EditorState };
@@ -39,6 +39,7 @@ export async function insertImage(
   editor: Editor,
   target: ImageTarget,
   data: FormData,
+  recover: ReturnType<typeof useRequestKey>,
   pasted?: PastedImage,
 ) {
   const state = pasted?.state ?? editor.state;
@@ -57,14 +58,19 @@ export async function insertImage(
   const { path, revision } = await target();
   const bytes = await payload(file);
   checkPosition(editor, state);
-  const result = await read(
-    api.POST(
-      "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/images",
-      {
-        params: { path },
-        body: { format, ...bytes, revision, alternative: alt },
-      },
-    ),
+  const result = await recover(
+    "image",
+    { path, revision, format, alt, sha256: bytes.sha256 },
+    (header) =>
+      read(
+        api.POST(
+          "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/images",
+          {
+            params: { path, header },
+            body: { format, ...bytes, revision, alternative: alt },
+          },
+        ),
+      ),
   );
   checkPosition(editor, state);
   const src = "media/" + result.sha256;

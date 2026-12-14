@@ -121,9 +121,11 @@ test("Paste an image first, retry a lost response and publish only a described i
     ),
   ).toBe(true);
   await capture("article-clipboard");
+  let imageKey = "";
   await page.route(
     "**/article-drafts/*/images",
     async (route) => {
+      imageKey = route.request().headers()["idempotency-key"] ?? "";
       const response = await route.fetch();
       expect(response.status()).toBe(201);
       await route.abort();
@@ -131,14 +133,19 @@ test("Paste an image first, retry a lost response and publish only a described i
     { times: 1 },
   );
   await insert.press("Enter");
-  await expect(dialog.getByRole("alert")).toHaveText(t.unavailable);
+  await expect(dialog.getByRole("alert")).toHaveText(t.deliveryUnknown);
+  expect(imageKey).toBeTruthy();
+  await insert.focus();
+  await capture("article-image-recovery");
   await expect(description).toHaveValue(alt);
   const privateList = await (await page.request.get(drafts)).json();
   expect(privateList.total).toBe(1);
   const path = drafts + "/" + privateList.items[0].id;
   expect((await request.get(path)).status()).toBe(404);
   expect((await (await page.request.get(path)).json()).markdown).toBe("");
+  const repeated = page.waitForRequest("**/article-drafts/*/images");
   await insert.press("Enter");
+  expect((await repeated).headers()["idempotency-key"]).toBe(imageKey);
   const image = page.getByAltText(alt);
   await expect(image).toBeVisible();
   await expect

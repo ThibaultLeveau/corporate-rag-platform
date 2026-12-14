@@ -14,6 +14,7 @@ import {
   reason,
   useLoad,
   useWork,
+  useRequestKey,
   type Model,
 } from "./client";
 import { extension, wordParts, MessageSource } from "./formats";
@@ -298,6 +299,7 @@ export function AttachmentManager({
 }: Editing) {
   const { t, number, fileSize } = useText();
   const work = useWork();
+  const recover = useRequestKey();
   const [selected, select] = useState<string>();
   const [deleting, remove] = useState<Item>();
   const [original, allow] = useState(false);
@@ -366,6 +368,7 @@ export function AttachmentManager({
     if (!file.size) throw new Failure("invalid_file");
     if (file.size > maximumSize || (!resend && size + file.size > maximumSize))
       throw new Failure("attachment_limit");
+    const sha256 = await checksum(await file.arrayBuffer());
     let required = resend;
     let revision = draft.revision;
     let next = items;
@@ -377,7 +380,7 @@ export function AttachmentManager({
           filename: file.name,
           downloadable: original,
           size: file.size,
-          sha256: await checksum(await file.arrayBuffer()),
+          sha256,
         },
       };
       const { key, body } = request.current;
@@ -399,16 +402,23 @@ export function AttachmentManager({
       file.size !== required.size
     )
       throw new Failure("attachment_mismatch");
-    const result = await read(
-      api.PUT(`${slot}/file`, {
-        params: {
-          path: { ...path, attachment_id: required.id },
-          query: { revision },
-        },
-        headers: { "Content-Type": "application/octet-stream" },
-        body: file,
-        bodySerializer: (data) => data,
-      }),
+    const target = { ...path, attachment_id: required.id };
+    const result = await recover(
+      "file-" + required.id,
+      { target, revision, sha256 },
+      (header) =>
+        read(
+          api.PUT(`${slot}/file`, {
+            params: {
+              path: target,
+              query: { revision },
+              header,
+            },
+            headers: { "Content-Type": "application/octet-stream" },
+            body: file,
+            bodySerializer: (data) => data,
+          }),
+        ),
     );
     if (result.revision !== revision) throw new Failure("draft_conflict");
     update({

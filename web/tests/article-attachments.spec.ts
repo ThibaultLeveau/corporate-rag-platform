@@ -181,6 +181,7 @@ test("Resume a required upload, approve its text and revoke a published attachme
   await button(t.attachmentResume).press("Enter");
   const uploaded = await receipt;
   expect(uploaded.status()).toBe(202);
+  expect(uploaded.request().headers()["idempotency-key"]).toBeTruthy();
   expect((await uploaded.json()).state).toBe("pending");
   await expect(dialog.locator(".annexRow")).not.toContainText(
     t.attachmentWaiting,
