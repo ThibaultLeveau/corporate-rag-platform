@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from service import diagnostics, library
 from service import schemas as s
 from service.blocks import (
+    WORD_IMAGES,
     AttachmentChunk,
     BlockType,
     Cell,
@@ -57,6 +58,11 @@ class SourceBlock(BaseModel):
 
 
 class BlockPage(BaseModel):
+    logical_parts: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda v: not v,
+        description="Page numbers represent logical text or illustration parts in a reflowable document.",
+    )
     excluded_pages: s.ExcludedPages = Field(
         default_factory=list, exclude_if=lambda value: not value
     )
@@ -201,6 +207,7 @@ def inspect(
         params,
     ).one()
     result = BlockPage(
+        logical_parts=status.format in WORD_IMAGES,
         excluded_pages=status.excluded_pages,
         legacy=not row.total,
         total=row.total,

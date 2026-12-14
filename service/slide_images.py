@@ -24,6 +24,7 @@ class Picture:
     crop: Bounds | Callable[[Image.Image], Bounds] = FULL
     horizontal: bool = False
     vertical: bool = False
+    formats: tuple[str, ...] = ("PNG", "JPEG", "BMP", "WEBP", "TIFF", "GIF")
 
 
 @dataclass(frozen=True)
@@ -58,9 +59,7 @@ def picture_pixels(
 ) -> tuple[Image.Image, int]:
     # Crop and cover before resampling. Pixels immediately outside a crop
     # must not bleed back through interpolation or the region preview.
-    with Image.open(
-        BytesIO(pic.read()), formats=["PNG", "JPEG", "BMP", "WEBP", "TIFF", "GIF"]
-    ) as source:
+    with Image.open(BytesIO(pic.read()), formats=pic.formats) as source:
         count = source.width * source.height
         if count > scans.MAX_PIXELS or max(source.size) > 16000:
             raise ValueError("parser_limit")
@@ -147,9 +146,10 @@ class Layout:
             canvas.paste(image, zone)
         return canvas
 
-    def read(self, policy: CaptureSettings, used: int) -> ExtractedPage:
+    def recognize(
+        self, policy: CaptureSettings, used: int
+    ) -> dict[int, list[Chunk]] | ExtractedPage:
         graphics: dict[int, list[Chunk]] = {}
-        scanned = False
         for index, zone, image in self.pictures():
             if not has_ink(image):
                 continue
@@ -159,7 +159,6 @@ class Layout:
                 )
             if used >= policy.page_limit:
                 raise ValueError("parser_limit")
-            scanned = True
             canvas = Image.new("L", self.size, 255)
             canvas.paste(image, zone)
             try:
@@ -184,6 +183,13 @@ class Layout:
                     chunks=[],
                 )
             graphics[index] = lines
+        return graphics
+
+    def read(self, policy: CaptureSettings, used: int) -> ExtractedPage:
+        graphics = self.recognize(policy, used)
+        if isinstance(graphics, ExtractedPage):
+            return graphics
+        scanned = bool(graphics)
         items: list[str | slides.Table | slides.Illustration] = []
         for index, shape in enumerate(self.shapes):
             if isinstance(shape.content, Picture):

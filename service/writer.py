@@ -4,10 +4,11 @@ from collections.abc import Iterator
 from xml.etree.ElementTree import Element
 from zipfile import ZipFile
 
-from service.odf import OFFICE, STYLE, TABLE, TEXT, count
+from service import odf_drawing, word_drawing
+from service.odf import DRAW, OFFICE, STYLE, TABLE, TEXT, count
 from service.packages import part
 from service.segments import MAX_COL, MAX_ROW, Row
-from service.word_blocks import Paragraph, Table
+from service.word_blocks import Graphic, Paragraph, Part, Table
 
 
 def suppressed(item: Element) -> bool:
@@ -27,6 +28,12 @@ class Writer:
         roots = [content]
         if "styles.xml" in archive.namelist():
             roots.append(part(archive, "styles.xml", OFFICE + "document-styles"))
+        self.archive = archive
+        self.graphics = (
+            odf_drawing.style_index(x for tree in roots for x in tree.iter())
+            if content.find(".//" + DRAW + "frame") is not None
+            else {}
+        )
         for root in roots:
             for group in root:
                 if group.tag not in (OFFICE + "automatic-styles", OFFICE + "styles"):
@@ -60,7 +67,7 @@ class Writer:
 
     def inline(
         self, node: Element, notes: list[Element], depth: int = 0
-    ) -> Iterator[str]:
+    ) -> Iterator[str | Graphic]:
         if depth > 32:
             raise ValueError("parser_limit")
         yield node.text or ""
@@ -74,19 +81,38 @@ class Writer:
                     yield "\t"
                 elif child.tag == TEXT + "line-break":
                     yield "\n"
+                elif child.tag == DRAW + "frame":
+                    graphic = word_drawing.writer(self.archive, self.graphics, child)
+                    if graphic:
+                        yield graphic
+                elif child.tag.startswith(DRAW):
+                    raise ValueError("invalid_file")
                 elif child.tag == TEXT + "note":
                     notes.append(child)
             yield child.tail or ""
 
     def paragraph(
         self, item: Element, level: int, *, in_note: bool = False
-    ) -> Iterator[Paragraph]:
+    ) -> Iterator[Paragraph | Graphic]:
         if self.hidden(item, "paragraph") or any(
             True for _ in item.iter(TEXT + "hidden-paragraph")
         ):
             return
         notes: list[Element] = []
-        line = "".join(self.inline(item, notes))
+        pieces: list[str] = []
+        for piece in self.inline(item, notes):
+            if isinstance(piece, str):
+                pieces.append(piece)
+            else:
+                if item.tag == TEXT + "h" or in_note:
+                    raise ValueError("invalid_file")
+                if pieces:
+                    yield Paragraph(
+                        "".join(pieces), "list" if level else "paragraph", level or None
+                    )
+                    pieces = []
+                yield piece
+        line = "".join(pieces)
         if item.tag == TEXT + "h":
             yield Paragraph(line, "heading", count(item, TEXT + "outline-level", 10))
         elif level:
@@ -101,17 +127,19 @@ class Writer:
             for child in body:
                 if child.tag == TEXT + "p":
                     for part_of_note in self.paragraph(child, 0, in_note=True):
+                        if isinstance(part_of_note, Graphic):
+                            raise TypeError("invalid_file")
                         yield Paragraph(
                             part_of_note.text,
                             "footnote" if kind == "footnote" else "endnote",
                         )
 
-    def read(
-        self, body: Element, depth: int = 0, level: int = 0
-    ) -> Iterator[Paragraph | Table]:
+    def read(self, body: Element, depth: int = 0, level: int = 0) -> Iterator[Part]:
         if depth > 32 or level > 10:
             raise ValueError("parser_limit")
         for item in body:
+            if item.tag.startswith(DRAW):
+                raise ValueError("invalid_file")
             if item.tag in {TEXT + "h", TEXT + "p"}:
                 yield from self.paragraph(item, level)
             elif item.tag in {
@@ -178,8 +206,9 @@ class Writer:
                     ):
                         lines: list[str] = []
                         for para in self.read(cell):
-                            if isinstance(para, Paragraph):
-                                lines.append(para.text)
+                            if not isinstance(para, Paragraph):
+                                raise TypeError("invalid_file")
+                            lines.append(para.text)
                         value = "\n".join(lines)
                         if value.strip():
                             values.update(

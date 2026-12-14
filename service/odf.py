@@ -245,7 +245,7 @@ def checked_document(archive: ZipFile, fmt: str) -> tuple[Element, Element]:
 
 
 def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
-    if fmt not in {"odt", "ods"}:
+    if fmt != "ods":
         raise ValueError("invalid_file")
     root, body = checked_document(archive, fmt)
     if fmt == "ods":
@@ -260,8 +260,3 @@ def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
         }
         issues = SheetIssues()
         yield from issues.extract(sheets(body, hidden, issues))
-    else:
-        from service.word_blocks import ordered
-        from service.writer import Writer
-
-        yield from ordered(Writer(archive, root).read(body))

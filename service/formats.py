@@ -131,15 +131,16 @@ PDF = Coverage(
 )
 DOCUMENT = Coverage(
     included=describe(
-        "Titres, paragraphes, listes, notes appelées et cellules",
-        "Headings, paragraphs, lists, referenced notes and cells",
+        "Titres, listes, paragraphes, notes appelées, cellules et images PNG ou JPEG alignées sur le texte",
+        "Headings, lists, paragraphs, referenced notes, cells and inline PNG or JPEG images",
     ),
     excluded=describe(
-        "Images, champs dynamiques, commentaires et texte masqué par un style",
-        "Images, dynamic fields, comments and text hidden by style",
+        "Champs, commentaires et texte masqué par un style. Images flottantes, liées ou à géométrie incertaine refusées.",
+        "Fields, comments and text hidden by style. Floating, linked or ambiguous pictures are rejected.",
     ),
     citation=describe(
-        "Chemin des titres et bloc ou cellule", "Heading path and block or cell"
+        "Section, bloc, cellule ou zone d’illustration",
+        "Section, block, cell or illustration region",
     ),
 )
 RICH = Coverage(
@@ -312,7 +313,7 @@ RULES = (
         container="package",
         preview="text",
         dependencies=("defusedxml",),
-        supports_ocr=False,
+        supports_ocr=True,
         **DOCUMENT.model_dump(),
     ),
     FormatRule(
@@ -440,7 +441,7 @@ RULES = (
         container="package",
         preview="text",
         dependencies=("defusedxml",),
-        supports_ocr=False,
+        supports_ocr=True,
         **DOCUMENT.model_dump(),
     ),
     FormatRule(

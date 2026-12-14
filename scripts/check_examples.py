@@ -481,7 +481,9 @@ def exercise(folder: Path) -> None:
         ).decode(),
         VERSION="1",
     )
-    for fmt in ("pptx", "odp", "ppt", "key"):
+    for fmt in ("pptx", "odp", "ppt", "key", "docx", "odt"):
+        word = fmt in ("docx", "odt")
+        index = 2 if word else 1
         env.update(
             SOURCE_FORMAT=fmt,
             PREVIEW_ONLY="true",
@@ -494,26 +496,36 @@ def exercise(folder: Path) -> None:
         ready("review")
         report = run("version_pages")
         assert report["processed"] == report["total"] == 3
-        assert {v["number"]: v["status"] for v in report["items"]} == {
-            1: "mixed",
-            2: "blank",
-            3: "native",
-        }
+        expected = (
+            {1: "native", 2: "ocr", 3: "native"}
+            if word
+            else {
+                1: "mixed",
+                2: "blank",
+                3: "native",
+            }
+        )
+        assert {v["number"]: v["status"] for v in report["items"]} == expected
         pending = run("read_review")
-        assert "SECRET" not in str(pending) and pending["image_pages"] == [1]
-        evidence = pending["items"][1]["chunk"]
+        assert "SECRET" not in str(pending) and pending["image_pages"] == [index]
+        evidence = pending["items"][index]["chunk"]
         region = evidence["location"]
         assert evidence["body"] == "P1 sous 15 minutes"
-        assert region["slide"] == evidence["page"] == 1 and region["block"] == 2
+        if word:
+            assert region["illustration"] == 1 and evidence["page"] == 2
+            assert evidence["section"] == "Support Atlas"
+        else:
+            assert region["slide"] == evidence["page"] == 1 and region["block"] == 2
         env.update(
             REVIEW_ACTION="approve",
             REVIEW_REVISION=str(pending["revision"]),
-            POSITION="2",
+            POSITION=str(index + 1),
         )
         run("show_region")
         run("submit_review")
         ready()
-        proof = run("preview_document")[1]
+        proof = run("preview_document")[index]
+        assert proof.get("logical_parts", False) == word
         assert proof["origin"]["method"] == "ocr" and proof["location"] == region
         env["PASSAGE_ID"] = proof["id"]
         assert run("get_citation") == proof

@@ -432,7 +432,7 @@ ExcludedPages = Annotated[
     list[Annotated[int, Field(ge=1, le=300, strict=True)]],
     Field(
         max_length=299,
-        description="Physical pages omitted from the searchable transcription. The original still includes these pages.",
+        description="Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
     ),
 ]
 
@@ -541,6 +541,16 @@ class VersionDifference(BaseModel):
 
 
 class VersionComparison(BaseModel):
+    logical_parts: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda v: not v,
+        description="Page numbers represent logical text or illustration parts in a reflowable document.",
+    )
+    against_logical_parts: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda v: not v,
+        description="Page numbers represent logical text or illustration parts in a reflowable document.",
+    )
     excluded_pages: ExcludedPages = Field(
         default_factory=list, exclude_if=lambda value: not value
     )
@@ -560,6 +570,11 @@ class VersionComparison(BaseModel):
 # The V1 Document and Conversation schemas forbid unknown properties. Emit
 # extended metadata only when it carries information, never omit a scope.
 class Document(Destination, Title):
+    published_logical_parts: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda v: not v,
+        description="Page numbers represent logical text or illustration parts in a reflowable document.",
+    )
     published_preview_only: bool = Field(
         default_factory=bool,
         exclude_if=lambda value: not value,
@@ -614,6 +629,11 @@ class PassageOrigin(BaseModel):
 
 
 class Passage(BaseModel):
+    logical_parts: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda v: not v,
+        description="Page numbers represent logical text or illustration parts in a reflowable document.",
+    )
     preview_only: bool = Field(
         default_factory=bool,
         exclude_if=lambda value: not value,
@@ -710,6 +730,11 @@ class Ask(Search):
 
 
 class PartialSource(BaseModel):
+    logical_parts: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda v: not v,
+        description="Page numbers represent logical text or illustration parts in a reflowable document.",
+    )
     document_id: UUID
     version: int
     title: str
@@ -772,7 +797,7 @@ class ReadingRecovery(BaseModel):
     revision: int
     physical_pages: int
     pages: list[int] = Field(
-        description="Unread physical pages eligible for a new comparison."
+        description="Unread pages, slides or logical parts eligible for a new comparison."
     )
 
 
@@ -780,14 +805,17 @@ class ReviewPage(BaseModel):
     image_pages: list[int] | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
-        description="Office pages containing picture pixels eligible for a new OCR pass. An empty list means no picture can be reread.",
+        description="Office slides or logical parts with picture pixels eligible for a new OCR pass. An empty list means no picture can be reread.",
     )
     recovery: ReadingRecovery | None = None
     value_alerts: list[ValueAlert] = Field(
         default_factory=list, exclude_if=lambda items: not items
     )
     recognition_id: UUID | None = None
-    physical_pages: int | None = None
+    physical_pages: int | None = Field(
+        default=None,
+        description="Number of physical pages, slides, or logical parts for a reflowable document.",
+    )
     excluded_pages: ExcludedPages = Field(
         default_factory=list, exclude_if=lambda value: not value
     )

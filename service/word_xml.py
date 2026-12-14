@@ -5,10 +5,11 @@ from collections.abc import Iterator
 from xml.etree.ElementTree import Element
 from zipfile import ZipFile
 
+from service import word_drawing
 from service.ooxml import REL, W
 from service.packages import part, valid_path
 from service.segments import MAX_COL, Row
-from service.word_blocks import Paragraph, Table
+from service.word_blocks import Graphic, Paragraph, Part, Table
 
 
 def value(node: Element, path: str) -> str | None:
@@ -140,6 +141,8 @@ def current(parent: Element, depth: int = 0) -> Iterator[Element]:
 
 class Story:
     def __init__(self, archive: ZipFile):
+        self.archive = archive
+        self.supports_wps = False
         parts = related(archive)
         self.styles = Styles(parts.get("styles"))
         self.notes: dict[tuple[str, int], Element] = {}
@@ -155,13 +158,18 @@ class Story:
                     self.notes[key] = note
         self.fields = 0
 
-    def paragraph(self, para: Element, *, note: bool = False) -> Iterator[Paragraph]:
+    def paragraph(
+        self, para: Element, *, note: bool = False
+    ) -> Iterator[Paragraph | Graphic]:
         name = value(para, W + "pPr/" + W + "pStyle") or ""
         styles = list(self.styles.chain(name, "paragraph"))
         private = any(hidden(style) for style in styles)
+        kind_info = paragraph_type(para, styles, name)
         text: list[str] = []
         refs: list[tuple[str, int]] = []
         for run in current(para):
+            if run.tag.endswith("}AlternateContent"):
+                raise ValueError("invalid_file")
             if run.tag != W + "r":
                 continue
             key = value(run, W + "rPr/" + W + "rStyle")
@@ -183,6 +191,26 @@ class Story:
                         self.fields -= 1
                 elif self.fields or invisible:
                     continue
+                elif item.tag == word_drawing.MC + "AlternateContent":
+                    if not self.supports_wps:
+                        word_drawing.verify_choice(self.archive)
+                        self.supports_wps = True
+                    item = word_drawing.selected(item)
+                if item.tag == W + "drawing":
+                    graphic = word_drawing.word(self.archive, item)
+                    if graphic:
+                        if note or kind_info.role == "heading":
+                            raise ValueError("invalid_file")
+                        if text:
+                            yield Paragraph(
+                                "".join(text), kind_info.role, kind_info.level
+                            )
+                            text = []
+                        yield graphic
+                elif item.tag in {W + "object", W + "pict"} or item.tag.endswith(
+                    "}AlternateContent"
+                ):
+                    raise ValueError("invalid_file")
                 elif item.tag == W + "t":
                     text.append(item.text or "")
                 elif item.tag in {W + "br", W + "cr", W + "tab", W + "noBreakHyphen"}:
@@ -200,7 +228,6 @@ class Story:
                             int(item.attrib[W + "id"]),
                         )
                     )
-        kind_info = paragraph_type(para, styles, name)
         yield Paragraph("".join(text), kind_info.role, kind_info.level)
         for ref in refs:
             if ref not in self.notes or self.fields:
@@ -208,6 +235,8 @@ class Story:
             for child in current(self.notes[ref]):
                 if child.tag == W + "p":
                     for line in self.paragraph(child, note=True):
+                        if isinstance(line, Graphic):
+                            raise TypeError("invalid_file")
                         yield Paragraph(
                             line.text, "footnote" if ref[0] == "footnote" else "endnote"
                         )
@@ -249,12 +278,15 @@ class Story:
                         if child.tag == W + "tbl":
                             raise ValueError("invalid_file")
                         if child.tag == W + "p":
-                            lines.extend(p.text for p in self.paragraph(child))
+                            for p in self.paragraph(child):
+                                if isinstance(p, Graphic):
+                                    raise TypeError("invalid_file")
+                                lines.append(p.text)
                     values[col] = "\n".join(lines)
                 col += width
             yield number, values
 
-    def read(self, root: Element) -> Iterator[Paragraph | Table]:
+    def read(self, root: Element) -> Iterator[Part]:
         bodies = root.findall(W + "body")
         if len(bodies) != 1:
             raise ValueError("invalid_file")

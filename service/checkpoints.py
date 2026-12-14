@@ -32,7 +32,7 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
     if job.format == "article":
         schema = b"article-anchors-v2\0"
     elif job.format in {"docx", "odt"}:
-        schema = b"word-sections-v1\0"
+        schema = b"word-illustrations-v1\0"
     elif job.format in {"pptx", "odp", "ppt", "key"}:
         schema = b"picture-slides-v1\0"
     elif job.format in {"xls", "xlsx", "xlsb", "numbers", "ods"}:

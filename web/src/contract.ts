@@ -2466,13 +2466,18 @@ export interface components {
     BlockPage: {
       /**
        * Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       excluded_pages?: number[];
       /** Items */
       items: components["schemas"]["SourceBlock"][];
       /** Legacy */
       legacy: boolean;
+      /**
+       * Logical Parts
+       * @description Page numbers represent logical text or illustration parts in a reflowable document.
+       */
+      logical_parts?: boolean;
       /** Total */
       total: number;
     };
@@ -2832,11 +2837,16 @@ export interface components {
     CorrectionPage: {
       /**
        * Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       excluded_pages?: number[];
       /** Items */
       items: components["schemas"]["Correction"][];
+      /**
+       * Logical Parts
+       * @description Page numbers represent logical text or illustration parts in a reflowable document.
+       */
+      logical_parts?: boolean;
       /** Total */
       total: number;
     };
@@ -2846,7 +2856,7 @@ export interface components {
       attention: number;
       /**
        * Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       excluded_pages?: number[];
       /** Items */
@@ -2915,7 +2925,7 @@ export interface components {
       error: string | null;
       /**
        * Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       excluded_pages: number[];
       /** Extraction Reused */
@@ -3060,9 +3070,14 @@ export interface components {
       published: number | null;
       /**
        * Published Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       published_excluded_pages?: number[];
+      /**
+       * Published Logical Parts
+       * @description Page numbers represent logical text or illustration parts in a reflowable document.
+       */
+      published_logical_parts?: boolean;
       /**
        * Published Preview Only
        * @description Only published evidence is shared. Original file and image links are disabled.
@@ -4124,9 +4139,14 @@ export interface components {
       document_id: string;
       /**
        * Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       excluded_pages: number[];
+      /**
+       * Logical Parts
+       * @description Page numbers represent logical text or illustration parts in a reflowable document.
+       */
+      logical_parts?: boolean;
       /** Title */
       title: string;
       /** Version */
@@ -4148,7 +4168,7 @@ export interface components {
       document_id: string;
       /**
        * Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       excluded_pages?: number[];
       /**
@@ -4166,6 +4186,11 @@ export interface components {
             | components["schemas"]["Section"]
           )
         | null;
+      /**
+       * Logical Parts
+       * @description Page numbers represent logical text or illustration parts in a reflowable document.
+       */
+      logical_parts?: boolean;
       origin?: components["schemas"]["PassageOrigin"] | null;
       /** Page */
       page: number | null;
@@ -4618,7 +4643,7 @@ export interface components {
     ReadingRecovery: {
       /**
        * Pages
-       * @description Unread physical pages eligible for a new comparison.
+       * @description Unread pages, slides or logical parts eligible for a new comparison.
        */
       pages: number[];
       /** Physical Pages */
@@ -4767,6 +4792,11 @@ export interface components {
        * @default false
        */
       corrected: boolean;
+      /**
+       * Illustration
+       * @description Visible illustration in reading order within this document or attachment. Page denotes the logical part, not printed pagination.
+       */
+      illustration?: number | null;
       /**
        * @description discriminator enum property added by openapi-typescript
        * @enum {string}
@@ -4925,19 +4955,22 @@ export interface components {
     ReviewPage: {
       /**
        * Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       excluded_pages?: number[];
       /** Has Corrections */
       has_corrections: boolean;
       /**
        * Image Pages
-       * @description Office pages containing picture pixels eligible for a new OCR pass. An empty list means no picture can be reread.
+       * @description Office slides or logical parts with picture pixels eligible for a new OCR pass. An empty list means no picture can be reread.
        */
       image_pages?: number[] | null;
       /** Items */
       items: components["schemas"]["ReviewPassage"][];
-      /** Physical Pages */
+      /**
+       * Physical Pages
+       * @description Number of physical pages, slides, or logical parts for a reflowable document.
+       */
       physical_pages?: number | null;
       /** Priorities */
       priorities: components["schemas"]["ReviewFocus"][];
@@ -5490,7 +5523,7 @@ export interface components {
       error: string | null;
       /**
        * Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       excluded_pages?: number[];
       /**
@@ -5539,18 +5572,28 @@ export interface components {
       against: number;
       /**
        * Against Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       against_excluded_pages?: number[];
+      /**
+       * Against Logical Parts
+       * @description Page numbers represent logical text or illustration parts in a reflowable document.
+       */
+      against_logical_parts?: boolean;
       /** Changed */
       changed: number;
       /**
        * Excluded Pages
-       * @description Physical pages omitted from the searchable transcription. The original still includes these pages.
+       * @description Omitted pages, slides or logical parts of a reflowable document. They remain in the original.
        */
       excluded_pages?: number[];
       /** Items */
       items: components["schemas"]["VersionDifference"][];
+      /**
+       * Logical Parts
+       * @description Page numbers represent logical text or illustration parts in a reflowable document.
+       */
+      logical_parts?: boolean;
       /** Removed */
       removed: number;
       /** Total */
@@ -24806,25 +24849,25 @@ export const documentFormats = [
   {
     adapter: "ooxml",
     citation: {
-      en: "Heading path and block or cell",
-      fr: "Chemin des titres et bloc ou cellule",
+      en: "Section, block, cell or illustration region",
+      fr: "Section, bloc, cellule ou zone d’illustration",
     },
     container: "package",
     dependencies: ["defusedxml"],
     excluded: {
-      en: "Images, dynamic fields, comments and text hidden by style",
-      fr: "Images, champs dynamiques, commentaires et texte masqué par un style",
+      en: "Fields, comments and text hidden by style. Floating, linked or ambiguous pictures are rejected.",
+      fr: "Champs, commentaires et texte masqué par un style. Images flottantes, liées ou à géométrie incertaine refusées.",
     },
     extensions: ["docx"],
     group: "office",
     included: {
-      en: "Headings, paragraphs, lists, referenced notes and cells",
-      fr: "Titres, paragraphes, listes, notes appelées et cellules",
+      en: "Headings, lists, paragraphs, referenced notes, cells and inline PNG or JPEG images",
+      fr: "Titres, listes, paragraphes, notes appelées, cellules et images PNG ou JPEG alignées sur le texte",
     },
     media_type:
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     preview: "text",
-    supports_ocr: false,
+    supports_ocr: true,
   },
   {
     adapter: "rtf",
@@ -24992,24 +25035,24 @@ export const documentFormats = [
   {
     adapter: "odf",
     citation: {
-      en: "Heading path and block or cell",
-      fr: "Chemin des titres et bloc ou cellule",
+      en: "Section, block, cell or illustration region",
+      fr: "Section, bloc, cellule ou zone d’illustration",
     },
     container: "package",
     dependencies: ["defusedxml"],
     excluded: {
-      en: "Images, dynamic fields, comments and text hidden by style",
-      fr: "Images, champs dynamiques, commentaires et texte masqué par un style",
+      en: "Fields, comments and text hidden by style. Floating, linked or ambiguous pictures are rejected.",
+      fr: "Champs, commentaires et texte masqué par un style. Images flottantes, liées ou à géométrie incertaine refusées.",
     },
     extensions: ["odt"],
     group: "office",
     included: {
-      en: "Headings, paragraphs, lists, referenced notes and cells",
-      fr: "Titres, paragraphes, listes, notes appelées et cellules",
+      en: "Headings, lists, paragraphs, referenced notes, cells and inline PNG or JPEG images",
+      fr: "Titres, listes, paragraphes, notes appelées, cellules et images PNG ou JPEG alignées sur le texte",
     },
     media_type: "application/vnd.oasis.opendocument.text",
     preview: "text",
-    supports_ocr: false,
+    supports_ocr: true,
   },
   {
     adapter: "odf",

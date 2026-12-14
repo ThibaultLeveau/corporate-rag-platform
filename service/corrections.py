@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from service import diagnostics, identity, library, originals, review
 from service import schemas as s
-from service.blocks import Region
+from service.blocks import WORD_IMAGES, Region
 from service.db import engine
 from service.errors import Problem
 from service.visibility import Visibility, visibility
@@ -29,6 +29,11 @@ class Correction(BaseModel):
 
 
 class CorrectionPage(BaseModel):
+    logical_parts: bool = Field(
+        default_factory=bool,
+        exclude_if=lambda v: not v,
+        description="Page numbers represent logical text or illustration parts in a reflowable document.",
+    )
     excluded_pages: s.ExcludedPages = Field(
         default_factory=list, exclude_if=lambda value: not value
     )
@@ -48,13 +53,15 @@ ELIGIBLE = """
 """
 
 
-def authorize(db: Session, rights: Visibility, doc: UUID, version: int) -> list[int]:
+def authorize(
+    db: Session, rights: Visibility, doc: UUID, version: int
+) -> diagnostics.Diagnostic:
     info = diagnostics.diagnose(db, rights, doc, version)
     if info.state != "ready" and not (
         info.number == info.latest and info.state == "review"
     ):
         raise Problem()
-    return info.excluded_pages
+    return info
 
 
 def history(
@@ -90,7 +97,9 @@ def history(
         },
     ).one()
     result = CorrectionPage(total=row.total, items=row.items)
-    result.excluded_pages = authorize(db, rights, doc, version)
+    info = authorize(db, rights, doc, version)
+    result.logical_parts = info.format in WORD_IMAGES
+    result.excluded_pages = info.excluded_pages
     return result
 
 
@@ -127,11 +136,9 @@ def region(
         raise Problem()
     png = review.render(row.format, data, row.page, Region.model_validate(row.location))
     with Session(engine) as check, check.begin():
-        excluded = authorize(
-            check, visibility(check, org, actor, lock=True), doc, version
-        )
+        info = authorize(check, visibility(check, org, actor, lock=True), doc, version)
         if not check.scalar(
             text("SELECT 1 " + ELIGIBLE + " AND c.revision=:revision"), params
         ):
             raise Problem()
-        return png, excluded
+        return png, info.excluded_pages
