@@ -120,6 +120,7 @@ class FormatRule(Coverage):
         "xml",
         "dita",
         "latex",
+        "markdown",
         "plain",
     ]
     media_type: str
@@ -280,12 +281,17 @@ DITA = Coverage(
 )
 MD = Coverage(
     included=describe(
-        "Texte et titres précédés de #", "Text and headings starting with #"
+        "Markdown statique, titres, listes, citations, code littéral et cellules de tableaux à barres verticales",
+        "Static Markdown, headings, lists, quotations, literal code and pipe table cells",
     ),
     excluded=describe(
-        "Images encodées et ressources liées", "Encoded images and linked resources"
+        "En-tête YAML ou TOML, commentaires, images, texte barré et destinations de liens. HTML actif ou ambigu refusé.",
+        "YAML or TOML front matter, comments, images, struck text and link targets. Active or ambiguous HTML is rejected.",
     ),
-    citation=describe("Section et passage", "Section and passage"),
+    citation=describe(
+        "Chemin des titres, bloc ou cellule et lignes de la source",
+        "Heading path, block or cell and source lines",
+    ),
 )
 TXT = Coverage(
     included=describe(
@@ -812,11 +818,11 @@ RULES = (
     FormatRule(
         extensions=("md",),
         group="text",
-        adapter="plain",
+        adapter="markdown",
         media_type="text/markdown",
         container="text",
-        preview="text",
-        dependencies=(),
+        preview="lines",
+        dependencies=("markdown_it",),
         supports_ocr=False,
         **MD.model_dump(),
     ),

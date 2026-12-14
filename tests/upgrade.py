@@ -963,6 +963,52 @@ def upgrade_originals(org: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0063")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    markdown = b"# Atlas\n<!-- MASKED -->\nPublic"
+    md = {
+        "org": org,
+        "doc": uuid4(),
+        "user": user,
+        "storage": uuid4(),
+        "size": len(markdown),
+        "digest": hashlib.sha256(markdown).digest(),
+    }
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO documents(org_id,id,title,latest,published)
+                   VALUES(:org,:doc,'Markdown',1,1)"""),
+            md,
+        )
+        conn.execute(
+            text("""INSERT INTO versions(org_id,document_id,number,author,format,size,
+                         state,profile,storage,sha256) VALUES
+            (:org,:doc,1,:user,'md',:size,'ready','fixture',:storage,:digest)"""),
+            md,
+        )
+    with pytest.raises(RuntimeError, match="private volume"):
+        command.upgrade(config, "0064")
+    fixture = Path(os.environ["FILES_DIR"]) / str(md["storage"])
+    fixture.write_bytes(markdown.replace(b"Atlas", b"Wrong"))
+    with pytest.raises(RuntimeError, match="private volume"):
+        command.upgrade(config, "0064")
+    fixture.write_bytes(markdown)
+    command.upgrade(config, "0064")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text("""SELECT d.published IS NULL AND v.state='failed'
+            AND v.error='document_review' AND v.disk_original
+            FROM documents d JOIN versions v ON (d.org_id,d.id)=(v.org_id,v.document_id)
+            WHERE d.id=:doc"""),
+            md,
+        )
+    with pytest.raises(DBAPIError, match="Markdown"):
+        command.downgrade(config, "0063")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM documents WHERE id=:doc"), md)
+    fixture.unlink()
+    command.downgrade(config, "0063")
+    command.upgrade(config, "0064")
     with engine.begin() as conn:
         old_tex_format = conn.scalar(
             text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),

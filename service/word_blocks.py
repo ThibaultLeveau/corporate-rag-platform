@@ -15,12 +15,14 @@ class Paragraph:
     role: WordRole = "paragraph"
     level: int | None = None
     lines: Lines | None = None
+    title: str | None = None
 
 
 @dataclass(frozen=True)
 class Table:
     rows: Iterable[Row]
     issues: SheetIssues | None = None
+    row_lines: dict[int, Lines] | None = None
 
 
 @dataclass(frozen=True)
@@ -55,7 +57,7 @@ def ordered(parts: Iterable[Part]) -> Iterator[Chunk | Figure]:
                     for level, name in headings.items()
                     if level < part.level
                 }
-                headings[part.level] = " ".join(line.split())[:160]
+                headings[part.level] = " ".join((part.title or line).split())[:160]
                 current = number + 1
         path = list(headings.values())
         section = " › ".join(path)
@@ -70,7 +72,12 @@ def ordered(parts: Iterable[Part]) -> Iterator[Chunk | Figure]:
             continue
         if isinstance(part, Table):
             table += 1
-            items = cells(part.rows, table=str(table), section=label or None)
+            items = cells(
+                part.rows,
+                table=str(table),
+                section=label or None,
+                row_lines=part.row_lines,
+            )
             yield from (part.issues.extract(items) if part.issues else items)
             continue
         number += 1

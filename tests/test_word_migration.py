@@ -26,16 +26,15 @@ def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def withdraw(fmt: str = "docx") -> None:
-    migration = import_module(
-        "migrations.versions.0057_visible_rtf"
-        if fmt == "rtf"
-        else "migrations.versions.0056_visible_sections"
+    module = {"rtf": "0057_visible_rtf", "md": "0064_visible_markdown"}.get(
+        fmt, "0056_visible_sections"
     )
+    migration = import_module("migrations.versions." + module)
     with engine.begin() as conn:
         migration.recheck(conn)
 
 
-@pytest.mark.parametrize("fmt", ["odt", "docx", "rtf"])
+@pytest.mark.parametrize("fmt", ["odt", "docx", "rtf", "md"])
 def test_restore_from_bytes_cannot_restore_old_evidence(
     operator: TestClient, fmt: str
 ) -> None:
@@ -80,7 +79,7 @@ def test_restore_from_bytes_cannot_restore_old_evidence(
     assert owner.get(org + "/conversations").json() == []
 
 
-@pytest.mark.parametrize("fmt", ["rtf", "odt"])
+@pytest.mark.parametrize("fmt", ["rtf", "odt", "md"])
 @pytest.mark.parametrize("downloadable", [True, False])
 def test_withdraw_sealed_and_unsealed_word_files(
     operator: TestClient, downloadable: bool, fmt: str
@@ -132,6 +131,24 @@ def test_withdraw_sealed_and_unsealed_word_files(
         ).raise_for_status()
     drain()
     assert owner.get(draft).json()["state"] == "ready"
+
+
+def test_plain_markdown_and_native_articles_keep_their_ids(
+    operator: TestClient,
+) -> None:
+    owner, org = organization(operator)
+    kept = upload(owner, org, "Atlas", b"# Support\nPublic", "md")
+    native = publish(
+        owner,
+        start(owner, org, markdown="[Link](https://example.invalid)", title="Native"),
+        1,
+    )
+    drain()
+    docs = [org + "/documents/" + doc + "/passages" for doc in (kept, native)]
+    original = [owner.get(path).raise_for_status().json() for path in docs]
+    assert all(original)
+    withdraw("md")
+    assert [owner.get(path).raise_for_status().json() for path in docs] == original
 
 
 def test_verified_v1_passages_keep_ids_and_originals(operator: TestClient) -> None:

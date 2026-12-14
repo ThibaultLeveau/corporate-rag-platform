@@ -4,7 +4,6 @@ import configparser
 import csv
 import io
 import json
-import re
 import resource
 import sys
 import tomllib
@@ -64,12 +63,6 @@ def plain(text: str, fmt: str) -> Iterator[Chunk]:
         from service import plain_text
 
         yield from plain_text.chunks(text)
-        return
-    if fmt == "md":
-        text = re.sub(r"(?i)data:image/[\w.+-]+;base64,[A-Za-z0-9+/=]+", "", text)
-        for segment in re.split(r"(?m)(?=^#{1,6} )", text):
-            heading = re.match(r"^#{1,6} (.+)", segment)
-            yield from split(Block(segment, heading[1] if heading else None))
         return
     if fmt == "json":
         json.loads(text)
@@ -199,6 +192,10 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
             from service import markup
 
             yield from markup.xml(text)
+        elif adapter == "markdown":
+            from service import markdown_source
+
+            yield from markdown_source.chunks(text)
         elif adapter == "latex":
             from service import latex
 

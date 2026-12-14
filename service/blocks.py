@@ -25,7 +25,9 @@ class Source(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
 
-WordRole = Literal["heading", "paragraph", "list", "footnote", "endnote"]
+WordRole = Literal[
+    "heading", "paragraph", "list", "footnote", "endnote", "quote", "code"
+]
 
 
 class Lines(Source):
@@ -237,6 +239,11 @@ class Region(Source):
 
 
 class Cell(Source):
+    lines: Lines | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Inclusive source lines of the row in a text table, starting at one.",
+    )
     region: Region | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
@@ -251,6 +258,14 @@ class Cell(Source):
     kind: Literal["cell"] = "cell"
 
     def model_post_init(self, context: object) -> None:
+        if self.lines and (
+            self.lines.end < self.lines.start
+            or self.sheet is not None
+            or not self.table
+            or self.slide is not None
+            or self.region is not None
+        ):
+            raise ValueError("Ambiguous text table")
         if self.region is not None and (
             self.slide is not None
             or self.sheet is not None
