@@ -1202,7 +1202,7 @@ export const fr: Task[] = [
       "Confirmation de la reconstruction de l’index avec le modèle actif",
     result:
       "L’index actuel répond jusqu’à la bascule. Les anciennes citations des documents publiés restent valides. Vérifiez vos questions dans Documents, puis Tester la recherche.",
-    fix: "Si le traitement échoue, vérifiez les droits, la clé et le modèle avant de recommencer. Annuler la réindexation conserve l’ancien index.",
+    fix: "Après une interruption, attendez la reprise puis actualisez Paramètres. Vérifiez le rang de la question dans Tester la recherche. Si le traitement échoue, contrôlez les droits, la clé et le modèle. Annuler la réindexation conserve l’ancien index.",
   },
   {
     id: "import-start",
@@ -3656,7 +3656,7 @@ export const en: Task[] = [
     caption: "Confirming the index rebuild with the current model",
     result:
       "The current index stays available until cutover. Existing citations of published documents remain valid. Review your checks in Documents, then Test search.",
-    fix: "If processing fails, verify permissions, key and model before retrying. Cancel reindexing keeps the old index.",
+    fix: "After an interruption, wait for processing to resume and refresh Settings. Verify the question’s rank in Test search. If processing fails, check permissions, key and model. Cancel reindexing keeps the old index.",
   },
   {
     id: "import-start",
