@@ -3798,6 +3798,53 @@
         "title": "FolderPath",
         "type": "object"
       },
+      "FormField": {
+        "additionalProperties": false,
+        "properties": {
+          "checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked"
+          },
+          "label": {
+            "description": "Printed caption on the same PDF page, never the internal field name or tooltip.",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "choice",
+              "checkbox",
+              "radio"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "description": "Displayed value confirmed against the saved normal appearance.",
+            "maxLength": 360,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "title": "FormField",
+        "type": "object"
+      },
       "FormatRule": {
         "properties": {
           "adapter": {
@@ -7490,6 +7537,17 @@
             "default": false,
             "title": "Corrected",
             "type": "boolean"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FormField"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Verified visible PDF widget and its printed label."
           },
           "illustration": {
             "anyOf": [
@@ -30376,8 +30434,8 @@
           {
             "adapter": "pdf",
             "citation": {
-              "en": "Physical page, label and column when available, region or table and cell",
-              "fr": "Page physique, libell\u00e9 et colonne si disponibles, zone ou tableau et cellule"
+              "en": "Physical page, label and column when available, region, field and value or table and cell",
+              "fr": "Page physique, libell\u00e9 et colonne si disponibles, zone, champ et valeur ou tableau et cellule"
             },
             "container": "pdf",
             "dependencies": [
@@ -30386,16 +30444,16 @@
               "pillow"
             ],
             "excluded": {
-              "en": "Annotations and interactive fields. No cell addresses for ambiguous or scanned grids.",
-              "fr": "Annotations et champs interactifs. Pas d\u2019adresse de cellule pour une grille ambigu\u00eb ou scann\u00e9e."
+              "en": "Comments, hidden or protected fields, values without a printed label or reliable appearance, XFA. No cell addresses for ambiguous or scanned grids.",
+              "fr": "Commentaires, champs cach\u00e9s ou prot\u00e9g\u00e9s, valeurs sans libell\u00e9 imprim\u00e9 ou sans apparence fiable, XFA. Pas d\u2019adresse de cellule pour une grille ambigu\u00eb ou scann\u00e9e."
             },
             "extensions": [
               "pdf"
             ],
             "group": "office",
             "included": {
-              "en": "PDF and PDF/A, visible text, columns, native tables with a complete grid and recognized OCR regions",
-              "fr": "PDF et PDF/A, texte visible, colonnes, tableaux natifs \u00e0 grille compl\u00e8te et zones OCR reconnues"
+              "en": "PDF and PDF/A, visible text, columns, native tables with a complete grid, verifiable AcroForm fields and recognized OCR regions",
+              "fr": "PDF et PDF/A, texte visible, colonnes, tableaux natifs \u00e0 grille compl\u00e8te, champs AcroForm v\u00e9rifiables et zones OCR reconnues"
             },
             "media_type": "application/pdf",
             "preview": "region",

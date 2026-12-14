@@ -483,6 +483,33 @@ def exercise(folder: Path) -> None:
     run("delete_document")
     for action in ("show_region", "get_citation", "cited_row"):
         run(action, 404)
+    env["SOURCE_BASE64"] = base64.b64encode(
+        (Path(os.environ["FILES_DIR"]) / "fields.pdf").read_bytes()
+    ).decode()
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    ready()
+    shown = run("preview_document")
+    assert (
+        len(shown) == 16
+        and "EXCLUDED" not in str(shown)
+        and "internal_" not in str(shown)
+    )
+    proof = next(p for p in shown if p["body"].endswith("15 minutes"))
+    control = proof["location"]["field"]
+    assert proof["page"] == 2 and proof["location"]["page_label"] == "S-02"
+    assert control == {
+        "type": "text",
+        "label": "Délai P1 France / P1 delay",
+        "value": "15 minutes",
+    }
+    assert shown[12]["location"]["field"]["value"] == "Pro"
+    assert shown[13]["location"]["field"]["checked"] is True
+    env.update(PASSAGE_ID=proof["id"], POSITION=str(proof["position"]))
+    assert run("get_citation") == proof
+    run("show_region")
+    run("delete_document")
+    run("get_citation", 404)
+    run("show_region", 404)
     for fmt in ("docx", "odt", "rtf", "doc", "pages"):
         env["SOURCE_FORMAT"] = fmt
         env["SOURCE_BASE64"] = base64.b64encode(

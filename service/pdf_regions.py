@@ -227,7 +227,7 @@ def raster_regions(placements: Iterable[Box | None]) -> list[Box]:
 
 
 @contextmanager
-def open_pdf(data: bytes | BinaryIO) -> Iterator[Any]:
+def open_pdf(data: bytes | BinaryIO) -> Iterator[tuple[Any, PdfReader]]:
     reader = PdfReader(
         io.BytesIO(data) if isinstance(data, bytes) else data, strict=False
     )
@@ -238,7 +238,7 @@ def open_pdf(data: bytes | BinaryIO) -> Iterator[Any]:
     with pdfium.PdfDocument(data) as document:
         if len(document) != len(reader.pages):
             raise ValueError("invalid_file")
-        yield document
+        yield document, reader
 
 
 def merge(texts: list[Chunk], recognized: list[Chunk]) -> list[Chunk]:
@@ -289,14 +289,37 @@ def page_label(document: Any, index: int) -> str | None:
     return label.strip() or None
 
 
+def surface(
+    page: Any, reader: PdfReader, number: int
+) -> tuple[Image.Image, Layer, list[Chunk]]:
+    from service import pdf_forms
+
+    image = render(page)
+    layer = Layer(text_difference(page, image))
+    controls = pdf_forms.prepare(reader, number, page, image, layer.visible)
+    texts = list(native(page, number, layer))
+    if controls:
+        texts = pdf_forms.bind(texts, controls, image)
+    return image, layer, texts
+
+
+def preview(data: bytes | BinaryIO, number: int) -> Image.Image:
+    with open_pdf(data) as (document, reader):
+        page = document[number - 1]
+        try:
+            if "/Annots" in reader.pages[number - 1]:
+                return surface(page, reader, number)[0]
+            return render(page)
+        finally:
+            page.close()
+
+
 def inspect_page(
-    document: Any, settings: CaptureSettings, number: int, used: int
+    document: Any, reader: PdfReader, settings: CaptureSettings, number: int, used: int
 ) -> ExtractedPage:
     page = document[number - 1]
     try:
-        image = render(page)
-        layer = Layer(text_difference(page, image))
-        texts = list(native(page, number, layer))
+        image, layer, texts = surface(page, reader, number)
         regions = raster_regions(
             rectangle(page, obj.get_bounds())
             for obj in page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE])
@@ -378,19 +401,19 @@ def inspect_page(
 def pdf_page(
     data: bytes | BinaryIO, settings: CaptureSettings, number: int, used: int
 ) -> ExtractedPage:
-    with open_pdf(data) as document:
+    with open_pdf(data) as (document, reader):
         if not 1 <= number <= len(document):
             raise ValueError("invalid_file")
-        return inspect_page(document, settings, number, used)
+        return inspect_page(document, reader, settings, number, used)
 
 
 def read_pdf(
     data: bytes | BinaryIO, settings: CaptureSettings, *, complete: bool = False
 ) -> Iterator[Chunk]:
     scanned = 0
-    with open_pdf(data) as document:
+    with open_pdf(data) as (document, reader):
         for number in range(1, len(document) + 1):
-            result = inspect_page(document, settings, number, scanned)
+            result = inspect_page(document, reader, settings, number, scanned)
             if result.error:
                 raise ValueError(result.error)
             if complete and result.status in {"unreadable", "failed", "disabled"}:

@@ -2981,8 +2981,8 @@
   {
     "id": "show_region",
     "role": "member",
-    "fr": "Ouvrir la zone d’origine ou sa vue de lecture si disponible",
-    "en": "Open the original region or its adjusted view when available",
+    "fr": "Ouvrir la zone d’origine, y compris un champ PDF vérifié, ou sa vue de lecture si disponible",
+    "en": "Open the original region, including a verified PDF field, or its adjusted view when available",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/regions/{position}",
     "status": "200",
     "output": "image/png",

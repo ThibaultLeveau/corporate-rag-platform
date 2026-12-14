@@ -223,16 +223,9 @@ def image_preview(
     enhanced: bool = False,
 ) -> bytes:
     if fmt == "pdf":
-        import pypdfium2 as pdfium  # type: ignore[import-untyped]
+        from service import pdf_regions
 
-        from service.pdf_regions import render
-
-        with pdfium.PdfDocument(data) as document:
-            page = document[number - 1]
-            try:
-                image = render(page)
-            finally:
-                page.close()
+        image = pdf_regions.preview(data, number)
     elif fmt in OFFICE_IMAGES and isinstance(data, bytes):
         from service import office_images
 

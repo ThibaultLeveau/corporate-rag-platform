@@ -423,8 +423,8 @@ operations = {
     ),
     "show_region": (
         "member",
-        "Ouvrir la zone d’origine ou sa vue de lecture si disponible",
-        "Open the original region or its adjusted view when available",
+        "Ouvrir la zone d’origine, y compris un champ PDF vérifié, ou sa vue de lecture si disponible",
+        "Open the original region, including a verified PDF field, or its adjusted view when available",
         "",
     ),
     "list_folders": (
