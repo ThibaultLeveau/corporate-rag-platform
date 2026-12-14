@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Contrast, ZoomIn, ZoomOut } from "lucide-react";
 import type { Model } from "./client";
 import { documentFormats } from "./contract";
@@ -10,6 +10,7 @@ type Format = Model["Upload"]["format"];
 const names = {
   office: "officeFormat",
   image: "imageFormat",
+  diagram: "diagramFormat",
   web: "webFormat",
   text: "textFormat",
   code: "codeFormat",
@@ -309,6 +310,7 @@ export function sourceLabel(
   return [
     page,
     loc.page_label ? t.pageLabel + " " + loc.page_label : undefined,
+    loc.shape ? t.diagramShape + " " + loc.shape : undefined,
     loc.field ? t.pdfField : undefined,
     loc.grid ? t.pdfTable + " " + number(loc.grid.table) : undefined,
     loc.grid ? t.cell + " " + loc.grid.address : undefined,
@@ -373,7 +375,9 @@ export function RegionImage({
   correction,
   recognition,
   adjustment,
+  region,
 }: {
+  region?: Model["Region"];
   adjustment?: Model["ScanAdjustment"] | null | undefined;
   recognition?: string;
   orgId: string;
@@ -406,6 +410,36 @@ export function RegionImage({
         ? "/regions/" + position
         : "/corrections/" + correction + "/region") +
     (enhanced ? "?enhanced=true" : "");
+  const viewport = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = viewport.current;
+    const image = box?.querySelector("img");
+    if (!region?.diagram || !box || !image || failed) return;
+    // A wide diagram can put the cited decision offscreen at native size.
+    const center = () => {
+      const frame = box.getBoundingClientRect();
+      const picture = image.getBoundingClientRect();
+      if (!picture.width || !picture.height) return;
+      box.scrollBy({
+        left:
+          picture.left -
+          frame.left +
+          (picture.width * (region.left + region.right)) / 2 -
+          frame.width / 2,
+        top:
+          picture.top -
+          frame.top +
+          (picture.height * (region.top + region.bottom)) / 2 -
+          frame.height / 2,
+        behavior: "instant",
+      });
+    };
+    const observer = new ResizeObserver(center);
+    observer.observe(image);
+    observer.observe(box);
+    center();
+    return () => observer.disconnect();
+  }, [region, zoom, failed, src]);
   if (failed)
     return (
       <div className="regionError">
@@ -440,6 +474,7 @@ export function RegionImage({
         </div>
       )}
       <div
+        ref={viewport}
         className={"regionViewport" + (zoom ? " enlarged" : "")}
         tabIndex={zoom ? 0 : undefined}
         role="group"

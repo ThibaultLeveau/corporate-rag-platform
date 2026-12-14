@@ -785,6 +785,8 @@ export const fr = {
   files: "Fichiers",
   browse: "Sélectionner les fichiers",
   fileHint: "PDF, images, Office et autres · {size} Mio par fichier",
+  diagramFormat: "Schémas",
+  diagramShape: "Forme",
   imageFormat: "Images et scans",
   review: "À vérifier",
   recognition_expired:
@@ -2009,6 +2011,8 @@ export const en: typeof fr = {
   files: "Files",
   browse: "Choose files",
   fileHint: "PDF, images, Office and more · {size} MiB per file",
+  diagramFormat: "Diagrams",
+  diagramShape: "Shape",
   imageFormat: "Images and scans",
   review: "In review",
   recognition_expired:
