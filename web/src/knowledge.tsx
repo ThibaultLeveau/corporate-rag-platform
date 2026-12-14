@@ -26,6 +26,7 @@ import { AttachmentLink } from "./article-attachments";
 import { ArticleLink } from "./articles";
 import {
   CellEvidence,
+  FieldEvidence,
   RegionImage,
   sourceRegion,
   sourceLabel,
@@ -374,7 +375,9 @@ export function Passage({
         {label ??
           (value.section ? t.section + " · " + value.section : t.original)}
       </strong>
-      {value.location?.kind === "cell" ? (
+      {region?.field ? (
+        <FieldEvidence value={region.field} />
+      ) : value.location?.kind === "cell" ? (
         orgId &&
         (!value.article ||
           value.origin?.article_block_id ||

@@ -25,6 +25,7 @@ import { useRefresh } from "./knowledge";
 import {
   wordParts,
   CellEvidence,
+  FieldEvidence,
   RegionImage,
   sourceRegion,
   sourceLabel,
@@ -572,7 +573,9 @@ export function Review({
                     <strong>{t.reviewNative}</strong>
                     <span>{origin ?? passage.section}</span>
                   </div>
-                  {passage.location?.kind === "cell" ? (
+                  {region?.field ? (
+                    <FieldEvidence value={region.field} />
+                  ) : passage.location?.kind === "cell" ? (
                     <CellEvidence value={passage.location} />
                   ) : (
                     <p className="reviewExcerpt">{passage.body}</p>

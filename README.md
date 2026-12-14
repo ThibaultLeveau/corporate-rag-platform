@@ -392,6 +392,10 @@ After migration 0059, upload a modern single-file Pages document after accepting
 
 ### Colonnes et libellés PDF · PDF columns and labels
 
+Pour vérifier un [formulaire PDF](docs/validation/pdf-fields-fr.md), lancez `make check`. Dans `fields.pdf`, la page 2 associe le délai P1 France à 15 minutes. Vérifiez la zone, le choix Pro et la case cochée. Choisissez **Aperçu seul** si le fichier contient des champs privés.
+
+To check a [PDF form](docs/validation/pdf-fields-en.md), run `make check`. In `fields.pdf`, page 2 pairs the French P1 response time with 15 minutes. Check the region, the Pro option and the selected checkbox. Use **Preview only** for files with private fields.
+
 Pour vérifier la ligne d’un [tarif PDF](docs/validation/pdf-tables-fr.md), lancez `make check`. Dans `tables.pdf`, comparez les quatre cellules B2. Le tarif Pro France 2026 doit ouvrir la page 2, le tableau 2 et la ligne A2:C2 avec 149 € HT.
 
 To check the row of a [PDF price](docs/validation/pdf-tables-en.md), run `make check`. In `tables.pdf`, compare the four B2 cells. The 2026 Pro France price should open page 2, table 2 and row A2:C2 with 149 € HT.
