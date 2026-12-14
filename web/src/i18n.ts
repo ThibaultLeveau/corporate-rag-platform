@@ -913,6 +913,14 @@ export const fr = {
   cellPart: "Segment",
   focusCell: "Cellule citée",
   slide: "Diapositive",
+  slideBlock: "Bloc",
+  presentation_review:
+    "L’ancien aperçu peut contenir du texte masqué. Relisez l’original ou renvoyez la pièce depuis le brouillon de l’auteur.",
+  presentation_reupload:
+    "L’analyse précédente ne garantit pas le masquage des diapositives. Remplacez le fichier par une copie vérifiée.",
+  readSlides: "Relire l’original",
+  readSlidesHint:
+    "Le service créera une version à partir du fichier conservé, avec les contrôles de visibilité à jour. L’ancien aperçu restera indisponible.",
   line: "Ligne",
   lines: "Lignes",
   rowLabel: "Repère de ligne",
@@ -2076,6 +2084,14 @@ export const en: typeof fr = {
   cellPart: "Segment",
   focusCell: "Cited cell",
   slide: "Slide",
+  slideBlock: "Block",
+  presentation_review:
+    "The previous preview may contain hidden text. Read the original again or resend the attachment from the author’s draft.",
+  presentation_reupload:
+    "The earlier analysis may include hidden slides. Replace the file with a verified copy.",
+  readSlides: "Read original again",
+  readSlidesHint:
+    "A new version will be created from the stored file using current visibility checks. The old preview will remain unavailable.",
   line: "Line",
   lines: "Lines",
   rowLabel: "Row label",

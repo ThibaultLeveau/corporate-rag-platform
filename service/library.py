@@ -265,14 +265,14 @@ def append_version(
     db.execute(
         text("""INSERT INTO file_purges(storage)
                 SELECT storage FROM versions WHERE org_id=:org AND document_id=:doc
-                AND state<>'ready' AND disk_original"""),
+                AND state<>'ready' AND error IS DISTINCT FROM 'presentation_review' AND disk_original"""),
         {"org": rights.org, "doc": doc},
     )
     # Superseded, unfinished versions must not be retried by an expired lease.
     db.execute(
         text("""UPDATE versions SET state='failed',error='superseded',lease=NULL,pending=NULL,working_copy=NULL,reviewer=NULL,article_layout=NULL,excluded_pages='{}',
                     storage=CASE WHEN disk_original THEN gen_random_uuid() ELSE storage END,disk_original=false
-                    WHERE org_id=:org AND document_id=:doc AND state<>'ready'"""),
+                    WHERE org_id=:org AND document_id=:doc AND state<>'ready' AND error IS DISTINCT FROM 'presentation_review'"""),
         {"org": rights.org, "doc": doc},
     )
     return insert_version(

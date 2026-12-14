@@ -89,6 +89,7 @@ fi
 # Index the example before testing that the platform model is locked.
 EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python examples/administration.py
 python -m tests.seed
+python -m tests.slide_seed
 if [[ "$suite" != browsers ]]; then
   python -m tests.legacy
   npm --prefix web run legacy

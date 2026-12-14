@@ -64,6 +64,11 @@ def measure(chunks: list[Chunk], threshold: int) -> Quality:
         pages_with_text=len({c.page for c in chunks if c.page is not None}),
         slides_with_text=len(
             {c.location.number for c in chunks if isinstance(c.location, Slide)}
+            | {
+                c.location.slide
+                for c in chunks
+                if isinstance(c.location, Cell) and c.location.slide is not None
+            }
         ),
         cell_passages=sum(isinstance(c.location, Cell) for c in chunks),
         ocr_passages=len(scores),
@@ -279,7 +284,7 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
         v.embedding_progress || jsonb_build_object('saved',(SELECT coalesce(sum(b.entries),0)
             FROM embedding_batches b WHERE (b.org_id,b.document_id,b.version)=(v.org_id,v.document_id,v.number)
             AND b.created>clock_timestamp()-interval '24 hours')) AS embedding,
-        EXISTS(SELECT FROM source_blocks b WHERE (b.org_id,b.document_id,b.version)=
+        v.state='ready' AND EXISTS(SELECT FROM source_blocks b WHERE (b.org_id,b.document_id,b.version)=
             (v.org_id,v.document_id,v.number)) AS has_blocks,
         EXISTS(SELECT FROM ocr_corrections c WHERE (c.org_id,c.document_id,c.version,c.digest,c.audience)=
             (v.org_id,v.document_id,v.number,v.sha256,d.audience)

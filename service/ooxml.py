@@ -15,7 +15,6 @@ NS = "http://schemas.openxmlformats.org/"
 W = "{" + NS + "wordprocessingml/2006/main}"
 S = "{" + NS + "spreadsheetml/2006/main}"
 P = "{" + NS + "presentationml/2006/main}"
-A = "{" + NS + "drawingml/2006/main}"
 REL = NS + "officeDocument/2006/relationships"
 MAIN = {
     "docx": ("word/document.xml", "wordprocessingml.document"),
@@ -40,7 +39,13 @@ def open_xml(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
             workbook(archive, part(archive, name, S + "workbook"), issues)
         )
     else:
-        yield from presentation(archive, part(archive, name, P + "presentation"))
+        from service.presentation_xml import presentation
+
+        yield from presentation(
+            archive,
+            part(archive, name, P + "presentation"),
+            relationships(archive, name, "slide"),
+        )
 
 
 def relationships(archive: ZipFile, base: str, kind: str) -> dict[str, str]:
@@ -212,29 +217,3 @@ def workbook(archive: ZipFile, root: Element, issues: SheetIssues) -> Iterator[C
         data = part(archive, references[key], S + "worksheet")
         name = sheet.attrib["name"]
         yield from cells(xlsx_rows(data, shared, styles, mac, name, issues), name)
-
-
-def presentation(archive: ZipFile, root: Element) -> Iterator[Chunk]:
-    references = relationships(archive, "ppt/presentation.xml", "slide")
-    for number, slide in enumerate(root.findall(P + "sldIdLst/" + P + "sldId"), 1):
-        if number > 300:
-            raise ValueError("parser_limit")
-        key = slide.attrib["{" + REL + "}id"]
-        content = part(archive, references[key], P + "sld")
-        if content.get("show") in ("0", "false"):
-            continue
-        for node in content.iter():
-            for child in list(node):
-                if any(
-                    prop.get("hidden") in ("1", "true")
-                    for meta in child
-                    if meta.tag.startswith(P + "nv")
-                    for prop in meta.findall(P + "cNvPr")
-                ):
-                    node.remove(child)
-        lines = [
-            "".join(t.text or "" for t in p.iter(A + "t"))
-            for p in content.iter(A + "p")
-        ]
-        if lines:
-            yield from split(Block("\n".join(lines), lines[0], slide=number))

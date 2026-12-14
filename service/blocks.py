@@ -23,7 +23,18 @@ class Source(BaseModel):
 
 
 class Cell(Source):
+    slide: int | None = Field(
+        default=None, ge=1, le=300, exclude_if=lambda value: value is None
+    )
+    block: int | None = Field(
+        default=None, ge=1, le=1200, exclude_if=lambda value: value is None
+    )
     kind: Literal["cell"] = "cell"
+
+    def model_post_init(self, context: object) -> None:
+        if (self.slide is None) != (self.block is None):
+            raise ValueError("A slide table requires both a slide and a block number")
+
     sheet: str | None = Field(default=None, max_length=160)
     table: str | None = Field(
         default=None,
@@ -38,6 +49,9 @@ class Cell(Source):
 
 
 class Slide(Source):
+    block: int | None = Field(
+        default=None, ge=1, le=1200, exclude_if=lambda value: value is None
+    )
     kind: Literal["slide"] = "slide"
     number: int = Field(ge=1, le=300)
 
@@ -142,6 +156,12 @@ CellIssueKind = Literal["missing", "error"]
 
 
 class CellIssue(Source):
+    slide: int | None = Field(
+        default=None, ge=1, le=300, exclude_if=lambda value: value is None
+    )
+    block: int | None = Field(
+        default=None, ge=1, le=1200, exclude_if=lambda value: value is None
+    )
     sheet: str = Field(min_length=1, max_length=160)
     table: str | None = Field(
         default=None,

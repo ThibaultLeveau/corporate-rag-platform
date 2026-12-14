@@ -219,11 +219,18 @@ export function sourceLabel(
   { t, number }: ReturnType<typeof useText>,
 ) {
   const loc = value.location;
-  if (loc?.kind === "cell")
-    return [loc.sheet, loc.table, t.cell + " " + loc.address]
+  if (loc?.kind === "cell" || loc?.kind === "slide") {
+    const slide = loc.kind === "slide" ? loc.number : loc.slide;
+    return [
+      slide ? t.slide + " " + number(slide) : undefined,
+      loc.block ? t.slideBlock + " " + number(loc.block) : undefined,
+      ...(loc.kind === "cell"
+        ? [loc.sheet, loc.table, t.cell + " " + loc.address]
+        : []),
+    ]
       .filter(Boolean)
       .join(" · ");
-  if (loc?.kind === "slide") return t.slide + " " + number(loc.number);
+  }
   if (loc?.kind === "lines")
     return loc.start === loc.end
       ? t.line + " " + number(loc.start)

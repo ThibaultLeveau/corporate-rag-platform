@@ -1,9 +1,11 @@
 """OpenDocument text, spreadsheets and slides. Empty repetitions cost O(1)."""
 
 from collections.abc import Iterator
+from functools import partial
 from xml.etree.ElementTree import Element
 from zipfile import ZipFile
 
+from service import slides
 from service.blocks import CellIssueKind, Chunk
 from service.packages import part
 from service.segments import MAX_COL, MAX_ROW, Block, Row, cells, sheet_name, split
@@ -30,7 +32,22 @@ def count(element: Element, attribute: str, limit: int) -> int:
     return value
 
 
-def rows(table: Element, issues: SheetIssues) -> Iterator[Row]:
+def slide_text(body: Element) -> str:
+    return "\n".join(
+        "".join(p.itertext())
+        for child in body
+        if child.tag in (TEXT + "p", TEXT + "h", TEXT + "list")
+        for p in child.iter()
+        if p.tag in (TEXT + "p", TEXT + "h")
+    )
+
+
+def rows(
+    table: Element,
+    issues: SheetIssues,
+    slide: int | None = None,
+    block: int | None = None,
+) -> Iterator[Row]:
     hidden: set[int] = set()
     start = 1
     for col in table.iter(TABLE + "table-column"):
@@ -56,8 +73,12 @@ def rows(table: Element, issues: SheetIssues) -> Iterator[Row]:
                 if end > MAX_COL + 1:
                     raise ValueError("parser_limit")
                 if cell.tag == TABLE + "table-cell":
-                    value = "\n".join(
-                        "".join(p.itertext()) for p in cell.findall(TEXT + "p")
+                    value = (
+                        slide_text(cell)
+                        if slide
+                        else "\n".join(
+                            "".join(p.itertext()) for p in cell.findall(TEXT + "p")
+                        )
                     )
                     if not value.strip():
                         value = next(
@@ -103,7 +124,12 @@ def rows(table: Element, issues: SheetIssues) -> Iterator[Row]:
                         )
                 start = end
             issues.record(
-                table.attrib[TABLE + "name"], number, absent, repeats=stop - number
+                str(slide) if slide else table.attrib[TABLE + "name"],
+                number,
+                absent,
+                repeats=stop - number,
+                slide=slide,
+                block=block,
             )
             if values:
                 for index in range(number, stop):
@@ -149,6 +175,127 @@ def sheets(
             yield from cells(rows(table, issues), table.attrib[TABLE + "name"])
 
 
+def hidden_styles(roots: list[Element]) -> set[str]:
+    hidden: set[str] = set()
+    parents: dict[str, set[str]] = {}
+    for root in roots:
+        for style in root.iter(STYLE + "style"):
+            name = style.get(STYLE + "name")
+            if not name:
+                continue
+            parent = style.get(STYLE + "parent-style-name")
+            if parent:
+                parents.setdefault(parent, set()).add(name)
+            if any(
+                p.get(PRES + "visibility", "visible") != "visible"
+                or p.get(TABLE + "display", "true") != "true"
+                or p.get(DRAW + "display") in ("none", "printer")
+                or p.get(TEXT + "display") == "none"
+                for p in style
+            ):
+                hidden.add(name)
+    pending = list(hidden)
+    while pending:
+        for name in parents.get(pending.pop(), set()):
+            if name not in hidden:
+                hidden.add(name)
+                pending.append(name)
+    return hidden
+
+
+def navigation(group: Element) -> list[Element]:
+    # The explicit keyboard sequence can differ from drawing order.
+    items = [
+        x
+        for x in group
+        if x.tag.startswith(DRAW) or x.tag in (TEXT + "p", TEXT + "h", TABLE + "table")
+    ]
+    raw = group.get(DRAW + "nav-order")
+    if raw is None:
+        return items
+    by_id = {
+        x.get("{http://www.w3.org/XML/1998/namespace}id") or x.get(DRAW + "id"): x
+        for x in items
+    }
+    order = raw.split()
+    if (
+        None in by_id
+        or len(by_id) != len(items)
+        or len(order) != len(by_id)
+        or set(order) != set(by_id)
+    ):
+        raise ValueError("invalid_file")
+    return [by_id[key] for key in order]
+
+
+def slide_items(
+    container: Element, issues: SheetIssues, number: int, depth: int = 0
+) -> Iterator[str | slides.Table]:
+    if depth > 32:
+        raise ValueError("parser_limit")
+    for element in navigation(container):
+        if element.tag == DRAW + "g":
+            yield from slide_items(element, issues, number, depth + 1)
+        elif (
+            element.tag == TABLE + "table"
+            and element.get(TABLE + "display", "true") == "true"
+        ):
+            yield slides.Table(partial(rows, element, issues, number))
+        elif element.tag in (TEXT + "p", TEXT + "h"):
+            yield "".join(element.itertext())
+        elif element.tag.startswith(DRAW):
+            for table in element.findall(TABLE + "table"):
+                if table.get(TABLE + "display", "true") == "true":
+                    yield slides.Table(partial(rows, table, issues, number))
+            # Do not interpret text from annotations or image/diagram fallbacks.
+            text = element.find(DRAW + "text-box")
+            body = text if text is not None else element
+            yield slide_text(body)
+
+
+def presentation(
+    archive: ZipFile, root: Element, body: Element, issues: SheetIssues
+) -> Iterator[Chunk]:
+    roots = [root]
+    if "styles.xml" in archive.namelist():
+        roots.append(part(archive, "styles.xml", OFFICE + "document-styles"))
+    styles = hidden_styles(roots)
+    layers = {
+        layer.get(DRAW + "name")
+        for tree in roots
+        for layer in tree.iter(DRAW + "layer")
+        if layer.get(DRAW + "name")
+        and layer.get(DRAW + "display") in ("none", "printer")
+    }
+    for number, page in enumerate(body.findall(DRAW + "page"), 1):
+        if number > 300:
+            raise ValueError("parser_limit")
+        if (
+            page.get(PRES + "visibility", "visible") != "visible"
+            or page.get(DRAW + "style-name") in styles
+            or page.get(DRAW + "display") in ("none", "printer")
+        ):
+            continue
+        visible(page)
+        for parent in page.iter():
+            for child in list(parent):
+                if (
+                    child.get(DRAW + "layer") in layers
+                    or child.get(PRES + "visibility", "visible") != "visible"
+                    or any(
+                        child.get(key + "style-name") in styles
+                        for key in (PRES, DRAW, TABLE, TEXT)
+                    )
+                ):
+                    if child.tag in (TABLE + "table-column", TABLE + "table-row"):
+                        child.set(TABLE + "visibility", "collapse")
+                    elif child.tag == TABLE + "table-cell":
+                        child.tag = TABLE + "covered-table-cell"
+                    else:
+                        parent.remove(child)
+        yield from slides.ordered(number, slide_items(page, issues, number))
+
+
 def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
     media = MEDIA[fmt]
     if (
@@ -164,6 +311,10 @@ def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
     body = root.find(OFFICE + "body/" + OFFICE + media)
     if body is None:
         raise ValueError("invalid_file")
+    if fmt == "odp":
+        issues = SheetIssues()
+        yield from issues.extract(presentation(archive, root, body, issues))
+        return
     visible(body)
     if fmt == "ods":
         hidden = {
@@ -176,14 +327,6 @@ def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
         }
         issues = SheetIssues()
         yield from issues.extract(sheets(body, hidden, issues))
-    elif fmt == "odp":
-        for number, page in enumerate(body.findall(DRAW + "page"), 1):
-            if number > 300:
-                raise ValueError("parser_limit")
-            if page.get(PRES + "visibility") == "hidden":
-                continue
-            content = "\n".join("".join(p.itertext()) for p in page.iter(TEXT + "p"))
-            yield from split(Block(content, page.get(DRAW + "name"), slide=number))
     else:
         section = None
         paragraphs: list[str] = []

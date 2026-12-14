@@ -963,6 +963,7 @@ function Details({
   ];
   const [report, diagnose] = useState<number>();
   const [note, annotate] = useState<number>();
+  const [withdrawn, recover] = useState<{ version: number; latest: number }>();
   const [comparison, compare] = useState<{
     version: number;
     against?: number;
@@ -995,6 +996,37 @@ function Details({
     ].join("-"),
   );
   const browsing = doc.editable && comparison && !comparison.against;
+  if (doc.editable && withdrawn) {
+    return (
+      <Confirm
+        title={t.readSlides + " · v" + number(withdrawn.version)}
+        danger={false}
+        description={
+          <>
+            <strong>{doc.title}</strong>
+            <br />
+            {t.readSlidesHint}
+          </>
+        }
+        close={() => recover(undefined)}
+        label={t.readSlides}
+        submit={async () => {
+          await read(
+            api.POST(
+              "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/restore",
+              {
+                params: {
+                  path: { ...path(org, doc).path, version: withdrawn.version },
+                },
+                body: { expected_latest: withdrawn.latest },
+              },
+            ),
+          );
+          finish();
+        }}
+      />
+    );
+  }
   if (doc.editable && comparison?.against) {
     return (
       <Comparison
@@ -1222,6 +1254,26 @@ function Details({
                   </div>
                   <div className="versionTools">
                     <StageLabel version={v} />
+                    {doc.editable &&
+                      !browsing &&
+                      !doc.article &&
+                      v.error === "presentation_review" &&
+                      ["ready", "failed"].includes(
+                        versionDetails(doc.latest).state,
+                      ) && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() =>
+                            recover({
+                              version: v.number,
+                              latest: doc.latest.number,
+                            })
+                          }
+                        >
+                          {t.readSlides} · v{number(v.number)}
+                        </button>
+                      )}
                     {doc.editable && !browsing && (
                       <button
                         className="link"

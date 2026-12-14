@@ -54,6 +54,8 @@ ERRORS = frozenset(
         "review_rejected",
         "unavailable",
         "invalid_file",
+        "presentation_review",
+        "presentation_reupload",
         "no_text",
         "unresolved_cells",
         "dependency_missing",

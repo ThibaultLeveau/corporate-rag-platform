@@ -27,6 +27,7 @@ class Block:
     section: str | None = None
     page: int | None = None
     slide: int | None = None
+    slide_block: int | None = None
     line: int | None = None
 
 
@@ -67,7 +68,7 @@ def split(block: Block) -> Iterator[Chunk]:
     for i, (start, body) in enumerate(windows(text, 550)):
         location: Slide | Lines | None = None
         if block.slide is not None:
-            location = Slide(number=block.slide)
+            location = Slide(number=block.slide, block=block.slide_block)
         if block.line is not None:
             line = block.line + text.count("\n", 0, start)
             location = Lines(start=line, end=line + body.count("\n"))
@@ -100,7 +101,13 @@ def sheet_name(value: str, names: set[str]) -> None:
 
 
 def cells(
-    rows: Iterable[Row], sheet: str | None = None, *, table: str | None = None
+    rows: Iterable[Row],
+    sheet: str | None = None,
+    *,
+    table: str | None = None,
+    slide: int | None = None,
+    block: int | None = None,
+    section: str | None = None,
 ) -> Iterator[Chunk]:
     if sheet is not None:
         sheet = clean(sheet)
@@ -124,7 +131,7 @@ def cells(
                 heading = single.get(column)
             address = column_name(column) + str(number)
             context = " · ".join(
-                item for item in (sheet, table, label, heading) if item
+                item for item in (section or sheet, table, label, heading) if item
             )
             prefix = context + "\n" if context else ""
             if len(prefix) > 370:
@@ -133,6 +140,8 @@ def cells(
                 cell = Cell(
                     sheet=sheet,
                     table=table,
+                    slide=slide,
+                    block=block,
                     address=address,
                     label=label,
                     heading=heading,
@@ -140,7 +149,7 @@ def cells(
                 )
                 yield Chunk(
                     body=prefix + part,
-                    section=sheet,
+                    section=section or sheet,
                     location=cell,
                     fragment=Fragment(
                         text=raw[column] if i == 0 else None, start=start
