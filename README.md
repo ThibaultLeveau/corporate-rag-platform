@@ -241,6 +241,10 @@ Migration 0011 preserves citation links and adds embedding windows and private t
 
 ### Imports groupés / Bulk imports
 
+**0083.** Si une annulation reste sans réponse, recommencez dans la même fenêtre. `Idempotency-Key` protège l’ouverture et la finalisation du transfert, la décompression, la décision par ligne et l’annulation du lot. Vérifier `tests/test_import_actions.py` et le parcours `web/tests/imports.spec.ts`. À l’arrêt, sauvegarder base et fichiers ensemble avant `alembic upgrade head`. Après le premier reçu, restaurer cette paire et les images de 0082 pour revenir en arrière.
+
+**0083.** If a cancellation receives no response, retry in the same dialog. `Idempotency-Key` covers starting and completing an upload, archive expansion, row decisions and batch cancellation. Check `tests/test_import_actions.py` and `web/tests/imports.spec.ts`. Stop services and back up the database and files together before `alembic upgrade head`. After the first receipt, restore that pair and the 0082 images to roll back.
+
 Sur une machine de test, `make measure-imports` mesure la reprise de 100 fichiers pendant que le chat d’une seconde organisation vérifie ses sources. Voir le [protocole et les résultats](docs/validation/binary-imports-fr.md).
 
 On a test host, `make measure-imports` measures resuming 100 files while a second organization checks chat sources. See the [procedure and results](docs/validation/binary-imports-en.md).

@@ -10,7 +10,6 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import (
-    archive_transfers,
     article_attachments,
     article_files,
     article_links,
@@ -33,6 +32,7 @@ from service import (
     folders,
     generation,
     identity,
+    import_actions,
     import_preview,
     import_reports,
     import_selection,
@@ -78,6 +78,15 @@ VersionNumber = Annotated[int, Path(ge=1, le=2147483647)]
 POLL_SECONDS = 2
 DIAGNOSTIC_TRACKING = "Diagnostic for the accepted document version. Stop on ready or failed. Review requires contributor action."
 CHECK_TRACKING = "Private search check. Poll while pending or running. Results are hit, miss, changed or failed."
+
+
+ImportKey = Annotated[
+    UUID | None,
+    Header(
+        alias="Idempotency-Key",
+        description="Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID.",
+    ),
+]
 
 
 DecisionKey = Annotated[
@@ -377,11 +386,11 @@ def create_archive_import(
 
 @router.put(batch + "/expand")
 def expand_archive(
-    org_id: UUID, batch_id: UUID, db: Db, user: User
+    org_id: UUID, batch_id: UUID, db: Db, user: User, key: ImportKey = None
 ) -> manifest.BatchDetails:
     identity.limit("expand:" + str(user.id), 12)
-    return archive_transfers.expand(
-        db, visibility(db, org_id, user, lock=True), batch_id
+    return import_actions.expand(
+        db, visibility(db, org_id, user, lock=True), batch_id, key
     )
 
 
@@ -544,10 +553,11 @@ def start_upload(
     position: Annotated[int, Path(ge=1, le=500)],
     db: Db,
     user: User,
+    key: ImportKey = None,
 ) -> uploads.UploadStatus:
     identity.limit("start-upload:" + str(user.id), 600)
-    return uploads.start(
-        db, visibility(db, org_id, user, lock=True), batch_id, position
+    return import_actions.start(
+        db, visibility(db, org_id, user, lock=True), batch_id, position, key
     )
 
 
@@ -585,10 +595,12 @@ def upload_part(
 
 @router.put(transfer + "/complete", response_model=uploads.UploadStatus)
 def complete_upload(
-    org_id: UUID, upload_id: UUID, db: Db, user: User
+    org_id: UUID, upload_id: UUID, db: Db, user: User, key: ImportKey = None
 ) -> uploads.UploadStatus | Response:
     identity.limit("complete-upload:" + str(user.id), 600)
-    status = uploads.complete(db, visibility(db, org_id, user, lock=True), upload_id)
+    status = import_actions.complete(
+        db, visibility(db, org_id, user, lock=True), upload_id, key
+    )
     if status is None:
         return Response(
             content=s.Error(code="invalid_file").model_dump_json(),
@@ -613,24 +625,31 @@ def submit_item(
     data: manifest.Choice,
     db: Db,
     user: User,
+    key: ImportKey = None,
 ) -> manifest.ImportItem:
     identity.limit("submit:" + str(user.id), 600)
     if data.action == "retry":
         identity.limit("upload:" + str(user.id), 30)
-    return imports.submit(
-        db, visibility(db, org_id, user, lock=True), batch_id, position, data
+    return import_actions.submit(
+        db, visibility(db, org_id, user, lock=True), batch_id, position, data, key
     )
 
 
 @router.post(batch + "/cancel")
 def cancel_import(
-    org_id: UUID, batch_id: UUID, db: Db, user: User, include_processing: bool = False
+    org_id: UUID,
+    batch_id: UUID,
+    db: Db,
+    user: User,
+    include_processing: bool = False,
+    key: ImportKey = None,
 ) -> manifest.BatchDetails:
     identity.limit("cancel-import:" + str(user.id), 60)
-    return imports.cancel(
+    return import_actions.cancel(
         db,
         visibility(db, org_id, user, lock=True),
         batch_id,
+        key,
         include_processing=include_processing,
     )
 

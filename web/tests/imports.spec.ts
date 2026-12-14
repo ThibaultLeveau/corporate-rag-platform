@@ -69,6 +69,48 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await nav(t.documents);
   await button(t.importCenter).press("Enter");
   await expect(page.getByText(t.batchEmpty, { exact: true })).toBeVisible();
+  // Lose the first reply after commit. Both clicks belong to the same decision.
+  await button(t.batchNew).click();
+  await label(t.browse).setInputFiles({
+    name: "Atlas.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Atlas"),
+  });
+  await label(t.audience).selectOption({ label: t.common });
+  await expect(button(t.prepareBatch)).toBeEnabled();
+  await button(t.prepareBatch).press("Enter");
+  await button(t.cancelBatch).press("Enter");
+  const cancel = button(t.confirmBatchCancel);
+  let cancellationKey: string | null = null;
+  await page.route(
+    "**/imports/*/cancel?*",
+    async (route) => {
+      cancellationKey = await route.request().headerValue("Idempotency-Key");
+      const result = await route.fetch();
+      expect((await result.json()).skipped).toBe(1);
+      await route.abort("connectionreset");
+    },
+    { times: 1 },
+  );
+  await cancel.press("Enter");
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(
+    t.deliveryUnknown,
+  );
+  expect(cancellationKey).toBeTruthy();
+  await cancel.focus();
+  await capture("import-recovery");
+  const repeated = page.waitForRequest("**/imports/*/cancel?*");
+  await cancel.press("Enter");
+  expect(await (await repeated).headerValue("Idempotency-Key")).toBe(
+    cancellationKey,
+  );
+  await expect(page.locator(".entryStatus.skipped")).toHaveCount(1);
+  await button(t.forgetBatch).press("Enter");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: t.forgetBatch, exact: true })
+    .press("Enter");
+  await expect(page.getByText(t.batchEmpty, { exact: true })).toBeVisible();
   await button(t.batchNew).click();
   const zone = page.getByRole("group", { name: t.fileZone, exact: true });
   const paste = async (count = 1) => {
@@ -352,6 +394,20 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   page.on("request", (req) => {
     if (req.url().includes("/parts/") && req.method() === "PUT") parts++;
   });
+  const archiveKeys = new Map<string, string[]>();
+  page.on("request", (req) => {
+    const suffix = req.url().split("/").at(-1);
+    if (
+      req.method() === "PUT" &&
+      suffix &&
+      ["upload", "complete", "expand"].includes(suffix)
+    ) {
+      archiveKeys.set(suffix, [
+        ...(archiveKeys.get(suffix) ?? []),
+        req.headers()["idempotency-key"] ?? "",
+      ]);
+    }
+  });
   await page.route(
     "**/imports/*/expand",
     (route) => route.fulfill({ status: 503, json: { code: "unavailable" } }),
@@ -364,6 +420,10 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await button(t.openArchive).press("Enter");
   await expect(button(t.previewBatch + " (4)")).toBeVisible();
   expect(parts).toBe(completed);
+  for (const name of ["upload", "complete", "expand"])
+    expect(archiveKeys.get(name)?.[0]).toBeTruthy();
+  expect(archiveKeys.get("expand")).toHaveLength(2);
+  expect(new Set(archiveKeys.get("expand")).size).toBe(1);
   expect(legacyUsed).toBe(false);
   const zipPreview = button(t.previewBatch + " (4)");
   const replace = label(t.batchAction + " · Support/Agents.txt");
@@ -470,6 +530,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     "**/imports/*/items/*",
     async (route) => {
       const response = await route.fetch();
+      expect(await route.request().headerValue("Idempotency-Key")).toBeTruthy();
       expect((await response.json()).state).toBe("pending");
       await page.route(
         "**/imports/*",

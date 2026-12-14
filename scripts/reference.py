@@ -1122,6 +1122,11 @@ def generate() -> None:
         if action in ("create_import", "import_zip", "create_archive_import"):
             command += ' -H "Idempotency-Key: $REQUEST_ID"'
         if action in (
+            "start_upload",
+            "complete_upload",
+            "expand_archive",
+            "submit_item",
+            "cancel_import",
             "commit_import",
             "create_folder",
             "create_search_check",

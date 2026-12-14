@@ -19862,7 +19862,10 @@ export interface operations {
       query?: {
         include_processing?: boolean;
       };
-      header?: never;
+      header?: {
+        /** @description Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         batch_id: string;
@@ -20116,7 +20119,10 @@ export interface operations {
   expand_archive_api_v1_organizations__org_id__imports__batch_id__expand_put: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         batch_id: string;
@@ -20500,7 +20506,10 @@ export interface operations {
   submit_item_api_v1_organizations__org_id__imports__batch_id__items__position__put: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         batch_id: string;
@@ -20750,7 +20759,10 @@ export interface operations {
   start_upload_api_v1_organizations__org_id__imports__batch_id__items__position__upload_put: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         batch_id: string;
@@ -25251,7 +25263,10 @@ export interface operations {
   complete_upload_api_v1_organizations__org_id__uploads__upload_id__complete_put: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Reuse the same UUID after a lost response to read the current authorized result. Changing the target, decision, content or cancellation scope conflicts. Start a deliberate retry with a fresh UUID. */
+        "Idempotency-Key"?: string | null;
+      };
       path: {
         org_id: string;
         upload_id: string;
