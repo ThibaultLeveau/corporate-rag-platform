@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 from service.blocks import CellIssueKind, Chunk
 from service.packages import part
-from service.segments import MAX_COL, MAX_ROW, Block, Row, cells, sheet_name, split
+from service.segments import MAX_COL, MAX_ROW, Row, cells, sheet_name
 from service.sheet_issues import SheetIssues
 
 
@@ -248,8 +248,8 @@ def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
     if fmt not in {"odt", "ods"}:
         raise ValueError("invalid_file")
     root, body = checked_document(archive, fmt)
-    visible(body)
     if fmt == "ods":
+        visible(body)
         hidden = {
             s.get(STYLE + "name")
             for s in root.iter(STYLE + "style")
@@ -261,14 +261,7 @@ def open_document(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
         issues = SheetIssues()
         yield from issues.extract(sheets(body, hidden, issues))
     else:
-        section = None
-        paragraphs: list[str] = []
-        for p in body.iter():
-            if p.tag in (TEXT + "p", TEXT + "h"):
-                paragraph = "".join(p.itertext())
-                if p.tag == TEXT + "h":
-                    yield from split(Block("\n".join(paragraphs), section))
-                    section = paragraph
-                    paragraphs = []
-                paragraphs.append(paragraph)
-        yield from split(Block("\n".join(paragraphs), section))
+        from service.word_blocks import ordered
+        from service.writer import Writer
+
+        yield from ordered(Writer(archive, root).read(body))

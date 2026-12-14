@@ -214,11 +214,31 @@ export const readingLabels = {
   corrected: "reviewCorrected",
 } as const satisfies Record<Model["SourceBlock"]["method"], keyof Messages>;
 
+export const sectionLabels = {
+  heading: "sourceHeading",
+  paragraph: "sourceParagraph",
+  list: "sourceItem",
+  footnote: "sourceFootnote",
+  endnote: "sourceEndnote",
+} as const satisfies Record<Model["Section"]["role"], keyof Messages>;
+
 export function sourceLabel(
   value: Pick<Model["Passage"], "location" | "page" | "section">,
   { t, number }: ReturnType<typeof useText>,
 ) {
   const loc = value.location;
+  if (loc?.kind === "section") {
+    return [
+      loc.path.join(" › "),
+      t[sectionLabels[loc.role]] +
+        " · " +
+        t.slideBlock +
+        " " +
+        number(loc.block),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
   if (
     loc?.kind === "cell" ||
     loc?.kind === "slide" ||
@@ -230,7 +250,11 @@ export function sourceLabel(
       loc.block ? t.slideBlock + " " + number(loc.block) : undefined,
       loc.kind === "region" && loc.corrected ? t.reviewCorrected : undefined,
       ...(loc.kind === "cell"
-        ? [loc.sheet, loc.table, t.cell + " " + loc.address]
+        ? [
+            loc.sheet ?? (!slide && loc.table ? value.section : null),
+            loc.table,
+            t.cell + " " + loc.address,
+          ]
         : []),
     ]
       .filter(Boolean)

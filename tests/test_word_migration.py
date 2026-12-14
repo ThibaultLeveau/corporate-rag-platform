@@ -1,0 +1,200 @@
+"""Unverified Word extracts cannot survive in history, sealed articles or private previews."""
+
+from importlib import import_module
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from service import embeddings, generation
+from service.db import engine
+from tests import fixtures
+from tests.office import word
+from tests.test_access import organization
+from tests.test_article_attachments import BINARY, reserve
+from tests.test_articles import start
+from tests.test_attachment_citations import attach, publish
+from tests.test_knowledge import configured, drain
+from tests.test_knowledge import publish as upload
+from tests.test_word_sources import FR, PROOF, changed, document
+
+
+@pytest.fixture(autouse=True)
+def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+
+
+def withdraw() -> None:
+    migration = import_module("migrations.versions.0056_visible_sections")
+    with engine.begin() as conn:
+        migration.recheck(conn)
+
+
+@pytest.mark.parametrize("fmt", ["odt", "docx"])
+def test_restore_from_bytes_cannot_restore_old_evidence(
+    operator: TestClient, fmt: str
+) -> None:
+    owner, org = organization(operator)
+    configured(owner, org, "prices")
+    doc = upload(owner, org, "Rates", document(fmt), fmt)
+    drain()
+    base = org + "/documents/" + doc
+    version = base + "/versions/1"
+    answer = (
+        owner.post(org + "/answers", json={"question": FR}).raise_for_status().json()
+    )
+    citation = org + "/citations/" + answer["turns"][0]["citations"][0]
+    assert owner.get(citation + "/section").is_success
+    assert owner.get(version + "/blocks").is_success
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE passages SET body='MASKED-OLD' WHERE document_id=:doc"),
+            {"doc": doc},
+        )
+    withdraw()
+    for path in [
+        citation,
+        citation + "/section",
+        version + "/file?original=true",
+        version + "/blocks",
+        org + "/conversations/" + answer["id"],
+    ]:
+        assert owner.get(path).status_code == 404, path
+    assert owner.get(base + "/passages").raise_for_status().json() == []
+    assert owner.get(org + "/conversations").json() == []
+    assert owner.post(org + "/search", json={"question": "MASKED-OLD"}).json() == []
+    status = owner.get(base).json()
+    assert not status["published"] and status["latest"]["error"] == "document_review"
+    assert not status["latest"]["retryable"]
+    owner.post(version + "/restore", json={"expected_latest": 1}).raise_for_status()
+    drain()
+    assert owner.get(base).json()["published"] == 2
+    new = owner.get(base + "/passages").raise_for_status().json()
+    assert "MASKED" not in str(new) and PROOF in str(new)
+    assert owner.get(citation).status_code == 404
+    assert owner.get(org + "/conversations").json() == []
+
+
+@pytest.mark.parametrize("downloadable", [True, False])
+def test_withdraw_sealed_and_unsealed_word_files(
+    operator: TestClient, downloadable: bool
+) -> None:
+    owner, org = organization(operator)
+    path = start(owner, org, markdown="Policy")
+    data = document("odt")
+    attachment = attach(owner, path, data, "Atlas.ODT")
+    doc = publish(owner, path)
+    drain()
+    base = org + "/documents/" + doc
+    endpoint = (
+        org
+        + "/article-attachments/"
+        + attachment
+        + "?document_id="
+        + doc
+        + "&version=1"
+    )
+    assert owner.get(endpoint).is_success
+    other = start(owner, org, markdown="Rates", title="Not published")
+    draft = reserve(owner, other, data, "Atlas.odt", 1, downloadable)
+    owner.put(
+        draft + "/file?revision=2", content=data, headers=BINARY
+    ).raise_for_status()
+    drain()
+    assert owner.get(draft).json()["state"] == "ready"
+    withdraw()
+    assert owner.get(endpoint).status_code == 404
+    assert owner.get(base + "/passages").raise_for_status().json() == []
+    assert (
+        owner.post(
+            base + "/versions/1/restore", json={"expected_latest": 1}
+        ).status_code
+        == 404
+    )
+    edit = (
+        owner.post(base + "/draft", json={"expected_latest": 1})
+        .raise_for_status()
+        .json()
+    )
+    assert "Policy" in edit["markdown"]
+    assert edit["attachments"][0]["error"] == "document_review"
+    assert owner.get(draft).json()["state"] == ("pending" if downloadable else "failed")
+    assert owner.post(other + "/publish", json={"revision": 2}).status_code == 409
+    if not downloadable:
+        owner.put(
+            draft + "/file?revision=2", content=data, headers=BINARY
+        ).raise_for_status()
+    drain()
+    assert owner.get(draft).json()["state"] == "ready"
+
+
+def test_verified_v1_passages_keep_ids_and_originals(operator: TestClient) -> None:
+    owner, org = organization(operator)
+    raw = word()
+    doc = upload(owner, org, "Atlas", raw, "docx")
+    drain()
+    base = org + "/documents/" + doc
+    # Match the pre-0028 shape. A second release had the hidden marker
+    # included in a passage with no provenance data.
+    with engine.begin() as conn:
+        conn.execute(
+            text("""UPDATE passages SET location=NULL,block_id=NULL,source_start=NULL,source_end=NULL
+          WHERE document_id=:doc"""),
+            {"doc": doc},
+        )
+        conn.execute(
+            text("DELETE FROM source_blocks WHERE document_id=:doc"), {"doc": doc}
+        )
+    old = owner.get(base + "/passages").raise_for_status().json()
+    assert old[0]["body"] == "Atlas"
+    withdraw()
+    assert owner.get(base + "/passages").json() == old
+    assert owner.get(base + "/versions/1/file").content == raw
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE passages SET body='Atlas MASKED' WHERE document_id=:doc"),
+            {"doc": doc},
+        )
+    withdraw()
+    assert owner.get(base + "/passages").json() == []
+    assert owner.get(base + "/versions/1/file").status_code == 404
+    assert owner.get(org + "/citations/" + old[0]["id"]).status_code == 404
+
+
+def test_identical_attachment_blocks_never_share_neighbors(
+    operator: TestClient,
+) -> None:
+    owner, org = organization(operator)
+    path = start(owner, org, markdown="Policy")
+    first = attach(owner, path, document("docx"), "First.docx")
+    second = attach(
+        owner,
+        path,
+        changed("docx", "word/document.xml", PROOF, "Another region 43 minutes."),
+        "Next.docx",
+        2,
+    )
+    doc = publish(owner, path, revision=3)
+    drain()
+    base = org + "/documents/" + doc
+    items = [
+        p
+        for offset in (0, 20)
+        for p in owner.get(base + "/passages?offset=" + str(offset))
+        .raise_for_status()
+        .json()
+    ]
+    ids = {
+        p["origin"]["attachment"]["id"]: p["id"]
+        for p in items
+        if p["body"] in (PROOF, "Another region 43 minutes.")
+    }
+    assert set(ids) == {first, second}
+    for ref, expected in [(first, PROOF), (second, "Another region 43 minutes.")]:
+        section = (
+            owner.get(org + "/citations/" + ids[ref] + "/section")
+            .raise_for_status()
+            .json()
+        )
+        assert len(section["items"]) == 6 and section["items"][1]["text"] == expected

@@ -185,11 +185,12 @@ def duplicate(
             db.execute(
                 text("""UPDATE article_attachments a SET
                    state=CASE WHEN content IS NULL THEN 'failed' ELSE 'pending' END,
-                   error=CASE WHEN content IS NULL THEN 'presentation_review' END,
+                   error=CASE WHEN content IS NULL THEN
+                     CASE WHEN lower(a.filename) LIKE ANY(ARRAY['%.docx','%.odt']) THEN 'document_review' ELSE 'presentation_review' END END,
                    attempts=0,available=clock_timestamp(),lease=NULL,preview=NULL,checksum=NULL
-                   WHERE a.org_id=:org AND a.draft_id=:target AND lower(a.filename) LIKE ANY(ARRAY['%.odp','%.pptx'])
+                   WHERE a.org_id=:org AND a.draft_id=:target AND lower(a.filename) LIKE ANY(ARRAY['%.odp','%.pptx','%.odt','%.docx'])
                      AND EXISTS (SELECT FROM versions WHERE org_id=:org AND document_id=:doc
-                       AND number=:version AND error='presentation_review')"""),
+                       AND number=:version AND error IN ('presentation_review','document_review'))"""),
                 params,
             )
         db.execute(

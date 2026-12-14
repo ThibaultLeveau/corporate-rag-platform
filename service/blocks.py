@@ -24,6 +24,39 @@ class Source(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
 
+WordRole = Literal["heading", "paragraph", "list", "footnote", "endnote"]
+
+
+class Section(Source):
+    kind: Literal["section"] = "section"
+    block: int = Field(
+        ge=1,
+        le=1200,
+        description="One-based visible block in this version or attachment.",
+    )
+    role: WordRole
+    heading: int = Field(
+        ge=0,
+        le=1200,
+        description="Nearest heading block or zero before the first heading.",
+    )
+    path: list[Annotated[str, Field(min_length=1, max_length=160)]] = Field(
+        max_length=10
+    )
+    level: int | None = Field(
+        default=None, ge=1, le=10, exclude_if=lambda value: value is None
+    )
+
+    def model_post_init(self, context: object) -> None:
+        if (
+            self.heading > self.block
+            or bool(self.heading) != bool(self.path)
+            or (self.heading == self.block) != (self.role == "heading")
+            or (self.level is not None) != (self.role in ("heading", "list"))
+        ):
+            raise ValueError("Invalid section anchor")
+
+
 class Cell(Source):
     slide: int | None = Field(
         default=None, ge=1, le=300, exclude_if=lambda value: value is None
@@ -132,7 +165,9 @@ class PageSettings(CaptureSettings):
     force: bool = False
 
 
-Location = Annotated[Cell | Slide | Lines | Region, Field(discriminator="kind")]
+Location = Annotated[
+    Cell | Slide | Lines | Region | Section, Field(discriminator="kind")
+]
 
 
 class Fragment(Source):

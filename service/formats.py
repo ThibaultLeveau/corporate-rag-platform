@@ -131,13 +131,16 @@ PDF = Coverage(
 )
 DOCUMENT = Coverage(
     included=describe(
-        "Titres, paragraphes et texte des tableaux",
-        "Headings, paragraphs and table text",
+        "Titres, paragraphes, listes, notes appelées et cellules",
+        "Headings, paragraphs, lists, referenced notes and cells",
     ),
     excluded=describe(
-        "Images intégrées et commentaires", "Embedded images and comments"
+        "Images, champs dynamiques, commentaires et texte masqué par un style",
+        "Images, dynamic fields, comments and text hidden by style",
     ),
-    citation=describe("Section et passage", "Section and passage"),
+    citation=describe(
+        "Chemin des titres et bloc ou cellule", "Heading path and block or cell"
+    ),
 )
 RICH = Coverage(
     included=describe("Texte et sauts de ligne", "Text and line breaks"),

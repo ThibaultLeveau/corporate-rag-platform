@@ -28,6 +28,10 @@ WITH allowed AS MATERIALIZED (
  SELECT p.org_id,p.document_id,p.id,p.position,p.words||d.title_words AS words,
         p.identifiers||d.title_ids AS identifiers,p.embedding,
         CASE WHEN p.location->>'kind'='cell' THEN p.location END AS cell,
+        CASE WHEN p.location->>'kind'='section' AND p.location->>'role'<>'heading'
+          THEN to_tsvector('simple',search_fold(p.body)) END AS paragraph,
+        CASE WHEN p.location->>'kind'='section'
+          THEN to_tsvector('simple',search_fold(p.section)) END AS path_words,
         CASE WHEN d.format='pdf' AND cardinality(d.tags)>0 AND p.position=0 AND p.page=1
            THEN length(p.words)<=3 AND p.body !~ '[[:digit:]]'
            ELSE false END AS possible_cover
@@ -41,6 +45,16 @@ exact_matches AS (
 ), lexical AS (
  SELECT id,row_number() OVER (ORDER BY ts_rank_cd(words,query) DESC,id) AS position
  FROM eligible,q WHERE words @@ query ORDER BY position LIMIT 30
+), section_matches AS (
+ -- A heading can identify the subject without answering the question.
+ -- Require a distinct query term on each side. Do not count the title
+ -- or any neighboring passage as evidence for this paragraph.
+ SELECT id,row_number() OVER (ORDER BY ts_rank_cd(paragraph || path_words,query) DESC,id) AS position
+ FROM eligible,q
+ WHERE paragraph IS NOT NULL AND path_words IS NOT NULL AND numnode(query)>1
+   AND ts_delete(paragraph,tsvector_to_array(path_words)) @@ query
+   AND ts_delete(path_words,tsvector_to_array(paragraph)) @@ query
+ ORDER BY position LIMIT 30
 ), cell_matches AS (
  -- A price and a date on the same row share a product and year. Require
  -- support from both axes, with all query terms in this cell's context.
@@ -86,6 +100,7 @@ exact_matches AS (
  SELECT id,sum(score) AS score FROM (
    SELECT id,1.0/(60+position) AS score FROM lexical
    UNION ALL SELECT id,1.0/(60+position) FROM semantic
+   UNION ALL SELECT id,1.0/(60+position) FROM section_matches
    UNION ALL SELECT id,1.0/(60+position) FROM cell_matches
    UNION ALL SELECT id,1.0/(60+position) FROM vocabulary
    UNION ALL SELECT id,hits FROM exact_matches

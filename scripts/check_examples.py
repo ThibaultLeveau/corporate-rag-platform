@@ -444,6 +444,24 @@ def exercise(folder: Path) -> None:
             "12 mois",
         ]
         run("delete_document")
+    for fmt in ("docx", "odt"):
+        env["SOURCE_FORMAT"] = fmt
+        env["SOURCE_BASE64"] = base64.b64encode(
+            (Path(os.environ["FILES_DIR"]) / ("support." + fmt)).read_bytes()
+        ).decode()
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        ready()
+        shown = run("preview_document")
+        assert "MASKED" not in str(shown) and len(shown) == 14
+        env["PASSAGE_ID"] = shown[5]["id"]
+        section = run("cited_section")
+        assert section["anchor"]["path"] == ["Atlas France", "Escalade"]
+        assert section["items"][1]["text"] == "Support P1 sous 15 minutes."
+        assert "Belgique" not in str(section)
+        env["PASSAGE_ID"] = shown[-1]["id"]
+        assert run("cited_row")["items"][1]["cell"]["value"] == "12 heures"
+        run("cited_section", 404)
+        run("delete_document")
     del env["SOURCE_BASE64"], env["SOURCE_FORMAT"]
     env["XLS_BASE64"] = base64.b64encode(
         (Path(os.environ["FILES_DIR"]) / "rates.xls").read_bytes()

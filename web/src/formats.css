@@ -142,6 +142,51 @@
   gap: 7px;
   font-size: 13px;
 }
+.sectionEvidence {
+  margin: 12px 0;
+  padding: 8px 0;
+  border-block: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.sectionEvidence > div {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  border-inline-start: 3px solid transparent;
+  gap: 12px;
+  padding: 8px 10px 8px 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sectionEvidence > div > span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sectionEvidence [data-role="heading"] > div {
+  font-weight: 650;
+  font-size: 17px;
+}
+.sectionEvidence small {
+  display: block;
+  font-weight: 550;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sectionEvidence [aria-current] {
+  border-inline-start-color: var(--accent);
+  background: var(--faint);
+}
+.sectionEvidence mark {
+  color: var(--ink);
+  background: #d3eee7;
+  scroll-margin-block: 72px;
+}
+.sectionEvidence mark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .sheetRow {
   min-width: 0;
 }

@@ -7311,6 +7311,43 @@
     "curl": "jq -nc '{question:\"Quel délai pour un incident P1 REF-4260 ?\",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,include_subfolders:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/answers\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "cited_section",
+    "role": "member",
+    "fr": "Ouvrir le bloc cité avec au plus quatre voisins de chaque côté sous le même titre",
+    "en": "Open the cited block with up to four neighbors on each side under the same heading",
+    "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}/section",
+    "status": "200",
+    "output": "CitedSection · anchor, end, items, start",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "passage_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/citations/$PASSAGE_ID/section\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "cited_row",
     "role": "member",
     "fr": "Lire une ligne du même tableau de feuille ou de diapositive, par segments",

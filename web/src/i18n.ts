@@ -916,6 +916,17 @@ export const fr = {
   focusCell: "Cellule citée",
   slide: "Diapositive",
   slideBlock: "Bloc",
+  viewSection: "Voir la section",
+  closeSection: "Revenir à l’extrait",
+  sourceHeading: "Titre",
+  sourceParagraph: "Paragraphe",
+  sourceItem: "Élément de liste",
+  sourceFootnote: "Note de bas de page",
+  sourceEndnote: "Note de fin",
+  document_review:
+    "Le texte de l’ancien aperçu n’a pas pu être vérifié. Relisez le fichier conservé ou renvoyez la pièce depuis le brouillon de l’auteur.",
+  document_reupload:
+    "Cette version en attente doit être vérifiée de nouveau. Déposez une nouvelle copie du fichier.",
   presentation_review:
     "L’ancien aperçu peut contenir du texte masqué. Relisez l’original ou renvoyez la pièce depuis le brouillon de l’auteur.",
   presentation_reupload:
@@ -2089,6 +2100,17 @@ export const en: typeof fr = {
   focusCell: "Cited cell",
   slide: "Slide",
   slideBlock: "Block",
+  viewSection: "View section",
+  closeSection: "Back to excerpt",
+  sourceHeading: "Heading",
+  sourceParagraph: "Paragraph",
+  sourceItem: "List item",
+  sourceFootnote: "Footnote",
+  sourceEndnote: "Endnote",
+  document_review:
+    "The previous preview could not be verified. Read the stored file again or resend the attachment from the author’s draft.",
+  document_reupload:
+    "This pending version requires another check. Upload a fresh copy of the file.",
   presentation_review:
     "The previous preview may contain hidden text. Read the original again or resend the attachment from the author’s draft.",
   presentation_reupload:

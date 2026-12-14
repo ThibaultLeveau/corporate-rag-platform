@@ -70,6 +70,11 @@ if __name__ == "__main__":
     (target / "notice.msg").write_bytes(msg())
     (target / "guide.epub").write_bytes(book())
     (target / "steps.dita").write_bytes(DITA)
+    for fmt in ("docx", "odt"):
+        name = "support." + fmt
+        (target / name).write_bytes(
+            (Path(__file__).with_name("data") / name).read_bytes()
+        )
     (target / "rates.xls").write_bytes(binary(mac=True))
     for fmt in ("pptx", "odp", "ppt", "key"):
         (target / ("rates." + fmt)).write_bytes(
