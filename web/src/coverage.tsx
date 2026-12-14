@@ -20,9 +20,11 @@ export function pageRanges(pages: number[], format: (n: number) => string) {
 
 export function CoverageNotice({
   pages,
+  parts,
   title,
   compact = false,
 }: {
+  parts?: boolean;
   pages?: number[];
   title?: string;
   compact?: boolean;
@@ -33,10 +35,16 @@ export function CoverageNotice({
     <span className={compact ? "coverageShort" : "coverageNotice"}>
       {title && <b>{title}</b>}
       <span>
-        {pages.length === 1 ? t.excludedPage : t.excludedPages}{" "}
+        {parts
+          ? pages.length === 1
+            ? t.excludedPart
+            : t.excludedParts
+          : pages.length === 1
+            ? t.excludedPage
+            : t.excludedPages}{" "}
         {pageRanges(pages, number)}
       </span>
-      {!compact && <span>{t.partialLimits}</span>}
+      {!compact && <span>{parts ? t.partialPartLimits : t.partialLimits}</span>}
     </span>
   );
 }

@@ -13,7 +13,8 @@ IMAGE_TYPES = formats.IMAGE_TYPES
 PACKAGES = formats.PACKAGES
 COMPOUND_TYPES = formats.COMPOUND_TYPES
 LARGE_FORMATS = formats.LARGE_FORMATS
-OFFICE_IMAGES = frozenset({"pptx", "odp", "ppt", "key"})
+WORD_IMAGES = frozenset({"docx", "odt"})
+OFFICE_IMAGES = frozenset({"pptx", "odp", "ppt", "key"}) | WORD_IMAGES
 PAGED_FORMATS = LARGE_FORMATS | OFFICE_IMAGES
 MAX_BINARY_SIZE = 64 * 1024**2
 INLINE_SIZE = 8 * 1024**2
@@ -115,6 +116,13 @@ class ScanAdjustment(Source):
 
 
 class Region(Source):
+    illustration: int | None = Field(
+        default=None,
+        ge=1,
+        le=100,
+        exclude_if=lambda value: value is None,
+        description="Visible illustration in reading order within this document or attachment. Page denotes the logical part, not printed pagination.",
+    )
     slide: int | None = Field(
         default=None, ge=1, le=300, exclude_if=lambda value: value is None
     )
@@ -139,6 +147,8 @@ class Region(Source):
     def model_post_init(self, context: object) -> None:
         if (self.slide is None) != (self.block is None):
             raise ValueError("Incomplete slide location")
+        if self.illustration is not None and self.slide is not None:
+            raise ValueError("Ambiguous illustration")
         if self.left >= self.right or self.top >= self.bottom:
             raise ValueError("Invalid bounds")
 

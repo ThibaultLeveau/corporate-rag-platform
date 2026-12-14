@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from service import article_assets, diagnostics, library, originals
 from service import schemas as s
+from service.blocks import WORD_IMAGES
 from service.errors import Problem
 from service.visibility import Visibility
 
@@ -86,19 +87,20 @@ def compare(
             if not changes_only or kind != "unchanged":
                 items.append(s.VersionDifference(kind=kind, before=left, after=right))
     library.document(db, rights, doc, edit=True)
-    limits = dict(
-        db.execute(
+    limits = {
+        row.number: row
+        for row in db.execute(
             text("""
-        SELECT number,excluded_pages FROM versions WHERE org_id=:org AND document_id=:doc
+        SELECT number,excluded_pages,format FROM versions WHERE org_id=:org AND document_id=:doc
             AND number IN (:version,:against) AND state='ready'"""),
             {"org": rights.org, "doc": doc, "version": version, "against": against},
         )
-        .tuples()
-        .all()
-    )
+    }
     return s.VersionComparison(
-        excluded_pages=limits[version],
-        against_excluded_pages=limits[against],
+        logical_parts=limits[version].format in WORD_IMAGES,
+        against_logical_parts=limits[against].format in WORD_IMAGES,
+        excluded_pages=limits[version].excluded_pages,
+        against_excluded_pages=limits[against].excluded_pages,
         version=version,
         against=against,
         added=counts["added"],

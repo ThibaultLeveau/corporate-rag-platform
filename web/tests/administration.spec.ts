@@ -201,11 +201,17 @@ test("organization administration and access boundaries", async ({
   await expect(button(t.replace)).toBeVisible();
   await expect(page.getByText(t.missingModel)).toBeVisible();
   await select(t.model).selectOption("alpha");
+  // The list already matches the unsaved selection. Only a completed PUT
+  // confirms that navigating away will preserve the chosen model.
+  await expect(page.getByText(t.detectedOne)).toBeVisible();
+  const savedModel = page.getByText(t.keySaved, { exact: true });
+  await expect(savedModel).toHaveCount(0);
   await page
     .locator("section")
     .filter({ has: heading(t.modelTitle) })
     .getByRole("button", { name: t.save })
     .click();
+  await expect(savedModel).toBeVisible();
   await expect(page.getByText(t.detectedOne)).toBeVisible();
   await nav(t.structure);
   await nav(t.settings);

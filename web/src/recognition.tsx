@@ -24,12 +24,14 @@ const modes = ["auto", "force", "disabled"] as const;
 const languages = ["auto", "fr", "en", "fr+en"] as const;
 
 export function SelectPages({
+  parts,
   path,
   title,
   review,
   close,
   queued,
 }: {
+  parts: boolean;
   path: Version;
   title: string;
   review: Pick<
@@ -80,7 +82,11 @@ export function SelectPages({
     queued();
   }
   return (
-    <Modal title={t.readAgain} busy={work.busy} close={close}>
+    <Modal
+      title={parts ? t.readPictures : t.readAgain}
+      busy={work.busy}
+      close={close}
+    >
       <form
         className="rereadForm"
         onSubmit={(event) => {
@@ -91,10 +97,11 @@ export function SelectPages({
         <h3>
           {title} · v{number(path.version)}
         </h3>
-        <p>{t.readChoose}</p>
+        <p>{parts ? t.pictureChoose : t.readChoose}</p>
         <fieldset disabled={work.busy}>
           <legend>
-            {t.readSelection} · {number(pages.length)} / {number(count)}
+            {parts ? t.pictureSelection : t.readSelection} ·{" "}
+            {number(pages.length)} / {number(count)}
           </legend>
           <div className="rereadPages">
             {candidates.map((page) => (
@@ -112,7 +119,8 @@ export function SelectPages({
                     );
                   }}
                 />
-                {review.image_pages ? t.slide : t.page} {number(page)}
+                {parts ? t.logicalPart : review.image_pages ? t.slide : t.page}{" "}
+                {number(page)}
                 {priority.has(page) && <small>{t.pageNeedsReview}</small>}
               </label>
             ))}
@@ -163,9 +171,13 @@ export function SelectPages({
         </div>
         <p aria-live="polite">
           {mode === "force"
-            ? t.readForceHint
+            ? parts
+              ? t.pictureForceHint
+              : t.readForceHint
             : mode === "disabled"
-              ? t.readOffHint
+              ? parts
+                ? t.pictureOffHint
+                : t.readOffHint
               : t.readAutoHint}
         </p>
         <Feedback work={work} />
@@ -201,6 +213,7 @@ function Reading({
 }
 
 export function ComparePages({
+  parts,
   path,
   id,
   empty,
@@ -209,6 +222,7 @@ export function ComparePages({
   close,
   done,
 }: {
+  parts: boolean;
   path: Version;
   id: string;
   empty: boolean;
@@ -259,13 +273,13 @@ export function ComparePages({
               </h3>
               <div className="reviewNav">
                 <select
-                  aria-label={t.readSelection}
+                  aria-label={parts ? t.pictureSelection : t.readSelection}
                   value={result.page}
                   onChange={(event) => go(Number(event.target.value))}
                 >
                   {result.pages.map((p) => (
                     <option key={p} value={p}>
-                      {t.page} {number(p)}
+                      {parts ? t.logicalPart : t.page} {number(p)}
                     </option>
                   ))}
                 </select>
@@ -295,7 +309,11 @@ export function ComparePages({
                   {result.next_status &&
                     ["failed", "unreadable", "disabled"].includes(
                       result.next_status,
-                    ) && <p className="pageWarning">{t.readMissing}</p>}
+                    ) && (
+                      <p className="pageWarning">
+                        {parts ? t.pictureMissing : t.readMissing}
+                      </p>
+                    )}
                 </div>
               </div>
             ) : (
@@ -331,7 +349,7 @@ export function ComparePages({
                 {title}
                 {result &&
                   " · " +
-                    t.readSelection +
+                    (parts ? t.pictureSelection : t.readSelection) +
                     " " +
                     result.pages.map((p) => number(p)).join(", ")}
               </strong>
@@ -339,7 +357,9 @@ export function ComparePages({
               {vote.action === "apply"
                 ? empty
                   ? t.readRestore
-                  : t.readReplace
+                  : parts
+                    ? t.pictureReplace
+                    : t.readReplace
                 : empty
                   ? t.readDropHint
                   : t.readRemove}

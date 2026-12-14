@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from service.blocks import Chunk, Section, WordRole
 from service.segments import Block, Row, cells, clean, split
+from service.slide_images import Picture
 
 
 @dataclass(frozen=True)
@@ -19,9 +20,25 @@ class Table:
     rows: Iterable[Row]
 
 
-def ordered(parts: Iterable[Paragraph | Table]) -> Iterator[Chunk]:
+@dataclass(frozen=True)
+class Graphic:
+    picture: Picture
+    size: tuple[int, int]
+
+
+@dataclass(frozen=True)
+class Figure:
+    graphic: Graphic
+    section: str | None
+    ordinal: int
+
+
+type Part = Paragraph | Table | Graphic
+
+
+def ordered(parts: Iterable[Part]) -> Iterator[Chunk | Figure]:
     headings: dict[int, str] = {}
-    current = number = table = 0
+    current = number = table = images = 0
     for part in parts:
         if isinstance(part, Paragraph):
             line = clean(part.text).strip()
@@ -42,6 +59,12 @@ def ordered(parts: Iterable[Paragraph | Table]) -> Iterator[Chunk]:
         # Keep the nearest heading readable even when the full path needs
         # more than 160 characters. The typed anchor retains each label.
         label = section if len(section) <= 160 else "… " + section[-158:]
+        if isinstance(part, Graphic):
+            images += 1
+            if images > 100:
+                raise ValueError("parser_limit")
+            yield Figure(part, label or None, images)
+            continue
         if isinstance(part, Table):
             table += 1
             yield from cells(part.rows, table=str(table), section=label or None)

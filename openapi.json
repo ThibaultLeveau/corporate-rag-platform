@@ -1139,7 +1139,7 @@
       "BlockPage": {
         "properties": {
           "excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -1158,6 +1158,11 @@
           },
           "legacy": {
             "title": "Legacy",
+            "type": "boolean"
+          },
+          "logical_parts": {
+            "description": "Page numbers represent logical text or illustration parts in a reflowable document.",
+            "title": "Logical Parts",
             "type": "boolean"
           },
           "total": {
@@ -2228,7 +2233,7 @@
       "CorrectionPage": {
         "properties": {
           "excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -2244,6 +2249,11 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "logical_parts": {
+            "description": "Page numbers represent logical text or illustration parts in a reflowable document.",
+            "title": "Logical Parts",
+            "type": "boolean"
           },
           "total": {
             "title": "Total",
@@ -2264,7 +2274,7 @@
             "type": "integer"
           },
           "excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -2453,7 +2463,7 @@
             "title": "Error"
           },
           "excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -2816,7 +2826,7 @@
             "title": "Published"
           },
           "published_excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -2825,6 +2835,11 @@
             "maxItems": 299,
             "title": "Published Excluded Pages",
             "type": "array"
+          },
+          "published_logical_parts": {
+            "description": "Page numbers represent logical text or illustration parts in a reflowable document.",
+            "title": "Published Logical Parts",
+            "type": "boolean"
           },
           "published_preview_only": {
             "description": "Only published evidence is shared. Original file and image links are disabled.",
@@ -5839,7 +5854,7 @@
             "type": "string"
           },
           "excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -5848,6 +5863,11 @@
             "maxItems": 299,
             "title": "Excluded Pages",
             "type": "array"
+          },
+          "logical_parts": {
+            "description": "Page numbers represent logical text or illustration parts in a reflowable document.",
+            "title": "Logical Parts",
+            "type": "boolean"
           },
           "title": {
             "title": "Title",
@@ -5884,7 +5904,7 @@
             "type": "string"
           },
           "excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -5935,6 +5955,11 @@
               }
             ],
             "title": "Location"
+          },
+          "logical_parts": {
+            "description": "Page numbers represent logical text or illustration parts in a reflowable document.",
+            "title": "Logical Parts",
+            "type": "boolean"
           },
           "origin": {
             "anyOf": [
@@ -7064,7 +7089,7 @@
       "ReadingRecovery": {
         "properties": {
           "pages": {
-            "description": "Unread physical pages eligible for a new comparison.",
+            "description": "Unread pages, slides or logical parts eligible for a new comparison.",
             "items": {
               "type": "integer"
             },
@@ -7417,6 +7442,20 @@
             "title": "Corrected",
             "type": "boolean"
           },
+          "illustration": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Visible illustration in reading order within this document or attachment. Page denotes the logical part, not printed pagination.",
+            "title": "Illustration"
+          },
           "kind": {
             "const": "region",
             "default": "region",
@@ -7685,7 +7724,7 @@
           "excluded_pages": {
             "anyOf": [
               {
-                "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+                "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
                 "items": {
                   "maximum": 300.0,
                   "minimum": 1.0,
@@ -7883,7 +7922,7 @@
       "ReviewPage": {
         "properties": {
           "excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -7909,7 +7948,7 @@
                 "type": "null"
               }
             ],
-            "description": "Office pages containing picture pixels eligible for a new OCR pass. An empty list means no picture can be reread.",
+            "description": "Office slides or logical parts with picture pixels eligible for a new OCR pass. An empty list means no picture can be reread.",
             "title": "Image Pages"
           },
           "items": {
@@ -7928,6 +7967,7 @@
                 "type": "null"
               }
             ],
+            "description": "Number of physical pages, slides, or logical parts for a reflowable document.",
             "title": "Physical Pages"
           },
           "priorities": {
@@ -9389,7 +9429,7 @@
             "title": "Error"
           },
           "excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -9509,7 +9549,7 @@
             "type": "integer"
           },
           "against_excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -9519,12 +9559,17 @@
             "title": "Against Excluded Pages",
             "type": "array"
           },
+          "against_logical_parts": {
+            "description": "Page numbers represent logical text or illustration parts in a reflowable document.",
+            "title": "Against Logical Parts",
+            "type": "boolean"
+          },
           "changed": {
             "title": "Changed",
             "type": "integer"
           },
           "excluded_pages": {
-            "description": "Physical pages omitted from the searchable transcription. The original still includes these pages.",
+            "description": "Omitted pages, slides or logical parts of a reflowable document. They remain in the original.",
             "items": {
               "maximum": 300.0,
               "minimum": 1.0,
@@ -9540,6 +9585,11 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "logical_parts": {
+            "description": "Page numbers represent logical text or illustration parts in a reflowable document.",
+            "title": "Logical Parts",
+            "type": "boolean"
           },
           "removed": {
             "title": "Removed",
@@ -30285,28 +30335,28 @@
           {
             "adapter": "ooxml",
             "citation": {
-              "en": "Heading path and block or cell",
-              "fr": "Chemin des titres et bloc ou cellule"
+              "en": "Section, block, cell or illustration region",
+              "fr": "Section, bloc, cellule ou zone d\u2019illustration"
             },
             "container": "package",
             "dependencies": [
               "defusedxml"
             ],
             "excluded": {
-              "en": "Images, dynamic fields, comments and text hidden by style",
-              "fr": "Images, champs dynamiques, commentaires et texte masqu\u00e9 par un style"
+              "en": "Fields, comments and text hidden by style. Floating, linked or ambiguous pictures are rejected.",
+              "fr": "Champs, commentaires et texte masqu\u00e9 par un style. Images flottantes, li\u00e9es ou \u00e0 g\u00e9om\u00e9trie incertaine refus\u00e9es."
             },
             "extensions": [
               "docx"
             ],
             "group": "office",
             "included": {
-              "en": "Headings, paragraphs, lists, referenced notes and cells",
-              "fr": "Titres, paragraphes, listes, notes appel\u00e9es et cellules"
+              "en": "Headings, lists, paragraphs, referenced notes, cells and inline PNG or JPEG images",
+              "fr": "Titres, listes, paragraphes, notes appel\u00e9es, cellules et images PNG ou JPEG align\u00e9es sur le texte"
             },
             "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "preview": "text",
-            "supports_ocr": false
+            "supports_ocr": true
           },
           {
             "adapter": "rtf",
@@ -30521,28 +30571,28 @@
           {
             "adapter": "odf",
             "citation": {
-              "en": "Heading path and block or cell",
-              "fr": "Chemin des titres et bloc ou cellule"
+              "en": "Section, block, cell or illustration region",
+              "fr": "Section, bloc, cellule ou zone d\u2019illustration"
             },
             "container": "package",
             "dependencies": [
               "defusedxml"
             ],
             "excluded": {
-              "en": "Images, dynamic fields, comments and text hidden by style",
-              "fr": "Images, champs dynamiques, commentaires et texte masqu\u00e9 par un style"
+              "en": "Fields, comments and text hidden by style. Floating, linked or ambiguous pictures are rejected.",
+              "fr": "Champs, commentaires et texte masqu\u00e9 par un style. Images flottantes, li\u00e9es ou \u00e0 g\u00e9om\u00e9trie incertaine refus\u00e9es."
             },
             "extensions": [
               "odt"
             ],
             "group": "office",
             "included": {
-              "en": "Headings, paragraphs, lists, referenced notes and cells",
-              "fr": "Titres, paragraphes, listes, notes appel\u00e9es et cellules"
+              "en": "Headings, lists, paragraphs, referenced notes, cells and inline PNG or JPEG images",
+              "fr": "Titres, listes, paragraphes, notes appel\u00e9es, cellules et images PNG ou JPEG align\u00e9es sur le texte"
             },
             "media_type": "application/vnd.oasis.opendocument.text",
             "preview": "text",
-            "supports_ocr": false
+            "supports_ocr": true
           },
           {
             "adapter": "odf",

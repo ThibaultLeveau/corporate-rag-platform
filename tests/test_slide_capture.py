@@ -81,7 +81,11 @@ def recognized(
     ) -> tuple[list[scans.Line], float, tuple[int, int]]:
         ink = image.point(lambda x: 255 - x).getbbox()
         assert ink is not None
-        assert ink[2] < image.width * 0.56
+        if fmt in ("docx", "odt"):
+            assert ink[2] < image.width * 0.86
+            assert ink[1] > image.height * 0.10
+        else:
+            assert ink[2] < image.width * 0.56
         assert ink[3] < image.height * 0.50
         return [scans.Line("P1 sous 15 minutes", ink, 96, "fr+en")], 0.0, image.size
 
@@ -90,7 +94,7 @@ def recognized(
 
 
 @pytest.mark.parametrize("question", ["Quel délai pour P1 ?", "P1 response time?"])
-@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt", "key"])
+@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt", "key", "docx", "odt"])
 def test_rank_and_revoke(
     kind: str, operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str
 ) -> None:
@@ -135,7 +139,7 @@ def test_rank_and_revoke(
                 for i, h in enumerate(hits[:5], 1)
                 if isinstance(h.location, Region) and "15 minutes" in h.body
             ]
-            print("Slide capture", kind, question, hybrid, found)
+            print("Office capture", kind, question, hybrid, found)
             ranks.append(found)
         assert ranks == [[1], [1]]
     with patch.object(generation, "complete", wraps=generation.complete) as outbound:
@@ -150,7 +154,14 @@ def test_rank_and_revoke(
     url = org + "/citations/" + turn["citations"][0]
     citation = reader.get(url).raise_for_status().json()
     assert citation["origin"]["method"] == "ocr"
-    assert citation["location"]["slide"] == 1 and citation["location"]["block"] == 2
+    if kind in ("docx", "odt"):
+        assert citation["page"] == 2 and citation["location"]["illustration"] == 1
+        assert (
+            citation["section"] == "Support Atlas"
+            and "slide" not in citation["location"]
+        )
+    else:
+        assert citation["location"]["slide"] == 1 and citation["location"]["block"] == 2
     region = (
         org + "/documents/" + doc + "/versions/1/regions/" + str(citation["position"])
     )
@@ -205,13 +216,18 @@ def test_composition_is_identical_in_ocr_and_preview() -> None:
         ingestion.extract("pptx", deck(PICTURE * 11))
 
 
-@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt", "key"])
+@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt", "key", "docx", "odt"])
 def test_disabled_to_selective_ocr_correction_and_restore(
     kind: str,
     operator: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from tests.test_recognitions import key
+
+    word = kind in ("docx", "odt")
+    page_number = 2 if word else 1
+    other = 1 if word else 2
+    position = 3 if word else 2
 
     monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
     author, org = organization(operator)
@@ -226,10 +242,11 @@ def test_disabled_to_selective_ocr_correction_and_restore(
         drain()
         sent.assert_not_called()
     report = author.get(v + "/pages").raise_for_status().json()
-    assert report["attention"] == 1 and report["items"][0]["reused"]
+    assert report["attention"] == 1
+    assert [item["number"] for item in report["items"] if item["reused"]] == [1]
     review = author.get(v + "/review").raise_for_status().json()
-    assert review["image_pages"] == review["excluded_pages"] == [1]
-    assert all(p["chunk"]["page"] == 3 for p in review["items"])
+    assert review["image_pages"] == review["excluded_pages"] == [page_number]
+    assert {p["chunk"]["page"] for p in review["items"]} == ({1, 3} if word else {3})
     assert (
         author.post(
             v + "/review", json={"action": "approve", "revision": review["revision"]}
@@ -238,11 +255,11 @@ def test_disabled_to_selective_ocr_correction_and_restore(
     )
     ticket = {
         "mode": "force",
-        "pages": [1],
+        "pages": [page_number],
         "language": "fr",
         "revision": review["revision"],
     }
-    for page in [2, 3]:
+    for page in [other, 3]:
         assert (
             author.post(
                 v + "/recognitions", json={**ticket, "pages": [page]}, headers=key()
@@ -253,17 +270,27 @@ def test_disabled_to_selective_ocr_correction_and_restore(
         v + "/recognitions", json=ticket, headers=key()
     ).raise_for_status()
     status = response.headers["Location"]
-    trial = recognized(sample(kind), 1, CaptureSettings(languages="fr"), fmt=kind)
+    trial = recognized(
+        sample(kind), page_number, CaptureSettings(languages="fr"), fmt=kind
+    )
     with patch.object(page_jobs, "parse_office", return_value=trial) as parser:
         drain()
         parser.assert_called_once()
-        assert parser.call_args.args[3:] == (1, 0) and parser.call_args.args[2].force
+        assert (
+            parser.call_args.args[3:] == (page_number, 0)
+            and parser.call_args.args[2].force
+        )
     compared = author.get(status).raise_for_status().json()
-    assert not compared["before"] and compared["after"][1]["location"]["slide"] == 1
+    assert not compared["before"]
+    if word:
+        assert compared["after"][0]["location"]["illustration"] == 1
+    else:
+        assert compared["after"][1]["location"]["slide"] == 1
     assert (
-        author.get(status + "/pages/1/original").headers["content-type"] == "image/png"
+        author.get(status + f"/pages/{page_number}/original").headers["content-type"]
+        == "image/png"
     )
-    assert author.get(status + "/pages/2/original").status_code == 404
+    assert author.get(status + f"/pages/{other}/original").status_code == 404
     revision = author.get(v + "/review").json()["revision"]
     author.put(
         status + "/decision",
@@ -272,15 +299,15 @@ def test_disabled_to_selective_ocr_correction_and_restore(
     ).raise_for_status()
     after = author.get(v + "/review").raise_for_status().json()
     assert (
-        after["total"] == (12 if kind == "key" else 16)
+        after["total"] == (4 if word else 12 if kind == "key" else 16)
         and "excluded_pages" not in after
     )
-    assert author.get(status + "/pages/1/original").status_code == 404
+    assert author.get(status + f"/pages/{page_number}/original").status_code == 404
     author.post(
         v + "/review",
         json={
             "action": "correct",
-            "position": 2,
+            "position": position,
             "body": "P1 sous 15 min",
             "reason": "wording",
             "revision": after["revision"],
@@ -294,9 +321,13 @@ def test_disabled_to_selective_ocr_correction_and_restore(
         drain()
         parser.assert_not_called()
     published = author.get(base + "/passages").raise_for_status().json()
-    assert published[1]["location"]["block"] == 2
-    assert published[1]["origin"]["method"] == "corrected"
-    assert author.get(v + "/regions/2").status_code == 200
+    if word:
+        assert published[position - 1]["location"]["illustration"] == 1
+        assert published[position - 1]["logical_parts"]
+    else:
+        assert published[1]["location"]["block"] == 2
+    assert published[position - 1]["origin"]["method"] == "corrected"
+    assert author.get(v + f"/regions/{position}").status_code == 200
     assert author.get(v + "/diagnostic").json()["can_open_review"]
     author.post(base + "/versions", json=file(b"Updated version")).raise_for_status()
     drain()
@@ -306,8 +337,8 @@ def test_disabled_to_selective_ocr_correction_and_restore(
         parser.assert_not_called()
     restored = author.get(base + "/passages").raise_for_status().json()
     assert (
-        restored[1]["location"] == published[1]["location"]
-        and restored[1]["version"] == 3
+        restored[position - 1]["location"] == published[position - 1]["location"]
+        and restored[position - 1]["version"] == 3
     )
     # Reopen the reviewed transcript as a private working copy. A cell
     # stores its literal value in the source span and its headers in body.

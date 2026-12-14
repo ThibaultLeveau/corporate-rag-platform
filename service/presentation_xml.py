@@ -89,7 +89,9 @@ def asset(archive: ZipFile, path: str, ref: str) -> bytes:
     # Standard PowerPoint pictures use one level up from ppt/slides.
     if target.startswith("../media/") and directory == "ppt/slides":
         target = "ppt/" + target[3:]
-    elif target.startswith("/ppt/media/"):
+    elif directory == "word" and target.startswith(("media/", "/word/media/")):
+        target = target[1:] if target.startswith("/") else "word/" + target
+    elif target.startswith("/ppt/media/") and directory == "ppt/slides":
         target = target[1:]
     else:
         raise ValueError("invalid_file")
@@ -98,11 +100,15 @@ def asset(archive: ZipFile, path: str, ref: str) -> bytes:
     return archive.read(target)
 
 
-def picture(archive: ZipFile, path: str, item: Element) -> Picture:
-    fill = one(item, P + "blipFill")
+def picture(
+    archive: ZipFile, path: str, item: Element, *, namespace: str = P
+) -> Picture:
+    fill = one(item, namespace + "blipFill")
     blip = one(fill, A + "blip")
-    geometry = one(item, P + "spPr")
+    geometry = one(item, namespace + "spPr")
     transform = one(geometry, A + "xfrm")
+    stretch = one(fill, A + "stretch")
+    fills = stretch.findall(A + "fillRect")
     if (
         blip.get(REL + "link") is not None
         or any(child.tag != A + "extLst" for child in blip)
@@ -112,10 +118,10 @@ def picture(archive: ZipFile, path: str, item: Element) -> Picture:
             for child in fill
         )
         or len(fill.findall(A + "srcRect")) > 1
-        or any(
-            int(v) != 0
-            for v in one(fill, A + "stretch/" + A + "fillRect").attrib.values()
-        )
+        or len(fills) > 1
+        or (not fills and namespace == P)
+        or any(int(v) != 0 for rect in fills for v in rect.attrib.values())
+        or any(child.tag != A + "fillRect" for child in stretch)
         or one(geometry, A + "prstGeom").get("prst") != "rect"
         or geometry.find(A + "custGeom") is not None
         or any(

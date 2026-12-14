@@ -114,7 +114,10 @@ function Comparison({
           <p>{t.correctionEmpty}</p>
         ) : (
           <>
-            <CoverageNotice pages={page.excluded_pages} />
+            <CoverageNotice
+              parts={page.logical_parts}
+              pages={page.excluded_pages}
+            />
             <div className="correctionMetadata">
               <div>
                 <strong>
@@ -131,8 +134,9 @@ function Comparison({
             </div>
             <section>
               <h4>
-                {t.reviewOriginal} · {t.page} {number(entry.page)} · {t.passage}{" "}
-                {number(entry.position)}
+                {t.reviewOriginal} ·{" "}
+                {page.logical_parts ? t.logicalPart : t.page}{" "}
+                {number(entry.page)} · {t.passage} {number(entry.position)}
               </h4>
               <RegionImage
                 key={entry.revision}

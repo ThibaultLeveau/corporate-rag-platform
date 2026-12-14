@@ -130,7 +130,10 @@ export function Comparison({
           <>
             <strong>{doc.title}</strong>
             <br />
-            <CoverageNotice pages={result?.excluded_pages} />
+            <CoverageNotice
+              parts={result?.logical_parts}
+              pages={result?.excluded_pages}
+            />
             {t.restoreHint} v{number(expected + 1)}. {t.keepPublished}
           </>
         }
@@ -167,9 +170,14 @@ export function Comparison({
         </div>
         {result ? (
           <>
-            <CoverageNotice title={source} pages={result.excluded_pages} />
+            <CoverageNotice
+              title={source}
+              parts={result.logical_parts}
+              pages={result.excluded_pages}
+            />
             <CoverageNotice
               title={target}
+              parts={result.against_logical_parts}
               pages={result.against_excluded_pages}
             />
             <div className="diffSummary">

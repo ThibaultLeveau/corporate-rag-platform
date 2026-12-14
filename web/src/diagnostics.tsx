@@ -41,7 +41,7 @@ import { useText, message, type Messages } from "./i18n";
 import { Review } from "./review";
 import { SelectPages } from "./recognition";
 import { CorrectionHistory } from "./corrections";
-import { pageFormats } from "./formats";
+import { pageFormats, wordParts } from "./formats";
 import { PageReport } from "./page-report";
 import { SourceBlocks } from "./source-blocks";
 import "./diagnostics.css";
@@ -376,9 +376,11 @@ function EmbeddingUsage({
 
 function Extraction({
   quality,
+  parts,
   heading = true,
 }: {
   quality: Model["Quality"];
+  parts: boolean;
   heading?: boolean;
 }) {
   const { t, number } = useText();
@@ -392,7 +394,7 @@ function Extraction({
         <dd>{number(quality.characters)}</dd>
         {quality.pages_with_text > 0 && (
           <>
-            <dt>{t.diagPages}</dt>
+            <dt>{parts ? t.diagParts : t.diagPages}</dt>
             <dd>{number(quality.pages_with_text)}</dd>
           </>
         )}
@@ -469,6 +471,7 @@ export function Diagnostic({
     state.reload,
     data?.state === "pending" || data?.state === "indexing" ? 2000 : 8000,
   );
+  const parts = wordParts(data?.format);
   const current = data?.latest === version;
   const retry = async () => {
     await read(
@@ -509,7 +512,7 @@ export function Diagnostic({
               ? " · " + t.diagPrevious + " v" + number(data.published)
               : ""}
           </p>
-          <CoverageNotice pages={data.excluded_pages} />
+          <CoverageNotice parts={parts} pages={data.excluded_pages} />
           {data.quality?.cell_issues && (
             <CellReport
               report={data.quality.cell_issues}
@@ -535,10 +538,11 @@ export function Diagnostic({
                 className="inspectBlocks"
                 onClick={() => showCoverage(true)}
               >
-                <FileText size={16} /> {t.pageReport}
+                <FileText size={16} /> {parts ? t.partReport : t.pageReport}
               </button>
               {coverage && (
                 <PageReport
+                  parts={parts}
                   org={org.id}
                   doc={doc}
                   version={version}
@@ -609,10 +613,14 @@ export function Diagnostic({
                   <ChevronRight size={16} aria-hidden="true" />
                   <span>{t.diagInput}</span>
                 </summary>
-                <Extraction quality={data.quality} heading={false} />
+                <Extraction
+                  parts={parts}
+                  quality={data.quality}
+                  heading={false}
+                />
               </details>
             ) : (
-              <Extraction quality={data.quality} />
+              <Extraction parts={parts} quality={data.quality} />
             ))}
           {data.state === "ready" &&
             (data.has_blocks ? (
@@ -692,6 +700,7 @@ export function Diagnostic({
           )}
           {recover && (
             <SelectPages
+              parts={parts}
               path={{ ...path, version }}
               title={data.title}
               review={{
@@ -708,7 +717,9 @@ export function Diagnostic({
             />
           )}
           {current && data.recovery && (
-            <p className="monitorHint">{t.emptyScan}</p>
+            <p className="monitorHint">
+              {parts ? t.emptyPicture : t.emptyScan}
+            </p>
           )}
           {current &&
             data.state === "failed" &&
@@ -731,7 +742,7 @@ export function Diagnostic({
                     onClick={() => resume(data.recovery ?? undefined)}
                   >
                     <ScanText />
-                    {t.readAgain}
+                    {parts ? t.readPictures : t.readAgain}
                   </button>
                 )}
               </div>

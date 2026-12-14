@@ -16,6 +16,7 @@ import {
   useWork,
   type Model,
 } from "./client";
+import { extension, wordParts } from "./formats";
 import { message, useText } from "./i18n";
 import { checksum, maximumSize } from "./import-files";
 import { Pager, useRefresh } from "./knowledge";
@@ -229,7 +230,11 @@ function Preview({
                 >
                   <small>
                     {block.page
-                      ? t.page + " " + number(block.page)
+                      ? (wordParts(extension(data.file.filename))
+                          ? t.logicalPart
+                          : t.page) +
+                        " " +
+                        number(block.page)
                       : "§ " + number(block.position)}
                     {block.section ? " · " + block.section : ""}
                   </small>

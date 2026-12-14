@@ -53,7 +53,7 @@ def source() -> str:
     </office:text></office:body></office:document>"""
 
 
-def generate(directory: Path, extension: str) -> None:
+def generate(directory: Path, extension: str, stem: str = "support") -> None:
     profile = (directory / "profile").as_uri()
     subprocess.run(
         [
@@ -64,14 +64,14 @@ def generate(directory: Path, extension: str) -> None:
             extension,
             "--outdir",
             str(directory),
-            str(directory / "support.fodt"),
+            str(directory / (stem + ".fodt")),
         ],
         check=True,
         timeout=60,
     )
     with (
-        ZipFile(directory / ("support." + extension)) as original,
-        ZipFile(Path("tests/data") / ("support." + extension), "w") as target,
+        ZipFile(directory / (stem + "." + extension)) as original,
+        ZipFile(Path("tests/data") / (stem + "." + extension), "w") as target,
     ):
         for name in original.namelist():
             data = original.read(name)

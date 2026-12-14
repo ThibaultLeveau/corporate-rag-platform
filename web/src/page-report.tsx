@@ -17,7 +17,13 @@ export const statuses = {
 
 const limit = 10;
 
-function Result({ item }: { item: Model["PageResult"] }) {
+function Result({
+  item,
+  parts,
+}: {
+  parts: boolean;
+  item: Model["PageResult"];
+}) {
   const { t, number } = useText();
   const warning =
     item.layer_warning ||
@@ -31,10 +37,12 @@ function Result({ item }: { item: Model["PageResult"] }) {
   return (
     <li>
       <strong>
-        {t.page} {number(item.number)}
+        {parts ? t.logicalPart : t.page} {number(item.number)}
       </strong>
       <span className={warning ? "pageWarning" : undefined}>
-        {t[statuses[item.status]]}
+        {parts && item.status === "blank"
+          ? t.partBlank
+          : t[statuses[item.status]]}
       </span>
       <small>{values.join(" · ")}</small>
       {item.layer_warning && (
@@ -77,6 +85,7 @@ export function PageReport({
   org,
   doc,
   version,
+  parts,
   title,
   active,
   close,
@@ -84,6 +93,7 @@ export function PageReport({
   org: string;
   doc: string;
   version: number;
+  parts: boolean;
   title: string;
   active: boolean;
   close: Close;
@@ -115,16 +125,19 @@ export function PageReport({
     moved.current = false;
   }, [data]);
   return (
-    <Modal title={t.pageReport} close={close} panel>
+    <Modal title={parts ? t.partReport : t.pageReport} close={close} panel>
       <div className="pageCoverage">
         <strong>
           {title} · v{number(version)}
         </strong>
-        <CoverageNotice pages={data?.excluded_pages} />
+        {parts && <p className="monitorHint">{t.partMeaning}</p>}
+        <CoverageNotice parts={parts} pages={data?.excluded_pages} />
         {!data ? (
           <Loading state={state} />
         ) : data.total === null ? (
-          <p className="monitorHint">{active ? t.diagWaiting : t.pageNoData}</p>
+          <p className="monitorHint">
+            {active ? t.diagWaiting : parts ? t.partNoData : t.pageNoData}
+          </p>
         ) : (
           <>
             <div
@@ -133,7 +146,7 @@ export function PageReport({
               className="pageCounts"
               aria-live="polite"
             >
-              <span>{t.pageProgress}</span>
+              <span>{parts ? t.partProgress : t.pageProgress}</span>
               <strong>
                 {number(data.processed)} / {number(data.total)}
               </strong>
@@ -145,7 +158,7 @@ export function PageReport({
             )}
             <ol>
               {data.items.map((item) => (
-                <Result key={item.number} item={item} />
+                <Result parts={parts} key={item.number} item={item} />
               ))}
             </ol>
             <Pager

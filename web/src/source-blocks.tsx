@@ -195,7 +195,10 @@ export function SourceBlocks({
               <strong>{title}</strong>
               <small>v{number(version)}</small>
             </div>
-            <CoverageNotice pages={data.excluded_pages} />
+            <CoverageNotice
+              parts={data.logical_parts}
+              pages={data.excluded_pages}
+            />
             <div className="blockPager">
               <span aria-live="polite">
                 {t.sourceBlock} {number(block.position)} / {number(data.total)}

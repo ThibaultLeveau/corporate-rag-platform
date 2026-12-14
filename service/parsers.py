@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from service import originals
-from service.blocks import PAGED_FORMATS, CaptureSettings
+from service.blocks import PAGED_FORMATS, WORD_IMAGES, CaptureSettings
 from service.errors import Problem
 
 
@@ -19,6 +19,8 @@ def run[T](
     result_type: TypeAdapter[T],
     *options: str,
 ) -> T:
+    # Preserve the bounded, offline 0056 preflight when OCR is disabled.
+    timed_ocr = fmt in PAGED_FORMATS and (fmt not in WORD_IMAGES or policy.enabled)
     try:
         with originals.input_stream(raw) as stream:
             proc = subprocess.run(
@@ -35,7 +37,7 @@ def run[T](
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 env={"PYTHONDONTWRITEBYTECODE": "1"},
-                timeout=55 if fmt in PAGED_FORMATS else 12,
+                timeout=55 if timed_ocr else 12,
                 check=True,
             )
         result = json.loads(proc.stdout)

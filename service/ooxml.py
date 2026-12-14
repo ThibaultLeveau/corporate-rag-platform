@@ -36,12 +36,7 @@ def checked_main(archive: ZipFile, fmt: str) -> str:
 
 def open_xml(archive: ZipFile, fmt: str) -> Iterator[Chunk]:
     name = checked_main(archive, fmt)
-    if fmt == "docx":
-        from service.word_blocks import ordered
-        from service.word_xml import Story
-
-        yield from ordered(Story(archive).read(part(archive, name, W + "document")))
-    elif fmt == "xlsx":
+    if fmt == "xlsx":
         issues = SheetIssues()
         yield from issues.extract(
             workbook(archive, part(archive, name, S + "workbook"), issues)

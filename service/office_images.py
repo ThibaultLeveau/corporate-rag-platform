@@ -3,13 +3,17 @@
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from functools import partial
+from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
 from PIL import Image
 
-from service.blocks import CaptureSettings, Chunk, ExtractedPage
+from service.blocks import WORD_IMAGES, CaptureSettings, Chunk, ExtractedPage
 from service.packages import office_package
 from service.slide_images import Layout
+
+if TYPE_CHECKING:
+    from service.word_pictures import Unit
 
 
 def layout(archive: ZipFile, fmt: str, number: int) -> Layout:
@@ -25,14 +29,18 @@ def layout(archive: ZipFile, fmt: str, number: int) -> Layout:
 
 
 @contextmanager
-def pages(fmt: str, data: bytes) -> Iterator[Callable[[int], Layout]]:
+def pages(fmt: str, data: bytes) -> Iterator[Callable[[int], "Layout | Unit"]]:
     if fmt == "ppt":
         from service.powerpoint import Presentation
 
         yield Presentation(data).layout
     else:
         with office_package(data) as archive:
-            if fmt == "key":
+            if fmt in WORD_IMAGES:
+                from service.word_pictures import Document
+
+                yield Document(archive, fmt).layout
+            elif fmt == "key":
                 from service.keynote import Presentation as Keynote
 
                 yield Keynote(archive).layout
@@ -65,7 +73,11 @@ def complete(fmt: str, data: bytes, policy: CaptureSettings) -> Iterator[Chunk]:
                     page.error
                     or ("ocr_disabled" if page.status == "disabled" else "ocr_failed")
                 )
-            yield from page.chunks
+            if fmt in WORD_IMAGES and page.total == 1 and page.status == "native":
+                # Preserve native text-only anchors on direct and attachment reads.
+                yield from (c.model_copy(update={"page": None}) for c in page.chunks)
+            else:
+                yield from page.chunks
             if number == page.total:
                 return
             used += page.scanned
