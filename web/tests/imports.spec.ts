@@ -151,7 +151,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await button(t.prepareBatch).focus();
   await expect(label(t.audience)).toBeInViewport({ ratio: 1 });
   await expect(button(t.prepareBatch)).toBeInViewport({ ratio: 1 });
-  await expect(label(t.pickZip)).toHaveCount(0);
+  await expect(label(t.pickArchive)).toHaveCount(0);
   await capture("import-start");
   await page.keyboard.press("Enter");
   await expect(page.locator(".importEntry")).toHaveCount(3);
@@ -325,7 +325,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     mimeType: "application/zip",
     buffer: readFileSync(process.env.FILES_DIR + "/bundle.zip"),
   };
-  await label(t.pickZip).setInputFiles(zipped);
+  await label(t.pickArchive).setInputFiles(zipped);
   await expect(zone).toBeFocused();
   await label(t.audience).selectOption({ label: t.common });
   const protectedBatch = page.getByRole("checkbox", {

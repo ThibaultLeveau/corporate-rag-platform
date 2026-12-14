@@ -1201,6 +1201,20 @@ def upgrade_originals(org: UUID) -> None:
            VALUES(:org,:user,gen_random_uuid(),'files',sha256('container'),'zip') RETURNING id"""),
             keys,
         ).scalar_one()
+    command.upgrade(config, "0076")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE import_batches SET archive_format='tar.gz' WHERE id=:id"),
+            {"id": trial},
+        )
+    with pytest.raises(DBAPIError, match="tar and gzip archives"):
+        command.downgrade(config, "0075")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE import_batches SET archive_format='zip' WHERE id=:id"),
+            {"id": trial},
+        )
+    command.downgrade(config, "0075")
     with pytest.raises(DBAPIError, match="binary archives"):
         command.downgrade(config, "0074")
     with engine.begin() as conn:

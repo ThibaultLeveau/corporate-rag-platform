@@ -30,7 +30,7 @@ test("Follow a map pointer to the authorized DITA topic and lose it on withdrawa
   await nav(t.documents);
   await button(t.importCenter).press("Enter");
   await button(t.batchNew).click();
-  await label(t.pickZip).setInputFiles({
+  await label(t.pickArchive).setInputFiles({
     name: "Atlas.zip",
     mimeType: "application/zip",
     buffer: readFileSync(process.env.FILES_DIR + "/dita.zip"),

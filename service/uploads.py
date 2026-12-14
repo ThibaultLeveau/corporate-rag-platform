@@ -213,7 +213,10 @@ def verify(slot: Slot) -> None:
     if digest.digest() != slot.digest:
         raise Problem("checksum_mismatch", 422)
     if slot.archive_format and not slot.expanded:
-        if slot.archive_format == "zip" and not header.startswith(b"PK\x03\x04"):
+        if (slot.archive_format == "zip" and not header.startswith(b"PK\x03\x04")) or (
+            slot.archive_format in ("gz", "tar.gz", "tgz")
+            and not header.startswith(b"\x1f\x8b\x08")
+        ):
             raise Problem("invalid_file", 422)
         return
     signatures.validate_signature(file_type(slot.path), header, has_null=has_null)

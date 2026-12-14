@@ -1312,6 +1312,38 @@ def exercise(folder: Path) -> None:
     assert batch["items"][0]["state"] == "staged"
     assert run("cancel_import")["skipped"] == 1
     run("forget_import")
+    assert [
+        ext for rule in catalogue["archive_rules"] for ext in rule["extensions"]
+    ] == catalogue["archives"]
+    for name, kind in [
+        ("Atlas.tar", "tar"),
+        ("Atlas.tar.gz", "tar.gz"),
+        ("Atlas.tgz", "tgz"),
+        ("Notice.txt.gz", "gz"),
+    ]:
+        package = (Path(os.environ["FILES_DIR"]) / name).read_bytes()
+        source_path.write_bytes(package)
+        checksum = hashlib.sha256(package).hexdigest()
+        env.update(
+            REQUEST_ID=str(uuid4()),
+            ARCHIVE_NAME=name,
+            ARCHIVE_BYTES=str(len(package)),
+            ARCHIVE_SHA256=checksum,
+            PART_SHA256=checksum,
+        )
+        env["BATCH_ID"] = run("create_archive_import")["id"]
+        env["UPLOAD_ID"] = run("start_upload")["id"]
+        assert run("upload_part")["received_bytes"] == len(package)
+        assert run("complete_upload")["verified"]
+        result = run("expand_archive")
+        assert result["archive_format"] == kind and result["expanded"]
+        assert result["items"][0]["path"] == (
+            "Notice.txt" if kind == "gz" else "Équipe/Échéances.txt"
+        )
+        assert result["failed"] == (0 if kind == "gz" else 1)
+        run("cancel_import")
+        run("forget_import")
+        env.pop("UPLOAD_ID")
     # Synthetic map and topic in the same manifest, kept outside public files.
     package = (Path(os.environ["FILES_DIR"]) / "dita.zip").read_bytes()
     env.update(

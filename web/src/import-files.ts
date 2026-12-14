@@ -1,8 +1,16 @@
 import { Failure, type Model } from "./client";
-import { refusedExtensions } from "./contract";
+import { archiveExtensions, refusedExtensions } from "./contract";
+
+export function archiveExtension(path: string, allowed = archiveExtensions) {
+  const name = path.toLowerCase();
+  // Match compound extensions such as .tar.gz before a bare .gz.
+  return allowed
+    .filter((ext) => name.endsWith("." + ext))
+    .sort((a, b) => b.length - a.length)[0];
+}
 
 export type LocalFile = { file: File; path: string };
-export type LocalSet = { files: LocalFile[]; zip: boolean };
+export type LocalSet = { files: LocalFile[]; archive: boolean };
 export const maximumSize = 8388608;
 const binaryCap = 64 * 1024 ** 2;
 export type SelectionPolicy = Pick<
@@ -51,7 +59,7 @@ export function pastedImage(files: File[], paths: string[]): LocalSet {
   for (let n = 1; n <= 501; n++) {
     const path = "Capture-" + n + "." + type.toLowerCase();
     if (!taken.has(path.toLowerCase()))
-      return { files: [{ path, file }], zip: false };
+      return { files: [{ path, file }], archive: false };
   }
   throw new Failure("import_limit");
 }
@@ -73,9 +81,13 @@ export function evaluateFiles(selection: LocalSet, policy: SelectionPolicy) {
       continue;
     }
     const name = item.path.toLowerCase();
-    const extension = name.includes(".") ? name.split(".").pop() : "";
-    const allowed = selection.zip ? policy.archives : policy.formats;
-    const maximum = selection.zip
+    const extension = selection.archive
+      ? archiveExtension(name)
+      : name.includes(".")
+        ? name.split(".").pop()
+        : "";
+    const allowed = selection.archive ? policy.archives : policy.formats;
+    const maximum = selection.archive
       ? policy.archive_mib * 1024 ** 2
       : (extension && policy.large_formats.includes(extension)
           ? policy.limits.file_mib
@@ -104,7 +116,7 @@ export function evaluateFiles(selection: LocalSet, policy: SelectionPolicy) {
     hidden: omitted,
     invalid,
     size,
-    accepted: { files, zip: selection.zip },
+    accepted: { files, archive: selection.archive },
   };
 }
 
@@ -166,7 +178,8 @@ export function dropped(data: DataTransfer): Promise<LocalSet> {
   if (!entries.some((i) => i?.isDirectory)) {
     return Promise.resolve({
       files: asFiles(files),
-      zip: files.length === 1 && /\.zip$/i.test(files[0]?.name ?? ""),
+      archive:
+        files.length === 1 && Boolean(archiveExtension(files[0]?.name ?? "")),
     });
   }
   const output: LocalFile[] = [];
@@ -199,7 +212,7 @@ export function dropped(data: DataTransfer): Promise<LocalSet> {
   return (async () => {
     for (const entry of entries) await visit(entry, "", 0);
     if (!output.length) throw new Failure("invalid_file");
-    return { files: output, zip: false };
+    return { files: output, archive: false };
   })();
 }
 

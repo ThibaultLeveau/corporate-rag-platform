@@ -1437,7 +1437,7 @@
     "en": "Check available formats, limits and OCR languages before upload",
     "route": "GET /api/v1/organizations/{org_id}/ingestion/capabilities",
     "status": "200",
-    "output": "IngestionCapabilities · archive_mib, archives, formats, limits, max_characters, max_passages, native, ocr_languages, ocr_page_limit, refused",
+    "output": "IngestionCapabilities · archive_mib, archive_rules, archives, formats, limits, max_characters, max_passages, native, ocr_languages, ocr_page_limit, refused",
     "inputs": [
       {
         "name": "org_id",

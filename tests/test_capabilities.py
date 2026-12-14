@@ -52,7 +52,28 @@ def test_one_live_catalogue_for_files_and_parsers(operator: TestClient) -> None:
         for field in ("included", "excluded", "citation"):
             assert set(group[field]) == {"fr", "en"} and all(group[field].values())
         assert group["adapter"] and group["media_type"] and group["preview"]
-    assert live["archives"] == ["zip"] and live["native"] == ["article"]
+    assert live["archives"] == ["zip", "tar", "tar.gz", "tgz", "gz"] and live[
+        "native"
+    ] == ["article"]
+    rules = app.openapi()["paths"]["/api/v1/organizations/{org_id}" + PATH]["get"][
+        "x-archive-formats"
+    ]
+    assert live["archive_rules"] == rules
+    assert (
+        [ext for rule in rules for ext in rule["extensions"]]
+        == live["archives"]
+        == owner.get(org + "/imports").json()["archives"]
+    )
+    for rule in rules:
+        assert rule["max_ratio"] == (1 if rule["extensions"] == ["tar"] else 200)
+        assert (
+            rule["reader"]
+            and rule["media_type"]
+            and rule["preview"] == "entries"
+            and not rule["supports_ocr"]
+        )
+        for field in ("included", "excluded", "citation"):
+            assert set(rule[field]) == {"fr", "en"} and all(rule[field].values())
     assert live["refused"] == ["docm", "xlsm", "pptm"]
     assert live["max_characters"] == 160000 and live["max_passages"] == 1200
     assert "storage_mib" not in response.text and "provider" not in response.text

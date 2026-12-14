@@ -38,7 +38,9 @@ class Extracted:
     error: str | None
 
 
-def inspect(stream: BinaryIO, limits: quotas.BatchLimits) -> list[Extracted]:
+def inspect(
+    stream: BinaryIO, limits: quotas.BatchLimits, single_name: str | None
+) -> list[Extracted]:
     stream.seek(0)
     members: list[Extracted] = []
     left = limits.batch_mib * quotas.MIB
@@ -53,6 +55,10 @@ def inspect(stream: BinaryIO, limits: quotas.BatchLimits) -> list[Extracted]:
             raise ValueError
         left -= size
         name = stream.read(length).decode()
+        if single_name is not None:
+            if members or name != "entry":
+                raise ValueError
+            name = single_name
         offset = stream.tell()
         digest = hashlib.sha256()
         header = b""
@@ -84,7 +90,11 @@ def inspect(stream: BinaryIO, limits: quotas.BatchLimits) -> list[Extracted]:
 
 
 def read_container(
-    raw: originals.Stored, out: BinaryIO, kind: str, limits: quotas.BatchLimits
+    raw: originals.Stored,
+    out: BinaryIO,
+    kind: str,
+    limits: quotas.BatchLimits,
+    filename: str,
 ) -> list[Extracted]:
     with raw.open() as source:
         raw.authenticate(source)
@@ -116,7 +126,7 @@ def read_container(
                     ),
                     422,
                 )
-            return inspect(out, limits)
+            return inspect(out, limits, filename[:-3] if kind == "gz" else None)
         except subprocess.SubprocessError:
             raise Problem("parser_limit", 422) from None
         except (ValueError, struct.error):
@@ -251,7 +261,9 @@ def expand(db: Session, rights: Visibility, batch_id: UUID) -> manifest.BatchDet
     try:
         with tempfile.TemporaryFile() as output:
             try:
-                members = read_container(raw, output, batch.archive_format, limits)
+                members = read_container(
+                    raw, output, batch.archive_format, limits, batch.items[0].path
+                )
                 rows = manifest.prepare(
                     [manifest.Member(m.entry, None) for m in members], depth, limits
                 )

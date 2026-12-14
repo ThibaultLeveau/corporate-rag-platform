@@ -380,7 +380,7 @@ function CreateBatch({
       const files = await manifest(chosen.files, policy.limits);
       const first = files[0];
       const batch =
-        chosen.zip && first
+        chosen.archive && first
           ? await read(
               api.POST("/api/v1/organizations/{org_id}/imports/archives", {
                 params: selected,
