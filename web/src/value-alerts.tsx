@@ -2,11 +2,13 @@ import type { Model } from "./client";
 import { useText } from "./i18n";
 
 export function ValueAlerts({
+  parts,
   alerts,
   position,
   locked,
   choose,
 }: {
+  parts?: boolean;
   alerts: Model["ValueAlert"][];
   position: number;
   locked: boolean;
@@ -32,8 +34,8 @@ export function ValueAlerts({
           </option>
           {alerts.map((item) => (
             <option key={item.position} value={item.position}>
-              {t.page} {number(item.page)} · {t.passage} {number(item.position)}{" "}
-              · {number(item.confidence)} / 100
+              {parts ? t.logicalPart : t.page} {number(item.page)} · {t.passage}{" "}
+              {number(item.position)} · {number(item.confidence)} / 100
             </option>
           ))}
         </select>

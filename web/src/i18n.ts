@@ -70,6 +70,35 @@ export const fr = {
     "La file attend depuis plus de trois minutes ou le délai du traitement est dépassé. Si la situation persiste, contactez l’administrateur.",
   diagPassages: "Passages",
   diagChars: "Caractères",
+  logicalPart: "Partie",
+  illustration: "Illustration",
+  excludedPart: "Partie exclue de la recherche ·",
+  excludedParts: "Parties exclues de la recherche ·",
+  partialPartLimits:
+    "Les parties exclues restent dans l’original. Les réponses n’en tiennent pas compte.",
+  diagParts: "Parties avec texte",
+  partReport: "Rapport par partie",
+  partProgress: "Parties analysées",
+  partBlank: "Partie vide",
+  partNoData: "Aucune partie analysée pour cette version.",
+  partMeaning:
+    "Chaque illustration et chaque suite de blocs de texte forment une partie, dans l’ordre du document.",
+  formatPictures: "illustrations maximum",
+  readPictures: "Relire des illustrations",
+  pictureSelection: "Parties à relire",
+  pictureChoose:
+    "Choisissez les parties illustrées à relire. Le résultat reste privé pendant 24 h.",
+  pictureForceHint: "Relire toute la zone visible de l’illustration.",
+  pictureOffHint:
+    "Ignorer les illustrations choisies. Le texte du document sera conservé.",
+  pictureMissing:
+    "Aucun texte lisible. Cette partie sera exclue si vous appliquez la lecture.",
+  pictureReplace:
+    "La nouvelle lecture remplacera les corrections des parties choisies. L’historique sera conservé. Vérifiez la version avant de la publier.",
+  emptyPicture:
+    "Aucun passage à valider. Relancez la lecture des illustrations avant de publier.",
+  pictureDropped:
+    "Lecture écartée. Vous pouvez choisir d’autres illustrations.",
   diagPages: "Pages avec texte",
   diagSlides: "Diapositives avec texte",
   diagCells: "Passages de cellules",
@@ -1280,6 +1309,33 @@ export const en: typeof fr = {
     "The queue has been waiting over three minutes or processing has timed out. Contact your administrator if this persists.",
   diagPassages: "Passages",
   diagChars: "Characters",
+  logicalPart: "Part",
+  illustration: "Illustration",
+  excludedPart: "Part excluded from search ·",
+  excludedParts: "Parts excluded from search ·",
+  partialPartLimits:
+    "Excluded parts remain in the original file. Answers do not take them into account.",
+  diagParts: "Parts with text",
+  partReport: "Report by part",
+  partProgress: "Parts processed",
+  partBlank: "Empty part",
+  partNoData: "No parts processed for this version.",
+  partMeaning:
+    "Each picture and each run of text blocks forms a part, in document order.",
+  formatPictures: "pictures at most",
+  readPictures: "Reread pictures",
+  pictureSelection: "Parts to reread",
+  pictureChoose:
+    "Choose the parts with pictures to reread. Results stay private for 24 hours.",
+  pictureForceHint: "Reread the entire visible area of the picture.",
+  pictureOffHint: "Skip the selected pictures. The document text will be kept.",
+  pictureMissing:
+    "No readable text. This part will be excluded if you apply the reading.",
+  pictureReplace:
+    "The new reading will replace corrections in the selected parts. History will be kept. Review the version before publishing.",
+  emptyPicture:
+    "No passages to approve. Reread the pictures before publishing.",
+  pictureDropped: "Reading discarded. You can select other pictures.",
   diagPages: "Pages with text",
   diagSlides: "Slides with text",
   diagCells: "Cell passages",

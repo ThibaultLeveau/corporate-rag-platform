@@ -1,6 +1,7 @@
 import { CoverageNotice } from "./coverage";
 import { versionDetails } from "./client";
 import {
+  wordParts,
   acceptFiles,
   extension,
   FormatList,
@@ -649,6 +650,7 @@ export function Documents({
                             </small>
                             <CoverageNotice
                               compact
+                              parts={d.published_logical_parts}
                               pages={d.published_excluded_pages}
                             />
                             {!!d.tags?.length && (
@@ -1106,7 +1108,10 @@ function Details({
         <>
           {!browsing && (
             <>
-              <CoverageNotice pages={doc.published_excluded_pages} />
+              <CoverageNotice
+                parts={doc.published_logical_parts}
+                pages={doc.published_excluded_pages}
+              />
               <div className="row">
                 {doc.published && (
                   <FileLink
@@ -1233,7 +1238,11 @@ function Details({
                       {date(v.created)}
                       {v.preview_only ? " · " + t.previewOnly : ""}
                     </small>
-                    <CoverageNotice compact pages={v.excluded_pages} />
+                    <CoverageNotice
+                      compact
+                      parts={wordParts(versionDetails(v).format)}
+                      pages={v.excluded_pages}
+                    />
                     {!!v.ocr_count && (
                       <small>
                         {t.reviewCount} · {number(v.ocr_count)} ·{" "}
@@ -1421,7 +1430,10 @@ function Preview({
               restricted={doc.published_preview_only}
             />
           </div>
-          <CoverageNotice pages={doc.published_excluded_pages} />
+          <CoverageNotice
+            parts={doc.published_logical_parts}
+            pages={doc.published_excluded_pages}
+          />
           {doc.article && (
             <ArticleLink org={org} id={doc.id} version={doc.published} />
           )}

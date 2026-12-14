@@ -31,6 +31,16 @@ for (const scenario of [
     group: "visualkey",
     files: ["key"],
   },
+  {
+    title: "Verify an inline Word picture and preserve its logical part",
+    group: "visualdocx",
+    files: ["docx"],
+  },
+  {
+    title: "Verify an inline Writer picture and preserve its logical part",
+    group: "visualodt",
+    files: ["odt"],
+  },
 ] as const)
   test(scenario.title, async ({ page, request }, info) => {
     test.setTimeout(100000);
@@ -109,8 +119,12 @@ for (const scenario of [
     const user = await (await page.request.get("/api/v1/session")).json();
     let privateRegion = "";
     for (const [index, kind] of scenario.files.entries()) {
+      const word = kind === "docx" || kind === "odt";
+      const source = word
+        ? "Support Atlas · " + t.illustration + " 1 · " + t.logicalPart + " 2"
+        : t.slide + " 1 · " + t.slideBlock + " 2";
       const shared = kind !== "heic";
-      const presentation = kind !== "heic" && kind !== "gif";
+      const office = kind !== "heic" && kind !== "gif";
       const capture = (kind === "pptx" ? "slide" : kind) + "-capture";
       const title = "Atlas · " + kind.toUpperCase();
       await nav(t.documents);
@@ -119,6 +133,8 @@ for (const scenario of [
       await label(t.files).setInputFiles({
         name: title + "." + kind,
         mimeType: {
+          docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          odt: "application/vnd.oasis.opendocument.text",
           ppt: "application/vnd.ms-powerpoint",
           odp: "application/vnd.oasis.opendocument.presentation",
           pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -128,7 +144,7 @@ for (const scenario of [
         }[kind],
         buffer: readFileSync(
           process.env.FILES_DIR +
-            (presentation
+            (office
               ? "/capture." + kind
               : kind === "gif"
                 ? "/shift.gif"
@@ -146,27 +162,30 @@ for (const scenario of [
       await button(t.reviewOpen + " · " + title).press("Enter", {
         timeout: 24000,
       });
-      if (shared) await label(t.reviewJump).selectOption("2");
+      if (shared) await label(t.reviewJump).selectOption(word ? "3" : "2");
       await expect(label(t.reviewText)).toHaveValue("P1 sous 15 minutes");
       if (mobile) await button(t.reviewOriginal).press("Enter");
       const original = await visual();
       if (!original) throw new Error("Missing scan region");
-      expect(original).toMatch(shared ? /regions\/2$/ : /regions\/1$/);
+      expect(original).toMatch(
+        word ? /regions\/3$/ : shared ? /regions\/2$/ : /regions\/1$/,
+      );
       expect((await request.get(original)).status()).toBe(404);
       if (!shared) await screen("heif-review");
-      if (presentation) {
-        await expect(dialog).toContainText(
-          t.slide + " 1 · " + t.slideBlock + " 2",
-        );
+      if (office) {
+        await expect(dialog).toContainText(source);
         await screen(capture + "-review");
-        await button(t.readAgain).press("Enter");
+        await button(word ? t.readPictures : t.readAgain).press("Enter");
         const choices = page.locator(".rereadPages");
         await expect(choices.getByRole("checkbox")).toHaveCount(1);
         await expect(
-          choices.getByRole("checkbox", { name: t.slide + " 1", exact: true }),
+          choices.getByRole("checkbox", {
+            name: word ? t.logicalPart + " 2" : t.slide + " 1",
+            exact: true,
+          }),
         ).toBeFocused();
         await page.keyboard.press("Escape");
-        await expect(button(t.readAgain)).toBeFocused();
+        await expect(button(word ? t.readPictures : t.readAgain)).toBeFocused();
       }
       await button(t.reviewApprove).press("Enter");
       await expect(dialog).toContainText(t.reviewQuestion);
@@ -192,9 +211,7 @@ for (const scenario of [
         .press("Enter");
       await expect(dialog).toContainText(title);
       await expect(dialog).toContainText(
-        presentation
-          ? t.slide + " 1 · " + t.slideBlock + " 2"
-          : t.page + (shared ? " 3" : " 1"),
+        office ? source : t.page + (shared ? " 3" : " 1"),
       );
       await expect(dialog.locator("blockquote")).toHaveText(
         "P1 sous 15 minutes",
@@ -202,7 +219,7 @@ for (const scenario of [
       await expect(dialog).not.toContainText(/MASKED|SECRET|777|888|999/);
       if (shared) {
         expect(await visual()).toBe(original);
-        await screen(presentation ? capture + "-source" : "gif-source");
+        await screen(office ? capture + "-source" : "gif-source");
         privateRegion = original;
       } else {
         await expect(image).toHaveCount(0);

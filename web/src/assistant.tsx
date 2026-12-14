@@ -185,6 +185,7 @@ export function Assistant({
                 <CoverageNotice
                   key={source.document_id}
                   title={source.title + " · v" + number(source.version)}
+                  parts={source.logical_parts}
                   pages={source.excluded_pages}
                 />
               ))}

@@ -262,7 +262,10 @@ export function LinkedDocument({
                     version={first.version}
                   />
                 </div>
-                <CoverageNotice pages={first.excluded_pages} />
+                <CoverageNotice
+                  parts={first.logical_parts}
+                  pages={first.excluded_pages}
+                />
                 {first.article && (
                   <ArticleLink
                     org={{ id: orgId }}

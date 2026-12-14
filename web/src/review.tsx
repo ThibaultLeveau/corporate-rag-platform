@@ -22,7 +22,7 @@ import {
 import { Feedback, Loading, Modal, Confirm, type Close } from "./shared";
 import { useText } from "./i18n";
 import { useRefresh } from "./knowledge";
-import { CellEvidence, RegionImage, sourceLabel } from "./formats";
+import { wordParts, CellEvidence, RegionImage, sourceLabel } from "./formats";
 import { CorrectionHistory, reasons, type Reason } from "./corrections";
 import "./review.css";
 
@@ -198,6 +198,8 @@ export function Review({
 }) {
   const copy = useText();
   const { t, number } = copy;
+  const parts = wordParts(versionDetails(doc.latest).format);
+  const rereadLabel = parts ? t.readPictures : t.readAgain;
   const work = useWork();
   const [position, choose] = useState(1);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -301,7 +303,7 @@ export function Review({
             </strong>
             <br />
             {partial ? (
-              <CoverageNotice pages={decision.excluded_pages} />
+              <CoverageNotice parts={parts} pages={decision.excluded_pages} />
             ) : approve ? (
               t.reviewInfo
             ) : (
@@ -372,9 +374,10 @@ export function Review({
         </div>
         {result && passage && (
           <>
-            <CoverageNotice pages={result.excluded_pages} />
+            <CoverageNotice parts={parts} pages={result.excluded_pages} />
             {result.value_alerts?.length ? (
               <ValueAlerts
+                parts={parts}
                 alerts={result.value_alerts}
                 position={position}
                 locked={locked}
@@ -404,8 +407,8 @@ export function Review({
                   </option>
                   {result.priorities.map((item) => (
                     <option key={item.position} value={item.position}>
-                      {t.page} {number(item.page)} · {t.passage}{" "}
-                      {number(item.position)}
+                      {parts ? t.logicalPart : t.page} {number(item.page)} ·{" "}
+                      {t.passage} {number(item.position)}
                     </option>
                   ))}
                 </select>
@@ -575,7 +578,9 @@ export function Review({
         )}
         {result ? (
           <>
-            {result.total === 0 && <p>{t.emptyScan}</p>}
+            {result.total === 0 && (
+              <p>{parts ? t.emptyPicture : t.emptyScan}</p>
+            )}
             <Feedback work={work} />
             {!!result.physical_pages &&
               result.image_pages?.length !== 0 &&
@@ -591,18 +596,19 @@ export function Review({
                     onClick={() => openReread(result.revision)}
                   >
                     <ScanText />
-                    {comparing ? t.readCompare : t.readAgain}
+                    {comparing ? t.readCompare : rereadLabel}
                   </button>
                   {reread !== undefined &&
                     (reread !== result.revision ? (
                       <Modal
-                        title={t.readAgain}
+                        title={rereadLabel}
                         close={() => openReread(undefined)}
                       >
                         <p role="alert">{t.review_conflict}</p>
                       </Modal>
                     ) : result.recognition_id ? (
                       <ComparePages
+                        parts={parts}
                         path={path}
                         id={result.recognition_id}
                         empty={result.total === 0}
@@ -617,13 +623,16 @@ export function Review({
                             action === "apply"
                               ? "readApplied"
                               : result.total === 0
-                                ? "readDropped"
+                                ? parts
+                                  ? "pictureDropped"
+                                  : "readDropped"
                                 : "readKept",
                           );
                         }}
                       />
                     ) : (
                       <SelectPages
+                        parts={parts}
                         path={path}
                         title={doc.title}
                         review={result}

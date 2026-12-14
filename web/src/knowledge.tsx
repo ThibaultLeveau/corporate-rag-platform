@@ -317,7 +317,10 @@ export function Source({
               </small>
             </div>
           </div>
-          <CoverageNotice pages={source.excluded_pages} />
+          <CoverageNotice
+            parts={source.logical_parts}
+            pages={source.excluded_pages}
+          />
           <Passage value={source} orgId={org.id} illustrated />
           {source.article && (
             <ArticleLink

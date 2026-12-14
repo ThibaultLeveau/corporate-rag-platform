@@ -677,6 +677,34 @@ export const fr: Task[] = [
     fix: "Si seule la transcription est disponible, vérifiez auprès du contributeur si le document est en aperçu seul. Indiquez la version, la diapositive et le bloc pour signaler un écart.",
   },
   {
+    id: "docx-capture-source",
+    role: "member",
+    title: "Vérifier une illustration citée dans Word",
+    first:
+      "Dans Documents, cochez Atlas · DOCX, choisissez Interroger la sélection et demandez « Quel délai pour P1 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Sous Support Atlas, repérez Illustration 1 · Partie 2.",
+    caption:
+      "La ligne « P1 sous 15 minutes » correspond à la zone visible de la capture. La partie 2 vient après le titre et l’introduction.",
+    result:
+      "Vérifiez les chiffres avec Agrandir la zone. La position suit l’ordre du contenu et peut différer du numéro de page imprimé.",
+    fix: "Si l’image est absente, l’aperçu seul peut limiter la source au texte. Signalez au contributeur la version, la section et le numéro d’illustration.",
+  },
+  {
+    id: "odt-capture-source",
+    role: "member",
+    title: "Vérifier une illustration citée dans Writer",
+    first:
+      "Dans Documents, cochez Atlas · ODT, choisissez Interroger la sélection et demandez « Quel délai pour P1 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Sous Support Atlas, repérez Illustration 1 · Partie 2.",
+    caption:
+      "La ligne « P1 sous 15 minutes » correspond à la zone visible de la capture. La partie 2 vient après le titre et l’introduction.",
+    result:
+      "Vérifiez les chiffres avec Agrandir la zone. La position suit l’ordre du contenu et peut différer du numéro de page imprimé.",
+    fix: "Si l’image est absente, l’aperçu seul peut limiter la source au texte. Signalez au contributeur la version, la section et le numéro d’illustration.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Contrôler le tableau cité dans une présentation",
@@ -1073,6 +1101,34 @@ export const fr: Task[] = [
     result:
       "Au besoin, corrigez le délai, puis choisissez Valider la version et confirmez. Relire des pages propose ici la première diapositive.",
     fix: "Si le fichier est refusé, intégrez une image PNG ou JPEG sans effet ni retouche. Pour un masque complexe, exportez les pages utiles en PDF et vérifiez le résultat.",
+  },
+  {
+    id: "docx-capture-review",
+    role: "contributor",
+    title: "Relire une capture intégrée à Word",
+    first:
+      "Dans Documents, importez le DOCX. Choisissez Aperçu seul si les zones rognées ou les commentaires doivent rester privés.",
+    second:
+      "Si les scans sont à vérifier, choisissez Vérifier le texte pour Atlas · DOCX, puis le passage 3. Comparez Zone d’origine et Texte reconnu. Utilisez les onglets sur mobile.",
+    caption:
+      "La partie 2 correspond à l’illustration. Les deux premiers passages appartiennent à la partie 1 et le dernier à la partie 3.",
+    result:
+      "Si nécessaire, choisissez Relire des illustrations, cochez Partie 2 et lancez la lecture. Comparez les résultats, corrigez le délai, puis choisissez Valider la version et confirmez.",
+    fix: "En cas de refus, intégrez un PNG ou JPEG aligné sur le texte, sans rotation, ou vérifiez puis envoyez un PDF.",
+  },
+  {
+    id: "odt-capture-review",
+    role: "contributor",
+    title: "Relire une capture intégrée à Writer",
+    first:
+      "Dans Documents, importez le fichier ODT. Choisissez Aperçu seul si les zones rognées ou les commentaires doivent rester privés.",
+    second:
+      "Si les scans sont à vérifier, choisissez Vérifier le texte pour Atlas · ODT, puis le passage 3. Comparez Zone d’origine et Texte reconnu. Utilisez les onglets sur mobile.",
+    caption:
+      "La partie 2 correspond à l’illustration. Les deux premiers passages appartiennent à la partie 1 et le dernier à la partie 3.",
+    result:
+      "Si nécessaire, choisissez Relire des illustrations, cochez Partie 2 et lancez la lecture. Comparez les résultats, corrigez le délai, puis choisissez Valider la version et confirmez.",
+    fix: "En cas de refus, intégrez un PNG ou JPEG ancré comme caractère, sans rotation, ou vérifiez puis envoyez un PDF.",
   },
   {
     id: "heif-review",
@@ -2648,6 +2704,34 @@ export const en: Task[] = [
     fix: "If you can only see the transcript, ask the contributor if the file is preview only. Provide the version, slide and block to report an issue.",
   },
   {
+    id: "docx-capture-source",
+    role: "member",
+    title: "Check a cited Word picture",
+    first:
+      "In Documents, select Atlas · DOCX, choose Ask about selection and ask “P1 response time?”",
+    second:
+      "Choose Open source 1. Look for Illustration 1 · Part 2 under Support Atlas.",
+    caption:
+      "The line “P1 sous 15 minutes” matches the visible area of the screenshot. Part 2 follows the heading and introduction.",
+    result:
+      "Use Enlarge region to check the digits. The part number follows reading order and may differ from the printed page number.",
+    fix: "If the picture is missing, preview only may restrict the source to text. Tell the contributor the version, section and illustration number.",
+  },
+  {
+    id: "odt-capture-source",
+    role: "member",
+    title: "Check a cited Writer picture",
+    first:
+      "In Documents, select Atlas · ODT, choose Ask about selection and ask “P1 response time?”",
+    second:
+      "Choose Open source 1. Look for Illustration 1 · Part 2 under Support Atlas.",
+    caption:
+      "The line “P1 sous 15 minutes” matches the visible area of the screenshot. Part 2 follows the heading and introduction.",
+    result:
+      "Use Enlarge region to check the digits. The part number follows reading order and may differ from the printed page number.",
+    fix: "If the picture is missing, preview only may restrict the source to text. Tell the contributor the version, section and illustration number.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Check a table cited in a presentation",
@@ -3040,6 +3124,34 @@ export const en: Task[] = [
     result:
       "Correct the response time if necessary, choose Approve version and confirm. Reread pages offers the first slide here.",
     fix: "If the file is rejected, embed a plain PNG or JPEG with no effects or edits. For a complex mask, export the relevant slides as a PDF and check the result.",
+  },
+  {
+    id: "docx-capture-review",
+    role: "contributor",
+    title: "Review an embedded Word screenshot",
+    first:
+      "In Documents, upload the DOCX. Choose Preview only to keep cropped areas or comments private.",
+    second:
+      "If scans require review, choose Review text for Atlas · DOCX and select passage 3. Compare Original region with Recognized text. Use the tabs on mobile.",
+    caption:
+      "Part 2 contains the picture. The first two passages belong to part 1 and the final one to part 3.",
+    result:
+      "If needed, choose Reread pictures, select Part 2 and start reading. Compare the results, correct the delay, then choose Approve version and confirm.",
+    fix: "If the file is rejected, embed a PNG or JPEG in line with text without rotation or upload a verified PDF.",
+  },
+  {
+    id: "odt-capture-review",
+    role: "contributor",
+    title: "Review an embedded Writer screenshot",
+    first:
+      "In Documents, upload the ODT. Choose Preview only to keep cropped areas or comments private.",
+    second:
+      "If scans require review, choose Review text for Atlas · ODT and select passage 3. Compare Original region with Recognized text. Use the tabs on mobile.",
+    caption:
+      "Part 2 contains the picture. The first two passages belong to part 1 and the final one to part 3.",
+    result:
+      "If needed, choose Reread pictures, select Part 2 and start reading. Compare the results, correct the delay, then choose Approve version and confirm.",
+    fix: "If the file is rejected, embed a PNG or JPEG anchored as a character without rotation or upload a verified PDF.",
   },
   {
     id: "heif-review",

@@ -16,6 +16,10 @@ const names = {
 } as const satisfies Record<Model["FormatRule"]["group"], keyof Messages>;
 const rules: readonly Model["FormatRule"][] = documentFormats;
 const supported = rules.flatMap((rule) => rule.extensions);
+export function wordParts(format: string | undefined) {
+  return format === "docx" || format === "odt";
+}
+
 export const pageFormats: ReadonlySet<string> = new Set(
   rules.filter((rule) => rule.supports_ocr).flatMap((rule) => rule.extensions),
 );
@@ -175,7 +179,8 @@ function FormatSheet({
                   <dt>{t.formatOCR}</dt>
                   <dd>
                     {policy.ocr_languages.join(" + ").toUpperCase()} ·{" "}
-                    {number(policy.ocr_page_limit)} {t.formatPages}
+                    {number(policy.ocr_page_limit)}{" "}
+                    {wordParts(selected) ? t.formatPictures : t.formatPages}
                   </dd>
                 </div>
               )}
@@ -227,6 +232,15 @@ export function sourceLabel(
   { t, number }: ReturnType<typeof useText>,
 ) {
   const loc = value.location;
+  if (loc?.kind === "region" && loc.illustration)
+    return [
+      value.section,
+      t.illustration + " " + number(loc.illustration),
+      value.page ? t.logicalPart + " " + number(value.page) : undefined,
+      loc.corrected ? t.reviewCorrected : undefined,
+    ]
+      .filter(Boolean)
+      .join(" · ");
   if (loc?.kind === "section") {
     return [
       loc.path.join(" › "),

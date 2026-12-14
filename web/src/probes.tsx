@@ -171,7 +171,10 @@ export function SearchChecks({
             <h3>
               {doc.title} · v{number(doc.published ?? 0)}
             </h3>
-            <CoverageNotice pages={doc.published_excluded_pages} />
+            <CoverageNotice
+              parts={doc.published_logical_parts}
+              pages={doc.published_excluded_pages}
+            />
             {changed ? (
               <p role="alert" className="error">
                 {t.probeChanged}. {t.probeChangeHint}
