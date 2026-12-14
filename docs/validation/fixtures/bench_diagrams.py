@@ -14,6 +14,7 @@ settings = {
     "support.svg": (5, 1, "fr-escalation"),
     "support.drawio": (8, 2, "response"),
     "compact.drawio": (8, 2, "response"),
+    "support.vsdx": (6, 2, "5"),
 }
 expected, page, shape = settings[name]
 source = Path("/evidence", name).read_bytes()
@@ -30,7 +31,8 @@ for _ in range(20):
     if fmt == "svg":
         assert 0.53 < region.left < 0.58 and 0.85 < region.right < 0.94
     else:
-        assert labels[3].page == 1 and "45 minutes" in labels[3].body
+        other = labels[expected // 2 - 1]
+        assert other.page == 1 and "45 minutes" in other.body
         assert 0.48 < region.left < 0.54 and 0.86 < region.right < 0.94
     assert "SECRET" not in str(labels)
 

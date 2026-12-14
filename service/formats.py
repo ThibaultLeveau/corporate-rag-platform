@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 FileType = Literal[
     "svg",
     "drawio",
+    "vsdx",
     "pdf",
     "docx",
     "doc",
@@ -95,6 +96,7 @@ class FormatRule(Coverage):
     adapter: Literal[
         "svg",
         "drawio",
+        "visio",
         "pdf",
         "ooxml",
         "ppt",
@@ -298,6 +300,28 @@ LINES = Coverage(
 
 
 RULES = (
+    FormatRule(
+        extensions=("vsdx",),
+        group="diagram",
+        adapter="visio",
+        media_type="application/vnd.ms-visio.drawing",
+        container="package",
+        preview="region",
+        dependencies=("defusedxml", "pillow", "resvg_py"),
+        supports_ocr=False,
+        included=describe(
+            "Visio, jusqu’à 64 pages. Libellés latins des formes simples, groupes et gabarits internes avec valeurs enregistrées. Aperçu PNG avec la police Inter.",
+            "Visio, up to 64 pages. Latin labels on basic shapes, groups and internal masters with stored values. PNG preview using Inter.",
+        ),
+        excluded=describe(
+            "Calques masqués, texte caché et pages de fond exclus. Macros, liens externes, champs dynamiques et tracés complexes refusés. Exportez en PDF si nécessaire.",
+            "Hidden layers, hidden text and background pages excluded. Macros, external links, dynamic fields and complex paths rejected. Export to PDF if needed.",
+        ),
+        citation=describe(
+            "Page, identifiant de forme Visio et zone surlignée.",
+            "Page, Visio shape ID and highlighted region.",
+        ),
+    ),
     FormatRule(
         extensions=("drawio",),
         group="diagram",

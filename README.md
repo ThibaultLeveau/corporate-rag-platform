@@ -406,7 +406,11 @@ Les [deux encodages Draw.io](docs/validation/drawio-fr.md) doivent restituer la 
 
 The [two Draw.io encodings](docs/validation/drawio-en.md) must show the same `response` shape ID on two pages with different values. Check passage 8 and page 2 with `make check`. Apply 0061 offline as for 0060 to withdraw earlier XML readings of drawings. A Draw.io version, attachment or waiting or staged item prevents downgrade. After use restore paired volumes with the earlier images and isolate affected readings.
 
+Pour un [dessin Visio](docs/validation/visio-fr.md), contrôler la page et la forme dans l’aperçu PNG. Conserver les valeurs des formules dans le VSDX. Exporter les tracés complexes en PDF. Avant 0062, arrêter API et workers et sauvegarder base et fichiers ensemble. Un VSDX conservé ou en attente bloque le retour à 0061. Après utilisation, restaurer cette sauvegarde avec les images précédentes.
+
 Pour vérifier les [tarifs numérisés](docs/validation/pdf-scans-fr.md), lancez `make check`. Dans `scan-tables.pdf`, vérifiez les deux pages, les alertes et la cellule B2 du tableau 2 en page 2 avant et après validation. Les guides couvrent la correction des libellés et la relecture privée. Alignez API et workers et sauvegardez base et fichiers ensemble avant mise à jour.
+
+For a [Visio drawing](docs/validation/visio-en.md), check the page and shape in the PNG preview. Keep stored formula values in the VSDX. Export complex paths as PDF. Before 0062, stop API and workers and back up the database and files together. A retained or pending VSDX blocks rollback to 0061. After use, restore that backup with the previous images.
 
 To verify [scanned prices](docs/validation/pdf-scans-en.md), run `make check`. In `scan-tables.pdf`, check both pages, alerts and cell B2 in table 2 on page 2 before and after approval. The guides cover label corrections and private review copies. Align API and worker versions and back up the database and files together before updating.
 

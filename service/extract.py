@@ -158,6 +158,10 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
                 from service import numbers
 
                 yield from numbers.workbook(archive)
+            elif adapter == "visio":
+                from service import visio
+
+                yield from visio.chunks(archive)
             elif adapter == "epub":
                 from service import epub
 
@@ -230,6 +234,10 @@ def image_preview(
     *,
     enhanced: bool = False,
 ) -> bytes:
+    if fmt == "vsdx" and isinstance(data, bytes) and not enhanced:
+        from service import visio
+
+        return visio.preview(data, number, region)
     if fmt == "drawio" and isinstance(data, bytes) and not enhanced:
         from service import drawio
 

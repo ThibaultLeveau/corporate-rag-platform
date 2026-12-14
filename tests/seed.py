@@ -117,6 +117,8 @@ def seed() -> None:
                 "desktop.pdfscans",
                 "mobile.drawio",
                 "desktop.drawio",
+                "mobile.visio",
+                "desktop.visio",
                 "mobile.flow",
                 "desktop.flow",
                 "mobile.pdffields",

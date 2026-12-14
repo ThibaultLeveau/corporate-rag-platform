@@ -2510,6 +2510,7 @@
             "enum": [
               "svg",
               "drawio",
+              "vsdx",
               "pdf",
               "docx",
               "doc",
@@ -3853,6 +3854,7 @@
             "enum": [
               "svg",
               "drawio",
+              "visio",
               "pdf",
               "ooxml",
               "ppt",
@@ -3909,6 +3911,7 @@
               "enum": [
                 "svg",
                 "drawio",
+                "vsdx",
                 "pdf",
                 "docx",
                 "doc",
@@ -6782,6 +6785,7 @@
             "enum": [
               "svg",
               "drawio",
+              "vsdx",
               "pdf",
               "docx",
               "doc",
@@ -6907,6 +6911,7 @@
             "enum": [
               "svg",
               "drawio",
+              "vsdx",
               "pdf",
               "docx",
               "doc",
@@ -9420,6 +9425,7 @@
             "enum": [
               "svg",
               "drawio",
+              "vsdx",
               "pdf",
               "docx",
               "doc",
@@ -9837,6 +9843,7 @@
             "enum": [
               "svg",
               "drawio",
+              "vsdx",
               "pdf",
               "docx",
               "doc",
@@ -18262,6 +18269,7 @@
                   "enum": [
                     "svg",
                     "drawio",
+                    "vsdx",
                     "pdf",
                     "docx",
                     "doc",
@@ -30523,6 +30531,34 @@
         "summary": "Ingestion Capabilities",
         "x-document-formats": [
           {
+            "adapter": "visio",
+            "citation": {
+              "en": "Page, Visio shape ID and highlighted region.",
+              "fr": "Page, identifiant de forme Visio et zone surlign\u00e9e."
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml",
+              "pillow",
+              "resvg_py"
+            ],
+            "excluded": {
+              "en": "Hidden layers, hidden text and background pages excluded. Macros, external links, dynamic fields and complex paths rejected. Export to PDF if needed.",
+              "fr": "Calques masqu\u00e9s, texte cach\u00e9 et pages de fond exclus. Macros, liens externes, champs dynamiques et trac\u00e9s complexes refus\u00e9s. Exportez en PDF si n\u00e9cessaire."
+            },
+            "extensions": [
+              "vsdx"
+            ],
+            "group": "diagram",
+            "included": {
+              "en": "Visio, up to 64 pages. Latin labels on basic shapes, groups and internal masters with stored values. PNG preview using Inter.",
+              "fr": "Visio, jusqu\u2019\u00e0 64 pages. Libell\u00e9s latins des formes simples, groupes et gabarits internes avec valeurs enregistr\u00e9es. Aper\u00e7u PNG avec la police Inter."
+            },
+            "media_type": "application/vnd.ms-visio.drawing",
+            "preview": "region",
+            "supports_ocr": false
+          },
+          {
             "adapter": "drawio",
             "citation": {
               "en": "Page, Draw.io cell ID and highlighted region.",
@@ -32347,6 +32383,7 @@
                   "enum": [
                     "svg",
                     "drawio",
+                    "vsdx",
                     "pdf",
                     "docx",
                     "doc",

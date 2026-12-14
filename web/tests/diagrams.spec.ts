@@ -25,6 +25,17 @@ for (const drawing of [
     x: 0.7,
     y: 0.56,
   },
+  {
+    format: "vsdx",
+    title: "Atlas · VSDX",
+    account: "visio",
+    mime: "application/vnd.ms-visio.drawing",
+    page: 2,
+    shape: "5",
+    position: 6,
+    x: 0.7,
+    y: 0.56,
+  },
 ]) {
   test(
     "Verify a diagram label on the static page and zoom to the correct decision · " +

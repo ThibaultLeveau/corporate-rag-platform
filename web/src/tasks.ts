@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "diagram-vsdx",
+    role: "member",
+    title: "Vérifier la page et la forme dans Visio",
+    first:
+      "Dans Documents, cochez Atlas · VSDX. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1. Repérez Page 2 · Forme 5 et vérifiez le libellé sous Atlas / Support · FR.",
+    caption:
+      "La forme 5 indique 15 minutes en France. Sur la première page, la forme 5 indique 45 minutes en Belgique.",
+    result:
+      "Choisissez Agrandir la zone pour lire le délai dans son contexte. Pour retrouver la même forme, conservez la version et le numéro de page avec son identifiant.",
+    fix: "Si l’aperçu est réservé, vérifiez le texte cité. Si un champ ou une forme manque, demandez au contributeur un export PDF vérifié.",
+  },
+  {
     id: "diagram-drawio",
     role: "member",
     title: "Comparer deux pages Draw.io",
@@ -2642,6 +2656,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "diagram-vsdx",
+    role: "member",
+    title: "Check the page and shape in Visio",
+    first:
+      "In Documents select Atlas · VSDX. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1. Find Page 2 · Shape 5 and check the label under Atlas / Support · FR.",
+    caption:
+      "Shape 5 gives 15 minutes for France. On the first page, shape 5 gives 45 minutes for Belgium.",
+    result:
+      "Choose Enlarge region to read the response time in context. Keep the version and page number with the shape ID to find it again.",
+    fix: "If the preview is restricted, check the quoted text. If a field or shape is missing, ask the contributor for a verified PDF export.",
   },
   {
     id: "diagram-drawio",
