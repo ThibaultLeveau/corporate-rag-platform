@@ -551,6 +551,34 @@ export const fr: Task[] = [
     fix: "Vérifiez que le texte est visible sur la diapositive. Les images seules et les notes n’apportent pas de preuve textuelle dans une présentation.",
   },
   {
+    id: "slide-table",
+    role: "member",
+    title: "Contrôler le tableau cité dans une présentation",
+    first:
+      "Dans Documents, cochez Atlas · PPTX, puis choisissez Interroger la sélection. Demandez « Quel est le tarif Pro France 2026 ? ».",
+    second:
+      "Ouvrez Consulter la source 1 puis Voir la ligne. Vérifiez le numéro de diapositive, le bloc et la cellule B2.",
+    caption:
+      "Diapositive 3, bloc 3. La ligne Pro France affiche 149 € HT pour 12 mois.",
+    result:
+      "Vous voyez les valeurs du même tableau PPTX ou ODP. Une diapositive masquée conserve sa place dans la numérotation.",
+    fix: "Si le montant diffère, vérifiez l’offre et le numéro du bloc. Plusieurs tableaux peuvent avoir une cellule B2.",
+  },
+  {
+    id: "slide-recovery",
+    role: "contributor",
+    title: "Relire une présentation retirée",
+    first:
+      "Si la fiche signale un ancien aperçu PPTX ou ODP, ouvrez Versions. Vérifiez que vous êtes autorisé à republier le contenu de cette version.",
+    second:
+      "Sélectionnez Relire l’original sur la version concernée. Vérifiez le titre et confirmez avec Relire l’original.",
+    caption:
+      "La relecture crée une version avec les contrôles de visibilité mis à jour.",
+    result:
+      "Dans Traitement, suivez la nouvelle version. Interrogez-la une fois publiée pour obtenir de nouvelles citations. Les anciennes restent indisponibles.",
+    fix: "Sans commande de relecture, remplacez le fichier par une copie vérifiée. Pour une pièce jointe, l’auteur doit rouvrir l’article, vérifier la pièce ou la renvoyer puis republier.",
+  },
+  {
     id: "topic-source",
     role: "member",
     title: "Vérifier les étapes d’une procédure DITA",
@@ -2297,6 +2325,34 @@ export const en: Task[] = [
     result:
       "Numbers follow presentation order. Speaker notes are excluded. For code and log files, the location gives the line numbers.",
     fix: "Check that the text is visible on the slide. Images alone and presenter notes do not supply text evidence in a presentation.",
+  },
+  {
+    id: "slide-table",
+    role: "member",
+    title: "Check a table cited in a presentation",
+    first:
+      "In Documents, check Atlas · PPTX, then choose Ask about selection. Ask “What is the Pro France price for 2026?”",
+    second:
+      "Choose Open source 1, then View row. Check the slide number, block and cell B2.",
+    caption:
+      "Slide 3, block 3. The Pro France row shows 149 € HT for 12 months.",
+    result:
+      "You see values from the same PPTX or ODP table. A hidden slide keeps its place in the numbering.",
+    fix: "If the amount differs, check the plan and block number. Several tables can have a cell B2.",
+  },
+  {
+    id: "slide-recovery",
+    role: "contributor",
+    title: "Read a withdrawn presentation again",
+    first:
+      "If a document reports an old PPTX or ODP preview, open Versions. Check that you are authorized to republish this version’s content.",
+    second:
+      "Select Read original again for the affected version. Check the title, then confirm with Read original again.",
+    caption:
+      "Reading the file again creates a version with updated visibility checks.",
+    result:
+      "Track the new version in Processing. Once published, ask about it for fresh citations. Previous citations remain unavailable.",
+    fix: "If the action is unavailable, replace the file with a verified copy. For an attachment, the author needs to reopen the article, check or resend the file and publish again.",
   },
   {
     id: "topic-source",

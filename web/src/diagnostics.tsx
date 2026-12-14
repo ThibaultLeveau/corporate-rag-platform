@@ -67,6 +67,8 @@ function CellReport({
           <div
             key={JSON.stringify([
               issue.attachment_id,
+              issue.slide,
+              issue.block,
               issue.sheet,
               issue.table,
               issue.address,
@@ -78,7 +80,14 @@ function CellReport({
                   {files?.[issue.attachment_id] ?? issue.attachment_id}
                 </small>
               )}
-              {[issue.sheet, issue.table, issue.address]
+              {[
+                issue.slide ? t.slide + " " + number(issue.slide) : issue.sheet,
+                issue.block
+                  ? t.slideBlock + " " + number(issue.block)
+                  : undefined,
+                issue.table,
+                issue.address,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </dt>

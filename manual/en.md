@@ -244,6 +244,20 @@ Migration 0018 adds four formats to versions. The isolated parser still enforces
 <!-- excel -->
 ## Excel and Numbers workbooks
 
+**Presentations and migration 0052.** Before migration, pause writes, the API and workers. Take a consistent backup of the database and originals. Count ODP and PPTX documents and attachments in an isolated copy. An old preview can include a slide hidden through its page style or a zero-width column. Recipients of earlier answers could have seen it. Review authorized access records and use the internal privacy procedure if necessary.
+
+```sql
+SELECT state, count(*) FROM versions WHERE format IN ('odp','pptx') GROUP BY state;
+SELECT draft_id IS NULL AS sealed, downloadable, count(*) FROM article_attachments
+ WHERE lower(filename) LIKE ANY(ARRAY['%.odp','%.pptx']) GROUP BY 1,2;
+```
+
+Run `alembic upgrade head`, restart services on matching code and check health. The migration withdraws ODP and PPTX versions already published or prepared for review, including archived releases and articles with an ODP or PPTX attachment. Identities, files and relationships remain in the database and on the private volume. Dependent conversations lose access to these answers. The new extraction profile invalidates presentation checkpoints. Check `SELECT error, count(*) FROM versions WHERE error LIKE 'presentation_%' GROUP BY error`.
+
+For `presentation_review`, a contributor chooses **Versions** and **Read original again** to create a new version. This verifies the digest and uses none of the old passages. For `presentation_reupload`, replace the file. For an article, the author needs a current grant to reopen a draft. Attachments with retained originals are processed again. Resend the others. Verify the preview and publish again. Check that the hidden slide and notes are absent. An old citation remains inaccessible after publication. Rollback to 0051 is blocked with presentation data. Restore both backups and matching previous images offline. Keep access closed while sensitive old extracts remain available.
+
+The reader follows internal PPTX relationships and shape order. For ODP it checks page styles, inherited styles and hidden layers. It follows an explicit navigation order if valid. An ambiguous reference is rejected. Physical numbers include skipped slides. Cells use slide and block numbers to restrict the row lookup. Speaker notes, comments and non-text objects stay out of the index. Animation and overlapping shapes are not interpreted. Never cover a secret with another graphic. Limits are 8 MiB per file, 300 slides and 32 nested group levels.
+
 **Numbers and migration 0051.** Pause writes, back up the database and originals together, run `alembic upgrade head`, then restart the API and worker on matching versions. Check health and the registry, then import `tests/data/atlas.numbers` in isolation. Ask for the France Pro price for 2026. Verify 149 € in D12 of the France table and a row A12:F12 without column C or the Belgian price. Running `alembic downgrade 0050` refuses versions, article attachments or outstanding imports of this type. In that case restore both backups and their matching images in a new instance and verify permissions again.
 
 The reader follows the active document’s sheets and tables. It skips hidden sheets, hidden rows and columns, comments and previews. Each table starts at A1. The passage and row must match on sheet, table, attachment, version, document and organization. Storage v5 cells use saved results without executing formulas. Dates and common units are normalized. Custom or conditional formatting is not reproduced. Never rely on formatting to hide sensitive data. Publish a redacted export or restrict original access with preview only.
