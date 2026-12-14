@@ -459,6 +459,7 @@ export function Diagnostic({
   const [coverage, showCoverage] = useState(false);
   const [recover, resume] = useState<Model["ReadingRecovery"]>();
   const [copyKey, prepare] = useState<string>();
+  const [retryKey] = useState(() => crypto.randomUUID());
   const [inspect, showBlocks] = useState(false);
   const work = useWork();
   const path = { org_id: org.id, document_id: doc };
@@ -476,7 +477,11 @@ export function Diagnostic({
   const retry = async () => {
     await read(
       api.POST("/api/v1/organizations/{org_id}/documents/{document_id}/retry", {
-        params: { path, query: { expected_latest: version } },
+        params: {
+          path,
+          header: { "Idempotency-Key": retryKey },
+          query: { expected_latest: version },
+        },
       }),
     );
     finish();

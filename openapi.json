@@ -19708,6 +19708,25 @@
               "title": "Org Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version.",
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -22046,6 +22065,25 @@
               ],
               "title": "Expected Latest"
             }
+          },
+          {
+            "description": "Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version.",
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "responses": {
@@ -22408,6 +22446,25 @@
               "format": "uuid",
               "title": "Document Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version.",
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -25607,6 +25664,25 @@
               "minimum": 1,
               "title": "Version",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version.",
+              "title": "Idempotency-Key"
             }
           }
         ],

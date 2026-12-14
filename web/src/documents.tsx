@@ -993,7 +993,14 @@ function Details({
   ];
   const [report, diagnose] = useState<number>();
   const [note, annotate] = useState<number>();
-  const [withdrawn, recover] = useState<{ version: number; latest: number }>();
+  const [withdrawn, recover] = useState<{
+    version: number;
+    latest: number;
+    key: string;
+  }>();
+  const retryKey = useRef<{ version: number; key: string } | undefined>(
+    undefined,
+  );
   const [comparison, compare] = useState<{
     version: number;
     against?: number;
@@ -1047,6 +1054,7 @@ function Details({
               {
                 params: {
                   path: { ...path(org, doc).path, version: withdrawn.version },
+                  header: { "Idempotency-Key": withdrawn.key },
                 },
                 body: { expected_latest: withdrawn.latest },
               },
@@ -1172,12 +1180,20 @@ function Details({
                         className="primary"
                         onClick={() =>
                           work.run(async () => {
+                            if (retryKey.current?.version !== doc.latest.number)
+                              retryKey.current = {
+                                version: doc.latest.number,
+                                key: crypto.randomUUID(),
+                              };
                             await read(
                               api.POST(
                                 "/api/v1/organizations/{org_id}/documents/{document_id}/retry",
                                 {
                                   params: {
                                     ...path(org, doc),
+                                    header: {
+                                      "Idempotency-Key": retryKey.current.key,
+                                    },
                                     query: {
                                       expected_latest: doc.latest.number,
                                     },
@@ -1304,6 +1320,7 @@ function Details({
                           className="link"
                           onClick={() =>
                             recover({
+                              key: crypto.randomUUID(),
                               version: v.number,
                               latest: doc.latest.number,
                             })
@@ -1586,6 +1603,10 @@ function UploadDialog({
   const locked = !!(doc?.published_preview_only || doc?.latest.preview_only);
   const [restricted, restrict] = useState(false);
   const [outcomes, update] = useState<Record<number, string>>({});
+  // Each selection has its own intent. Nothing survives closing this dialog.
+  const receipts = useRef(new WeakMap<File, { target: string; key: string }>());
+  const uncertain = Object.values(outcomes).includes("unavailable");
+  const fixed = uncertain || Object.values(outcomes).includes("pending");
   const [busy, setBusy] = useState(false);
   const rejected = Object.values(outcomes).filter(
     (status) => status !== "pending" && status !== "queued",
@@ -1604,17 +1625,28 @@ function UploadDialog({
           ...(await upload(file)),
           preview_only: restricted || locked,
         };
+        const target = JSON.stringify([
+          org.id,
+          doc?.id,
+          folder?.id,
+          audience,
+          body.preview_only,
+        ]);
+        const prior = receipts.current.get(file);
+        const key = prior?.target === target ? prior.key : crypto.randomUUID();
+        receipts.current.set(file, { target, key });
+        const header = { "Idempotency-Key": key };
         if (doc)
           await read(
             api.POST(
               "/api/v1/organizations/{org_id}/documents/{document_id}/versions",
-              { params: path(org, doc), body },
+              { params: { ...path(org, doc), header }, body },
             ),
           );
         else
           await read(
             api.POST(site, {
-              params: { path: { org_id: org.id } },
+              params: { path: { org_id: org.id }, header },
               body: {
                 ...body,
                 ...scopeOf(audience),
@@ -1651,12 +1683,7 @@ function UploadDialog({
             value={audience}
             change={choose}
             publishing
-            disabled={
-              !!doc ||
-              !!folder ||
-              busy ||
-              Object.values(outcomes).includes("pending")
-            }
+            disabled={!!doc || !!folder || busy || fixed}
           />
         </div>
         {folder && (
@@ -1678,7 +1705,7 @@ function UploadDialog({
             aria-label={t.files}
             type="file"
             required={!files.length}
-            disabled={busy}
+            disabled={busy || uncertain}
             multiple={!doc}
             accept={
               policy
@@ -1731,7 +1758,9 @@ function UploadDialog({
                     <small role="status">{t.queued}</small>
                   ) : status ? (
                     <small role="alert" className="error">
-                      {message(t, status)}
+                      {status === "unavailable"
+                        ? t.uploadUnconfirmed
+                        : message(t, status)}
                     </small>
                   ) : null}
                 </div>
@@ -1743,9 +1772,7 @@ function UploadDialog({
           <OriginalPolicy
             restricted={restricted || locked}
             change={restrict}
-            disabled={
-              busy || locked || Object.values(outcomes).includes("pending")
-            }
+            disabled={busy || locked || fixed}
           />
         )}
         <Actions

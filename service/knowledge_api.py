@@ -26,6 +26,7 @@ from service import (
     corrections,
     diagnostics,
     dita_links,
+    document_requests,
     draft_comparison,
     embeddings,
     filing,
@@ -78,6 +79,15 @@ DIAGNOSTIC_TRACKING = "Diagnostic for the accepted document version. Stop on rea
 CHECK_TRACKING = "Private search check. Poll while pending or running. Results are hit, miss, changed or failed."
 
 
+SubmissionKey = Annotated[
+    UUID | None,
+    Header(
+        alias="Idempotency-Key",
+        description="Reuse this UUID for one identical request by the same actor in this organization and operation. A changed request conflicts. Location identifies the accepted version.",
+    ),
+]
+
+
 def accepted(description: str) -> dict[int | str, dict[str, object]]:
     return {
         202: {
@@ -111,6 +121,22 @@ def track_version(
         response,
         f"/api/v1/organizations/{org_id}/documents/{document_id}/versions/{number}/diagnostic",
     )
+
+
+def submit_document(
+    db: Db,
+    org_id: UUID,
+    user: User,
+    response: Response,
+    key: UUID | None,
+    request: document_requests.Submission,
+) -> s.Document:
+    identity.limit("upload:" + str(user.id), 30)
+    job = document_requests.submit(
+        db, visibility(db, org_id, user, lock=True), key, request
+    )
+    track_version(response, org_id, job.document.id, job.version)
+    return job.document
 
 
 def track_check(
@@ -631,12 +657,14 @@ def set_document_language(
 
 @router.post(docs, status_code=202, responses=accepted(DIAGNOSTIC_TRACKING))
 def upload_document(
-    org_id: UUID, response: Response, data: s.Publication, db: Db, user: User
+    org_id: UUID,
+    response: Response,
+    data: s.Publication,
+    db: Db,
+    user: User,
+    key: SubmissionKey = None,
 ) -> s.Document:
-    identity.limit("upload:" + str(user.id), 30)
-    document = imports.direct(db, visibility(db, org_id, user, lock=True), data)
-    track_version(response, org_id, document.id, document.latest.number)
-    return document
+    return submit_document(db, org_id, user, response, key, data)
 
 
 @router.get(doc)
@@ -804,17 +832,16 @@ def restore_version(
     data: s.RestoreVersion,
     db: Db,
     user: User,
+    key: SubmissionKey = None,
 ) -> s.Document:
-    identity.limit("upload:" + str(user.id), 30)
-    document = versioning.restore(
+    return submit_document(
         db,
-        visibility(db, org_id, user, lock=True),
-        document_id,
-        version,
-        data.expected_latest,
+        org_id,
+        user,
+        response,
+        key,
+        document_requests.Restore(document_id, version, data.expected_latest),
     )
-    track_version(response, org_id, document.id, document.latest.number)
-    return document
 
 
 @router.post(
@@ -827,13 +854,11 @@ def replace_document(
     data: s.Upload,
     db: Db,
     user: User,
+    key: SubmissionKey = None,
 ) -> s.Document:
-    identity.limit("upload:" + str(user.id), 30)
-    document = imports.direct(
-        db, visibility(db, org_id, user, lock=True), data, document_id
+    return submit_document(
+        db, org_id, user, response, key, document_requests.Replace(document_id, data)
     )
-    track_version(response, org_id, document.id, document.latest.number)
-    return document
 
 
 @router.post(doc + "/retry", status_code=202, responses=accepted(DIAGNOSTIC_TRACKING))
@@ -844,16 +869,16 @@ def retry_index(
     db: Db,
     user: User,
     expected_latest: Annotated[int | None, Query(ge=1, le=2147483647)] = None,
+    key: SubmissionKey = None,
 ) -> s.Document:
-    identity.limit("upload:" + str(user.id), 30)
-    document = library.retry(
+    return submit_document(
         db,
-        visibility(db, org_id, user, lock=True),
-        document_id,
-        expected_latest=expected_latest,
+        org_id,
+        user,
+        response,
+        key,
+        document_requests.Retry(document_id, expected_latest),
     )
-    track_version(response, org_id, document.id, document.latest.number)
-    return document
 
 
 COVERAGE_HEADER = {
