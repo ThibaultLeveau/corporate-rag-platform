@@ -126,8 +126,19 @@ test("Steward assignment, version review, expiry in an open session and explicit
     .fill("2032-03-01T09:00");
   await confirm(t.policyConfirm).focus();
   await capture("review-confirm");
+  const confirmations: string[] = [];
+  await page.route("**/maintenance/confirm", async (route) => {
+    confirmations.push(route.request().headers()["idempotency-key"] ?? "");
+    if (confirmations.length > 1) return route.continue();
+    expect((await route.fetch()).status()).toBe(200);
+    await route.abort("connectionreset");
+  });
   await page.keyboard.press("Enter");
+  await expect(page.getByText(t.deliveryUnknown)).toBeVisible();
+  await confirm(t.policyConfirm).press("Enter");
   await expect(page.getByText(t.policyReviewed)).toBeVisible();
+  expect(confirmations[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(confirmations).toEqual([confirmations[0], confirmations[0]]);
   await expect(row).toContainText(t.policyCurrent);
   await row.click();
   await button(t.policyNow).click();

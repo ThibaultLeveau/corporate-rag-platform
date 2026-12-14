@@ -90,6 +90,10 @@ For a 202, the cURL example saves headers in `$OUT.headers`. Use a private direc
 
 ### Versions et restauration / Versions and restoration
 
+**0082.** Si une correction, une décision de relecture ou une confirmation de révision reste sans réponse, recommencez dans la même fenêtre sans changement. Pour l’API, conservez la même `Idempotency-Key` par décision. Après le premier reçu de revue, le retour à 0081 exige les images et volumes de sa sauvegarde.
+
+**0082.** If a correction, review decision or review confirmation receives no response, retry in the same dialog without making changes. With the API, reuse the same `Idempotency-Key` for one decision. After the first review receipt, returning to 0081 requires the matching images and backup volumes.
+
 **0080.** En cas de coupure pendant **Importer** ou **Remplacer le fichier**, gardez la fenêtre et les fichiers sélectionnés. Choisissez **Renvoyer**. Après fermeture, vérifiez l’historique avant de recommencer. Avec l’API, conservez la même `Idempotency-Key` pour retrouver le diagnostic du premier envoi dans `Location`. Pour revenir en arrière après le premier reçu, restaurez ensemble la base, les fichiers et les images de 0079.
 
 **0080.** If the connection drops during **Upload** or **Replace file**, keep the dialog and file selection open. Choose **Retry uploads**. If you closed the dialog, check history before starting over. With the API, reuse the same `Idempotency-Key` to recover the original diagnostic in `Location`. To roll back after the first receipt, restore database, files and images from 0079 together.

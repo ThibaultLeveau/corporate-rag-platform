@@ -16,6 +16,7 @@ import {
   read,
   useLoad,
   useWork,
+  useRequestKey,
   type Model,
   type Org,
 } from "./client";
@@ -214,6 +215,7 @@ export function Review({
   const [draft, edit] = useState<Edit>();
   const [original, showOriginal] = useState(false);
   const [decision, decide] = useState<Decision>();
+  const submitReview = useRequestKey();
   const [reread, openReread] = useState<number>();
   const [discard, askDiscard] = useState(false);
   const path = {
@@ -260,17 +262,15 @@ export function Review({
   }
   async function save() {
     if (!draft?.reason) return;
-    await read(
-      api.POST(reviews, {
-        params: { path },
-        body: {
-          action: "correct",
-          revision: draft.revision,
-          position,
-          body: draft.text,
-          reason: draft.reason,
-        },
-      }),
+    const body: Model["ReviewAction"] = {
+      action: "correct",
+      revision: draft.revision,
+      position,
+      body: draft.text,
+      reason: draft.reason,
+    };
+    await submitReview("correction", { path, body }, (header) =>
+      read(api.POST(reviews, { params: { path, header }, body })),
     );
     edit(undefined);
     state.reload();
@@ -320,7 +320,11 @@ export function Review({
           </>
         }
         submit={async () => {
-          await read(api.POST(reviews, { params: { path }, body: decision }));
+          await submitReview("decision", { path, decision }, (header) =>
+            read(
+              api.POST(reviews, { params: { path, header }, body: decision }),
+            ),
+          );
           finish(approve);
         }}
       />
@@ -557,7 +561,7 @@ export function Review({
                           !draft?.text.trim() ||
                           !draft.reason ||
                           work.busy ||
-                          conflict ||
+                          (conflict && work.error !== "deliveryUnknown") ||
                           comparing
                         }
                         onClick={() => work.run(save)}

@@ -15,6 +15,8 @@ import {
   read,
   useLoad,
   useWork,
+  useRequestKey,
+  Failure,
   params,
   type Model,
   type Org,
@@ -353,6 +355,8 @@ function Settings({
   >();
   const [next, setNext] = useState(item.due ? "" : asInput(item.review_at));
   const work = useWork();
+  const confirmReview = useRequestKey();
+  const [recovering, resume] = useState(false);
   const revision = item.revision;
   const params = { path: target };
   const stale =
@@ -364,7 +368,10 @@ function Settings({
     item.steward?.id !== owner?.id ||
     instant(review, item.review_at) !== item.review_at ||
     instant(until, item.expires_at) !== item.expires_at;
-  const dismiss = () => show(undefined);
+  const dismiss = () => {
+    resume(false);
+    show(undefined);
+  };
   const save = async () => {
     await read(
       api.PUT(policy, {
@@ -507,7 +514,10 @@ function Settings({
         />
       )}
       {action === "confirm" &&
-        !stale &&
+        (!stale ||
+          (recovering &&
+            item.published === current.published &&
+            item.steward?.id === current.steward?.id)) &&
         current.can_confirm &&
         item.published && (
           <Confirm
@@ -533,19 +543,30 @@ function Settings({
             }
             submit={async () => {
               if (!item.published) return;
-              await read(
-                api.POST(
-                  "/api/v1/organizations/{org_id}/documents/{document_id}/maintenance/confirm",
-                  {
-                    params,
-                    body: {
-                      revision,
-                      expected_version: item.published,
-                      review_at: instant(next, item.review_at),
-                    },
-                  },
-                ),
-              );
+              const body = {
+                revision,
+                expected_version: item.published,
+                review_at: instant(next, item.review_at),
+              };
+              try {
+                await confirmReview("confirm", { target, body }, (header) =>
+                  read(
+                    api.POST(
+                      "/api/v1/organizations/{org_id}/documents/{document_id}/maintenance/confirm",
+                      {
+                        params: { ...params, header },
+                        body,
+                      },
+                    ),
+                  ),
+                );
+              } catch (error) {
+                resume(
+                  error instanceof Failure &&
+                    error.message === "deliveryUnknown",
+                );
+                throw error;
+              }
               done("policyReviewed");
             }}
           />

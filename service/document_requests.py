@@ -1,4 +1,4 @@
-"""Replay file submissions under the organization lock, without retaining payloads."""
+"""Replay document submissions and review decisions under the organization lock, without retaining payloads."""
 
 import hashlib
 import json
@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import imports, library, versioning
+from service import imports, library, maintenance, review, versioning
 from service import schemas as s
 from service.errors import Problem
 from service.visibility import Visibility
@@ -33,7 +33,20 @@ class Retry:
     expected: int | None
 
 
-type Submission = s.Publication | Replace | Restore | Retry
+@dataclass(frozen=True)
+class Decision:
+    document: UUID
+    version: int
+    action: s.ReviewAction
+
+
+type Submission = s.Publication | Replace | Restore | Retry | Decision
+
+
+def decision_hash(
+    doc: UUID, number: int, body: s.ReviewAction | maintenance.ConfirmReview
+) -> bytes:
+    return hashlib.sha256(f"{doc}/{number}/{body.model_dump_json()}".encode()).digest()
 
 
 @dataclass(frozen=True)
@@ -63,6 +76,10 @@ def identify(request: Submission) -> tuple[str, bytes]:
     if isinstance(request, Restore):
         payload = f"{request.document}/{request.version}/{request.expected}"
         return "restore", hashlib.sha256(payload.encode()).digest()
+    if isinstance(request, Decision):
+        return "review", decision_hash(
+            request.document, request.version, request.action
+        )
     payload = f"{request.document}/{request.expected}"
     return "retry", hashlib.sha256(payload.encode()).digest()
 
@@ -76,7 +93,42 @@ def execute(db: Session, rights: Visibility, request: Submission) -> s.Document:
         return versioning.restore(
             db, rights, request.document, request.version, request.expected
         )
+    if isinstance(request, Decision):
+        return review.decide(
+            db, rights, request.document, request.version, request.action
+        )
     return library.retry(db, rights, request.document, expected_latest=request.expected)
+
+
+@dataclass(frozen=True)
+class Request:
+    org: UUID
+    actor: UUID
+    operation: str
+    key: UUID
+
+    def previous(self, db: Session) -> tuple[UUID, int, bytes] | None:
+        prior = db.execute(
+            text("""SELECT r.document_id,r.version,r.fingerprint,d.first_visible
+            FROM document_requests r
+            LEFT JOIN documents d ON (d.org_id,d.id)=(r.org_id,r.document_id)
+            WHERE r.org_id=:org AND r.user_id=:actor AND r.operation=:operation
+              AND r.request_id=:key"""),
+            vars(self),
+        ).one_or_none()
+        if prior is None:
+            return None
+        if prior.first_visible is None or prior.version < prior.first_visible:
+            raise Problem()
+        return prior.document_id, prior.version, prior.fingerprint
+
+    def record(self, db: Session, doc: UUID, number: int, digest: bytes) -> None:
+        db.execute(
+            text("""INSERT INTO document_requests(org_id,user_id,operation,request_id,
+            document_id,version,fingerprint)
+            VALUES(:org,:actor,:operation,:key,:doc,:number,:digest)"""),
+            {**vars(self), "doc": doc, "number": number, "digest": digest},
+        )
 
 
 def submit(
@@ -88,40 +140,41 @@ def submit(
         document = execute(db, rights, request)
         return Accepted(document, document.latest.number)
     operation, digest = identify(request)
-    params = {
-        "org": rights.org,
-        "user": rights.user,
-        "operation": operation,
-        "key": key,
-    }
-    prior = db.execute(
-        text("""SELECT r.document_id,r.version,r.fingerprint,d.first_visible
-        FROM document_requests r
-        LEFT JOIN documents d ON (d.org_id,d.id)=(r.org_id,r.document_id)
-        WHERE r.org_id=:org AND r.user_id=:user AND r.operation=:operation
-          AND r.request_id=:key"""),
-        params,
-    ).one_or_none()
-    if prior is not None:
-        if prior.first_visible is None or prior.version < prior.first_visible:
-            raise Problem()
-        current = library.document(db, rights, prior.document_id)
+    receipt = Request(rights.org, rights.user, operation, key)
+    if saved := receipt.previous(db):
+        doc, number, previous = saved
+        current = library.document(db, rights, doc)
         if not current.editable:
             raise Problem()
-        if prior.fingerprint != digest:
+        if previous != digest:
             raise Problem("conflict", 409)
-        return Accepted(current, prior.version)
-
+        return Accepted(current, number)
     document = execute(db, rights, request)
-    db.execute(
-        text("""INSERT INTO document_requests(org_id,user_id,operation,request_id,
-        document_id,version,fingerprint)
-        VALUES(:org,:user,:operation,:key,:doc,:number,:digest)"""),
-        {
-            **params,
-            "doc": document.id,
-            "number": document.latest.number,
-            "digest": digest,
-        },
-    )
+    receipt.record(db, document.id, document.latest.number, digest)
     return Accepted(document, document.latest.number)
+
+
+def confirm(
+    db: Session,
+    rights: Visibility,
+    key: UUID | None,
+    doc: UUID,
+    data: maintenance.ConfirmReview,
+) -> maintenance.Policy:
+    if key is None:
+        return maintenance.confirm(db, rights, doc, data)
+    receipt = Request(rights.org, rights.user, "confirm", key)
+    digest = decision_hash(doc, data.expected_version, data)
+    if saved := receipt.previous(db):
+        ident, number, previous = saved
+        # The previous steward may still be a contributor. Check responsibility
+        # and the currently published edition before comparing the request.
+        current, _ = maintenance.details(db, rights, ident)
+        if not current.can_confirm or current.published != number:
+            raise Problem()
+        if previous != digest:
+            raise Problem("conflict", 409)
+        return current
+    result = maintenance.confirm(db, rights, doc, data)
+    receipt.record(db, doc, data.expected_version, digest)
+    return result

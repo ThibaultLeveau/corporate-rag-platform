@@ -2677,6 +2677,12 @@
         "required": true
       },
       {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
         "name": "action",
         "source": "body",
         "type": "string",
@@ -2726,7 +2732,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{revision:(env.REVIEW_REVISION|tonumber)} + (if env.REVIEW_ACTION==\"correct\" then {action:\"correct\",position:(env.POSITION|tonumber),body:env.CORRECTION_TEXT,reason:env.CORRECTION_REASON} elif env.REVIEW_ACTION==\"approve\" and (env.CORRECTION_TEXT|not) then {action:\"approve\"} + (if env.EXCLUDED_PAGES then {excluded_pages:(env.EXCLUDED_PAGES|fromjson)} else {} end) else error(\"REVIEW_ACTION\") end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{revision:(env.REVIEW_REVISION|tonumber)} + (if env.REVIEW_ACTION==\"correct\" then {action:\"correct\",position:(env.POSITION|tonumber),body:env.CORRECTION_TEXT,reason:env.CORRECTION_REASON} elif env.REVIEW_ACTION==\"approve\" and (env.CORRECTION_TEXT|not) then {action:\"approve\"} + (if env.EXCLUDED_PAGES then {excluded_pages:(env.EXCLUDED_PAGES|fromjson)} else {} end) else error(\"REVIEW_ACTION\") end)' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/versions/$VERSION/review\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "start_recognition",
@@ -4847,6 +4853,12 @@
         "required": true
       },
       {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
         "name": "expected_version",
         "source": "body",
         "type": "integer",
@@ -4878,7 +4890,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{revision:(env.POLICY_REVISION|tonumber),expected_version:(env.VERSION|tonumber),review_at:\"2098-06-01T10:00:00Z\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/maintenance/confirm\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{revision:(env.POLICY_REVISION|tonumber),expected_version:(env.VERSION|tonumber),review_at:\"2098-06-01T10:00:00Z\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/maintenance/confirm\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "expire_document",

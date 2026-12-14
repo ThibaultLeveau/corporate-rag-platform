@@ -175,8 +175,23 @@ test("Review scans before indexing, compare with the original and open a protect
   await expect(dialog.getByRole("alert")).toBeVisible();
   await expect(label(t.reviewText)).toHaveValue("Incident P1 : 15 minutes.");
   await page.unroute("**/versions/*/review");
+  const decisions: string[] = [];
+  await page.route("**/versions/*/review", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    decisions.push(route.request().headers()["idempotency-key"] ?? "");
+    if (decisions.length !== 1) return route.continue();
+    expect((await route.fetch()).status()).toBe(200);
+    await route.abort("connectionreset");
+  });
+  await button(t.reviewSave).press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText(t.deliveryUnknown);
+  await expect(label(t.reviewText)).toHaveValue("Incident P1 : 15 minutes.");
+  await button(t.reviewSave).focus();
+  await screen("correction-recovery");
   await button(t.reviewSave).press("Enter");
   await expect(dialog.getByText(t.reviewSaved)).toBeVisible();
+  expect(decisions[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(decisions).toEqual([decisions[0], decisions[0]]);
   await expect(
     dialog.getByText(t.reviewCorrected, { exact: true }),
   ).toBeVisible();
@@ -212,6 +227,9 @@ test("Review scans before indexing, compare with the original and open a protect
   await expect(page.locator(".docRow .green")).toHaveCount(1, {
     timeout: 15000,
   });
+  expect(decisions[2]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(decisions[2]).not.toBe(decisions[0]);
+  await page.unroute("**/versions/*/review");
   await button(t.importCenter).press("Enter");
   await button(t.monitor).press("Enter");
   await page

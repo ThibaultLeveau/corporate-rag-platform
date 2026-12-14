@@ -1126,6 +1126,8 @@ def generate() -> None:
             "create_folder",
             "create_search_check",
             "run_search_check",
+            "submit_review",
+            "confirm_review",
             "upload_document",
             "replace_document",
             "retry_index",

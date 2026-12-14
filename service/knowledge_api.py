@@ -80,6 +80,15 @@ DIAGNOSTIC_TRACKING = "Diagnostic for the accepted document version. Stop on rea
 CHECK_TRACKING = "Private search check. Poll while pending or running. Results are hit, miss, changed or failed."
 
 
+DecisionKey = Annotated[
+    UUID | None,
+    Header(
+        alias="Idempotency-Key",
+        description="Reuse this UUID to recover the current result for the same decision. Changes to the target, revision or decision conflict.",
+    ),
+]
+
+
 LibraryKey = Annotated[
     UUID | None,
     Header(
@@ -1323,11 +1332,15 @@ def submit_review(
     data: s.ReviewAction,
     db: Db,
     user: User,
+    key: DecisionKey = None,
 ) -> s.Document:
     identity.limit("review:" + str(user.id), 90)
-    return review.decide(
-        db, visibility(db, org_id, user, lock=True), document_id, version, data
-    )
+    return document_requests.submit(
+        db,
+        visibility(db, org_id, user, lock=True),
+        key,
+        document_requests.Decision(document_id, version, data),
+    ).document
 
 
 PNG: dict[int | str, dict[str, object]] = {
@@ -2033,10 +2046,15 @@ def schedule_maintenance(
 
 @router.post(policy + "/confirm")
 def confirm_review(
-    org_id: UUID, document_id: UUID, data: maintenance.ConfirmReview, db: Db, user: User
+    org_id: UUID,
+    document_id: UUID,
+    data: maintenance.ConfirmReview,
+    db: Db,
+    user: User,
+    key: DecisionKey = None,
 ) -> maintenance.Policy:
-    return maintenance.confirm(
-        db, visibility(db, org_id, user, lock=True), document_id, data
+    return document_requests.confirm(
+        db, visibility(db, org_id, user, lock=True), key, document_id, data
     )
 
 

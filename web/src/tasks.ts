@@ -251,6 +251,19 @@ export const fr: Task[] = [
     fix: "Si la page est illisible, choisissez Refuser et confirmez, puis remplacez le fichier. En cas de conflit, copiez votre texte, puis choisissez Annuler la modification et comparez la dernière révision.",
   },
   {
+    id: "correction-recovery",
+    role: "contributor",
+    title: "Retrouver une correction après une coupure",
+    first:
+      "Si Réponse non reçue apparaît dans Vérifier le texte, gardez la fenêtre ouverte. Vérifiez le passage, le texte saisi et le motif choisi.",
+    second:
+      "Sans modifier la saisie, choisissez à nouveau Enregistrer la correction. Ouvrez ensuite Historique des corrections et comparez Avant et Après.",
+    caption: "Le passage 2 et son motif restent visibles après la coupure",
+    result:
+      "Une seule correction figure dans l’historique pour cette demande. Vous pouvez poursuivre la relecture.",
+    fix: "Si une autre révision est affichée, comparez le dernier texte et l’historique avant de proposer une nouvelle modification. Ne validez la version qu’après relecture.",
+  },
+  {
     id: "correction-history",
     role: "contributor",
     title: "Retrouver l’origine d’une correction",
@@ -2161,7 +2174,7 @@ export const fr: Task[] = [
     caption: "La confirmation concerne uniquement la version 1 de la procédure",
     result:
       "La fiche garde la dernière révision, sa date et la version vérifiée. La publication d’une autre version nécessite sa propre vérification. La date d’expiration reste inchangée.",
-    fix: "Si le contenu a changé, utilisez Actualiser la fiche puis relisez la version publiée. Si des modifications sont en cours, enregistrez-les avant de confirmer.",
+    fix: "Si la réponse manque, confirmez à nouveau dans la même fenêtre sans changer la date. Si le contenu a changé, utilisez Actualiser la fiche puis relisez la version publiée. Si des modifications sont en cours, enregistrez-les avant de confirmer.",
   },
   {
     id: "review-expire",
@@ -2867,6 +2880,19 @@ export const en: Task[] = [
     result:
       "The approved text is indexed. The original stays intact. The previous publication stays available until indexing finishes.",
     fix: "If the page is illegible, choose Reject and confirm, then replace the file. If there is a conflict, copy your text, choose Discard edit and compare with the latest revision.",
+  },
+  {
+    id: "correction-recovery",
+    role: "contributor",
+    title: "Recover a correction after a disconnect",
+    first:
+      "If No response received appears in Review text, keep the dialog open. Check the passage, your text and the selected reason.",
+    second:
+      "Without changing your input, select Save correction again. Then open Correction history and compare Before and After.",
+    caption: "Passage 2 and its reason remain visible after a disconnect",
+    result:
+      "The history shows a single correction for this request. You can continue reviewing.",
+    fix: "If a different revision appears, compare the latest text and history before making a new edit. Complete your review before approving the version.",
   },
   {
     id: "correction-history",
@@ -4757,7 +4783,7 @@ export const en: Task[] = [
     caption: "The confirmation applies only to version 1 of the procedure",
     result:
       "Details retain the last review, date and checked version. A different publication needs its own review. The expiry date stays unchanged.",
-    fix: "If the content changed, select Reload details and read the published version again. Save any pending changes before confirming.",
+    fix: "If you receive no response, confirm again in the same dialog without changing the date. If the content changed, select Reload details and read the published version again. Save any pending changes before confirming.",
   },
   {
     id: "review-expire",
