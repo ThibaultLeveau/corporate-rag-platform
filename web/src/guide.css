@@ -268,3 +268,136 @@
     font-size: 12px;
   }
 }
+.operationInfo {
+  border-block: 1px solid var(--line);
+  padding-block: 18px;
+  display: grid;
+  gap: 8px;
+}
+.operationInfo .guideType {
+  margin-top: 10px;
+  color: var(--muted);
+}
+.operationInfo a {
+  justify-self: start;
+}
+.mapFilters,
+.mapPages {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mapFilters select {
+  width: auto;
+  min-height: 38px;
+}
+.mapFilters .search,
+.mapFilters input {
+  min-width: 0;
+  width: 100%;
+}
+.mapPages {
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.mapPages span {
+  margin-right: auto;
+}
+.mapPages button {
+  padding: 6px;
+  min-width: 38px;
+}
+.mapPages button:disabled {
+  cursor: default;
+}
+.actionMap {
+  width: 100%;
+  text-align: left;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.actionMap th,
+.actionMap td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.actionMap thead th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 550;
+  background: #f6f9fa;
+}
+.actionMap thead th:first-child {
+  width: 39%;
+}
+.actionMap thead th:nth-child(2) {
+  width: 34%;
+}
+.actionMap tbody th {
+  font-weight: 550;
+}
+.actionMap tbody tr:hover,
+.actionMap tbody tr:focus-within {
+  background: #f7f9fa;
+}
+.actionMap small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.actionMap a {
+  display: inline-block;
+  text-decoration: none;
+}
+.actionMap a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 1070px) {
+  .actionMap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .actionMap tbody {
+    display: block;
+  }
+  .actionMap tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    border-top: 1px solid var(--line);
+    padding-block: 12px;
+  }
+  .actionMap td,
+  .actionMap th {
+    border: none;
+    padding: 0;
+  }
+  .actionMap td:last-child {
+    display: flex;
+    gap: 4px 12px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .actionMap a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 540px) {
+  .mapFilters .search {
+    flex-basis: 100%;
+  }
+  .mapFilters select {
+    width: 100%;
+  }
+}

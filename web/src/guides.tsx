@@ -11,6 +11,8 @@ import { Brand } from "./status";
 import { type Lang, Language, useText } from "./i18n";
 import { fr, en, type Task } from "./tasks";
 import { SearchBox } from "./shared";
+import { normalize } from "./guide-search";
+import { InterfaceMap, OperationInfo, initialMap } from "./guide-map";
 import operations from "./reference.json";
 import { documentFormats } from "./contract";
 import "./guide.css";
@@ -675,6 +677,12 @@ export ORG_ID=$(jq -r '.selected' "$OUT")`,
       ],
     },
     {
+      id: "guide-interface",
+      title: s.interfaceMap,
+      sections: [{ text: [s.mapText] }],
+      links: [],
+    },
+    {
       id: "guide-transfer-python",
       title: c.transferExample.title,
       sections: [
@@ -1109,10 +1117,6 @@ type Chapter = {
   method?: string;
 };
 
-function normalize(text: string) {
-  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-}
-
 function apiChapters(lang: Lang, guides: Topic[]): Chapter[] {
   const labels = referenceText[lang],
     groups = new Map(Object.entries(labels.operationGroups));
@@ -1134,6 +1138,7 @@ function apiChapters(lang: Lang, guides: Topic[]): Chapter[] {
       // list on every endpoint would drown out that explanation.
       terms: [
         op.id,
+        op.operationId,
         op.route,
         ...op.inputs.map((field) => field.name),
         op.output,
@@ -1148,6 +1153,7 @@ function Book({ api }: { api: boolean }) {
   const { lang, t, number } = useText(),
     c = copy[lang],
     tasks = lang === "fr" ? fr : en;
+  const [map, filterMap] = useState(initialMap);
   const [query, search] = useState(""),
     [hash, change] = useState(location.hash.slice(1));
   useEffect(() => {
@@ -1308,6 +1314,7 @@ function Book({ api }: { api: boolean }) {
                   {op.status} · {op.output}
                 </code>
                 {op.status === "202" && <JobTracking operation={op} />}
+                <OperationInfo operation={op} />
                 <h3>{c.errors}</h3>
                 <p>
                   {op.errors.join(", ")} ·{" "}
@@ -1328,6 +1335,8 @@ function Book({ api }: { api: boolean }) {
                     ))}
                 </ul>
               </>
+            ) : topic?.id === "guide-interface" ? (
+              <InterfaceMap role={role} filter={map} update={filterMap} />
             ) : (
               topic && <TopicPage topic={topic} />
             )

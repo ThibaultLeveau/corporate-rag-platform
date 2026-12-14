@@ -203,6 +203,10 @@ Lancez ensuite `make example-article` pour exécuter [le scénario de publicatio
 
 Then run `make example-article` to execute the [publication scenario](examples/article.py) on a fresh isolated stack using the same ports. Check the concurrent edit conflict, retention of both paragraphs, the change from 15 to 5 minutes, comparison and immediate denial for the reader removed from the team. The [Python guide](http://127.0.0.1:8417/docs/api?lang=en#guide-article-python) describes the steps covered by `make check` and `make check-examples`.
 
+Dans [Interface et API](http://127.0.0.1:8417/docs/api?lang=fr#guide-interface), recherchez **Envoyer la question**, puis ouvrez `ask`. Vérifiez l’identifiant OpenAPI, le rôle et la condition de reprise. Le filtre **API uniquement** isole les opérations sans commande dans l’application. Les appels automatiques incluent les images lues par le navigateur.
+
+In [Interface and API](http://127.0.0.1:8417/docs/api?lang=en#guide-interface), search for **Send question** and open `ask`. Check the OpenAPI identifier, role and retry condition. **API only** filters to operations without a corresponding application control. Automatic calls include images loaded by the browser.
+
 Le [guide API](http://127.0.0.1:8417/docs/api?lang=fr#setup) relie les opérations à des rubriques pratiques. Recherchez `document_ids /answers` pour voir la différence entre le chemin de la requête, les paramètres d’URL et le corps JSON. Une modification de route exige de régénérer la référence avec `make contract`, de relier l’opération à son guide et de contrôler les exemples avec `make check`.
 
 The [API guide](http://127.0.0.1:8417/docs/api?lang=en#setup) links operations to practical guides. Search for `document_ids /answers` to distinguish the request path, URL parameters and JSON body. When changing a route, regenerate the reference with `make contract`, link the operation to its guide and verify the examples with `make check`.
