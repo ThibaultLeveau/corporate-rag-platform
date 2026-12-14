@@ -8,9 +8,10 @@ from struct import unpack
 from zipfile import ZipFile
 
 from service import numbers, slides
-from service.blocks import Chunk
 from service.iwork import Archive, Message
+from service.iwork_images import Media
 from service.sheet_issues import SheetIssues
+from service.slide_images import FULL, Bounds, Layout, Shape, intersection
 
 
 def scalar(data: Message, key: int) -> float:
@@ -44,6 +45,15 @@ def visible(drawable: Message, parent: int, bounds: tuple[float, float] | None) 
         w = h = hypot(w, h)
         x, y = x - w / 2, y - h / 2
     return x < bounds[0] and y < bounds[1] and x + w > 0 and y + h > 0
+
+
+def position(drawable: Message, canvas: tuple[float, float]) -> Bounds | None:
+    geometry = drawable.child(1)
+    if geometry.number(4, 0) or geometry.number(3, 0) & ~3:
+        return None
+    w, h = size(geometry.child(2))
+    x, y = size(geometry.child(1))
+    return x / canvas[0], y / canvas[1], (x + w) / canvas[0], (y + h) / canvas[1]
 
 
 def opaque(archive: Archive, shape: Message) -> bool:
@@ -99,6 +109,8 @@ class Deck:
     visited: set[int] = field(default_factory=set)
     notes: set[int] = field(default_factory=set)
     number: int = 0
+    media: Media | None = None
+    component: int = 0
 
     def claim(self, ident: int) -> int:
         if ident in self.visited or ident in self.notes:
@@ -113,49 +125,61 @@ class Deck:
             raise ValueError("invalid_file")
 
     def shapes(
-        self, parent: int, keys: list[int], depth: int = 0
-    ) -> Iterator[str | slides.Table]:
+        self,
+        parent: int,
+        keys: list[int],
+        depth: int = 0,
+    ) -> Iterator[Shape]:
         if depth > 32:
             raise ValueError("parser_limit")
-        bounds = self.canvas if depth == 0 else None
+        screen = self.canvas if depth == 0 else None
         for key in keys:
             kind = self.claim(key)
-            if kind not in (7, 2011, 3008, 6000):
-                # No implicit text from comments, charts, media or animations.
+            if kind not in (7, 2011, 3005, 3008, 6000):
+                # An unknown foreground object may cover another picture.
+                yield Shape(None, None)
                 continue
             obj = self.archive.read(key, kind)
             if kind != 6000:
                 self.same_component(key, parent)
+            info = obj.child(1) if kind == 7 else obj
+            drawable = info.child(1).child(1) if kind in (7, 2011) else obj.child(1)
+            if not visible(drawable, parent, screen):
+                continue
+            box = position(drawable, self.canvas) if not depth else None
+            if box and not intersection(FULL, box):
+                continue
             if kind == 3008:
-                if visible(obj.child(1), parent, bounds):
-                    children = [r.number(1) for r in obj.children(2)]
-                    yield from self.shapes(key, children, depth + 1)
+                # A nested group's geometry is local to the group. Keep its
+                # text, but never project group images as if they were global.
+                children = [r.number(1) for r in obj.children(2)]
+                for child in self.shapes(key, children, depth + 1):
+                    yield Shape(box, child.content)
+                yield Shape(box, None)
+            elif kind == 3005:
+                if not self.media or box is None:
+                    raise ValueError("invalid_file")
+                yield Shape(box, self.media.picture(self.component, key, obj))
             elif kind == 6000:
-                if not visible(obj.child(1), parent, bounds):
-                    continue
                 if obj.number(16, 0) or 15 in obj.fields:
                     raise ValueError("invalid_file")
                 model_id = obj.reference(2)
                 self.claim(model_id)
                 model = self.archive.read(model_id, 6001)
                 table = numbers.Table(self.archive, model, str(self.number), None)
-                yield slides.Table(partial(table.rows, self.issues, self.number))
-            else:
-                info = obj.child(1) if kind == 7 else obj
-                shape = info.child(1)
-                if not visible(shape.child(1), parent, bounds) or not opaque(
-                    self.archive, shape
-                ):
-                    continue
-                # A detached placeholder is never followed via the template.
+                yield Shape(
+                    box, slides.Table(partial(table.rows, self.issues, self.number))
+                )
+            elif opaque(self.archive, info.child(1)):
                 if 4 not in info.fields and 2 not in info.fields:
+                    yield Shape(box, None)
                     continue
                 storage = info.reference(4 if 4 in info.fields else 2)
                 if 2 in info.fields and info.reference(2) != storage:
                     raise ValueError("invalid_file")
                 self.same_component(storage, key)
                 self.claim(storage)
-                yield text(self.archive.read(storage, 2001))
+                yield Shape(box, text(self.archive.read(storage, 2001)))
 
     def pages(self, node_id: int, depth: int = 0) -> Iterator[tuple[int, int, Message]]:
         if depth > 32 or self.number >= 300:
@@ -178,7 +202,7 @@ class Deck:
         for child in node.children(1):
             yield from self.pages(child.number(1), depth + 1)
 
-    def chunks(self, tree: Message) -> Iterator[Chunk]:
+    def index(self, tree: Message) -> dict[int, tuple[int, Message]]:
         roots = [ref.number(1) for ref in tree.children(2)]
         if not roots and 1 in tree.fields:
             roots = [
@@ -187,16 +211,43 @@ class Deck:
         if not roots:
             raise ValueError("invalid_file")
         # Reserve all note storages before following any shape reference.
-        pages = [page for root in roots for page in self.pages(root)]
-        for self.number, ident, slide in pages:
-            yield from slides.ordered(self.number, self.shapes(ident, order(slide)))
+        return {
+            n: (ident, slide) for root in roots for n, ident, slide in self.pages(root)
+        }
 
 
-def presentation(package: ZipFile) -> Iterator[Chunk]:
-    archive = Archive.load(package)
-    show = archive.read(archive.read(1, 1).reference(2), 2)
-    bounds = size(show.child(4))
-    if min(bounds) <= 0:
-        raise ValueError("invalid_file")
-    deck = Deck(archive, bounds)
-    yield from deck.issues.extract(deck.chunks(show.child(3)))
+class Presentation:
+    def __init__(self, package: ZipFile) -> None:
+        archive = Archive.load(package)
+        show = archive.read(archive.read(1, 1).reference(2), 2)
+        bounds = size(show.child(4))
+        if min(bounds) <= 0:
+            raise ValueError("invalid_file")
+        self.base = Deck(archive, bounds, media=Media(package, archive))
+        self.pages = self.base.index(show.child(3))
+        w, h = bounds
+        scale = 2600 / max(w, h)
+        self.size = (max(1, round(w * scale)), max(1, round(h * scale)))
+
+    def layout(self, number: int) -> Layout:
+        total = self.base.number
+        if not 1 <= number <= total:
+            raise ValueError("invalid_file")
+        if number not in self.pages:
+            return Layout(number, total, self.size, [])
+        ident, slide = self.pages[number]
+        deck = Deck(
+            self.base.archive,
+            self.base.canvas,
+            number=number,
+            component=ident,
+            media=self.base.media,
+            notes=self.base.notes,
+            visited=self.base.visited.copy(),
+        )
+        shown: list[Shape] = []
+        for item in deck.shapes(ident, order(slide)):
+            if len(shown) >= 1200:
+                raise ValueError("parser_limit")
+            shown.append(item)
+        return Layout(number, total, self.size, shown, deck.issues)

@@ -35,6 +35,10 @@ check: lint audit test
 check-core check-browsers:
 	bash scripts/test.sh $(@:check-%=%)
 
+.PHONY: measure-presentations
+measure-presentations:
+	bash scripts/test.sh measure-presentations
+
 .PHONY: measure-sheets
 measure-sheets:
 	bash scripts/test.sh measure-sheets

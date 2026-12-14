@@ -90,7 +90,7 @@ def recognized(
 
 
 @pytest.mark.parametrize("question", ["Quel délai pour P1 ?", "P1 response time?"])
-@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt"])
+@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt", "key"])
 def test_rank_and_revoke(
     kind: str, operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str
 ) -> None:
@@ -205,7 +205,7 @@ def test_composition_is_identical_in_ocr_and_preview() -> None:
         ingestion.extract("pptx", deck(PICTURE * 11))
 
 
-@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt"])
+@pytest.mark.parametrize("kind", ["pptx", "odp", "ppt", "key"])
 def test_disabled_to_selective_ocr_correction_and_restore(
     kind: str,
     operator: TestClient,
@@ -271,7 +271,10 @@ def test_disabled_to_selective_ocr_correction_and_restore(
         headers=key(),
     ).raise_for_status()
     after = author.get(v + "/review").raise_for_status().json()
-    assert after["total"] == 16 and "excluded_pages" not in after
+    assert (
+        after["total"] == (12 if kind == "key" else 16)
+        and "excluded_pages" not in after
+    )
     assert author.get(status + "/pages/1/original").status_code == 404
     author.post(
         v + "/review",

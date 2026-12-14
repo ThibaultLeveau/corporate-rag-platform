@@ -166,6 +166,7 @@ class Object:
     kind: int
     body: bytes | None
     component: str = ""
+    resources: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -218,6 +219,11 @@ class Archive:
                 # patches may be skipped, but never resolve one as evidence.
                 complete = len(parts) == 1 and not entry.number(3, 0)
                 objects[ident] = Object(
-                    parts[0].number(1), payload if complete else None, path
+                    parts[0].number(1),
+                    payload if complete else None,
+                    path,
+                    tuple(parts[0].numbers(6))
+                    if complete and parts[0].number(1) == 3005
+                    else (),
                 )
         return cls(objects)
