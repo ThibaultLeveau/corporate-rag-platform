@@ -1,7 +1,7 @@
 """Private, scope-bound regression questions. Never store other search results."""
 
 import logging
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -46,7 +46,8 @@ SELECT = (
  WHERE c.user_id=:user AND original.version>=d.first_visible AND d.published IS NOT NULL
  AND (CAST(:id AS uuid) IS NULL OR c.id=:id)
  AND (CAST(:doc AS uuid) IS NULL OR d.id=:doc)
- AND (CAST(:lease AS uuid) IS NULL OR c.lease=:lease)
+ AND (CAST(:lease AS uuid) IS NULL OR
+      (c.lease=:lease AND c.state='running' AND c.available>clock_timestamp()))
  AND """
     + EDITABLE
     + " AND "
@@ -163,7 +164,7 @@ def claim() -> Job | None:
           SELECT org_id,id FROM search_checks WHERE state IN ('pending','running') AND available<=now()
           ORDER BY available FOR UPDATE SKIP LOCKED LIMIT 1)
           UPDATE search_checks c SET state='running',lease=gen_random_uuid(),attempts=attempts+1,
-            available=now()+interval '90 seconds' FROM next
+            available=clock_timestamp()+interval '90 seconds' FROM next
           WHERE (c.org_id,c.id)=(next.org_id,next.id)
           RETURNING c.org_id AS org,c.user_id AS "user",c.id,c.lease,c.attempts""")
             )
@@ -178,6 +179,18 @@ def authorize(db: Session, job: Job) -> tuple[Visibility, s.SearchCheck]:
     return rights, get(db, rights, job.id, job.lease)
 
 
+def renew(db: Session, job: Job) -> None:
+    if not db.scalar(
+        text("""UPDATE search_checks SET available=clock_timestamp()+interval '90 seconds'
+         WHERE org_id=:org AND id=:id AND lease=:lease AND state='running'
+           AND available>clock_timestamp() RETURNING id"""),
+        job.model_dump(),
+    ):
+        raise Problem()
+    # This dedicated session holds only reads and the lease extension.
+    db.commit()
+
+
 def evaluate(job: Job) -> s.CheckState:
     if job.attempts > 3:
         raise Problem("interrupted", 409)
@@ -185,6 +198,7 @@ def evaluate(job: Job) -> s.CheckState:
         initial, check = authorize(db, job)
 
         def guard() -> None:
+            renew(db, job)
             rights, current = authorize(db, job)
             if rights != initial or check != current:
                 raise Problem()
@@ -213,11 +227,13 @@ def evaluate(job: Job) -> s.CheckState:
         state: s.CheckState = (
             "changed" if current.passage_id is None else "hit" if rank else "miss"
         )
-        db.execute(
-            text("""UPDATE search_checks SET state=:state,rank=:rank,checked=now(),lease=NULL
-          WHERE org_id=:org AND id=:id AND lease=:lease"""),
+        if not db.scalar(
+            text("""UPDATE search_checks SET state=:state,rank=:rank,checked=clock_timestamp(),lease=NULL
+          WHERE org_id=:org AND id=:id AND lease=:lease AND state='running'
+            AND available>clock_timestamp() RETURNING id"""),
             {**job.model_dump(), "state": state, "rank": rank},
-        )
+        ):
+            raise Problem()
         return state
 
 
@@ -226,7 +242,7 @@ def process() -> bool:
     if not job:
         return False
     try:
-        outcome = evaluate(job)
+        outcome: str = evaluate(job)
     except Exception as exc:  # noqa: BLE001 - do not expose questions or provider responses
         retry = job.attempts < 3 and (
             not isinstance(exc, Problem)
@@ -234,13 +250,16 @@ def process() -> bool:
         )
         outcome = "pending" if retry else "failed"
         with engine.begin() as conn:
-            conn.execute(
+            changed = conn.scalar(
                 text("""UPDATE search_checks SET state=:state,lease=NULL,
               checked=CASE WHEN :retry THEN NULL ELSE now() END,available=now()+interval '5 seconds'
-              WHERE org_id=:org AND id=:id AND lease=:lease"""),
+              WHERE org_id=:org AND id=:id AND lease=:lease AND state='running'
+                AND available>clock_timestamp() RETURNING id"""),
                 {**job.model_dump(), "state": outcome, "retry": retry},
             )
+            if not changed:
+                outcome = "abandoned"
     logging.getLogger("worker").info(
-        "check=%s org=%s outcome=%s", job.lease, job.org, outcome
+        "check=%s org=%s outcome=%s", uuid4(), job.org, outcome
     )
     return True
