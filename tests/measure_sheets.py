@@ -1,4 +1,4 @@
-"""Check five physical spreadsheet locations in a dedicated worker cgroup."""
+"""Check physical spreadsheet locations in a dedicated worker cgroup."""
 
 import base64
 import json
@@ -9,7 +9,7 @@ from statistics import median
 
 
 def fixtures() -> None:
-    from tests import excel, office, price_book
+    from tests import excel, office, price_book, xlsb
 
     print(
         json.dumps(
@@ -17,6 +17,7 @@ def fixtures() -> None:
                 fmt: base64.b64encode(data).decode("ascii")
                 for fmt, data in {
                     "xlsx": price_book.workbook(),
+                    "xlsb": xlsb.workbook(),
                     "xls": excel.binary(),
                     "ods": office.odf("ods"),
                     "csv": b"Items,Values\nAtlas,15 minutes",
@@ -33,6 +34,7 @@ def measure() -> None:
 
     expected = {
         "xlsx": ("Tarifs 2026", "D12", "149 € HT"),
+        "xlsb": ("Tarifs 2026", "D12", "149 € HT"),
         "xls": ("Atlas", "B2", "15 %"),
         "ods": ("Atlas", "AA5", "Atlas"),
         "csv": (None, "B2", "15 minutes"),
@@ -72,7 +74,7 @@ def measure() -> None:
         "locations",
         "median/p95 ms",
         round(median(times), 1),
-        round(sorted(times)[23], 1),
+        round(sorted(times)[(95 * len(times) - 1) // 100], 1),
         "files/s",
         round(len(times) * 1000 / sum(times), 2),
         "CPU ms",

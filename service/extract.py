@@ -132,6 +132,10 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
         from service import rtf
 
         yield from rtf.rich_text(data)
+    elif adapter == "xlsb":
+        from service import xlsb
+
+        yield from xlsb.workbook(data)
     elif adapter == "xls":
         from service import binary_excel
 

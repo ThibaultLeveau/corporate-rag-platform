@@ -15,7 +15,7 @@ from service.errors import Problem
 from service.schemas import Search
 from service.segments import cells
 from service.visibility import visibility
-from tests import excel, fixtures, office
+from tests import excel, fixtures, office, xlsb
 from tests.price_book import workbook
 from tests.test_access import add, create, organization
 from tests.test_folders import folder
@@ -63,7 +63,14 @@ def test_verifiable_stored_price_and_sheet_identity() -> None:
 
 
 @pytest.mark.parametrize("question", [FR, EN])
-def test_sheet_ranking_and_opening(operator: TestClient, question: str) -> None:
+@pytest.mark.parametrize(
+    ("fmt", "sample"),
+    [("xlsx", workbook()), ("xlsb", xlsb.workbook())],
+    ids=["xlsx", "xlsb"],
+)
+def test_sheet_ranking_and_opening(
+    operator: TestClient, question: str, fmt: str, sample: bytes
+) -> None:
     owner, org = organization(operator)
     outside, second = organization(operator, "Orion")
     configured(owner, org, "prices")
@@ -86,9 +93,7 @@ def test_sheet_ranking_and_opening(operator: TestClient, question: str) -> None:
     publish(
         author, org, "Pro price 2026 tarif", workbook(price=777), "xlsx", team_id=team
     )
-    doc = publish(
-        author, org, "Atlas", workbook(), "xlsx", team_id=team, folder_id=parent
-    )
+    doc = publish(author, org, "Atlas", sample, fmt, team_id=team, folder_id=parent)
     drain()
     base = org + "/documents/" + doc
     scope = {"folder_id": parent, "team_id": team, "question": question}
@@ -119,6 +124,7 @@ def test_sheet_ranking_and_opening(operator: TestClient, question: str) -> None:
             receipts.append(int(any("149 € HT" in h.body for h in hits[:5])))
     print(
         "Price",
+        fmt,
         question,
         "ranks",
         ranks,

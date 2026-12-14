@@ -557,8 +557,8 @@ operations = {
     ),
     "version_diagnostic": (
         "contributor",
-        "Contrôler le traitement, la qualité et les cellules indisponibles d’une version",
-        "Inspect processing, extraction quality and unavailable cells in a version",
+        "Contrôler le traitement, la qualité et les cellules indisponibles, y compris dans un XLSB",
+        "Inspect processing, extraction quality and unavailable cells, including XLSB",
         "",
     ),
     "list_maintenance": (
@@ -1069,6 +1069,8 @@ def generate() -> None:
             url = url.replace("$REVISION", "$CORRECTION_REVISION")
         if action == "read_review":
             url += "?offset=0&limit=20"
+        if action == "preview_document":
+            url += "?offset=${PASSAGE_OFFSET:-0}"
         if action == "cited_row":
             url += "?limit=5"
         if action == "list_versions":
