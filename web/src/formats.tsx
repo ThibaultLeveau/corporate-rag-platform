@@ -241,10 +241,21 @@ export function sourceRegion(
   return location?.kind === "cell" ? location.region : undefined;
 }
 
-export function sourceLabel(
-  value: Pick<Model["Passage"], "location" | "page" | "section">,
+export function sourceLines(
+  lines: Model["Lines"],
   { t, number }: ReturnType<typeof useText>,
 ) {
+  return lines.start === lines.end
+    ? t.line + " " + number(lines.start)
+    : t.lines + " " + number(lines.start) + "–" + number(lines.end);
+}
+
+export function sourceLabel(
+  value: Pick<Model["Passage"], "location" | "page" | "section">,
+  language: ReturnType<typeof useText>,
+  { separateLines = false } = {},
+) {
+  const { t, number } = language;
   const loc = value.location;
   if (loc?.kind === "cell" && loc.region && value.page)
     return [
@@ -275,6 +286,7 @@ export function sourceLabel(
         t.slideBlock +
         " " +
         number(loc.block),
+      !separateLines && loc.lines && sourceLines(loc.lines, language),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -300,10 +312,7 @@ export function sourceLabel(
       .filter(Boolean)
       .join(" · ");
   }
-  if (loc?.kind === "lines")
-    return loc.start === loc.end
-      ? t.line + " " + number(loc.start)
-      : t.lines + " " + number(loc.start) + "–" + number(loc.end);
+  if (loc?.kind === "lines") return sourceLines(loc, language);
   if (!value.page) return null;
   const page = t.page + " " + number(value.page);
   if (loc?.kind !== "region") return page;

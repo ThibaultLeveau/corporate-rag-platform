@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { fr, en } from "../src/i18n";
 
-test("Distinguish matching Word and Writer headings, inspect notes and return to the citation", async ({
+test("Distinguish matching section headings, inspect notes and return to the citation", async ({
   page,
 }, info) => {
   test.setTimeout(80000);
@@ -37,14 +37,24 @@ test("Distinguish matching Word and Writer headings, inspect notes and return to
   await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
   await button(t.connect).click();
   await documents();
-  for (const [index, fmt] of ["docx", "odt", "rtf", "doc", "pages"].entries()) {
+  for (const [index, fmt] of [
+    "docx",
+    "odt",
+    "rtf",
+    "doc",
+    "pages",
+    "tex",
+    "latex",
+  ].entries()) {
+    const latex = fmt === "tex" || fmt === "latex";
     const name = "Support · " + fmt.toUpperCase();
     await button(t.import).press("Enter");
     await label(t.audience).selectOption({ label: t.team + " · Réseau" });
     await label(t.files).setInputFiles({
       name: name + "." + fmt,
-      mimeType:
-        fmt === "docx"
+      mimeType: latex
+        ? "application/x-latex"
+        : fmt === "docx"
           ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           : fmt === "pages"
             ? "application/vnd.apple.pages"
@@ -53,7 +63,9 @@ test("Distinguish matching Word and Writer headings, inspect notes and return to
               : fmt === "rtf"
                 ? "application/rtf"
                 : "application/vnd.oasis.opendocument.text",
-      buffer: readFileSync(process.env.FILES_DIR + "/support." + fmt),
+      buffer: readFileSync(
+        process.env.FILES_DIR + "/support." + (latex ? "tex" : fmt),
+      ),
     });
     const protect = dialog.getByRole("checkbox", { name: t.previewOnly });
     await protect.press("Space");
@@ -92,7 +104,28 @@ test("Distinguish matching Word and Writer headings, inspect notes and return to
     await expect(focus).toHaveText("Support P1 sous 15 minutes.");
     await expect(dialog).toContainText("INC-0427");
     await expect(dialog).toContainText(t.sourceFootnote);
-    if (fmt === "pages")
+    if (latex) {
+      const range = dialog.locator(".sourceRange");
+      await expect(range).toHaveText(t.lines + " 13–14");
+      expect(
+        await range.evaluate((element) => {
+          const r = document.createRange();
+          r.selectNodeContents(element);
+          return r.getClientRects().length;
+        }),
+      ).toBe(1);
+      await expect(dialog.locator(".passage strong")).toContainText(
+        t.lines + " 13–14",
+      );
+      await expect(
+        dialog.locator(".sectionEvidence [aria-current]"),
+      ).toContainText(t.lines + " 13–14");
+      await expect(dialog.locator(".sectionEvidence")).toContainText(
+        t.line + " 17",
+      );
+      await expect(dialog).not.toContainText("Calcul");
+    }
+    if (fmt === "pages" || latex)
       await expect(dialog).toContainText("Conservation 90 jours");
     else await expect(dialog).toContainText(t.sourceEndnote);
     await expect(dialog).not.toContainText(/MASKED|45 minutes|Belgique/);
@@ -101,6 +134,7 @@ test("Distinguish matching Word and Writer headings, inspect notes and return to
     if (fmt === "rtf") await save("rtf-section");
     if (fmt === "doc") await save("doc-section");
     if (fmt === "pages") await save("pages-section");
+    if (fmt === "tex") await save("latex-section");
     await page.keyboard.press("Tab");
     await expect(button(t.closeSection)).toBeFocused();
     await button(t.closeSection).press("Enter");

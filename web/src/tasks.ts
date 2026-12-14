@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "latex-section",
+    role: "member",
+    title: "Retrouver les lignes d’une source LaTeX",
+    first:
+      "Dans Documents, cochez Support · TEX. Choisissez Interroger la sélection et demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir la section. Vérifiez le chemin Atlas France › Escalade et le bloc 6.",
+    caption:
+      "Les lignes 13 et 14 donnent le délai de 15 minutes. La note de la ligne 14 précise la référence INC-0427.",
+    result:
+      "Choisissez Revenir à l’extrait pour isoler la phrase. Pour vérifier le fichier dans un éditeur, utilisez le numéro de version et les lignes du bloc.",
+    fix: "Si vous ne pouvez pas télécharger l’original, vérifiez le texte de la section. Pour une formule non prise en charge, demandez au contributeur un PDF vérifié.",
+  },
+  {
     id: "diagram-vsdx",
     role: "member",
     title: "Vérifier la page et la forme dans Visio",
@@ -2656,6 +2670,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "latex-section",
+    role: "member",
+    title: "Find the lines of a LaTeX source",
+    first:
+      "In Documents select Support · TEX. Choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 and then View section. Check the Atlas France › Escalade path and block 6.",
+    caption:
+      "Lines 13 and 14 give the 15-minute response time. The note on line 14 gives the reference INC-0427.",
+    result:
+      "Choose Back to excerpt to isolate the sentence. To check the file in an editor, use the version number and the line range for the block.",
+    fix: "If you cannot download the original, check the text of the section. For an unsupported formula ask the contributor for a verified PDF.",
   },
   {
     id: "diagram-vsdx",

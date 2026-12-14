@@ -30,6 +30,7 @@ import {
   RegionImage,
   sourceRegion,
   sourceLabel,
+  sourceLines,
   readingLabels,
 } from "./formats";
 import { useText } from "./i18n";
@@ -364,7 +365,9 @@ export function Passage({
   const [shown, show] = useState(illustrated);
   const copy = useText();
   const { t } = copy;
-  const label = sourceLabel(value, copy);
+  const label = sourceLabel(value, copy, { separateLines: true });
+  const lines =
+    value.location?.kind === "section" ? value.location.lines : null;
   const region = sourceRegion(value.location);
   return (
     <div className="passage">
@@ -374,6 +377,12 @@ export function Passage({
       <strong>
         {label ??
           (value.section ? t.section + " · " + value.section : t.original)}
+        {lines && (
+          <>
+            {" "}
+            · <span className="sourceRange">{sourceLines(lines, copy)}</span>
+          </>
+        )}
       </strong>
       {region?.field ? (
         <FieldEvidence value={region.field} />

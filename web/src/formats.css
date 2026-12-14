@@ -170,6 +170,11 @@
   gap: 7px;
   font-size: 13px;
 }
+.sourceRange {
+  display: inline-block;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
 .sectionEvidence {
   margin: 12px 0;
   padding: 8px 0;
