@@ -496,8 +496,52 @@ def verify_columns() -> None:
     print("PDF columns and forced OCR verified", len(page.chunks))
 
 
+def verify_scan_tables() -> None:
+    raw = Path("/app/scan-tables.pdf").read_bytes()
+    for number in (1, 2):
+        page = parse_page(raw, PageSettings(), number, number - 1)
+        assert page.scanned and page.status == ("ocr" if number == 1 else "mixed")
+        actual = {}
+        for chunk in page.chunks:
+            region = chunk.location
+            if isinstance(region, Region) and region.grid:
+                assert region.confidence is not None and region.page_label == "T-04"
+                assert (region.grid.table, region.grid.address) not in actual
+                actual[region.grid.table, region.grid.address] = chunk.body
+        assert len(actual) == 18
+        for table, country, price, term in (
+            (1, "Belgique", 139 + number * 20, 18),
+            (2, "France", 89 + number * 30, 12),
+        ):
+            values = [
+                "Offre",
+                f"Tarif / Price {2024 + number}",
+                "Engagement",
+                "Pro " + country,
+                f"{price} € HT",
+                f"{term} mois",
+                "Essentiel " + country,
+                "85 € HT",
+                "6 mois",
+            ]
+            for address, expected in zip(
+                ("A1", "B1", "C1", "A2", "B2", "C2", "A3", "B3", "C3"),
+                values,
+                strict=True,
+            ):
+                value = actual[table, address]
+                assert value.replace(" ", "") == expected.replace(" ", ""), (
+                    number,
+                    table,
+                    address,
+                )
+        assert actual[2, "B2"] == ("119 € HT" if number == 1 else "149 € HT")
+    print("All 36 OCR cell addresses, headings, numbers and units verified")
+
+
 def verify() -> None:
     verify_columns()
+    verify_scan_tables()
     measure_degraded()
     verify_invoice()
     verify_language()

@@ -4121,6 +4121,43 @@
         "title": "Grants",
         "type": "object"
       },
+      "GridPosition": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,3}$",
+            "title": "Address",
+            "type": "string"
+          },
+          "column": {
+            "maximum": 1200.0,
+            "minimum": 1.0,
+            "title": "Column",
+            "type": "integer"
+          },
+          "row": {
+            "maximum": 1200.0,
+            "minimum": 1.0,
+            "title": "Row",
+            "type": "integer"
+          },
+          "table": {
+            "description": "One-based ruled grid on the physical page.",
+            "maximum": 32.0,
+            "minimum": 1.0,
+            "title": "Table",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "table",
+          "row",
+          "column",
+          "address"
+        ],
+        "title": "GridPosition",
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "status": {
@@ -7548,6 +7585,17 @@
               }
             ],
             "description": "Verified visible PDF widget and its printed label."
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GridPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Address of a single transcribed PDF value. The worker binds approved row and column labels before indexing."
           },
           "illustration": {
             "anyOf": [
@@ -30444,16 +30492,16 @@
               "pillow"
             ],
             "excluded": {
-              "en": "Comments, hidden or protected fields, values without a printed label or reliable appearance, XFA. No cell addresses for ambiguous or scanned grids.",
-              "fr": "Commentaires, champs cach\u00e9s ou prot\u00e9g\u00e9s, valeurs sans libell\u00e9 imprim\u00e9 ou sans apparence fiable, XFA. Pas d\u2019adresse de cellule pour une grille ambigu\u00eb ou scann\u00e9e."
+              "en": "Comments, hidden or protected fields, values without a printed label or reliable appearance, XFA. No cell addresses for ambiguous grids or scans without exactly one value per cell.",
+              "fr": "Commentaires, champs cach\u00e9s ou prot\u00e9g\u00e9s, valeurs sans libell\u00e9 imprim\u00e9 ou sans apparence fiable, XFA. Pas d\u2019adresse de cellule pour une grille ambigu\u00eb ou un scan sans valeur unique par case."
             },
             "extensions": [
               "pdf"
             ],
             "group": "office",
             "included": {
-              "en": "PDF and PDF/A, visible text, columns, native tables with a complete grid, verifiable AcroForm fields and recognized OCR regions",
-              "fr": "PDF et PDF/A, texte visible, colonnes, tableaux natifs \u00e0 grille compl\u00e8te, champs AcroForm v\u00e9rifiables et zones OCR reconnues"
+              "en": "PDF and PDF/A, visible text, columns, native or scanned tables with a complete grid, verifiable AcroForm fields and recognized OCR regions",
+              "fr": "PDF et PDF/A, texte visible, colonnes, tableaux natifs ou num\u00e9ris\u00e9s \u00e0 grille compl\u00e8te, champs AcroForm v\u00e9rifiables et zones OCR reconnues"
             },
             "media_type": "application/pdf",
             "preview": "region",

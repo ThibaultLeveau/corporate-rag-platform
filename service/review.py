@@ -64,9 +64,9 @@ def requires_review(policy: CaptureSettings, chunks: list[Chunk]) -> bool:
 
 def summary(chunks: list[Chunk]) -> dict[str, int]:
     ocr = [
-        c.location
+        where
         for c in chunks
-        if isinstance(c.location, Region) and c.location.confidence is not None
+        if (where := c.region) is not None and where.confidence is not None
     ]
     return {
         "ocr_count": len(ocr),

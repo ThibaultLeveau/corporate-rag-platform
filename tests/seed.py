@@ -113,6 +113,8 @@ def seed() -> None:
                 "mobile.binaryprices",
                 "desktop.appleprices",
                 "mobile.appleprices",
+                "mobile.pdfscans",
+                "desktop.pdfscans",
                 "mobile.pdffields",
                 "desktop.pdffields",
                 "mobile.pdftables",

@@ -122,12 +122,12 @@ def test_each_confirmed_revision_matches_the_original_until_removed(
     with (
         caplog.at_level("INFO"),
         patch.object(page_jobs, "parse_image") as extract,
-        patch.object(embeddings, "remote", wraps=fixtures.vectors) as remote,
+        patch.object(embeddings, "embed", wraps=embeddings.embed) as encode,
     ):
         owner.post(url, json={"action": "approve", "revision": 3}).raise_for_status()
         drain()
         extract.assert_not_called()
-        assert remote.call_args.args[-1] == [VALUE]
+        assert encode.call_args.args[-1] == [VALUE]
     assert owner.get(log).json()["items"] == [entry, older]
     assert owner.get(version + "/diagnostic").json()["has_corrections"]
     visual = owner.get(region)

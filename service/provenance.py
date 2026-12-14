@@ -21,7 +21,6 @@ from service.blocks import (
     Chunk,
     Location,
     ReadingMethod,
-    Region,
 )
 from service.errors import Problem
 from service.segments import MAX_CHARS, clean
@@ -90,10 +89,11 @@ def normalize(raw: str) -> tuple[str, list[Change]]:
 def describe(chunk: Chunk, *, article: bool) -> tuple[BlockType, ReadingMethod]:
     loc = chunk.location
     method: ReadingMethod = "article" if article else "native"
-    if isinstance(loc, Region):
-        if loc.corrected:
+    region = chunk.region
+    if region:
+        if region.corrected:
             method = "corrected"
-        elif loc.confidence is not None:
+        elif region.confidence is not None:
             method = "ocr"
     if loc:
         return loc.kind, method

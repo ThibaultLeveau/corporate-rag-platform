@@ -72,7 +72,11 @@ def measure(chunks: list[Chunk], threshold: int) -> Quality:
                 and c.location.slide is not None
             }
         ),
-        cell_passages=sum(isinstance(c.location, Cell) for c in chunks),
+        cell_passages=sum(
+            isinstance(c.location, Cell)
+            or (isinstance(c.location, Region) and c.location.grid is not None)
+            for c in chunks
+        ),
         ocr_passages=len(scores),
         corrected=sum(
             c.location.corrected

@@ -29,6 +29,7 @@ from service import (
     provenance,
     recognition,
     review,
+    scanned_tables,
     windows,
 )
 from service.blocks import (
@@ -486,6 +487,7 @@ def prepared(db: Session, job: Job) -> tuple[list[Chunk] | None, bool, list[int]
                         fragment=fragment,
                     )
                 )
+            restored = [scanned_tables.editable(item) for item in restored]
             page_jobs.verify_coverage(db, job, restored, excluded)
             return restored, False, excluded, review_copy
     if review_copy:
@@ -731,6 +733,8 @@ def ingest_version(job: Job) -> str:
     if job.format == "article":
         chunks = include_attachments(job, chunks)
         quality = diagnostics.measure(chunks, policy.threshold)
+    if job.format in {"pdf", "article"}:
+        chunks = scanned_tables.contextualize(chunks)
     progress(job, "embedding", quality, save=checkpoint)
     with Session(engine) as db:
         current(db, job)

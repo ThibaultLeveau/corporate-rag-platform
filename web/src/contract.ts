@@ -3528,6 +3528,20 @@ export interface components {
       /** Teams */
       teams?: string[];
     };
+    /** GridPosition */
+    GridPosition: {
+      /** Address */
+      address: string;
+      /** Column */
+      column: number;
+      /** Row */
+      row: number;
+      /**
+       * Table
+       * @description One-based ruled grid on the physical page.
+       */
+      table: number;
+    };
     /** Health */
     Health: {
       /**
@@ -4836,6 +4850,8 @@ export interface components {
       corrected: boolean;
       /** @description Verified visible PDF widget and its printed label. */
       field?: components["schemas"]["FormField"] | null;
+      /** @description Address of a single transcribed PDF value. The worker binds approved row and column labels before indexing. */
+      grid?: components["schemas"]["GridPosition"] | null;
       /**
        * Illustration
        * @description Visible illustration in reading order within this document or attachment. Page denotes the logical part, not printed pagination.
@@ -24893,14 +24909,14 @@ export const documentFormats = [
     container: "pdf",
     dependencies: ["pypdf", "pypdfium2", "pillow"],
     excluded: {
-      en: "Comments, hidden or protected fields, values without a printed label or reliable appearance, XFA. No cell addresses for ambiguous or scanned grids.",
-      fr: "Commentaires, champs cachés ou protégés, valeurs sans libellé imprimé ou sans apparence fiable, XFA. Pas d’adresse de cellule pour une grille ambiguë ou scannée.",
+      en: "Comments, hidden or protected fields, values without a printed label or reliable appearance, XFA. No cell addresses for ambiguous grids or scans without exactly one value per cell.",
+      fr: "Commentaires, champs cachés ou protégés, valeurs sans libellé imprimé ou sans apparence fiable, XFA. Pas d’adresse de cellule pour une grille ambiguë ou un scan sans valeur unique par case.",
     },
     extensions: ["pdf"],
     group: "office",
     included: {
-      en: "PDF and PDF/A, visible text, columns, native tables with a complete grid, verifiable AcroForm fields and recognized OCR regions",
-      fr: "PDF et PDF/A, texte visible, colonnes, tableaux natifs à grille complète, champs AcroForm vérifiables et zones OCR reconnues",
+      en: "PDF and PDF/A, visible text, columns, native or scanned tables with a complete grid, verifiable AcroForm fields and recognized OCR regions",
+      fr: "PDF et PDF/A, texte visible, colonnes, tableaux natifs ou numérisés à grille complète, champs AcroForm vérifiables et zones OCR reconnues",
     },
     media_type: "application/pdf",
     preview: "region",

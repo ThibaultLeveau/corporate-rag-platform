@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from service import pdf_layout
-from service.blocks import Cell, Chunk, Region
+from service.blocks import Cell, Chunk, GridPosition, Region
 from service.pdf_grids import Grid
 from service.segments import MAX_PASSAGES, bounded, cells, column_name
 
@@ -24,7 +24,7 @@ def location(chunk: Chunk) -> Region:
 
 
 def read(
-    grid: Grid, ordinal: int, chunks: list[Chunk], label: str | None
+    grid: Grid, ordinal: int, chunks: list[Chunk], label: str | None, ruled: bool
 ) -> Table | None:
     indices: set[int] = set()
     grouped: dict[tuple[int, int], list[Chunk]] = {}
@@ -40,22 +40,44 @@ def read(
         row = bisect_right(grid.ys, r.top)
         column = bisect_right(grid.xs, r.left)
         # Keep an uncertain grid as regular text. A split long passage,
-        # OCR region or label crossing a border cannot define a cell.
+        # tilted OCR line or label crossing a border cannot define a cell.
         if (
             row not in range(1, len(grid.ys))
             or column not in range(1, len(grid.xs))
             or r.right > grid.xs[column]
             or r.bottom > grid.ys[row]
             or r.field is not None
-            or r.confidence is not None
-            or not chunk.fragment
-            or chunk.fragment.text != chunk.body
+            or (r.confidence is not None and (not ruled or r.rotation != 0))
+            or (
+                r.confidence is None
+                and (not chunk.fragment or chunk.fragment.text != chunk.body)
+            )
         ):
             return None
         grouped.setdefault((row, column), []).append(chunk)
         indices.add(i)
     if len(grouped) < 4 or any((1, n) not in grouped for n in range(1, len(grid.xs))):
         return None
+    if any(location(chunks[i]).confidence is not None for i in indices):
+        # Keep each untrusted OCR value independent during review.
+        # Missing or split cells could hide a second label or an amount.
+        if len(grouped) != (len(grid.xs) - 1) * (len(grid.ys) - 1):
+            return None
+        editable = []
+        for (row, column), items in sorted(grouped.items()):
+            if len(items) != 1 or location(items[0]).confidence is None:
+                return None
+            address = GridPosition(
+                table=ordinal,
+                row=row,
+                column=column,
+                address=column_name(column) + str(row),
+            )
+            loc = location(items[0]).model_copy(
+                update={"grid": address, "page_label": label}
+            )
+            editable.append(items[0].model_copy(update={"location": loc}))
+        return Table(indices, editable, grid.ys[0])
     rows: dict[int, dict[int, str]] = {}
     zones: dict[str, Region] = {}
     for (row, column), parts in grouped.items():
@@ -98,13 +120,13 @@ def read(
 
 
 def ordered(
-    chunks: list[Chunk], label: str | None, grids: list[Grid]
+    chunks: list[Chunk], label: str | None, grids: list[Grid], ruled: set[Grid]
 ) -> Iterator[Chunk]:
     candidates = []
     taken: set[int] = set()
     count = 0
     for i, grid in enumerate(grids, 1):
-        table = read(grid, i, chunks, label)
+        table = read(grid, i, chunks, label, grid in ruled)
         if table is not None:
             count += len(table.chunks)
             if count > MAX_PASSAGES:
@@ -123,7 +145,9 @@ def ordered(
     yield from pdf_layout.order(rest, label)
 
 
-def order(chunks: list[Chunk], label: str | None, grids: list[Grid]) -> list[Chunk]:
+def order(
+    chunks: list[Chunk], label: str | None, grids: list[Grid], ruled: set[Grid]
+) -> list[Chunk]:
     if len(chunks) > pdf_layout.MAX_LINES:
         raise ValueError("parser_limit")
-    return bounded(ordered(chunks, label, grids), allow_empty=True)
+    return bounded(ordered(chunks, label, grids, ruled), allow_empty=True)

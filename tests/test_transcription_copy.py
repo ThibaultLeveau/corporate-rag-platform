@@ -100,7 +100,7 @@ def test_private_copy_preserves_exclusions_edits_and_old_source(
     assert not author.get(version + "/diagnostic").json()["can_open_review"]
     with (
         patch.object(page_jobs, "parse_page") as parse,
-        patch.object(embeddings, "remote") as vector,
+        patch.object(embeddings, "embed") as vector,
         patch.object(generation, "complete") as chat,
     ):
         drain()
@@ -140,7 +140,7 @@ def test_private_copy_preserves_exclusions_edits_and_old_source(
         json={"action": "approve", "revision": rev, "excluded_pages": [1, 4]},
     ).raise_for_status()
     with patch.object(
-        embeddings, "remote", side_effect=Problem("embedding_missing", 503)
+        embeddings, "embed", side_effect=Problem("embedding_missing", 503)
     ):
         drain()
     assert "15 minutes" in answer()["answer"]
@@ -270,7 +270,7 @@ def test_uncorrected_image_can_be_reviewed_without_repeating_ocr(
     owner.post(create, json={"expected_latest": 1}, headers=headers).raise_for_status()
     with (
         patch.object(page_jobs, "parse_image") as parser,
-        patch.object(embeddings, "remote") as encode,
+        patch.object(embeddings, "embed") as encode,
     ):
         drain()
         assert owner.get(path).json()["latest"]["details"]["state"] == "review"

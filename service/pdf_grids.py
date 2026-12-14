@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import pairwise
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
 
 MAX_LINES = 512
 MAX_GRIDS = 32
@@ -138,3 +138,48 @@ def detect(image: Image.Image) -> list[Grid]:
             return []
         grids.append(grid)
     return grids
+
+
+def clear_rules(
+    image: Image.Image, grid: Grid, area: tuple[int, int, int, int]
+) -> bool:
+    """Remove straight separators on the OCR surface only, never on a preview.
+
+    Leave the grid intact unless the raster contains all of it and
+    a light gutter separates each rule from the surrounding text.
+    """
+    xs = [round(image.width * x) for x in grid.xs]
+    ys = [round(image.height * y) for y in grid.ys]
+    x0, y0, x1, y1 = area
+    gap = 3
+    if (
+        xs[0] - gap < x0
+        or xs[-1] + gap >= x1
+        or ys[0] - gap < y0
+        or ys[-1] + gap >= y1
+        or any(b - a <= gap * 3 for axis in (xs, ys) for a, b in pairwise(axis))
+    ):
+        return False
+
+    # Crossings are part of both strokes. Check only the perimeter
+    # of their union, including the outer edge of the table.
+    separators = Image.new(
+        "L", (xs[-1] - xs[0] + 2 * gap + 1, ys[-1] - ys[0] + 2 * gap + 1)
+    )
+    outline = Image.new("L", separators.size)
+    for surface, inset in ((separators, 1), (outline, 0)):
+        draw = ImageDraw.Draw(surface)
+        width = 2 * (gap - inset) + 1
+        for x in xs:
+            at = x - xs[0] + gap
+            draw.line((at, inset, at, surface.height - inset - 1), 255, width)
+        for y in ys:
+            at = y - ys[0] + gap
+            draw.line((inset, at, surface.width - inset - 1, at), 255, width)
+    origin = (xs[0] - gap, ys[0] - gap)
+    sample = image.crop((*origin, xs[-1] + gap + 1, ys[-1] + gap + 1))
+    outline = ImageChops.subtract(outline, separators)
+    if any(ImageChops.darker(ImageChops.invert(sample), outline).histogram()[45:]):
+        return False
+    image.paste(255, (*origin, xs[-1] + gap + 1, ys[-1] + gap + 1), separators)
+    return True

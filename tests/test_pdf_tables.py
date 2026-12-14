@@ -11,7 +11,15 @@ from PIL import Image
 from pypdf import PdfWriter
 from sqlalchemy.orm import Session
 
-from service import embeddings, generation, identity, ingestion, pdf_grids, retrieval
+from service import (
+    embeddings,
+    generation,
+    identity,
+    ingestion,
+    page_jobs,
+    pdf_grids,
+    retrieval,
+)
 from service.blocks import CaptureSettings, Cell
 from service.db import engine
 from service.pdf_regions import pdf_page
@@ -26,6 +34,8 @@ from tests.test_attachment_citations import publish as publish_article
 from tests.test_knowledge import assign, configured, drain, file, publish
 from tests.test_presentations import EN, FR
 from tests.test_preview_only import no_file
+from tests.test_scan_tables import SOURCE as SCAN
+from tests.test_scan_tables import transcribe
 
 SOURCE = Path(__file__).with_name("data") / "tables.pdf"
 
@@ -60,7 +70,12 @@ def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("question", [FR, EN])
-def test_pdf_table_evidence_and_scope(operator: TestClient, question: str) -> None:
+@pytest.mark.parametrize("source", [SOURCE, SCAN])
+def test_pdf_table_evidence_and_scope(
+    operator: TestClient, question: str, source: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if source == SCAN:
+        monkeypatch.setattr(page_jobs, "parse_page", transcribe)
     owner, org = organization(operator)
     outside, other = organization(operator, "Orion")
     configured(owner, org, "prices")
@@ -86,7 +101,7 @@ def test_pdf_table_evidence_and_scope(operator: TestClient, question: str) -> No
                 "title": "Atlas",
                 "team_id": team,
                 "preview_only": preview,
-                **file(SOURCE.read_bytes(), "pdf"),
+                **file(source.read_bytes(), "pdf"),
             },
         )
         .raise_for_status()
@@ -130,7 +145,10 @@ def test_pdf_table_evidence_and_scope(operator: TestClient, question: str) -> No
     proof = "/citations/" + str(first.id)
     data = reader.get(org + proof).raise_for_status().json()
     assert data["page"] == 2 and data["location"]["region"]["page_label"] == "T-04"
-    assert data["origin"]["method"] == "native" and data["origin"]["kind"] == "cell"
+    assert (
+        data["origin"]["method"] == ("ocr" if source == SCAN else "native")
+        and data["origin"]["kind"] == "cell"
+    )
     row = reader.get(org + proof + "/row").raise_for_status().json()
     assert (
         row["page"] == 2
