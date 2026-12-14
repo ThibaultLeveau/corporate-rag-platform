@@ -2265,7 +2265,7 @@ export const fr: Task[] = [
       "Vérifiez les fichiers disponibles. Laissez les lignes décochées pour interroger tout le dossier et choisissez Appliquer.",
     caption: "Périmètre du dossier Opérations étendu à Astreinte",
     result:
-      "Le nom du dossier et le choix d’inclure ses sous-dossiers restent visibles au-dessus de la question. Historique reprend les mêmes restrictions.",
+      "Le nom du dossier et le choix d’inclure ses sous-dossiers restent visibles au-dessus de la question. Historique reprend les mêmes restrictions. Si un sous-dossier change de place pendant la recherche, seules les sources encore dans le dossier au moment du classement peuvent être citées.",
     fix: "Changer de dossier réinitialise les cases cochées. Pour quitter une restriction devenue inaccessible, choisissez Documents puis Tout le périmètre et vérifiez le nouveau choix.",
   },
   {
@@ -4790,7 +4790,7 @@ export const en: Task[] = [
       "Check the available files. Leave rows unchecked to ask about the entire folder and choose Apply.",
     caption: "Opérations scope including the Astreinte subfolder",
     result:
-      "The folder name and subfolder setting stay visible above the question. History resumes the same restrictions.",
+      "The folder name and subfolder setting stay visible above the question. History resumes the same restrictions. If a subfolder moves during retrieval, only sources in the folder at ranking time can be cited.",
     fix: "Changing folders clears the checked rows. To leave a restriction that has become unavailable, choose Documents then Entire scope and check the new selection.",
   },
   {

@@ -24,7 +24,7 @@ EDITABLE = """COALESCE(((d.team_id IS NULL AND d.branch_id IS NULL AND :edit_com
 # PostgreSQL now() would freeze it at the start of the transaction.
 CURRENT = "(d.expires_at IS NULL OR d.expires_at>clock_timestamp())"
 
-VISIBLE = (
+AUDIENCE_AND_DOCUMENTS = (
     AUDIENCE
     + " AND "
     + CURRENT
@@ -32,8 +32,12 @@ VISIBLE = (
     AND d.archived=:archived AND (NOT :archived OR (d.archive_root IS NULL AND """
     + EDITABLE
     + """))
-    AND (CAST(:selected_folders AS uuid[]) IS NULL OR d.folder_id=ANY(CAST(:selected_folders AS uuid[])))
     AND (CAST(:selected_docs AS uuid[]) IS NULL OR d.id=ANY(CAST(:selected_docs AS uuid[])))"""
+)
+
+VISIBLE = (
+    AUDIENCE_AND_DOCUMENTS
+    + " AND (CAST(:selected_folders AS uuid[]) IS NULL OR d.folder_id=ANY(CAST(:selected_folders AS uuid[])))"
 )
 
 # Every edge has the same audience by composite foreign key. Never start a

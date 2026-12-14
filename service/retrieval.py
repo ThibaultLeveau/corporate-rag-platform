@@ -13,17 +13,34 @@ from service import embeddings, identity, windows
 from service.errors import Problem
 from service.library import ACTIVE, ACTIVE_FROM, PASSAGE
 from service.schemas import Passage, Scope, Search, SearchCheck
-from service.visibility import VISIBLE, Visibility, visibility
+from service.visibility import (
+    AUDIENCE_AND_DOCUMENTS,
+    FOLDER_SCOPE,
+    VISIBLE,
+    Visibility,
+    visibility,
+)
 
-CANDIDATES = (
-    """
-WITH allowed AS MATERIALIZED (
+# A subtree can change during an embedding call. Resolve its membership in
+# the same snapshot as the ranking, even when the caller's grants are stable.
+TREE_VISIBLE = (
+    AUDIENCE_AND_DOCUMENTS + " AND d.folder_id IN (SELECT id FROM selected_tree)"
+)
+
+
+def candidates(*, folder: bool) -> str:
+    start = "WITH "
+    if folder:
+        start += "selected_tree AS MATERIALIZED (" + FOLDER_SCOPE + "), "
+    return (
+        start
+        + """allowed AS MATERIALIZED (
  SELECT d.org_id,d.id,d.published,d.title_words,d.title_ids,d.tags,v.format
  FROM documents d JOIN versions v ON
  (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)
  WHERE """
-    + VISIBLE
-    + """ AND v.profile=:profile
+        + (TREE_VISIBLE if folder else VISIBLE)
+        + """ AND v.profile=:profile
 ), eligible AS MATERIALIZED (
  SELECT p.org_id,p.document_id,p.id,p.position,p.words||d.title_words AS words,
         p.identifiers||d.title_ids AS identifiers,p.embedding,
@@ -110,7 +127,11 @@ exact_matches AS (
  ) results GROUP BY id
 )
 """
-)
+    )
+
+
+CANDIDATES = candidates(folder=False)
+FOLDER_CANDIDATES = candidates(folder=True)
 STOP = {
     "a",
     "au",
@@ -240,14 +261,19 @@ def search(
         required=" & ".join(tokens),
         hybrid=hybrid,
     )
+    subtree = query.folder_id is not None
+    if subtree:
+        params.update(
+            folder=query.folder_id, include_subfolders=query.include_subfolders
+        )
     rows = db.execute(
         text(
-            CANDIDATES
+            (FOLDER_CANDIDATES if subtree else CANDIDATES)
             + "SELECT "
             + PASSAGE
             + ACTIVE_FROM
             + " JOIN ranked r ON r.id=p.id WHERE "
-            + VISIBLE
+            + (TREE_VISIBLE if subtree else VISIBLE)
             + " ORDER BY r.score DESC,p.id LIMIT 8"
         ),
         params,
