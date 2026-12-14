@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "source-code",
+    role: "member",
+    title: "Retrouver une fonction dans un fichier de code",
+    first:
+      "Dans Documents, cochez Support · PY et choisissez Interroger la sélection. Demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir le code. Lisez le nom de la fonction et les lignes indiquées. Vérifiez le délai et le ticket dans le texte surligné.",
+    caption:
+      "La fonction support_france occupe les lignes 6 et 7. Le ticket INC-0427 correspond à un délai de 15 minutes.",
+    result:
+      "Choisissez Revenir à l’extrait pour vérifier la version. Les commentaires sont écartés. Le texte cité ne prouve pas qu’un programme a été exécuté.",
+    fix: "Si la déclaration est absente, vérifiez l’extension et la syntaxe dans Vérifier un format. Demandez un extrait complet et expurgé des secrets avant tout nouvel import. L’original peut contenir des commentaires.",
+  },
+  {
     id: "log-event",
     role: "member",
     title: "Vérifier un événement dans un journal",
@@ -2796,6 +2810,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "source-code",
+    role: "member",
+    title: "Find a function in a source file",
+    first:
+      "In Documents select Support · PY, choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View code. Read the function name and line range. Check the duration and ticket in the highlighted text.",
+    caption:
+      "The support_france function covers lines 6 and 7. Ticket INC-0427 has a 15-minute response time.",
+    result:
+      "Choose Back to excerpt to check the version. Comments are excluded. The excerpt does not prove that the program ran.",
+    fix: "If the declaration is missing, check the extension and syntax in Check a format. Request a complete excerpt with secrets removed before importing again. The original can contain comments.",
   },
   {
     id: "log-event",

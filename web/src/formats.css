@@ -201,6 +201,24 @@
   font-weight: 650;
   font-size: 17px;
 }
+.sectionEvidence[data-program] > div {
+  display: block;
+  padding: 12px;
+}
+.passage blockquote.codeSnippet,
+.sectionEvidence[data-program] > div > div {
+  font:
+    13px/1.65 ui-monospace,
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+  tab-size: 4;
+  overflow-wrap: anywhere;
+}
+.sectionEvidence[data-program] small {
+  margin-bottom: 6px;
+  font-family: var(--font, sans-serif);
+}
 .sectionEvidence small {
   display: block;
   font-weight: 550;

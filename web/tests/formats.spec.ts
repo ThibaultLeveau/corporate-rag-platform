@@ -74,6 +74,33 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText(
     t === fr ? "libellé et colonne" : "label and column",
   );
+  for (const fmt of [
+    "py",
+    "js",
+    "ts",
+    "tsx",
+    "jsx",
+    "sql",
+    "java",
+    "sh",
+    "css",
+    "go",
+    "rs",
+    "c",
+    "cpp",
+    "h",
+    "cs",
+    "php",
+    "rb",
+  ]) {
+    await formats.selectOption(fmt);
+    await expect(dialog).toContainText(
+      t === fr ? "Code statique" : "Static code",
+    );
+    await expect(dialog).toContainText(
+      t === fr ? "Lignes physiques" : "Physical lines",
+    );
+  }
   await formats.selectOption("svg");
   await expect(dialog).toContainText("Inter");
   await expect(dialog).toContainText(

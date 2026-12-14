@@ -406,6 +406,8 @@ Les [deux encodages Draw.io](docs/validation/drawio-fr.md) doivent restituer la 
 
 The [two Draw.io encodings](docs/validation/drawio-en.md) must show the same `response` shape ID on two pages with different values. Check passage 8 and page 2 with `make check`. Apply 0061 offline as for 0060 to withdraw earlier XML readings of drawings. A Draw.io version, attachment or waiting or staged item prevents downgrade. After use restore paired volumes with the earlier images and isolate affected readings.
 
+Pour les [fichiers de code](docs/validation/source-code-fr.md), contrôler les lignes et le nom de la déclaration. Expurger les secrets avant l’import. La migration 0068 retire les anciens extraits pouvant contenir des commentaires. Sauvegarder la base et les fichiers ensemble, puis vérifier les originaux avant la réouverture.
+
 Pour les [journaux texte](docs/validation/log-events-fr.md), comparez les tickets et leurs lignes physiques. Utilisez un export expurgé sans codes de terminal. Le profil de lecture change sans migration après 0067. Conserver les volumes appariés et les images précédentes pour un retour hors ligne.
 
 Les [valeurs structurées](docs/validation/data-values-fr.md) conservent le chemin de la clé, les indices et les lignes du fichier. Retirer les secrets avant l’import dans tous les modes. Pour 0067, arrêter les écritures et les services, sauvegarder les volumes ensemble et monter les originaux. Vérifier les retraits de configurations et de JSON incertains. Restaurer les volumes appariés et les images précédentes hors ligne pour revenir à 0066 si des versions, pièces ou entrées en attente subsistent.
@@ -423,6 +425,8 @@ Pour une [source LaTeX](docs/validation/latex-fr.md), importer le document auton
 Pour un [dessin Visio](docs/validation/visio-fr.md), contrôler la page et la forme dans l’aperçu PNG. Conserver les valeurs des formules dans le VSDX. Exporter les tracés complexes en PDF. Avant 0062, arrêter API et workers et sauvegarder base et fichiers ensemble. Un VSDX conservé ou en attente bloque le retour à 0061. Après utilisation, restaurer cette sauvegarde avec les images précédentes.
 
 Pour vérifier les [tarifs numérisés](docs/validation/pdf-scans-fr.md), lancez `make check`. Dans `scan-tables.pdf`, vérifiez les deux pages, les alertes et la cellule B2 du tableau 2 en page 2 avant et après validation. Les guides couvrent la correction des libellés et la relecture privée. Alignez API et workers et sauvegardez base et fichiers ensemble avant mise à jour.
+
+For [source files](docs/validation/source-code-en.md), check the lines and declaration name. Redact secrets before import. Migration 0068 withdraws old excerpts that might contain comments. Back up files and database together and check originals before reopening.
 
 For [plain text logs](docs/validation/log-events-en.md), compare tickets and physical lines. Use a redacted export without terminal codes. The reader profile changes without a migration after 0067. Keep the matching volumes and previous images for offline rollback.
 

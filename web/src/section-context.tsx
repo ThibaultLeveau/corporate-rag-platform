@@ -12,13 +12,19 @@ export function SectionContext({
   org,
   id,
   text,
-  event,
-}: Source & { text: string; event: boolean }) {
+  kind,
+}: Source & { text: string; kind: "program" | "event" | "section" }) {
   const { t } = useText();
   const [open, expand] = useState(false);
   return (
     <>
-      {open ? <Context org={org} id={id} /> : <blockquote>{text}</blockquote>}
+      {open ? (
+        <Context org={org} id={id} />
+      ) : (
+        <blockquote className={kind === "program" ? "codeSnippet" : undefined}>
+          {text}
+        </blockquote>
+      )}
       <button
         type="button"
         className="link rowControl"
@@ -26,7 +32,13 @@ export function SectionContext({
         onClick={() => expand(!open)}
       >
         <BookOpenText size={16} aria-hidden="true" />
-        {open ? t.closeSection : event ? t.viewEvent : t.viewSection}
+        {open
+          ? t.closeSection
+          : kind === "program"
+            ? t.viewCode
+            : kind === "event"
+              ? t.viewEvent
+              : t.viewSection}
       </button>
     </>
   );
@@ -59,7 +71,14 @@ function Context({ org, id }: Source) {
   return (
     <div
       className="sectionEvidence"
-      aria-label={result.anchor.role === "event" ? t.logEvent : t.section}
+      data-program={result.anchor.program || undefined}
+      aria-label={
+        result.anchor.program
+          ? t.codeFormat
+          : result.anchor.role === "event"
+            ? t.logEvent
+            : t.section
+      }
       role="group"
     >
       {result.items.map((line) => {
@@ -82,7 +101,7 @@ function Context({ org, id }: Source) {
             data-role={line.role}
             aria-current={active || undefined}
           >
-            <span>{number(line.block)}</span>
+            {!result.anchor.program && <span>{number(line.block)}</span>}
             <div>
               {detail && <small>{detail}</small>}
               {line.role === "list" && <span aria-hidden="true">• </span>}
