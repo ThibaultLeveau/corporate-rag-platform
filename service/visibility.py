@@ -167,11 +167,6 @@ class Visibility:
 def visibility(
     db: Session, org: UUID, actor: identity.Actor, *, lock: bool = False
 ) -> Visibility:
-    identity.authorize(db, actor, org, "read", lock=lock)
-    if not db.scalar(
-        text("""SELECT 1 FROM sessions WHERE digest=:digest AND user_id=:user
-                          AND selected=:org AND expires>clock_timestamp()"""),
-        {"digest": actor.digest, "user": actor.id, "org": org},
-    ):
-        raise Problem()
-    return Visibility(org, actor.id, directory.access(db, org, actor.id))
+    if lock:
+        identity.authorize(db, actor, org, "read", lock=True)
+    return Visibility(org, actor.id, directory.session_access(db, org, actor))

@@ -147,8 +147,7 @@ def preference(org_id: UUID, data: s.Preference, db: Db, user: User) -> s.Profil
 
 @router.get(org + "/access")
 def access(org_id: UUID, db: Db, user: User) -> s.Access:
-    identity.authorize(db, user, org_id, "read")
-    return directory.access(db, org_id, user.id)
+    return directory.session_access(db, org_id, user)
 
 
 @router.get(org + "/directory")

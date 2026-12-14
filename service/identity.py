@@ -171,6 +171,10 @@ def operator(actor: Actor) -> None:
         raise Problem()
 
 
+ACTIVE_SESSION = """SELECT 1 FROM sessions WHERE digest=:digest AND user_id=:user
+                          AND selected=:org AND expires>clock_timestamp()"""
+
+
 def valid_role(value: object) -> TypeGuard[Role]:
     return value in ("owner", "admin", "member")
 
