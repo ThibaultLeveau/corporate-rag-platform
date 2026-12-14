@@ -4,7 +4,7 @@ from io import BytesIO
 
 import pytest
 
-from service import library
+from service import signatures
 from service.blocks import CaptureSettings
 from service.errors import Problem
 from service.page_jobs import parse_image
@@ -16,7 +16,7 @@ from tests.ocr_checks import page as scan_line
 @pytest.mark.parametrize("fmt", ["heic", "heif"])
 def test_photo_orientation_and_blank(fmt: str) -> None:
     raw = photo()
-    assert library.image_signature(raw[:16]) == "HEIF"
+    assert signatures.image_signature(raw[:16]) == "HEIF"
     image = next(frames(fmt, BytesIO(raw), 4, only=1))[2]
     assert image.size == (1400, 320)
     assert min(image.crop((0, 0, 660, 160)).tobytes()) < 30
@@ -27,7 +27,7 @@ def test_photo_orientation_and_blank(fmt: str) -> None:
 
 def test_gif_counts_composited_views_and_preserves_numbers() -> None:
     raw = animation()
-    assert library.image_signature(raw[:16]) == "GIF"
+    assert signatures.image_signature(raw[:16]) == "GIF"
     views = list(frames("gif", raw, 3))
     assert [(n, total) for n, total, _ in views] == [(1, 3), (2, 3), (3, 3)]
     for number, _, image in views:
@@ -61,7 +61,7 @@ def test_invalid_or_incomplete_scans_never_publish_the_first_view() -> None:
     with pytest.raises(Problem, match="parser_limit"):
         parse_image("gif", raw, CaptureSettings(page_limit=2), 1)
     with pytest.raises(Problem, match="invalid_file"):
-        library.validate_signature("gif", photo()[:16], has_null=True)
+        signatures.validate_signature("gif", photo()[:16], has_null=True)
 
 
 def test_mixed_brands_and_sequence_boxes() -> None:

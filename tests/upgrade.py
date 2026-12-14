@@ -1151,6 +1151,16 @@ def upgrade_originals(org: UUID) -> None:
         )
     command.downgrade(config, "0070")
     command.upgrade(config, "0071")
+    check_reader_upgrade(
+        config,
+        org,
+        user,
+        "0071",
+        "0072",
+        "EML files",
+        "eml",
+        b"Subject: Atlas\r\n\r\nDelivery",
+    )
     with engine.begin() as conn:
         old_tex_format = conn.scalar(
             text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),

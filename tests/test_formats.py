@@ -56,7 +56,7 @@ SAMPLES = {
     "tsv": b"Service\tTime\nAtlas\t24",
     "html": b"<html><body><h2>Atlas</h2><p>Support</p><script>MASKED</script><div hidden>MASKED</div></body></html>",
     "htm": b'<p>Atlas<img src="https://example.invalid/ghost"></p><p style="display: none">MASKED</p>',
-    "eml": b"Subject: Atlas\r\nContent-Type: multipart/mixed; boundary=X\r\n\r\n--X\r\nContent-Type: text/html\r\n\r\n<p>Support</p>\r\n--X\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=x.txt\r\n\r\nMASKED\r\n--X--\r\n",
+    "eml": b"Subject: Atlas\r\nBcc: MASKED <hidden@atlas.example.com>\r\nContent-Type: multipart/mixed; boundary=X\r\n\r\n--X\r\nContent-Type: text/html\r\n\r\n<p>Support</p>\r\n--X\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=x.txt\r\n\r\nVisible attachment\r\n--X--\r\n",
     "xml": document("xml"),
     "dita": b'<topic id="a"><title>Atlas</title><body><p>Support</p></body><draft-comment>MASKED</draft-comment></topic>',
     "ditamap": b'<map><topicref navtitle="Atlas" href="https://example.invalid/a.dita"/></map>',
@@ -103,7 +103,15 @@ def test_source_boundaries() -> None:
     assert parse("odp", odf("odp"))[0].location == Slide(number=1)
     assert parse("html", SAMPLES["html"])[0].section == "Atlas"
     assert parse("dita", SAMPLES["dita"])[0].section == "Atlas"
-    assert parse("eml", SAMPLES["eml"])[0].section == "Atlas"
+    message = parse("eml", SAMPLES["eml"])
+    assert message[0].section == "Atlas"
+    assert message[-1].body == "Visible attachment"
+    assert (
+        message[-1].location
+        and message[-1].location.mail
+        and message[-1].location.mail.part == "attachment"
+    )
+    assert all("Visible attachment" not in p.body for p in message[:-1])
     lines = parse(
         "py", ('\r\ntitle = "# Cafe\u0301"\r\n' + "name = 1\r\n" * 80 + "last").encode()
     )

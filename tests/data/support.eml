@@ -1,0 +1,47 @@
+From: =?utf-8?q?L=C3=A9a?= Martin <lea@atlas.example.com>
+Date: Tue, 17 Mar 2026 09:00:00 +0100
+To: Operations <operations@atlas.example.com>
+Bcc: MASKED <hidden@atlas.example.com>
+Subject: Atlas =?utf-8?q?=C2=B7?= Permanence
+Message-ID: <mail-782@atlas.example.com>
+X-Internal-Comment: MASKED
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="atlas-attachments"
+
+--atlas-attachments
+Content-Type: multipart/alternative; boundary="atlas-alternatives"
+
+--atlas-alternatives
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Consulter la fiche du pays concern=C3=A9.
+
+R=C3=A9f=C3=A9rence MAIL-782.
+
+--atlas-alternatives
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+<p>MASKED</p>
+
+--atlas-alternatives--
+
+--atlas-attachments
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename*=utf-8''D%C3%A9lais.txt
+Content-Type: text/plain; charset="utf-8"
+MIME-Version: 1.0
+
+QmVsZ2lxdWUgwrcgU3VwcG9ydCBQMSBzb3VzIDQ1IG1pbnV0ZXMuCgpJTkMtMDQ3Mg==
+
+--atlas-attachments
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename*=utf-8''D%C3%A9lais.txt
+Content-Type: text/plain; charset="utf-8"
+MIME-Version: 1.0
+
+RnJhbmNlIMK3IFN1cHBvcnQgUDEgc291cyAxNSBtaW51dGVzLgoKSU5DLTA0Mjc=
+
+--atlas-attachments--

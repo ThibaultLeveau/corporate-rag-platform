@@ -74,6 +74,10 @@ def chunks(
         from service.pdf_regions import read_pdf
 
         yield from read_pdf(data, settings)
+    elif fmt == "eml" and isinstance(data, bytes):
+        from service import correspondence, rfc822
+
+        yield from correspondence.message_chunks(rfc822.read(data), 1, settings)
     elif fmt in IMAGE_TYPES:
         yield from scan_images(fmt, data, settings)
     elif fmt in OFFICE_IMAGES and isinstance(data, bytes):
@@ -144,10 +148,6 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
                 yield from ooxml.open_xml(archive, fmt)
             else:
                 raise ValueError("invalid_file")
-    elif adapter == "mail":
-        from service import markup
-
-        yield from markup.mail(data)
     elif rule.container == "text":
         from service import text_sources
 
@@ -266,7 +266,7 @@ def image_preview(
 
 if __name__ == "__main__":
     preview = sys.argv[2] == "preview"
-    visual = sys.argv[1] in PAGED_FORMATS
+    visual = sys.argv[1] in PAGED_FORMATS or sys.argv[1] == "eml"
     budget = 8 if preview or not visual else 42
     resource.setrlimit(resource.RLIMIT_CPU, (budget, budget + 1))
     if sys.platform == "linux":
@@ -334,9 +334,16 @@ if __name__ == "__main__":
 
             sys.stdout.buffer.write(SPANS.dump_json(edition.outline(data.decode())))
         elif preview:
+            kind = sys.argv[1]
+            if kind == "eml" and isinstance(data, bytes):
+                from service import correspondence
+
+                kind, data = correspondence.preview_part(
+                    kind, data, int(sys.argv[6]), int(sys.argv[7])
+                )
             sys.stdout.buffer.write(
                 image_preview(
-                    sys.argv[1],
+                    kind,
                     data,
                     int(sys.argv[3]),
                     Region.model_validate_json(sys.argv[4]),

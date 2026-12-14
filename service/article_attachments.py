@@ -15,6 +15,7 @@ from service import (
     library,
     manifest,
     quotas,
+    signatures,
     uploads,
 )
 from service import schemas as s
@@ -201,7 +202,7 @@ def receive(
     if item.state not in ("waiting", "failed"):
         return item
     fmt = uploads.file_type(item.filename)
-    library.validate_signature(fmt, raw[:16], has_null=b"\0" in raw)
+    signatures.validate_signature(fmt, raw[:16], has_null=b"\0" in raw)
     db.execute(
         text("""UPDATE article_attachments SET state='pending',content=:raw,attempts=0,error=NULL,
         available=clock_timestamp() WHERE org_id=:org AND draft_id=:draft AND id=:id"""),

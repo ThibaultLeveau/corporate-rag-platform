@@ -105,6 +105,7 @@ REFUSED = ("docm", "xlsm", "pptm")
 # original. Restoration must build a new version or recheck a draft copy.
 REVIEW_DOCUMENTS: tuple[FileType, ...] = (
     *GRAMMARS,
+    "eml",
     "docx",
     "odt",
     "rtf",
@@ -322,6 +323,20 @@ HTML = Coverage(
     ),
     citation=describe(
         "Section, bloc, lignes et cellule", "Section, block, lines and cell"
+    ),
+)
+MAIL = Coverage(
+    included=describe(
+        "Objet, auteur, date, corps texte ou HTML nettoyé et pièces lisibles avec leurs propres repères",
+        "Subject, author, date, plain or cleaned HTML body and readable attachments with their own anchors",
+    ),
+    excluded=describe(
+        "Destinataires, ressources liées, autres variantes, archives et courriers imbriqués. Vérifiez les pièces écartées et les données privées de l’original.",
+        "Recipients, related resources, other alternatives, archives and nested mail. Check skipped files and private details in the original.",
+    ),
+    citation=describe(
+        "Message, partie, numéro et nom de la pièce, puis repère interne",
+        "Message, part, attachment number and name, then the source location",
     ),
 )
 MESSAGE = Coverage(
@@ -850,9 +865,9 @@ RULES = (
         media_type="message/rfc822",
         container="message",
         preview="text",
-        dependencies=("defusedxml",),
-        supports_ocr=False,
-        **MESSAGE.model_dump(),
+        dependencies=("defusedxml", "tinycss2"),
+        supports_ocr=True,
+        **MAIL.model_dump(),
     ),
     FormatRule(
         extensions=("msg",),

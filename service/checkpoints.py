@@ -53,6 +53,8 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
         schema = b"drawio-visible-labels-v1\0"
     elif job.format == "svg":
         schema = b"svg-visible-labels-v1\0"
+    elif job.format == "eml":
+        schema = b"mail-parts-v1\0"
     elif job.format == "xml":
         schema = b"xml-elements-v1\0"
     elif job.format in {"dita", "ditamap"}:
