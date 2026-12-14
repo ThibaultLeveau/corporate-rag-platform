@@ -482,6 +482,20 @@ export const fr: Task[] = [
     fix: "Une adresse peut manquer si la cellule est vide, masquée ou sans valeur enregistrée. Si la source a changé, reposez la question.",
   },
   {
+    id: "xlsb-row",
+    role: "member",
+    title: "Vérifier un montant dans un fichier XLSB",
+    first:
+      "Dans le périmètre du fichier Tarifs Atlas · XLSB, posez la question « Quel est le tarif Pro 2026 ? ».",
+    second:
+      "Choisissez Consulter la source 1, puis Voir la ligne. Comparez le montant de D12 à la date de B12 dans Tarifs 2026.",
+    caption:
+      "Le tarif Pro de 149 € HT figure en D12. La colonne C masquée est absente.",
+    result:
+      "La ligne contient uniquement les valeurs enregistrées et lisibles de cette feuille. Le service ne recalcule pas les formules.",
+    fix: "En cas d’écart, demandez au contributeur de vérifier la valeur enregistrée dans sa copie de confiance, puis de remplacer le fichier. Si le classeur est chiffré ou contient des macros, demandez un export XLSX limité aux valeurs que vous pouvez partager.",
+  },
+  {
     id: "cell-source",
     role: "member",
     title: "Vérifier la cellule citée",
@@ -2202,6 +2216,19 @@ export const en: Task[] = [
     result:
       "Use the page controls for long rows. Back to cell displays the cited excerpt again.",
     fix: "An address may be absent if a cell is empty, hidden or has no saved value. If the source has changed, ask again.",
+  },
+  {
+    id: "xlsb-row",
+    role: "member",
+    title: "Check an amount in an XLSB file",
+    first:
+      "Select a scope containing Atlas rates · XLSB. Ask “What is the Pro price for 2026?”",
+    second:
+      "Choose Open source 1, then View row. Compare the price in D12 with the date in B12 on Tarifs 2026.",
+    caption: "D12 shows the Pro price of 149 € HT. Hidden column C is absent.",
+    result:
+      "The row contains only readable values saved in that sheet. The service never recalculates formulas.",
+    fix: "If the price differs, ask the contributor to verify the saved value in a trusted copy and replace the file. For encrypted or macro-enabled workbooks, request an XLSX export containing only values that can be shared.",
   },
   {
     id: "cell-source",

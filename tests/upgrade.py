@@ -918,6 +918,31 @@ def upgrade_originals(org: UUID) -> None:
                 VALUES(:org,:user,gen_random_uuid(),'files',sha256('file'),true)"""),
             keys,
         )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0050")
+    with engine.begin() as conn:
+        old_format = conn.scalar(
+            text("SELECT format FROM versions WHERE document_id=:doc AND number=2"),
+            keys,
+        )
+        assert old_format and old_format != "xlsb"
+        conn.execute(
+            text(
+                "UPDATE versions SET format='xlsb' WHERE document_id=:doc AND number=2"
+            ),
+            keys,
+        )
+    with pytest.raises(DBAPIError, match="binary workbooks"):
+        command.downgrade(config, "0049")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE versions SET format=:previous WHERE document_id=:doc AND number=2"
+            ),
+            {**keys, "previous": old_format},
+        )
+    command.downgrade(config, "0049")
     with pytest.raises(DBAPIError, match="preview restrictions"):
         command.downgrade(config, "0048")
     with engine.begin() as conn:

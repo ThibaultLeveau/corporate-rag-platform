@@ -2874,6 +2874,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "xlsx"
+        | "xlsb"
         | "xls"
         | "pptx"
         | "odt"
@@ -3283,6 +3284,7 @@ export interface components {
         | "ooxml"
         | "rtf"
         | "xls"
+        | "xlsb"
         | "odf"
         | "delimited"
         | "image"
@@ -3309,6 +3311,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "xlsx"
+        | "xlsb"
         | "xls"
         | "pptx"
         | "odt"
@@ -4310,6 +4313,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "xlsx"
+        | "xlsb"
         | "xls"
         | "pptx"
         | "odt"
@@ -4392,6 +4396,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "xlsx"
+        | "xlsb"
         | "xls"
         | "pptx"
         | "odt"
@@ -5224,6 +5229,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "xlsx"
+        | "xlsb"
         | "xls"
         | "pptx"
         | "odt"
@@ -5421,6 +5427,7 @@ export interface components {
         | "pdf"
         | "docx"
         | "xlsx"
+        | "xlsb"
         | "xls"
         | "pptx"
         | "odt"
@@ -11342,6 +11349,7 @@ export interface operations {
               | "pdf"
               | "docx"
               | "xlsx"
+              | "xlsb"
               | "xls"
               | "pptx"
               | "odt"
@@ -20577,6 +20585,7 @@ export interface operations {
               | "pdf"
               | "docx"
               | "xlsx"
+              | "xlsb"
               | "xls"
               | "pptx"
               | "odt"
@@ -24563,6 +24572,25 @@ export const documentFormats = [
     },
     media_type:
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    preview: "cell",
+    supports_ocr: false,
+  },
+  {
+    adapter: "xlsb",
+    citation: { en: "Sheet, cell and row", fr: "Feuille, cellule et ligne" },
+    container: "package",
+    dependencies: ["defusedxml", "olefile"],
+    excluded: {
+      en: "Hidden content, errors and charts. Encrypted files and detected macros are rejected.",
+      fr: "Éléments masqués, erreurs et graphiques. Fichiers chiffrés ou avec macros détectées refusés.",
+    },
+    extensions: ["xlsb"],
+    group: "office",
+    included: {
+      en: "Saved values, labels, dates and common units",
+      fr: "Valeurs enregistrées, libellés, dates et unités usuelles",
+    },
+    media_type: "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
     preview: "cell",
     supports_ocr: false,
   },

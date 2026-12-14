@@ -46,6 +46,7 @@ if __name__ == "__main__":
     import os
     from pathlib import Path
 
+    from tests import xlsb
     from tests.excel import binary
     from tests.ocr_checks import (
         acceptance_pdf,
@@ -62,6 +63,7 @@ if __name__ == "__main__":
     target = Path(os.environ["FILES_DIR"])
     (target / "schedule.xlsx").write_bytes(spreadsheet())
     (target / "prices.xlsx").write_bytes(workbook())
+    (target / "prices.xlsb").write_bytes(xlsb.workbook())
     (target / "notice.msg").write_bytes(msg())
     (target / "guide.epub").write_bytes(book())
     (target / "steps.dita").write_bytes(DITA)

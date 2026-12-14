@@ -10,7 +10,7 @@ from service import embeddings, generation, ingestion
 from service.blocks import IMAGE_TYPES, Cell, FileType, Lines, Slide
 from service.errors import Problem
 from service.extract import parse
-from tests import fixtures
+from tests import fixtures, xlsb
 from tests.corpus import pdf, scan
 from tests.excel import binary
 from tests.office import deck, odf, spreadsheet, word
@@ -33,6 +33,7 @@ SAMPLES = {
     "xhtml": XHTML,
     "pptx": deck(),
     "xlsx": spreadsheet(),
+    "xlsb": xlsb.workbook(),
     "xls": binary(),
     "odt": odf("odt"),
     "odp": odf("odp"),

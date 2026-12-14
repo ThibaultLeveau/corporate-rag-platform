@@ -2314,6 +2314,7 @@
               "pdf",
               "docx",
               "xlsx",
+              "xlsb",
               "xls",
               "pptx",
               "odt",
@@ -3595,6 +3596,7 @@
               "ooxml",
               "rtf",
               "xls",
+              "xlsb",
               "odf",
               "delimited",
               "image",
@@ -3642,6 +3644,7 @@
                 "pdf",
                 "docx",
                 "xlsx",
+                "xlsb",
                 "xls",
                 "pptx",
                 "odt",
@@ -6452,6 +6455,7 @@
               "pdf",
               "docx",
               "xlsx",
+              "xlsb",
               "xls",
               "pptx",
               "odt",
@@ -6566,6 +6570,7 @@
               "pdf",
               "docx",
               "xlsx",
+              "xlsb",
               "xls",
               "pptx",
               "odt",
@@ -8806,6 +8811,7 @@
               "pdf",
               "docx",
               "xlsx",
+              "xlsb",
               "xls",
               "pptx",
               "odt",
@@ -9202,6 +9208,7 @@
               "pdf",
               "docx",
               "xlsx",
+              "xlsb",
               "xls",
               "pptx",
               "odt",
@@ -17457,6 +17464,7 @@
                     "pdf",
                     "docx",
                     "xlsx",
+                    "xlsb",
                     "xls",
                     "pptx",
                     "odt",
@@ -29810,6 +29818,33 @@
             "supports_ocr": false
           },
           {
+            "adapter": "xlsb",
+            "citation": {
+              "en": "Sheet, cell and row",
+              "fr": "Feuille, cellule et ligne"
+            },
+            "container": "package",
+            "dependencies": [
+              "defusedxml",
+              "olefile"
+            ],
+            "excluded": {
+              "en": "Hidden content, errors and charts. Encrypted files and detected macros are rejected.",
+              "fr": "\u00c9l\u00e9ments masqu\u00e9s, erreurs et graphiques. Fichiers chiffr\u00e9s ou avec macros d\u00e9tect\u00e9es refus\u00e9s."
+            },
+            "extensions": [
+              "xlsb"
+            ],
+            "group": "office",
+            "included": {
+              "en": "Saved values, labels, dates and common units",
+              "fr": "Valeurs enregistr\u00e9es, libell\u00e9s, dates et unit\u00e9s usuelles"
+            },
+            "media_type": "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+            "preview": "cell",
+            "supports_ocr": false
+          },
+          {
             "adapter": "xls",
             "citation": {
               "en": "Sheet, cell and row",
@@ -31234,6 +31269,7 @@
                     "pdf",
                     "docx",
                     "xlsx",
+                    "xlsb",
                     "xls",
                     "pptx",
                     "odt",

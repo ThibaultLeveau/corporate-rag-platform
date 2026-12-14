@@ -152,6 +152,10 @@ def decode(upload: s.FilePayload) -> tuple[bytes, bytes]:
 
 
 def validate_signature(fmt: FileType, header: bytes, *, has_null: bool) -> None:
+    # Encrypted XLSB files have a compound envelope. The sandbox only
+    # identifies that envelope and never indexes it as a legacy workbook.
+    if fmt == "xlsb" and header.startswith(COMPOUND):
+        return
     if (
         not header
         or (fmt == "pdf") != header.startswith(b"%PDF-")
