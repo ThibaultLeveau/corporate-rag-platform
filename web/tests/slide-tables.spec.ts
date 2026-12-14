@@ -73,7 +73,11 @@ test("Recover ODP and read the exact slide table in an ODP and a PPTX", async ({
   });
   for (const name of ["Atlas · ODP", "Atlas · PPTX"]) {
     await label(t.pickFile + " · " + name).check();
-    await button(t.askFrom).press("Enter");
+    // Enter replaces the library, so the button disappears before keyup.
+    await button(t.askFrom).focus();
+    await expect(button(t.askFrom)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(button(t.chooseDocuments + " (1)")).toBeVisible();
     await label(t.question).fill(
       t === fr
         ? "Quel est le tarif Pro France 2026 ?"
