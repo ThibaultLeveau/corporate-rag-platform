@@ -141,6 +141,20 @@ export const fr: Task[] = [
     fix: "Si le problème persiste, sélectionnez uniquement une copie fiable du fichier refusé. En cas d’échec d’intégrité pendant l’indexation ou le téléchargement, ouvrez Actions puis Remplacer le fichier. Si vous n’avez pas ce droit, contactez un contributeur.",
   },
   {
+    id: "upload-recovery",
+    role: "contributor",
+    title: "Retrouver un envoi non confirmé",
+    first:
+      "Si la connexion coupe pendant Importer ou Remplacer le fichier, laissez la fenêtre ouverte. À la reconnexion, repérez Envoi non confirmé et vérifiez le nom du fichier.",
+    second:
+      "Choisissez Renvoyer sans refaire la sélection. Après réception, ouvrez Actions sur le document et vérifiez le numéro de version.",
+    caption:
+      "Le remplacement d’Astreinte.md attend une confirmation de réception",
+    result:
+      "Si le serveur avait reçu le fichier, vous retrouvez la même version. Sinon, le transfert reprend depuis le début et crée une seule version.",
+    fix: "Si vous avez fermé la fenêtre, vérifiez les versions et le Centre d’import avant tout nouvel envoi. Après un changement d’audience, faites vérifier vos droits.",
+  },
+  {
     id: "library",
     role: "member",
     title: "Suivre l’indexation et consulter un document",
@@ -2733,6 +2747,19 @@ export const en: Task[] = [
     result:
       "Only rejected files are sent again. The audience stays the same and previously received documents are not duplicated.",
     fix: "If the issue persists, select only a trusted copy of the rejected file. If an integrity check fails during indexing or download, open Actions and choose Replace file. If you lack this permission, contact a contributor.",
+  },
+  {
+    id: "upload-recovery",
+    role: "contributor",
+    title: "Recover an unconfirmed upload",
+    first:
+      "If you lose the connection during Upload or Replace file, leave the dialog open. When you reconnect, look for Upload unconfirmed and check the file name.",
+    second:
+      "Choose Retry uploads without selecting the file again. Once received, open Actions on the document and check the version number.",
+    caption: "The replacement for Astreinte.md is awaiting confirmation",
+    result:
+      "If the server already received the file, you recover the same version. Otherwise the transfer restarts from the beginning and creates a single version.",
+    fix: "If you closed the dialog, check versions and Import center before uploading again. After an audience change, have your access checked.",
   },
   {
     id: "library",

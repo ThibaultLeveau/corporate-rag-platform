@@ -190,8 +190,27 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
       "# Planning\nLe roulement est mensuel.\n# Contact\nÉquipe API\n# Relève\nLe lundi à 9 h.",
     ),
   });
+  // The worker has the bytes but the browser receives no confirmation.
+  const sent: string[] = [];
+  await page.route(/\/documents\/[^/]+\/versions$/, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    sent.push(route.request().headers()["idempotency-key"] ?? "");
+    if (sent.length > 1) return route.continue();
+    const accepted = await route.fetch();
+    expect(accepted.status()).toBe(202);
+    await route.abort("connectionreset");
+  });
   await button(t.replaceFile).click();
+  await expect(dialog.getByRole("alert")).toHaveText(t.uploadUnconfirmed);
+  await expect(input).toBeDisabled();
+  await expect(label(t.audience)).toBeDisabled();
+  const resend = button(t.retryUploads + " (1)");
+  await resend.focus();
+  await screen("upload-recovery");
+  await resend.press("Enter");
   await expect(dialog).toHaveCount(0);
+  expect(sent[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(sent).toEqual([sent[0], sent[0]]);
   const duty = page.locator(".docRow").filter({ hasText: "Astreinte" });
   await expect(duty).toContainText("v2");
   await expect(duty.locator(".green")).toBeVisible({ timeout: 15000 });

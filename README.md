@@ -90,6 +90,10 @@ For a 202, the cURL example saves headers in `$OUT.headers`. Use a private direc
 
 ### Versions et restauration / Versions and restoration
 
+**0080.** En cas de coupure pendant **Importer** ou **Remplacer le fichier**, gardez la fenêtre et les fichiers sélectionnés. Choisissez **Renvoyer**. Après fermeture, vérifiez l’historique avant de recommencer. Avec l’API, conservez la même `Idempotency-Key` pour retrouver le diagnostic du premier envoi dans `Location`. Pour revenir en arrière après le premier reçu, restaurez ensemble la base, les fichiers et les images de 0079.
+
+**0080.** If the connection drops during **Upload** or **Replace file**, keep the dialog and file selection open. Choose **Retry uploads**. If you closed the dialog, check history before starting over. With the API, reuse the same `Idempotency-Key` to recover the original diagnostic in `Location`. To roll back after the first receipt, restore database, files and images from 0079 together.
+
 Avec 0048, ouvrez **Documents → Versions → Ajouter une note** pour consigner le motif d’un changement de fichier ou d’article. La note est réservée aux contributeurs de l’audience. Un transfert d’audience annonce le nombre de notes qui seront supprimées. `make check` couvre les conflits, les transferts et les refus via `tests/test_version_notes.py` et `web/tests/version-notes.spec.ts`. Sauvegardez la base et les fichiers avant migration. Si une révision de note existe, restaurez ces volumes ensemble pour revenir à 0047.
 
 With 0048, use **Documents → Versions → Add note** to explain a file or article change. Only contributors in the audience can read the note. An audience transfer shows how many notes will be deleted. `make check` covers conflicts, transfers and denials in `tests/test_version_notes.py` and `web/tests/version-notes.spec.ts`. Back up database and files before migrating. If a note revision exists, restore both volumes together to return to 0047.

@@ -97,7 +97,8 @@ export function Comparison({
   const { t, number } = useText();
   const [changesOnly, filter] = useState(true);
   const [page, move] = useState(0);
-  const [expected, confirm] = useState<number>();
+  const [restoration, confirm] = useState<{ expected: number; key: string }>();
+  const expected = restoration?.expected;
   const path = { org_id: org.id, document_id: doc.id, version };
   const query = {
     against,
@@ -125,7 +126,7 @@ export function Comparison({
   const source = "v" + number(version);
   const target = "v" + number(against);
   const restore = t.restore + " " + source;
-  if (expected != null && result)
+  if (restoration && expected != null && result)
     return (
       <Confirm
         title={restore}
@@ -146,7 +147,13 @@ export function Comparison({
           await read(
             api.POST(
               "/api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/restore",
-              { params: { path }, body: { expected_latest: expected } },
+              {
+                params: {
+                  path,
+                  header: { "Idempotency-Key": restoration.key },
+                },
+                body: { expected_latest: expected },
+              },
             ),
           );
           finish();
@@ -256,7 +263,9 @@ export function Comparison({
           <button
             type="button"
             className="primary"
-            onClick={() => confirm(doc.latest.number)}
+            onClick={() =>
+              confirm({ expected: doc.latest.number, key: crypto.randomUUID() })
+            }
           >
             <RotateCcw />
             {restore}

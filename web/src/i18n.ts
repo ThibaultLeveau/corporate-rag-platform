@@ -1036,6 +1036,8 @@ export const fr = {
     "Le fichier reçu diffère de l’original. Vérifiez votre copie et réessayez.",
   received: "Reçu",
   retryUploads: "Renvoyer",
+  uploadUnconfirmed:
+    "Envoi non confirmé. Gardez cette sélection et choisissez Renvoyer pour éviter un doublon.",
   integrity_failed:
     "Ce fichier ne correspond plus à l’original. Demandez son remplacement à un contributeur.",
   superseded: "Version remplacée",
@@ -2290,6 +2292,8 @@ export const en: typeof fr = {
     "The received file differs from the original. Check your copy and try again.",
   received: "Received",
   retryUploads: "Retry uploads",
+  uploadUnconfirmed:
+    "Upload unconfirmed. Keep this selection and choose Retry uploads to avoid a duplicate.",
   integrity_failed:
     "This file no longer matches the original. Ask a contributor to replace it.",
   superseded: "Superseded version",
