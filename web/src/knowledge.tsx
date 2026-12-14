@@ -27,6 +27,7 @@ import { ArticleLink } from "./articles";
 import {
   CellEvidence,
   RegionImage,
+  sourceRegion,
   sourceLabel,
   readingLabels,
 } from "./formats";
@@ -363,6 +364,7 @@ export function Passage({
   const copy = useText();
   const { t } = copy;
   const label = sourceLabel(value, copy);
+  const region = sourceRegion(value.location);
   return (
     <div className="passage">
       {value.origin?.attachment && orgId && (
@@ -400,11 +402,11 @@ export function Passage({
         value.position &&
         !value.preview_only &&
         value.origin?.attachment?.downloadable !== false &&
-        value.location?.kind === "region" &&
+        region &&
         (shown ? (
           <RegionImage
             key={value.id}
-            adjustment={value.location.adjustment}
+            adjustment={region.adjustment}
             orgId={orgId}
             doc={value.document_id}
             version={value.version}

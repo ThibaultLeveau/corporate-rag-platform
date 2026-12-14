@@ -375,6 +375,34 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "pdf-table",
+    role: "member",
+    title: "Vérifier le tarif d’un tableau PDF",
+    first:
+      "Dans Documents, cochez Atlas Pro. Choisissez Interroger la sélection et demandez « Quel est le tarif Pro France 2026 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Comparez l’en-tête, le produit et la valeur de B2 avec la zone encadrée.",
+    caption:
+      "Sur la page 2, le tableau 2 affiche 149 € HT pour Pro France en 2026.",
+    result:
+      "La citation distingue les pages physiques même si le libellé T-04 se répète.",
+    fix: "Si le PDF est en aperçu seul, vérifiez le texte et demandez au contributeur de contrôler l’image.",
+  },
+  {
+    id: "pdf-row",
+    role: "member",
+    title: "Contrôler l’engagement associé au tarif",
+    first:
+      "Dans la réponse sur le tarif Pro France, choisissez Consulter la source 1.",
+    second:
+      "Choisissez Voir la ligne. Repérez B2 dans la ligne A2:C2 et lisez l’engagement dans C2.",
+    caption:
+      "Les trois cellules correspondent à Pro France, 149 € HT et 12 mois.",
+    result:
+      "La ligne se limite à ce tableau et à cette page. Choisissez Revenir à la cellule pour isoler le montant.",
+    fix: "Si Voir la ligne manque, vérifiez la page dans le PDF autorisé. Une grille incomplète ou scannée peut donner un extrait sans adresse.",
+  },
+  {
     id: "pdf-columns",
     role: "member",
     title: "Retrouver la bonne colonne d’un PDF",
@@ -2545,6 +2573,30 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "pdf-table",
+    role: "member",
+    title: "Check a price in a PDF table",
+    first:
+      "In Documents select Atlas Pro. Choose Ask about selection and ask “What is the Pro France price for 2026?”",
+    second:
+      "Choose Open source 1. Compare the heading, product and B2 value with the highlighted region.",
+    caption: "On page 2, table 2 lists 149 € HT for Pro France in 2026.",
+    result:
+      "The citation distinguishes physical pages even when the T-04 label repeats.",
+    fix: "With preview only, check the text and ask the contributor to verify the image.",
+  },
+  {
+    id: "pdf-row",
+    role: "member",
+    title: "Check the term attached to a price",
+    first: "In the Pro France price answer, choose Open source 1.",
+    second: "Choose View row. Locate B2 in A2:C2 and read the term in C2.",
+    caption: "The three cells give Pro France, 149 € HT and 12 mois.",
+    result:
+      "The row stays within this table on this page. Choose Back to cell to isolate the price.",
+    fix: "If View row is missing, check the page in the authorized PDF. Incomplete or scanned grids may give an excerpt without an address.",
   },
   {
     id: "pdf-columns",
