@@ -11,6 +11,7 @@ from PIL import Image
 from pydantic import BaseModel
 
 from examples.sandbox import (
+    Chat,
     Resource,
     Workspace,
     authenticate,
@@ -106,16 +107,6 @@ class Passage(Resource):
     document_id: UUID
     version: int
     location: dict[str, object]
-
-
-class Answer(BaseModel):
-    answer: str
-    citations: list[UUID]
-    abstained: bool
-
-
-class Chat(Resource):
-    turns: list[Answer]
 
 
 def files() -> dict[str, bytes]:

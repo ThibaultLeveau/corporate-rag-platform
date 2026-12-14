@@ -31,6 +31,16 @@ class Resource(BaseModel):
     id: UUID
 
 
+class Answer(BaseModel):
+    answer: str
+    citations: list[UUID]
+    abstained: bool
+
+
+class Chat(Resource):
+    turns: list[Answer]
+
+
 def key() -> dict[str, str]:
     return {"Idempotency-Key": str(uuid4())}
 
