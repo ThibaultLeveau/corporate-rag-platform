@@ -361,12 +361,17 @@ XML = Coverage(
 )
 DITA = Coverage(
     included=describe(
-        "Titres, texte et libellés de liens", "Headings, text and link labels"
+        "Sujets, titres, étapes, code et libellés de navigation de la carte.",
+        "Topics, headings, steps, code and map navigation labels.",
     ),
     excluded=describe(
-        "Commentaires de travail et cibles des liens", "Draft comments and link targets"
+        "Brouillons, métadonnées, cibles externes et ressources annexes. Pas de transclusion.",
+        "Drafts, metadata, external targets and auxiliary resources. No transclusion.",
     ),
-    citation=describe("Section et passage", "Section and passage"),
+    citation=describe(
+        "Sujet ou entrée de carte, étape, chemin et lignes physiques",
+        "Topic or map entry, step, path and physical lines",
+    ),
 )
 MD = Coverage(
     included=describe(
@@ -894,7 +899,7 @@ RULES = (
         adapter="dita",
         media_type="application/xml",
         container="text",
-        preview="text",
+        preview="lines",
         dependencies=("defusedxml",),
         supports_ocr=False,
         **DITA.model_dump(),

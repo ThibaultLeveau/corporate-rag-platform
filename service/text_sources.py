@@ -2,9 +2,6 @@
 
 import codecs
 import re
-from xml.etree.ElementTree import Element
-
-from defusedxml.ElementTree import fromstring
 
 from service.segments import clean
 
@@ -32,16 +29,3 @@ PUBLIC = re.compile(
     r"""(?:\s+PUBLIC\s+["'](-//(?:OASIS//DTD DITA|W3C//DTD XHTML)[^"'<>\[\]]{0,180})["']"""
     r"""\s+["'][^"'<>[\]]{1,512}["'])?\s*>"""
 )
-
-
-def structured(text: str) -> Element:
-    declaration = PUBLIC.match(text)
-    if declaration:
-        public = declaration[3] or ""
-        if "OASIS//DTD DITA" not in public:
-            raise ValueError("invalid_file")
-        text = declaration[1] + text[declaration.end() :]
-    root = fromstring(text, forbid_dtd=True, forbid_entities=True, forbid_external=True)
-    if declaration and root.tag.split("}")[-1] != declaration[2]:
-        raise ValueError("invalid_file")
-    return root

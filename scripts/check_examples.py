@@ -382,6 +382,11 @@ def exercise(folder: Path) -> None:
             ]
             assert [p["location"]["chapter"] for p in passages] == [1, 1, 2, 2]
             assert passages[1]["location"]["block"] == 2
+        elif source == "steps.dita":
+            assert (
+                "15 minutes" in passages[2]["body"]
+                and passages[2]["location"]["dita"]["step"] == 1
+            )
         else:
             assert "15 minutes" in passages[0]["body"]
         assert "MASKED" not in str(passages)
@@ -610,6 +615,31 @@ def exercise(folder: Path) -> None:
     run("download", 404)
     run("delete_document")
     run("cited_section", 404)
+    for fmt in ("dita", "ditamap"):
+        env.update(
+            SOURCE_FORMAT=fmt,
+            VERSION="1",
+            PREVIEW_ONLY="true",
+            SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / ("support." + fmt)),
+        )
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
+        ready()
+        shown = run("preview_document")
+        assert "MASKED" not in str(shown) and "support.dita" not in str(shown)
+        env["PASSAGE_ID"] = shown[5]["id"]
+        proof = run("get_citation")
+        context = run("cited_section")
+        loc = context["anchor"]
+        assert loc == proof["location"] and loc["path"] == ["Atlas", "France"]
+        assert loc["dita"]["id"] == "fr" and loc["dita"]["map"] == (fmt == "ditamap")
+        line = 14 if fmt == "dita" else 11
+        assert loc["lines"] == {"kind": "lines", "start": line, "end": line}
+        assert proof["body"] == "France · Support P1 sous 15 minutes."
+        assert "INC-0427" in str(context) and "45 minutes" not in str(context)
+        run("download", 404)
+        run("delete_document")
+        run("cited_section", 404)
     for fmt in ("json", "jsonl", "yaml", "yml", "toml", "ini"):
         env.update(
             SOURCE_FORMAT=fmt,

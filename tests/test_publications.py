@@ -16,8 +16,8 @@ from tests.test_knowledge import assign, configured, drain, file, publish
 
 def test_topics_in_reading_order() -> None:
     topic = ingestion.extract("dita", DITA)
-    assert [c.section for c in topic] == ["Atlas"]
-    assert topic[0].body.splitlines() == [
+    assert [c.section for c in topic] == ["Atlas"] * 5
+    assert [line for c in topic for line in c.body.splitlines()] == [
         "Atlas",
         "Call Support.",
         "Incident P1 : 15 minutes.",
@@ -25,7 +25,7 @@ def test_topics_in_reading_order() -> None:
         "if valid:",
         "    record()",
     ]
-    assert parse("ditamap", MAP)[0].body == "Atlas\nSupport"
+    assert [c.body for c in parse("ditamap", MAP)] == ["Atlas", "Support"]
     chapters = ingestion.extract("epub", book())
     assert [c.section for c in chapters] == ["Atlas", "Atlas", "Contacts", "Contacts"]
     assert [c.model_dump()["location"]["chapter"] for c in chapters] == [1, 1, 2, 2]

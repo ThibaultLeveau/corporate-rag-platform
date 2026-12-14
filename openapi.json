@@ -2842,6 +2842,63 @@
         "title": "Directory",
         "type": "object"
       },
+      "DitaAnchor": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nearest local element ID within this topic or map.",
+            "title": "Id"
+          },
+          "map": {
+            "description": "True for a DITA navigation map, false for a topic.",
+            "title": "Map",
+            "type": "boolean"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One-based step position among step siblings.",
+            "title": "Step"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Original topic ID within this file, when declared.",
+            "title": "Topic"
+          }
+        },
+        "required": [
+          "map"
+        ],
+        "title": "DitaAnchor",
+        "type": "object"
+      },
       "Document": {
         "additionalProperties": false,
         "properties": {
@@ -8832,6 +8889,17 @@
               }
             ],
             "description": "Logical address of a scalar in a structured data or configuration file."
+          },
+          "dita": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DitaAnchor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "DITA scope of this XML element without link destinations."
           },
           "element": {
             "anyOf": [
@@ -31649,16 +31717,16 @@
           {
             "adapter": "dita",
             "citation": {
-              "en": "Section and passage",
-              "fr": "Section et passage"
+              "en": "Topic or map entry, step, path and physical lines",
+              "fr": "Sujet ou entr\u00e9e de carte, \u00e9tape, chemin et lignes physiques"
             },
             "container": "text",
             "dependencies": [
               "defusedxml"
             ],
             "excluded": {
-              "en": "Draft comments and link targets",
-              "fr": "Commentaires de travail et cibles des liens"
+              "en": "Drafts, metadata, external targets and auxiliary resources. No transclusion.",
+              "fr": "Brouillons, m\u00e9tadonn\u00e9es, cibles externes et ressources annexes. Pas de transclusion."
             },
             "extensions": [
               "dita",
@@ -31666,11 +31734,11 @@
             ],
             "group": "web",
             "included": {
-              "en": "Headings, text and link labels",
-              "fr": "Titres, texte et libell\u00e9s de liens"
+              "en": "Topics, headings, steps, code and map navigation labels.",
+              "fr": "Sujets, titres, \u00e9tapes, code et libell\u00e9s de navigation de la carte."
             },
             "media_type": "application/xml",
-            "preview": "text",
+            "preview": "lines",
             "supports_ocr": false
           },
           {

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE map PUBLIC "-//OASIS//DTD DITA Map//EN" "map.dtd">
+<map id="index">
+  <title>Atlas</title>
+  <topicref processing-role="resource-only" href="masked.dita" navtitle="MASKED · France Support P1 sous 999 minutes."/>
+  <topichead navtitle="Belgique">
+    <topicref id="be" href="support.dita#support/be" navtitle="Belgique · Support P1 sous 45 minutes." locktitle="yes"/>
+    <topicref href="support.dita#support/belgium" navtitle="INC-0472" locktitle="yes"/>
+  </topichead>
+  <topichead navtitle="France">
+    <topicref id="fr" href="support.dita#support/fr" navtitle="France · Support P1 sous 15 minutes." locktitle="yes"/>
+    <topicref href="support.dita#support/ticket" locktitle="yes">
+      <topicmeta><navtitle>INC-0427</navtitle><keywords><keyword>MASKED</keyword></keywords></topicmeta>
+    </topicref>
+  </topichead>
+  <topicref href="https://example.invalid/MASKED" navtitle="SYS-0442" locktitle="yes"/>
+</map>

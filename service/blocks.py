@@ -60,7 +60,41 @@ class DataAddress(Source):
 XmlPath = list[Annotated[str, Field(min_length=1, max_length=312)]]
 
 
+class DitaAnchor(Source):
+    map: bool = Field(description="True for a DITA navigation map, false for a topic.")
+    topic: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        exclude_if=lambda x: x is None,
+        description="Original topic ID within this file, when declared.",
+    )
+    id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        exclude_if=lambda x: x is None,
+        description="Nearest local element ID within this topic or map.",
+    )
+    step: int | None = Field(
+        default=None,
+        ge=1,
+        le=20000,
+        exclude_if=lambda x: x is None,
+        description="One-based step position among step siblings.",
+    )
+
+    def model_post_init(self, context: object) -> None:
+        if self.map and (self.topic or self.step):
+            raise ValueError("Invalid map address")
+
+
 class Section(Source):
+    dita: DitaAnchor | None = Field(
+        default=None,
+        exclude_if=lambda x: x is None,
+        description="DITA scope of this XML element without link destinations.",
+    )
     element: XmlPath | None = Field(
         default=None,
         min_length=1,
@@ -129,6 +163,7 @@ class Section(Source):
                     or sum(map(len, self.element)) > 1024
                 )
             )
+            or (self.dita is not None and self.element is None)
             or self.heading > self.block
             or (
                 self.program is not None
