@@ -245,6 +245,10 @@ For a missing picture, check `version_pages` by number and `read_review.image_pa
 
 **RTF, migration 0057.** Use the same offline procedure as for 0056 with paired database and original file volumes. `migrations/visible_documents.py` restricts each check to the requested family. Check ready RTF against verified original bytes in passage order without OCR. A mismatch withdraws the publication (`document_review`) and hides dependent conversations. Replace unverifiable working copies (`document_reupload`). Article attachments require a draft review and may require another upload. Check recovery using `tests/test_word_migration.py`. Rollback to 0056 is blocked by any RTF version, attachment or pending import. In this case restore the previous volumes and images offline. Verify hidden text handling before reopening access.
 
+**DOC, migration 0058.** Pause writes, back up the database and originals together, run `alembic upgrade head` and restart the services on the same revision. Check health and capabilities, then import `support.doc` and `capture.doc` in isolation. Verify note INC-0427 under the French response time and the first illustration in part 2. Rolling back with `alembic downgrade 0057` refuses DOC versions, attachments and pending imports. If needed, restore the previous volumes and their matching images together before rechecking access.
+
+The isolated reader follows WordDocument, the active table and current text pieces. It checks formatting runs and inherited styles before following note references, simple cells and inline PNG or JPEG pictures. Other fields are excluded. Limits are 8 MiB, 2,048 compound entries, 500,000 character positions across all stories and 100 illustrations. For `invalid_file` check for macros, embedded objects, complex tables and floating shapes. For `parser_limit` split the document. For `encrypted` request an authorized unencrypted copy. Use only verified exports free of sensitive data. Downloading the original can reveal removed revisions.
+
 <!-- publications -->
 ## Manuals and correspondence
 

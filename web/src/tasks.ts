@@ -593,6 +593,20 @@ export const fr: Task[] = [
     fix: "En cas de doute entre deux délais, vérifiez le parent du titre Escalade. Si l’ancien document est indisponible, demandez une relecture au contributeur.",
   },
   {
+    id: "doc-section",
+    role: "member",
+    title: "Vérifier une procédure Word 97–2003",
+    first:
+      "Dans Documents, cochez Support · DOC et choisissez Interroger la sélection. Demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1, puis Voir la section. Contrôlez le paragraphe surligné et la note INC-0427 sous Atlas France › Escalade.",
+    caption:
+      "La section française indique 15 minutes. La note de fin précise la durée de conservation.",
+    result:
+      "Choisissez Revenir à l’extrait pour vérifier la version du fichier.",
+    fix: "Si le délai correspond à une autre région, précisez le pays dans la question. Si le DOC est refusé, demandez un export DOCX expurgé, sans macros.",
+  },
+  {
     id: "slide-source",
     role: "member",
     title: "Vérifier une diapositive",
@@ -724,6 +738,20 @@ export const fr: Task[] = [
     title: "Vérifier une capture dans un document RTF",
     first:
       "Dans Documents, sélectionnez Atlas · RTF, choisissez Interroger la sélection et demandez « Quel délai pour P1 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Cherchez Illustration 1 · Partie 2 dans la section Support Atlas.",
+    caption:
+      "L’image montre le délai de 15 minutes dans la zone conservée par l’auteur.",
+    result:
+      "Pour lire les chiffres, choisissez Agrandir la zone. La partie indique l’ordre de lecture dans le document.",
+    fix: "Si vous ne voyez que le texte, demandez au contributeur si le fichier a été publié en aperçu seul. Précisez la version et le numéro de l’illustration.",
+  },
+  {
+    id: "doc-capture-source",
+    role: "member",
+    title: "Vérifier une capture dans un document DOC",
+    first:
+      "Dans Documents, sélectionnez Atlas · DOC, choisissez Interroger la sélection et demandez « Quel délai pour P1 ? ».",
     second:
       "Choisissez Consulter la source 1. Cherchez Illustration 1 · Partie 2 dans la section Support Atlas.",
     caption:
@@ -1166,6 +1194,20 @@ export const fr: Task[] = [
       "Dans Documents, importez le RTF. Pour garder privés les commentaires et les marges coupées, choisissez Aperçu seul.",
     second:
       "Avec la validation des scans activée, choisissez Vérifier le texte pour Atlas · RTF. Sélectionnez le passage 3. Sur mobile, ouvrez Zone d’origine.",
+    caption:
+      "Le passage 3 montre la zone visible de la première illustration dans la partie 2.",
+    result:
+      "Comparez avec Texte reconnu. Au besoin, choisissez Relire des illustrations, sélectionnez Partie 2 puis lancez la lecture. Vérifiez le résultat avant de valider la version.",
+    fix: "Si le fichier est refusé, remplacez les dessins flottants par des images PNG ou JPEG alignées sur le texte, ou envoyez un PDF vérifié.",
+  },
+  {
+    id: "doc-capture-review",
+    role: "contributor",
+    title: "Relire une image dans un fichier DOC",
+    first:
+      "Dans Documents, importez le fichier DOC. Choisissez Aperçu seul si les lecteurs ne doivent pas recevoir l’original avec ses anciennes révisions.",
+    second:
+      "Avec la validation des scans activée, choisissez Vérifier le texte pour Atlas · DOC. Sélectionnez le passage 3. Sur mobile, ouvrez Zone d’origine.",
     caption:
       "Le passage 3 montre la zone visible de la première illustration dans la partie 2.",
     result:
@@ -2662,6 +2704,19 @@ export const en: Task[] = [
     fix: "If two timings seem plausible, check the parent of the Escalade heading. Ask a contributor to reread the file if the earlier document is unavailable.",
   },
   {
+    id: "doc-section",
+    role: "member",
+    title: "Check a Word 97–2003 procedure",
+    first:
+      "In Documents select Support · DOC and choose Ask about selection. Ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View section. Check the highlighted paragraph and note INC-0427 under Atlas France › Escalade.",
+    caption:
+      "The French section specifies 15 minutes. An endnote gives the retention period.",
+    result: "Choose Back to excerpt to check the file version.",
+    fix: "If the timing is for a different region, include the country in your question. If the DOC is rejected, request a redacted DOCX export without macros.",
+  },
+  {
     id: "slide-source",
     role: "member",
     title: "Check a slide",
@@ -2792,6 +2847,20 @@ export const en: Task[] = [
     title: "Check a screenshot in an RTF document",
     first:
       "In Documents select Atlas · RTF, choose Ask about selection and ask “P1 response time?”",
+    second:
+      "Choose Open source 1. Find Illustration 1 · Part 2 in the Support Atlas section.",
+    caption:
+      "The picture shows the 15 minute delay within the area retained by the author.",
+    result:
+      "Choose Enlarge region to read the digits. Part numbers follow the reading order.",
+    fix: "If only text is available, ask the contributor whether the file was published as preview only. Include the version and the illustration number.",
+  },
+  {
+    id: "doc-capture-source",
+    role: "member",
+    title: "Check a screenshot in a DOC document",
+    first:
+      "In Documents select Atlas · DOC, choose Ask about selection and ask “P1 response time?”",
     second:
       "Choose Open source 1. Find Illustration 1 · Part 2 in the Support Atlas section.",
     caption:
@@ -3230,6 +3299,20 @@ export const en: Task[] = [
       "In Documents upload the RTF file. Choose Preview only to keep comments and cropped margins private.",
     second:
       "With scan approval enabled, choose Review text for Atlas · RTF. Select passage 3. On mobile open Original region.",
+    caption:
+      "Passage 3 shows the visible area of the first illustration in part 2.",
+    result:
+      "Compare it with Recognized text. If needed, choose Reread pictures, select Part 2 and start reading. Check the result before approving the version.",
+    fix: "If the file is rejected, replace floating shapes with inline PNG or JPEG pictures, or upload a verified PDF.",
+  },
+  {
+    id: "doc-capture-review",
+    role: "contributor",
+    title: "Review a picture in a DOC file",
+    first:
+      "In Documents upload the DOC file. Choose Preview only if readers should not receive the original with its earlier revisions.",
+    second:
+      "With scan approval enabled, choose Review text for Atlas · DOC. Select passage 3. On mobile open Original region.",
     caption:
       "Passage 3 shows the visible area of the first illustration in part 2.",
     result:

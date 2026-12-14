@@ -37,7 +37,7 @@ test("Distinguish matching Word and Writer headings, inspect notes and return to
   await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
   await button(t.connect).click();
   await documents();
-  for (const [index, fmt] of ["docx", "odt", "rtf"].entries()) {
+  for (const [index, fmt] of ["docx", "odt", "rtf", "doc"].entries()) {
     const name = "Support · " + fmt.toUpperCase();
     await button(t.import).press("Enter");
     await label(t.audience).selectOption({ label: t.team + " · Réseau" });
@@ -46,9 +46,11 @@ test("Distinguish matching Word and Writer headings, inspect notes and return to
       mimeType:
         fmt === "docx"
           ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          : fmt === "rtf"
-            ? "application/rtf"
-            : "application/vnd.oasis.opendocument.text",
+          : fmt === "doc"
+            ? "application/msword"
+            : fmt === "rtf"
+              ? "application/rtf"
+              : "application/vnd.oasis.opendocument.text",
       buffer: readFileSync(process.env.FILES_DIR + "/support." + fmt),
     });
     const protect = dialog.getByRole("checkbox", { name: t.previewOnly });
@@ -93,6 +95,7 @@ test("Distinguish matching Word and Writer headings, inspect notes and return to
     if (fmt === "docx") await save("word-section");
     if (fmt === "odt") await save("writer-notes");
     if (fmt === "rtf") await save("rtf-section");
+    if (fmt === "doc") await save("doc-section");
     await page.keyboard.press("Tab");
     await expect(button(t.closeSection)).toBeFocused();
     await button(t.closeSection).press("Enter");

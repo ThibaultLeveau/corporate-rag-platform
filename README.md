@@ -378,6 +378,12 @@ La migration 0057 contrôle les anciens fichiers RTF et leurs pièces jointes se
 
 Migration 0057 checks older RTF files and attachments using the 0056 offline procedure. With RTF data, rollback requires restoring both paired volumes. In **Documents**, check the French response time section in `support.rtf` and the cited region in `capture.rtf`. Use a verified PDF for floating pictures. [Check the RTF reader](docs/validation/rtf-en.md).
 
+### Word 97–2003 · DOC
+
+La migration 0058 autorise les DOC binaires. Avant de partager un ancien fichier, retirez les révisions et les données privées ou utilisez **Aperçu seul**. Dans **Voir la section**, contrôlez le délai et la note du fichier `support.doc`. Dans **Vérifier le texte**, comparez le passage 3 de `capture.doc` à sa zone d’origine. Un DOC chiffré, avec macros ou dessins libres exige un nouvel export vérifié. Le retour à 0057 refuse toute version, pièce ou import DOC en attente. Restaurez alors la base et les originaux sauvegardés ensemble. [Procédure et comparaison](docs/validation/doc-fr.md).
+
+Migration 0058 enables binary DOC. Before sharing an older file, remove revisions and private data or use **Preview only**. In **View section** check the delay and note from `support.doc`. In **Review text** compare passage 3 of `capture.doc` with its original region. Encrypted files, macros and free-floating drawings require a new verified export. Rolling back to 0057 refuses any DOC version, attachment or pending import. In that case restore the paired database and original file backups. [Procedure and comparison](docs/validation/doc-en.md).
+
 ### Présentations et tableurs · Presentations and spreadsheets
 
 **Keynote · 0054.** Pour une capture PNG ou JPEG, contrôler la zone sur la diapositive citée. Exécuter `make measure-presentations` pour vérifier les quatre formats de présentation. Pour un fichier KEY en un seul paquet iWork, contrôler la diapositive, le bloc et la cellule. Choisir **Aperçu seul** pour empêcher le téléchargement du fichier qui contient encore les notes. Sauvegarder la base et les fichiers avant migration. Le retour à 0053 refuse les versions, pièces ou imports en attente au format KEY. [Exemple, mesures et limites](docs/validation/keynote-fr.md).
