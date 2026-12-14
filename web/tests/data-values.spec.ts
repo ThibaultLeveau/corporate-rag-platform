@@ -54,6 +54,16 @@ function evidence(fmt: string, t: typeof fr) {
         .replace(/;$/, ""),
     };
   }
+  if (fmt === "dita" || fmt === "ditamap")
+    return {
+      address:
+        "Atlas › France · " +
+        (fmt === "dita" ? t.ditaTopic + " support" : t.ditaMap) +
+        " · #fr",
+      range: t.line + (fmt === "dita" ? " 14" : " 11"),
+      view: t.viewSection,
+      value: "France · Support P1 sous 15 minutes.",
+    };
   if (fmt === "xml")
     return {
       address:
@@ -80,6 +90,11 @@ function evidence(fmt: string, t: typeof fr) {
 }
 
 for (const [account, title, types] of [
+  [
+    "topics",
+    "Keep DITA section and map entries separate from another region",
+    { dita: "application/xml", ditamap: "application/xml" },
+  ],
   [
     "elements",
     "Read the right occurrence of an XML value with a namespaced key",
@@ -199,6 +214,15 @@ for (const [account, title, types] of [
       await expect(dialog).not.toContainText(
         /VDD_IO|45 minutes|MASKED|Belgique/,
       );
+      if (fmt === "dita" || fmt === "ditamap") {
+        await expect(dialog.locator(".sectionEvidence > div")).toHaveCount(
+          fmt === "dita" ? 3 : 2,
+        );
+        await expect(dialog).not.toContainText(
+          /INC-0472|SYS-0442|support\.dita|example\.invalid/,
+        );
+        if (fmt === "ditamap") await save("dita-map");
+      }
       if (fmt === "xml") {
         await expect(dialog.locator(".sectionEvidence > div")).toHaveCount(3);
         await expect(dialog).not.toContainText(/INC-0472|SYS-0442/);

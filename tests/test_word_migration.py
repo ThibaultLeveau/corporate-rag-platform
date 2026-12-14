@@ -40,6 +40,8 @@ def withdraw(fmt: str = "docx") -> None:
         module = "0068_source_code"
     if fmt == "xml":
         module = "0069_xml_elements"
+    if fmt in ("dita", "ditamap"):
+        module = "0070_dita_sections"
     migration = import_module("migrations.versions." + module)
     with engine.begin() as conn:
         migration.recheck(conn)
@@ -66,6 +68,8 @@ def withdraw(fmt: str = "docx") -> None:
         "jsonl",
         *GRAMMARS,
         "xml",
+        "dita",
+        "ditamap",
     ],
 )
 def test_restore_from_bytes_cannot_restore_old_evidence(
@@ -135,6 +139,8 @@ def test_restore_from_bytes_cannot_restore_old_evidence(
         "py",
         "ts",
         "xml",
+        "dita",
+        "ditamap",
     ],
 )
 @pytest.mark.parametrize("downloadable", [True, False])

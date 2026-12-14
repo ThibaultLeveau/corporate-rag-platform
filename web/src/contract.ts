@@ -3081,6 +3081,29 @@ export interface components {
       /** Teams */
       teams: components["schemas"]["NodeInfo"][];
     };
+    /** DitaAnchor */
+    DitaAnchor: {
+      /**
+       * Id
+       * @description Nearest local element ID within this topic or map.
+       */
+      id?: string | null;
+      /**
+       * Map
+       * @description True for a DITA navigation map, false for a topic.
+       */
+      map: boolean;
+      /**
+       * Step
+       * @description One-based step position among step siblings.
+       */
+      step?: number | null;
+      /**
+       * Topic
+       * @description Original topic ID within this file, when declared.
+       */
+      topic?: string | null;
+    };
     /** Document */
     Document: {
       /** Archived */
@@ -5292,6 +5315,8 @@ export interface components {
       chapter?: number | null;
       /** @description Logical address of a scalar in a structured data or configuration file. */
       data?: components["schemas"]["DataAddress"] | null;
+      /** @description DITA scope of this XML element without link destinations. */
+      dita?: components["schemas"]["DitaAnchor"] | null;
       /**
        * Element
        * @description Absolute XML path as expanded names, each followed by its one-based ordinal among siblings of the same name.
@@ -25756,21 +25781,24 @@ export const documentFormats = [
   },
   {
     adapter: "dita",
-    citation: { en: "Section and passage", fr: "Section et passage" },
+    citation: {
+      en: "Topic or map entry, step, path and physical lines",
+      fr: "Sujet ou entrée de carte, étape, chemin et lignes physiques",
+    },
     container: "text",
     dependencies: ["defusedxml"],
     excluded: {
-      en: "Draft comments and link targets",
-      fr: "Commentaires de travail et cibles des liens",
+      en: "Drafts, metadata, external targets and auxiliary resources. No transclusion.",
+      fr: "Brouillons, métadonnées, cibles externes et ressources annexes. Pas de transclusion.",
     },
     extensions: ["dita", "ditamap"],
     group: "web",
     included: {
-      en: "Headings, text and link labels",
-      fr: "Titres, texte et libellés de liens",
+      en: "Topics, headings, steps, code and map navigation labels.",
+      fr: "Sujets, titres, étapes, code et libellés de navigation de la carte.",
     },
     media_type: "application/xml",
-    preview: "text",
+    preview: "lines",
     supports_ocr: false,
   },
   {

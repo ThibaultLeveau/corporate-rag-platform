@@ -1126,6 +1126,13 @@ def upgrade_originals(org: UUID) -> None:
             "xml",
             b"<guide><title>Atlas<draft-comment>MASKED</draft-comment></title></guide>",
         ),
+        (
+            "0069",
+            "0070",
+            "DITA files",
+            "dita",
+            b'<topic id="t"><title>Atlas</title><body><p conref="other.dita">MASKED</p></body></topic>',
+        ),
     ):
         check_reader_upgrade(config, org, user, parent_rev, revision, reason, ext, data)
     with engine.begin() as conn:

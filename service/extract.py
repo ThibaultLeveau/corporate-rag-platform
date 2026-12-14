@@ -166,7 +166,9 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
 
             yield from data_sources.read(text_sources.decode(data, preserve=True), fmt)
             return
-        text = text_sources.decode(data, preserve=fmt in ("txt", "xml"))
+        text = text_sources.decode(
+            data, preserve=fmt in ("txt", "xml", "dita", "ditamap")
+        )
         if adapter == "delimited":
             yield from cells(delimited(text, fmt))
         elif adapter == "html":

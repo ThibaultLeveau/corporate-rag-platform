@@ -92,6 +92,8 @@ if __name__ == "__main__":
         "rst",
         "log",
         *GRAMMARS,
+        "dita",
+        "ditamap",
         "xml",
         "json",
         "jsonl",

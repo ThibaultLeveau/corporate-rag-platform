@@ -1,121 +1,177 @@
-"""Read local DITA topics without expanding conrefs, maps or external DTDs."""
+"""Preserve local DITA steps, navigation labels and block identity without copying targets."""
 
-import re
 from collections.abc import Iterator
-from xml.etree.ElementTree import Element
+from dataclasses import dataclass, replace
 
-from service.blocks import Chunk
-from service.segments import Block, split
-from service.text_sources import structured
+from service.blocks import Chunk, DitaAnchor, Lines, Section
+from service.dita_tree import NAVIGATION, TOPICS, children, omitted, read_tree
+from service.segments import MAX_PASSAGES, Block, clean, split
+from service.xml_sources import INLINE, Scope
+from service.xml_tree import Element
 
-TOPICS = {
-    "dita",
-    "topic",
-    "reference",
-    "task",
-    "concept",
-    "troubleshooting",
-    "glossentry",
-    "glossgroup",
-    "learningContent",
-    "learningOverview",
+PHRASES = INLINE | {
+    "xref",
+    "link",
+    "codeph",
+    "keyword",
+    "term",
+    "uicontrol",
+    "menucascade",
+    "filepath",
+    "varname",
+    "userinput",
+    "wintitle",
+    "cite",
+    "q",
+    "tm",
+    "apiname",
+    "option",
+    "msgph",
+    "sub",
+    "sup",
+    "systemoutput",
+    "text",
 }
-SKIP = {
-    "svg",
-    "mxfile",
-    "mxGraphModel",
-    "script",
-    "style",
-    "metadata",
-    "prolog",
-    "draft-comment",
-    "required-cleanup",
-    "data",
-    "foreign",
-    "unknown",
-    "object",
-    "indexterm",
-}
-LINES = {
-    "p",
-    "cmd",
-    "step",
-    "substep",
-    "li",
-    "section",
-    "shortdesc",
-    "info",
-    "stepresult",
-    "result",
-    "note",
-    "example",
-    "row",
-    "strow",
-    "codeblock",
-    "pre",
-    "screen",
-    "topicref",
-    "topichead",
-    "topicgroup",
-    "dlentry",
-    "dt",
-    "dd",
-}
-PREFORMATTED = {"codeblock", "pre", "screen"}
+CODE = {"pre", "codeblock", "screen", "lines"}
+TITLES = {"title", "mainbooktitle", "navtitle"}
+
+
+def phrase(node: Element) -> str:
+    parts = []
+    for part in node.parts:
+        if isinstance(part, str):
+            parts.append(part)
+        elif not omitted(part):
+            if part.tag not in PHRASES:
+                raise ValueError("invalid_file")
+            parts.append(phrase(part))
+    return "".join(parts)
+
+
+def navigation(node: Element) -> tuple[str, Element]:
+    # Only the navigation label is published from topic metadata.
+    labels = [
+        child
+        for meta in children(node)
+        if meta.tag == "topicmeta"
+        for child in children(meta)
+        if child.tag == "navtitle"
+    ]
+    if len(labels) > 1:
+        raise ValueError("invalid_file")
+    if labels:
+        return phrase(labels[0]), labels[0]
+    return node.props.get("navtitle", ""), node
+
+
+@dataclass(frozen=True)
+class Context:
+    scope: Scope
+    anchor: DitaAnchor
+    path: tuple[str, ...] = ()
+
+    def enter(self, node: Element) -> "Context":
+        label = node.props.get("id")
+        anchor = self.anchor
+        if node.tag in TOPICS:
+            anchor = DitaAnchor(map=False, topic=label)
+        elif label or node.tag == "step":
+            step = anchor.step
+            if node.tag == "step":
+                step = int(node.address.rsplit("[", 1)[1][:-1])
+            anchor = DitaAnchor(
+                map=anchor.map, topic=anchor.topic, id=label or anchor.id, step=step
+            )
+        return Context(self.scope, anchor, (*self.path, node.address))
+
+
+class Reader:
+    def __init__(self) -> None:
+        self.block = 0
+
+    def heading(self, ctx: Context, title: str) -> Context:
+        text = " ".join(clean(title).split())
+        if len(ctx.scope.path) >= 10 or len(text) > 160:
+            raise ValueError("parser_limit")
+        if not text:
+            return ctx
+        return replace(ctx, scope=Scope((*ctx.scope.path, text), self.block + 1))
+
+    def emit(
+        self, ctx: Context, node: Element, body: str, *, heading: bool = False
+    ) -> Iterator[Chunk]:
+        code = node.tag in CODE
+        text = body if code or node.preserve else " ".join(body.split())
+        if not text.strip():
+            return
+        self.block += 1
+        if self.block > MAX_PASSAGES or sum(map(len, ctx.path)) > 1024:
+            raise ValueError("parser_limit")
+        anchor = Section(
+            block=self.block,
+            role="heading" if heading else "code" if code else "paragraph",
+            level=len(ctx.scope.path) if heading else None,
+            path=list(ctx.scope.path),
+            heading=ctx.scope.heading,
+            element=list(ctx.path),
+            dita=ctx.anchor,
+            lines=Lines(start=node.start, end=node.end),
+        )
+        section = " › ".join(ctx.scope.path)
+        for part in split(Block(text, section[-160:] or None)):
+            yield part.model_copy(update={"location": anchor})
+
+    def visit(self, node: Element, parent: Context) -> Iterator[Chunk]:
+        if omitted(node):
+            return
+        ctx = parent.enter(node)
+        if node.tag in NAVIGATION:
+            title, source = navigation(node)
+            if title.strip():
+                branch = any(child.tag in NAVIGATION for child in children(node))
+                if branch:
+                    ctx = self.heading(ctx, title)
+                yield from self.emit(ctx, source, title, heading=branch)
+        current = ctx
+        run: list[str] = []
+
+        def flush() -> Iterator[Chunk]:
+            text = "".join(run)
+            run.clear()
+            yield from self.emit(current, node, text)
+
+        for part in node.parts:
+            if isinstance(part, str):
+                run.append(part)
+            elif omitted(part) or part.tag in ("topicmeta", "titlealts"):
+                continue
+            elif part.tag in PHRASES:
+                run.append(phrase(part))
+            else:
+                yield from flush()
+                if part.tag in TITLES:
+                    title = phrase(part)
+                    if title.strip():
+                        current = self.heading(ctx, title)
+                        yield from self.emit(
+                            current.enter(part), part, title, heading=True
+                        )
+                elif part.tag == "booktitle":
+                    main = next(
+                        (x for x in children(part) if x.tag == "mainbooktitle"), None
+                    )
+                    if main:
+                        title = phrase(main)
+                        current = self.heading(ctx, title)
+                        yield from self.emit(
+                            current.enter(part).enter(main), main, title, heading=True
+                        )
+                else:
+                    yield from self.visit(part, current)
+        yield from flush()
 
 
 def topic(text: str, fmt: str) -> Iterator[Chunk]:
-    root = structured(text)
-    if root.tag.split("}")[-1] not in (TOPICS if fmt == "dita" else {"map", "bookmap"}):
-        raise ValueError("invalid_file")
-    section = None
-    content: list[str] = []
-
-    def flush() -> Iterator[Chunk]:
-        joined = "".join(content)
-        content.clear()
-        if joined.strip():
-            yield from split(Block(joined.strip(), section))
-
-    def line_break() -> None:
-        if content and not content[-1].endswith("\n"):
-            content.append("\n")
-
-    def visit(node: Element, depth: int, preserve: bool = False) -> Iterator[Chunk]:
-        nonlocal section
-        if depth > 64:
-            raise ValueError("parser_limit")
-        name = node.tag.split("}")[-1]
-        if name in SKIP or node.get("processing-role") == "resource-only":
-            return
-        preserve = (
-            preserve
-            or name in PREFORMATTED
-            or node.get("{http://www.w3.org/XML/1998/namespace}space") == "preserve"
-        )
-        heading = name in ("title", "navtitle", "mainbooktitle")
-        if heading:
-            yield from flush()
-        elif name in LINES:
-            line_break()
-        elif name in ("entry", "stentry"):
-            content.append(" | ")
-        if name in ("topicref", "topichead", "topicgroup") and node.get("navtitle"):
-            content.append(node.attrib["navtitle"] + "\n")
-
-        def add(value: str | None) -> None:
-            if value and (preserve or value.strip() or "\n" not in value):
-                content.append(value if preserve else re.sub(r"\s+", " ", value))
-
-        add(node.text)
-        for child in node:
-            yield from visit(child, depth + 1, preserve)
-            add(child.tail)
-        if heading:
-            section = "".join(content).strip() or None
-            line_break()
-        if name in LINES:
-            line_break()
-
-    yield from visit(root, 1)
-    yield from flush()
+    yield from Reader().visit(
+        read_tree(text, fmt), Context(Scope(), DitaAnchor(map=fmt == "ditamap"))
+    )

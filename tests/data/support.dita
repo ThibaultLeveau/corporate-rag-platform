@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">
+<topic id="support">
+  <title>Atlas<draft-comment>MASKED</draft-comment></title>
+  <prolog><metadata><keywords><keyword>MASKED</keyword></keywords></metadata></prolog>
+  <body>
+    <section id="belgium">
+      <title>Belgique</title>
+      <p id="be">Belgique · Support P1 sous 45 minutes.</p>
+      <p>INC-0472</p>
+    </section>
+    <section id="france">
+      <title>France</title>
+      <p id="fr">France · Support P1 sous <b>15 minutes</b>.</p>
+      <p id="ticket">INC-0427</p>
+      <draft-comment>MASKEDEARLY · France Support P1 sous 999 minutes.</draft-comment>
+    </section>
+    <section><title>État</title><p>SYS-0442</p></section>
+  </body>
+</topic>
