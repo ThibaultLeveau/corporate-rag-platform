@@ -101,15 +101,21 @@ def contributors(db: Session, org: UUID) -> Roster:
     return result
 
 
-SOURCE = (
-    " FROM documents d WHERE "
-    + AUDIENCE
-    + " AND "
-    + EDITABLE
-    + " AND (NOT d.archived OR NOT "
-    + CURRENT
-    + ")"
-)
+MANAGEABLE = " FROM documents d WHERE " + AUDIENCE + " AND " + EDITABLE
+SOURCE = MANAGEABLE + " AND (NOT d.archived OR NOT " + CURRENT + ")"
+
+
+def latest(db: Session, rights: Visibility, doc: UUID) -> int:
+    # Renewing an archived item removes it from the maintenance queue. A
+    # retry can acknowledge the write without returning hidden policy data.
+    number = db.scalar(
+        text("SELECT d.latest" + MANAGEABLE + " AND d.id=:doc"),
+        {**rights.filter(db, s.Scope()), "doc": doc},
+    )
+    if not isinstance(number, int):
+        raise Problem()
+    return number
+
 
 FIELDS = (
     """d.id,d.title,d.branch_id,d.team_id,d.folder_id,d.article,d.archived,d.latest,d.published,

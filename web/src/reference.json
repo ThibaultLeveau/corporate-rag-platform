@@ -4920,6 +4920,12 @@
         "required": true
       },
       {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
         "name": "expires_at",
         "source": "body",
         "type": "date-time | null",
@@ -4963,7 +4969,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{revision:(env.POLICY_REVISION|tonumber),steward_id:env.USER_ID,review_at:\"2098-01-01T10:00:00Z\",expires_at:\"2099-01-01T10:00:00Z\",renew:(env.RENEW==\"true\")}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/maintenance\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{revision:(env.POLICY_REVISION|tonumber),steward_id:env.USER_ID,review_at:\"2098-01-01T10:00:00Z\",expires_at:\"2099-01-01T10:00:00Z\",renew:(env.RENEW==\"true\")}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/maintenance\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "confirm_review",
@@ -5048,6 +5054,12 @@
         "required": true
       },
       {
+        "name": "Idempotency-Key",
+        "source": "header",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
         "name": "revision",
         "source": "body",
         "type": "integer",
@@ -5067,7 +5079,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{revision:(env.POLICY_REVISION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/maintenance/expire\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{revision:(env.POLICY_REVISION|tonumber)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/maintenance/expire\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "list_versions",

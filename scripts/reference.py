@@ -1149,6 +1149,8 @@ def generate() -> None:
             "run_search_check",
             "submit_review",
             "confirm_review",
+            "schedule_maintenance",
+            "expire_document",
             "upload_document",
             "replace_document",
             "retry_index",

@@ -2125,13 +2125,18 @@ def list_contributors(
 
 @router.put(policy)
 def schedule_maintenance(
-    org_id: UUID, document_id: UUID, data: maintenance.Schedule, db: Db, user: User
+    org_id: UUID,
+    document_id: UUID,
+    data: maintenance.Schedule,
+    db: Db,
+    user: User,
+    key: DecisionKey = None,
 ) -> s.Done:
     identity.limit("schedule:" + str(user.id), 60)
     if data.renew:
         identity.limit("upload:" + str(user.id), 30)
-    return maintenance.schedule(
-        db, visibility(db, org_id, user, lock=True), document_id, data
+    return document_requests.schedule(
+        db, visibility(db, org_id, user, lock=True), key, document_id, data
     )
 
 
@@ -2156,9 +2161,10 @@ def expire_document(
     data: maintenance.PolicyRevision,
     db: Db,
     user: User,
+    key: DecisionKey = None,
 ) -> maintenance.Policy:
-    return maintenance.expire(
-        db, visibility(db, org_id, user, lock=True), document_id, data.revision
+    return document_requests.expire(
+        db, visibility(db, org_id, user, lock=True), key, document_id, data
     )
 
 
