@@ -130,7 +130,11 @@ def document_chunks(fmt: str, data: bytes) -> Iterator[Chunk]:
     adapter = rule.adapter
     # Keep optional adapters isolated. A missing reader for binary Excel
     # must not disable text, mail or other Office files.
-    if adapter == "msg":
+    if adapter == "svg":
+        from service import svg
+
+        yield from svg.load(data).chunks(1)
+    elif adapter == "msg":
         from service import outlook
 
         yield from outlook.message(data)
@@ -222,6 +226,12 @@ def image_preview(
     *,
     enhanced: bool = False,
 ) -> bytes:
+    if fmt == "svg" and isinstance(data, bytes):
+        from service import svg
+
+        if number != 1 or enhanced:
+            raise ValueError("invalid_file")
+        return svg.load(data).preview(region)
     if fmt == "pdf":
         from service import pdf_regions
 

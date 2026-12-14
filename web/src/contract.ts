@@ -2944,6 +2944,7 @@ export interface components {
        * @enum {string}
        */
       format:
+        | "svg"
         | "pdf"
         | "docx"
         | "doc"
@@ -3386,6 +3387,7 @@ export interface components {
        * @enum {string}
        */
       adapter:
+        | "svg"
         | "pdf"
         | "ooxml"
         | "ppt"
@@ -3419,6 +3421,7 @@ export interface components {
       excluded: components["schemas"]["Label"];
       /** Extensions */
       extensions: (
+        | "svg"
         | "pdf"
         | "docx"
         | "doc"
@@ -3488,7 +3491,7 @@ export interface components {
        * Group
        * @enum {string}
        */
-      group: "office" | "image" | "web" | "text" | "code";
+      group: "office" | "diagram" | "image" | "web" | "text" | "code";
       included: components["schemas"]["Label"];
       /** Media Type */
       media_type: string;
@@ -4454,6 +4457,7 @@ export interface components {
        * @enum {string}
        */
       format:
+        | "svg"
         | "pdf"
         | "docx"
         | "doc"
@@ -4545,6 +4549,7 @@ export interface components {
        * @enum {string}
        */
       format:
+        | "svg"
         | "pdf"
         | "docx"
         | "doc"
@@ -4848,6 +4853,11 @@ export interface components {
        * @default false
        */
       corrected: boolean;
+      /**
+       * Diagram
+       * @description The authorized preview shows the entire diagram, with this region outlined.
+       */
+      diagram?: true | null;
       /** @description Verified visible PDF widget and its printed label. */
       field?: components["schemas"]["FormField"] | null;
       /** @description Address of a single transcribed PDF value. The worker binds approved row and column labels before indexing. */
@@ -4878,6 +4888,11 @@ export interface components {
        * @default 0
        */
       rotation: number;
+      /**
+       * Shape
+       * @description Original visible shape or group identifier on this diagram page, when present.
+       */
+      shape?: string | null;
       /** Slide */
       slide?: number | null;
       /** Top */
@@ -5461,6 +5476,7 @@ export interface components {
        * @enum {string}
        */
       format:
+        | "svg"
         | "pdf"
         | "docx"
         | "doc"
@@ -5677,6 +5693,7 @@ export interface components {
        * @enum {string}
        */
       format:
+        | "svg"
         | "pdf"
         | "docx"
         | "doc"
@@ -11730,6 +11747,7 @@ export interface operations {
         state?: ("pending" | "indexing" | "review" | "ready" | "failed") | null;
         file_type?:
           | (
+              | "svg"
               | "pdf"
               | "docx"
               | "doc"
@@ -20974,6 +20992,7 @@ export interface operations {
         state?: ("pending" | "indexing" | "review" | "ready" | "failed") | null;
         file_type?:
           | (
+              | "svg"
               | "pdf"
               | "docx"
               | "doc"
@@ -24900,6 +24919,28 @@ export interface operations {
 }
 
 export const documentFormats = [
+  {
+    adapter: "svg",
+    citation: {
+      en: "Page, shape ID when available and highlighted region.",
+      fr: "Page, identifiant de forme si disponible et zone surlignée.",
+    },
+    container: "text",
+    dependencies: ["defusedxml", "pillow", "resvg_py"],
+    excluded: {
+      en: "Scripts, links, images, masks and complex styles rejected. Export to PDF if needed. Hidden or clipped labels are omitted.",
+      fr: "Scripts, liens, images, masques et styles complexes refusés. Exportez en PDF si nécessaire. Les libellés masqués ou coupés sont écartés.",
+    },
+    extensions: ["svg"],
+    group: "diagram",
+    included: {
+      en: "Visible Latin labels and simple vector shapes on one page. PNG preview using Inter.",
+      fr: "Libellés latins visibles et formes vectorielles simples sur une page. Aperçu PNG avec la police Inter.",
+    },
+    media_type: "image/svg+xml",
+    preview: "region",
+    supports_ocr: false,
+  },
   {
     adapter: "pdf",
     citation: {
