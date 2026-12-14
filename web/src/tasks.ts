@@ -375,6 +375,20 @@ export const fr: Task[] = [
     fix: "Si une page absente peut changer le délai, demandez une version lisible au contributeur avant de l’appliquer.",
   },
   {
+    id: "log-event",
+    role: "member",
+    title: "Vérifier un événement dans un journal",
+    first:
+      "Dans Documents, cochez Support · LOG et choisissez Interroger la sélection. Demandez « Quel délai pour le support P1 France ? ».",
+    second:
+      "Choisissez Consulter la source 1 puis Voir l’événement. Vérifiez le ticket, la durée et l’équipe dans les lignes surlignées.",
+    caption:
+      "L’événement 2 couvre les lignes 5 à 7. INC-0427 indique 15 minutes pour la France et l’équipe de Lyon.",
+    result:
+      "Choisissez Revenir à l’extrait pour vérifier la version. Deux événements peuvent avoir le même horodatage. Comparez leurs identifiants.",
+    fix: "Si la suite du message manque, contrôlez les lignes indentées dans un export texte sans couleurs. Avant l’import, retirez les secrets et les données personnelles, y compris en aperçu seul.",
+  },
+  {
     id: "data-record",
     role: "member",
     title: "Retrouver une valeur dans un export JSONL",
@@ -2782,6 +2796,20 @@ export const en: Task[] = [
     result:
       "Choose Download file to check the excluded pages. The original includes all pages. The warning remains visible in the conversation.",
     fix: "If a missing page could change the response time, ask the contributor for a readable version before acting on the answer.",
+  },
+  {
+    id: "log-event",
+    role: "member",
+    title: "Check a log event",
+    first:
+      "In Documents select Support · LOG, choose Ask about selection and ask “France P1 support delay?”",
+    second:
+      "Choose Open source 1 then View event. Check the ticket, duration and team in the highlighted lines.",
+    caption:
+      "Event 2 covers lines 5 to 7. INC-0427 gives 15 minutes for France and the team in Lyon.",
+    result:
+      "Choose Back to excerpt to check the version. Two events can have the same timestamp. Compare their identifiers.",
+    fix: "If a message seems incomplete, check indented lines in a plain text export without colors. Remove secrets and personal data before import, including for preview only.",
   },
   {
     id: "data-record",

@@ -234,6 +234,7 @@ export const sectionLabels = {
   endnote: "sourceEndnote",
   quote: "sourceQuote",
   code: "sourceCode",
+  event: "logEvent",
 } as const satisfies Record<Model["Section"]["role"], keyof Messages>;
 
 export function sourceRegion(
@@ -281,6 +282,13 @@ export function sourceLabel(
       .filter(Boolean)
       .join(" · ");
   if (loc?.kind === "section") {
+    if (loc.role === "event")
+      return [
+        t.logEvent + "\u00a0" + number(loc.block),
+        !separateLines && loc.lines && sourceLines(loc.lines, language),
+      ]
+        .filter(Boolean)
+        .join(" · ");
     if (loc.data)
       return [
         loc.data.record && t.dataRecord + "\u00a0" + number(loc.data.record),
