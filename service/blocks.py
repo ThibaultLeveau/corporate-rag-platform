@@ -26,7 +26,7 @@ class Source(BaseModel):
 
 
 WordRole = Literal[
-    "heading", "paragraph", "list", "footnote", "endnote", "quote", "code"
+    "heading", "paragraph", "list", "footnote", "endnote", "quote", "code", "event"
 ]
 
 
@@ -98,6 +98,12 @@ class Section(Source):
         if (
             (self.chapter is not None and self.lines is None)
             or (self.lines is not None and self.lines.end < self.lines.start)
+            or (
+                self.role == "event"
+                and (
+                    self.lines is None or self.chapter is not None or self.heading != 0
+                )
+            )
             or self.heading > self.block
             or (self.data is None and bool(self.heading) != bool(self.path))
             or (

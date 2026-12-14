@@ -8,7 +8,12 @@ import { Loading } from "./shared";
 
 type Source = { org: string; id: string };
 
-export function SectionContext({ org, id, text }: Source & { text: string }) {
+export function SectionContext({
+  org,
+  id,
+  text,
+  event,
+}: Source & { text: string; event: boolean }) {
   const { t } = useText();
   const [open, expand] = useState(false);
   return (
@@ -21,7 +26,7 @@ export function SectionContext({ org, id, text }: Source & { text: string }) {
         onClick={() => expand(!open)}
       >
         <BookOpenText size={16} aria-hidden="true" />
-        {open ? t.closeSection : t.viewSection}
+        {open ? t.closeSection : event ? t.viewEvent : t.viewSection}
       </button>
     </>
   );
@@ -52,7 +57,11 @@ function Context({ org, id }: Source) {
   }, [anchor]);
   if (!result) return <Loading state={state} />;
   return (
-    <div className="sectionEvidence" aria-label={t.section} role="group">
+    <div
+      className="sectionEvidence"
+      aria-label={result.anchor.role === "event" ? t.logEvent : t.section}
+      role="group"
+    >
       {result.items.map((line) => {
         const active = line.block === anchor;
         const detail = [

@@ -37,6 +37,8 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
         schema = b"structured-values-v1\0"
     elif job.format in {"rst", "asciidoc", "adoc"}:
         schema = b"static-handbook-v1\0"
+    elif job.format == "log":
+        schema = b"log-event-lines-v1\0"
     elif job.format == "md":
         schema = b"markdown-visible-v1\0"
     elif job.format == "txt":

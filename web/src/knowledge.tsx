@@ -402,6 +402,7 @@ export function Passage({
         )
       ) : value.location?.kind === "section" && orgId && value.origin ? (
         <SectionContext
+          event={value.location.role === "event"}
           key={value.id}
           id={value.id}
           org={orgId}
