@@ -10,7 +10,23 @@ uv run --locked --script docs/validation/fixtures/make_keynote.py table.key
 ```
 
 2. In `tests/test_presentations.py`, ask for the 2026 Pro France price in both languages. Before this change KEY files were rejected and no answer could cite the source. Cell B2 on slide 2, block 2 now ranks first in lexical and hybrid retrieval. Recall@5 is 2/2 for each mode. The shared corpus stays at 5/6 and 6/6. Row A2:C2 must pair 149 € HT with 12 months. Check denials after revocation and from an unrelated organization, including original download routes under preview only.
-3. In `tests/test_keynote.py`, verify rejection of cycles and references into notes, other components or the master slide. Slides retain physical order. [Presenter notes](https://support.apple.com/guide/keynote/add-and-view-presenter-notes-tand1a4ee7c/mac) remain in the original. If they are confidential, enable **Preview only** or remove them before uploading. Images, charts and legacy documents without IWA are unsupported as evidence.
+3. In `tests/test_keynote.py`, verify rejection of cycles and references into notes, other components or the master slide. Slides retain physical order. [Presenter notes](https://support.apple.com/guide/keynote/add-and-view-presenter-notes-tand1a4ee7c/mac) remain in the original. If they are confidential, enable **Preview only** or remove them before uploading. Charts and legacy documents without IWA are unsupported as evidence.
+
+## Screenshots and measurements across four formats
+
+1. Using the empty template above, run `uv run --locked --script docs/validation/fixtures/make_keynote.py table.key capture`. The 56,678-byte file `tests/data/capture.key` puts a picture and a white cover on the first slide. The independent `key2raw` reader finds both objects in order, and the `key2xhtml` rendering leaves “P1 sous 15 minutes” visible. This check did not open Keynote on the Mac.
+2. Run `make check`. Block 2 on slide 1 should supply this line. The covered number 777, description 888, skipped second slide and notes stay out of the results. Slide 3 contains 149 € HT in B2, block 2. Verify denials in `tests/test_keynote_capture.py` and revocation in `web/tests/camera-scans.spec.ts`. For the two questions in `tests/test_slide_capture.py`, Recall@5 rises from 0/2 to 2/2 with the source ranked first in lexical and hybrid search.
+3. Run `make measure-presentations`. M5 Pro Mac, 4-vCPU arm64 worker, 8,308,359,168 bytes available in the virtual machine. Five sequential reads per three-slide file across four formats, with French and English OCR. Timing starts with the file in memory and ends when the isolated process returns validated passages, excluding embeddings and generation. The p95 uses the nearest rank.
+
+| Format | Median ms | p95 ms | Files/s |
+| --- | ---: | ---: | ---: |
+| PPTX | 347.5 | 364.1 | 2.90 |
+| ODP | 364.4 | 388.5 | 2.79 |
+| PPT | 360.1 | 403.5 | 2.75 |
+| KEY | 362.0 | 389.3 | 2.78 |
+| All | 354.9 | 389.3 | 2.80 |
+
+All 20 reads recovered the exact P1 region and the correct price cell. All 18 expected characters, including the digits in the response time, matched on every read. Control group CPU time was 7,027 ms with a memory peak of 137,318,400 bytes. These clean files do not represent large presentations or degraded images.
 
 ## Comparison
 

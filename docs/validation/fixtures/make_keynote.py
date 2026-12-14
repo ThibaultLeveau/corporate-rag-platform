@@ -11,13 +11,15 @@ keynote-license.txt for attribution and the exact source revision.
 import plistlib
 import sys
 from copy import deepcopy
-from hashlib import sha256
+from hashlib import sha1, sha256
+from io import BytesIO
 from pathlib import Path
 from struct import pack
 from uuid import NAMESPACE_URL, uuid5
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from keynote_parser.codec import IWAFile
+from keynote_parser.codec import IWAFile, import_version
+from PIL import Image, ImageDraw, ImageFont
 
 SOURCE = "e6fb9135e0edb1bd4ca5c7422b74aedc9872a0fb0100400b63a1a0a3c548a466"
 OUTPUT = Path("tests/data/atlas.key")
@@ -73,32 +75,34 @@ def remap(message, mapping):
                 remap(child, mapping)
 
 
-def duplicate_slide(files, segments, objects):
+def duplicate_slide(files, segments, objects, *, capture=False):
     # The skipped slide owns its title and note and has no table.
     slide = deepcopy(files["Index/Slide-9368.iwa"])
     node = deepcopy(segments[9367])
     copies = [node, *archives(slide)]
-    mapping = {entry.header.identifier: 12000 + i for i, entry in enumerate(copies)}
+    start = 13000 if capture else 12000
+    mapping = {entry.header.identifier: start + i for i, entry in enumerate(copies)}
     for entry in copies:
         old = entry.header.identifier
         entry.header.identifier = mapping[old]
         obj = entry.objects[0]
         if old == 9367:
-            obj.isSkipped = True
+            obj.isSkipped = not capture
         if old == 9368:
             del obj.owned_drawables[1:]
             del obj.drawables_z_order[1:]
             obj.ClearField("infos_using_object_placeholder_geometry")
         if old == 9370:
-            obj.text[0] = "MASKED-SLIDE 900"
+            obj.text[0] = "Atlas" if capture else "MASKED-SLIDE 900"
         refs = entry.header.message_infos[0].object_references
         refs[:] = [mapping.get(x, x) for x in refs if x != 10133]
         remap(obj, mapping)
     files["Index/Document.iwa"].chunks[0].archives.append(node)
-    files["Index/Slide-12001.iwa"] = slide
+    files[f"Index/Slide-{start + 1}.iwa"] = slide
     show = objects[9409]
-    show.slideTree.slides.add(identifier=9367)
-    show.slideTree.slides[0].identifier = mapping[9367]
+    show.slideTree.slides.insert(
+        0, type(show.slideTree.slides[0])(identifier=mapping[9367])
+    )
     segments[9409].header.message_infos[0].object_references.append(mapping[9367])
     metadata = objects[2]
     metadata.last_object_identifier = max(mapping.values())
@@ -107,7 +111,7 @@ def duplicate_slide(files, segments, objects):
     duplicate = metadata.components.add()
     duplicate.CopyFrom(parts[9368])
     duplicate.identifier = mapping[9368]
-    duplicate.locator = "Slide-12001"
+    duplicate.locator = f"Slide-{start + 1}"
     for index, ref in reversed(list(enumerate(duplicate.external_references))):
         if ref.object_identifier == 10133:
             del duplicate.external_references[index]
@@ -121,7 +125,75 @@ def duplicate_slide(files, segments, objects):
         entry.uuid.upper = uid >> 64
 
 
-def build(source):
+def add_pictures(files, objects):
+    types, _, _ = import_version()
+    file = files["Index/Slide-13001.iwa"]
+    slide = next(archives(file))
+    assert slide.header.identifier == 13001
+    metadata = objects[2]
+    part = next(p for p in metadata.components if p.identifier == 13001)
+    part.external_references.add(component_identifier=9410, object_identifier=8772)
+    result = {}
+
+    def image(n, x, width, label, name):
+        data_id = n - 13000
+        bitmap = Image.new("RGB", (width, 320), "white")
+        if label:
+            draw = ImageDraw.Draw(bitmap)
+            for left, text in [(40, label), (875, "SECRET 777")]:
+                draw.text(
+                    (left, 66), text, font=ImageFont.load_default(size=55), fill="black"
+                )
+        output = BytesIO()
+        bitmap.save(output, format="PNG")
+        raw = output.getvalue()
+        filename = f"{name}-{data_id}.png"
+        result["Data/" + filename] = raw
+        # The file format uses SHA-1 for its media table.
+        metadata.datas.add(
+            identifier=data_id,
+            digest=sha1(raw, usedforsecurity=False).digest(),
+            preferred_file_name=name + ".png",
+            file_name=filename,
+        )
+        part.data_references.add(data_identifier=data_id)
+        entry = deepcopy(slide)
+        entry.header.identifier = n
+        info = entry.header.message_infos[0]
+        info.type = 3005
+        info.object_references[:] = [8772]
+        info.data_references[:] = [data_id]
+        picture = types[3005]()
+        picture.super.parent.identifier = 13001
+        picture.super.accessibility_description = "SECRET 888"
+        geo = picture.super.geometry
+        geo.position.x = x
+        geo.position.y = 408
+        geo.size.width = width
+        geo.size.height = 320
+        geo.flags = 3
+        geo.angle = 0
+        picture.style.identifier = 8772
+        picture.originalSize.CopyFrom(geo.size)
+        picture.naturalSize.CopyFrom(geo.size)
+        picture.data.identifier = data_id
+        entry.objects[0] = picture
+        file.chunks[0].archives.append(entry)
+        slide.header.message_infos[0].object_references.append(n)
+        slide.objects[0].owned_drawables.add(identifier=n)
+        slide.objects[0].drawables_z_order.add(identifier=n)
+        uid = ident(n).int
+        new = part.object_uuid_map_entries.add(identifier=n)
+        new.uuid.lower = uid & ((1 << 64) - 1)
+        new.uuid.upper = uid >> 64
+        metadata.last_object_identifier = n
+
+    image(13500, 200, 1400, "P1 sous 15 minutes", "capture")
+    image(13501, 1000, 600, "", "cover")
+    return result
+
+
+def build(source, capture=False):
     if sha256(source.read_bytes()).hexdigest() != SOURCE:
         raise ValueError("Unexpected empty table template")
     with ZipFile(source) as package:
@@ -161,6 +233,8 @@ def build(source):
         refs.add(identifier=10133)
         refs[0].identifier = 9371
     duplicate_slide(files, segments, objects)
+    if capture:
+        duplicate_slide(files, segments, objects, capture=True)
     objects[9367].hasNote = True
     objects[9377].text.append("MASKED-NOTE 809 €")
     fill_table(objects)
@@ -168,6 +242,8 @@ def build(source):
         "Metadata/Properties.plist": plistlib.dumps(props, fmt=plistlib.FMT_BINARY),
         "Metadata/DocumentIdentifier": props["documentUUID"].encode(),
     }
+    if capture:
+        content.update(add_pictures(files, objects))
     for name, file in files.items():
         data = file.to_buffer()
         for segment in archives(IWAFile.from_buffer(data, name)):
@@ -175,10 +251,11 @@ def build(source):
                 if not message.IsInitialized():
                     raise ValueError(message.FindInitializationErrors())
         content[name] = data
-    with ZipFile(OUTPUT, "w") as archive:
+    target = OUTPUT.with_name("capture.key") if capture else OUTPUT
+    with ZipFile(target, "w") as archive:
         for name, raw in sorted(content.items()):
             archive.writestr(ZipInfo(name), raw, compress_type=ZIP_DEFLATED)
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]))
+    build(Path(sys.argv[1]), sys.argv[2:] == ["capture"])

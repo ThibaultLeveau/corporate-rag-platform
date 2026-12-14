@@ -90,6 +90,8 @@ test("Structured evidence opens the exact cell and slide within a selection", as
   await expect(dialog).toContainText(
     t === fr ? "Diapositives ignorées" : "Skipped slides",
   );
+  await expect(dialog).toContainText(t === fr ? "PNG ou JPEG" : "PNG or JPEG");
+  await expect(dialog).toContainText("FR + EN");
   await formats.selectOption("gif");
   await expect(dialog).toContainText(
     t === fr ? "Chaque vue" : "Every GIF frame",

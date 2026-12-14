@@ -635,6 +635,20 @@ export const fr: Task[] = [
     fix: "Si seule la transcription est disponible, vérifiez auprès du contributeur si le document est en aperçu seul. Indiquez la version, la diapositive et le bloc pour signaler un écart.",
   },
   {
+    id: "key-capture-source",
+    role: "member",
+    title: "Vérifier le délai cité dans une image Keynote",
+    first:
+      "Dans Documents, cochez Atlas · KEY, puis choisissez Interroger la sélection. Demandez « Quel délai pour P1 ? ».",
+    second:
+      "Choisissez Consulter la source 1. Vérifiez le délai sur l’image au repère Diapositive 1 · Bloc 2.",
+    caption:
+      "La capture affiche 15 minutes. L’aperçu respecte le cache blanc placé sur la droite de l’image.",
+    result:
+      "Choisissez Agrandir la zone pour contrôler les chiffres. Le numéro de diapositive reste celui du fichier, même si certaines sont masquées.",
+    fix: "Si seule la transcription est disponible, vérifiez auprès du contributeur si le document est en aperçu seul. Indiquez la version, la diapositive et le bloc pour signaler un écart.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Contrôler le tableau cité dans une présentation",
@@ -1017,6 +1031,20 @@ export const fr: Task[] = [
     result:
       "Au besoin, corrigez le délai, puis choisissez Valider la version et confirmez. Relire des pages propose ici la première diapositive.",
     fix: "En cas de refus, intégrez la capture au format PNG ou JPEG sans lien vers un fichier externe. Pour une image complexe, exportez les pages utiles en PDF et vérifiez le résultat.",
+  },
+  {
+    id: "key-capture-review",
+    role: "contributor",
+    title: "Relire une capture intégrée à Keynote",
+    first:
+      "Dans Documents, importez le fichier KEY. Choisissez Aperçu seul si les notes ou les parties masquées du fichier doivent rester privées.",
+    second:
+      "Si les scans sont à vérifier, choisissez Vérifier le texte pour Atlas · KEY et sélectionnez le passage 2. Comparez Zone d’origine avec Texte reconnu. Utilisez les onglets sur mobile.",
+    caption:
+      "Le passage 2 sur 12 contient la ligne visible de la capture. Le premier passage contient le titre.",
+    result:
+      "Au besoin, corrigez le délai, puis choisissez Valider la version et confirmez. Relire des pages propose ici la première diapositive.",
+    fix: "Si le fichier est refusé, intégrez une image PNG ou JPEG sans effet ni retouche. Pour un masque complexe, exportez les pages utiles en PDF et vérifiez le résultat.",
   },
   {
     id: "heif-review",
@@ -2550,6 +2578,20 @@ export const en: Task[] = [
     fix: "If you can only see the transcript, ask the contributor if the file is preview only. Provide the version, slide and block to report an issue.",
   },
   {
+    id: "key-capture-source",
+    role: "member",
+    title: "Check the cited response time in a Keynote picture",
+    first:
+      "In Documents, select Atlas · KEY, choose Ask about selection and ask “P1 response time?”",
+    second:
+      "Choose Open source 1. Check the response time in the image at Slide 1 · Block 2.",
+    caption:
+      "The screenshot shows 15 minutes. The preview keeps the white cover on the right of the picture.",
+    result:
+      "Choose Enlarge region to check the digits. Slide numbers follow the original file, including skipped slides.",
+    fix: "If you can only see the transcript, ask the contributor if the file is preview only. Provide the version, slide and block to report an issue.",
+  },
+  {
     id: "slide-table",
     role: "member",
     title: "Check a table cited in a presentation",
@@ -2928,6 +2970,20 @@ export const en: Task[] = [
     result:
       "Correct the response time if necessary, choose Approve version and confirm. Reread pages offers the first slide here.",
     fix: "If the file is rejected, embed a PNG or JPEG with no link to an external file. For a complex image, export the relevant slides as a PDF and check the result.",
+  },
+  {
+    id: "key-capture-review",
+    role: "contributor",
+    title: "Review a screenshot embedded in Keynote",
+    first:
+      "In Documents, upload the KEY file. Choose Preview only to keep notes or hidden parts of the file private.",
+    second:
+      "If scans require review, choose Review text for Atlas · KEY and select passage 2. Compare Original region with Recognized text. Use the tabs on mobile.",
+    caption:
+      "Passage 2 of 12 contains the visible line from the screenshot. The first passage contains the title.",
+    result:
+      "Correct the response time if necessary, choose Approve version and confirm. Reread pages offers the first slide here.",
+    fix: "If the file is rejected, embed a plain PNG or JPEG with no effects or edits. For a complex mask, export the relevant slides as a PDF and check the result.",
   },
   {
     id: "heif-review",
