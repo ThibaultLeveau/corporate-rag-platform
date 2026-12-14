@@ -74,6 +74,10 @@ Use `tests/test_subtree_snapshot.py` to move a subfolder during retrieval. Check
 
 ### Sélection de documents / Document selection
 
+Avec `folder_id`, envoyez `recursive=true` pour inclure les descendants. `include_subfolders` reste accepté et figure dans les réponses. Omettez les deux pour limiter la recherche au dossier seul. Deux valeurs contradictoires donnent 422. Un document hors du dossier autorisé invalide toute la sélection (404). Voir `tests/test_recursive_filter.py`.
+
+With `folder_id`, send `recursive=true` to include descendants. `include_subfolders` remains accepted and is the response field. Omit both flags to search only that folder. Conflicting values return 422. A document outside the authorized folder invalidates the entire selection (404). See `tests/test_recursive_filter.py`.
+
 Dans Assistant, choisissez un périmètre, puis Documents pour restreindre la recherche à 1 à 50 publications accessibles. L’API accepte `document_ids` sur les listes, la recherche et les questions. Toute sélection partiellement inaccessible est refusée en bloc. La migration 0006 préserve les anciens fils. Une fois des conversations restreintes enregistrées, le retour arrière impose une restauration. Consultez le manuel opérateur avant mise à jour.
 
 In Assistant, choose a scope, then Documents to restrict retrieval to 1–50 accessible publications. The API supports `document_ids` for listings, search and questions. A partly inaccessible selection is rejected in full. Migration 0006 preserves existing threads. Once restricted conversations exist, rollback requires restoring a backup. Read the operator manual before upgrading.

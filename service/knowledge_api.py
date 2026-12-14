@@ -3,9 +3,9 @@ from typing import Annotated
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import Body, Header, Path, Query, Response
+from fastapi import Body, Depends, Header, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
-from pydantic import ValidationError
+from pydantic import Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -71,6 +71,32 @@ chats = org + "/conversations"
 Offset = Annotated[int, Query(ge=0, le=1000000)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 VersionNumber = Annotated[int, Path(ge=1, le=2147483647)]
+
+
+class SelectionPage(s.Selection):
+    offset: int = Field(default=0, ge=0, le=1_000_000)
+    limit: int = Field(default=25, ge=1, le=100)
+
+
+class QueuePage(SelectionPage):
+    view: diagnostics.QueueFilter = "all"
+    title: str = Field(default="", max_length=96)
+
+
+def unique_scope(request: Request) -> None:
+    # Multi-valued document_ids are intentional. Never let a repeated
+    # scalar silently replace the requested scope with the last value.
+    for name in (
+        "branch_id",
+        "team_id",
+        "audience_root_id",
+        "folder_id",
+        "include_subfolders",
+        "recursive",
+        "common_only",
+    ):
+        if len(request.query_params.getlist(name)) > 1:
+            raise Problem("invalid", 422)
 
 
 @router.get("/embeddings")
@@ -150,29 +176,19 @@ def delete_folder(org_id: UUID, folder_id: UUID, db: Db, user: User) -> s.Done:
     return s.Done()
 
 
-@router.get(org + "/library/tags")
+@router.get(org + "/library/tags", dependencies=[Depends(unique_scope)])
 def list_tags(
     org_id: UUID,
     db: Db,
     user: User,
-    branch_id: UUID | None = None,
-    team_id: UUID | None = None,
-    folder_id: UUID | None = None,
-    include_subfolders: bool = False,
-    offset: Offset = 0,
-    limit: Limit = 25,
+    filters: Annotated[SelectionPage, Query()],
 ) -> s.TagPage:
-    try:
-        scope = s.Selection(
-            branch_id=branch_id,
-            team_id=team_id,
-            folder_id=folder_id,
-            include_subfolders=include_subfolders,
-        )
-    except ValidationError:
-        raise Problem("invalid", 422) from None
     return library.tags(
-        db, visibility(db, org_id, user, lock=True), scope, offset, limit
+        db,
+        visibility(db, org_id, user, lock=True),
+        filters,
+        filters.offset,
+        filters.limit,
     )
 
 
@@ -536,14 +552,14 @@ def forget_import(org_id: UUID, batch_id: UUID, db: Db, user: User) -> s.Done:
     return s.Done()
 
 
-@router.get(docs)
+@router.get(docs, dependencies=[Depends(unique_scope)])
 def list_documents(
     org_id: UUID, db: Db, user: User, filters: Annotated[catalogue.Filters, Query()]
 ) -> s.Library:
     return catalogue.documents(db, visibility(db, org_id, user, lock=True), filters)
 
 
-@router.get(org + "/library/facets")
+@router.get(org + "/library/facets", dependencies=[Depends(unique_scope)])
 def list_facets(
     org_id: UUID,
     db: Db,
@@ -1956,31 +1972,21 @@ def ingestion_capabilities(
     return capabilities.read(db, visibility(db, org_id, user, lock=True))
 
 
-@router.get(org + "/ingestion")
+@router.get(org + "/ingestion", dependencies=[Depends(unique_scope)])
 def ingestion_queue(
     org_id: UUID,
     db: Db,
     user: User,
-    view: diagnostics.QueueFilter = "all",
-    title: Annotated[str, Query(max_length=96)] = "",
-    branch_id: UUID | None = None,
-    team_id: UUID | None = None,
-    folder_id: UUID | None = None,
-    include_subfolders: bool = False,
-    offset: Offset = 0,
-    limit: Limit = 25,
+    filters: Annotated[QueuePage, Query()],
 ) -> diagnostics.Queue:
-    try:
-        scope = s.Selection(
-            branch_id=branch_id,
-            team_id=team_id,
-            folder_id=folder_id,
-            include_subfolders=include_subfolders,
-        )
-    except ValidationError:
-        raise Problem("invalid", 422) from None
     return diagnostics.queue(
-        db, visibility(db, org_id, user, lock=True), scope, title, view, offset, limit
+        db,
+        visibility(db, org_id, user, lock=True),
+        filters,
+        filters.title,
+        filters.view,
+        filters.offset,
+        filters.limit,
     )
 
 
