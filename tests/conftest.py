@@ -7,6 +7,13 @@ from service.bootstrap import bootstrap
 from tests.test_access import email, signed
 
 
+@pytest.fixture
+def fixture_encoder(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Exact byte budgets and zero vector overlap are properties of the
+    # deterministic encoder. Keep these controls even in a MiniLM run.
+    monkeypatch.setenv("EMBEDDING_MODEL", "fixture")
+
+
 @pytest.fixture(scope="session")
 def operator() -> TestClient:
     assert (

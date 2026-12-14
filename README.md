@@ -149,6 +149,12 @@ pypdf lit les pages, defusedxml traite les documents XML et les conteneurs burea
 
 pypdf reads pages, defusedxml handles XML and Office parts without DTDs, ONNX Runtime and tokenizers run MiniLM locally. Deterministic models from tests/fixtures.py are mounted only in test Compose. Retrieval combines full text and cosine distance through rank fusion. The test corpus compares Recall@5 with full text alone.
 
+## Renommer une source et vérifier les preuves · Renaming a source and checking evidence
+
+Dans `make check`, `tests/test_relevance.py::test_title_renaming_invalidates_checks_and_active_generation` vérifie la sortie des cinq premiers face à huit documents voisins et le maintien au premier rang d’un passage pertinent sur l’incident P1. Rejouer ce test sur la pile isolée avec `MODEL_DIR` et MiniLM comme indiqué pour le modèle local. Dans les deux cas, le titre perd RH-8732, la réponse en cours est rejetée et la demande suivante reste sans réponse ni nouvel appel au modèle de génération.
+
+In `make check`, `tests/test_relevance.py::test_title_renaming_invalidates_checks_and_active_generation` tests a drop out of the first five against eight similar documents and a top-ranked passage about the P1 incident. Repeat on the isolated stack with `MODEL_DIR` and MiniLM as described for the local model. In both cases the title loses RH-8732, the in-flight answer is rejected and the next request abstains without another generation call.
+
 ## Sources structurées / Structured sources
 
 Avant l’envoi, ouvrez **Documents → Importer → Formats acceptés → Vérifier un format**. L’API `GET /api/v1/organizations/{org_id}/ingestion/capabilities` fournit aux contributeurs les formats, repères, exclusions et limites effectives. La source commune est `service/formats.py`. Après tout changement, exécutez `make contract`, ajoutez un cas par extension à la base de test et vérifiez `make check`. DOCM, XLSM et PPTM exigent un export sans macros.

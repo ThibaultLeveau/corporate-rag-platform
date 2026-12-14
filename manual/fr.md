@@ -515,6 +515,10 @@ Chaque segment reste dans sa page, section, cellule, diapositive ou zone. Le dé
 
 Surveiller `SELECT state,count(*) FROM search_checks GROUP BY state`. Le bail dure 90 secondes. Une interruption ou erreur d’embedding permet trois tentatives au total, espacées de cinq secondes. En cas de failed, vérifier la connexion, les droits et les limites, puis relancer le contrôle dans Documents. Un état changed demande de choisir un nouveau passage. Un état miss invite à contrôler l’extraction et le périmètre. Chaque vérification peut entraîner un coût d’embedding, sans appel de génération.
 
+### Titre modifié et rang du passage
+
+Après renommage, contrôler le retour du témoin à `pending`, puis comparer `rank` à la position du même passage dans les cinq premiers résultats de `search` avec le même compte, le même périmètre et la même question. Les vecteurs du corps restent valides. Une proximité sémantique peut maintenir le rang alors que la référence composée demandée a disparu. Vérifier que la réponse en cours est rejetée, que l’historique reste vide et que la demande suivante entraîne une abstention avant génération si aucune source autorisée ne porte ce code. Ne pas supprimer l’index pour corriger un écart de ce type. Rejouer les deux scénarios de renommage de `tests/test_relevance.py` sur une pile isolée.
+
 <!-- embeddings -->
 ## Modèle d’embedding et réindexation
 
