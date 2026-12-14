@@ -22,6 +22,7 @@ lint:
 	$(MAKE) contract
 	git diff --exit-code -- openapi.json web/src/contract.ts web/src/reference.json
 	npm --prefix web run check
+	.venv/bin/python -m tests.python_groups inventory
 	node web/check-browser-groups.js
 audit:
 	npm --prefix web audit
@@ -31,8 +32,8 @@ test:
 	bash scripts/test.sh
 check: lint audit test
 
-.PHONY: check-core check-examples check-browsers
-check-core check-examples check-browsers:
+.PHONY: check-core check-formats check-examples check-browsers
+check-core check-formats check-examples check-browsers:
 	bash scripts/test.sh $(@:check-%=%)
 
 .PHONY: measure-presentations
