@@ -149,7 +149,7 @@ def exercise(folder: Path) -> None:
         if name == "download_attachment" and not expected:
             ran.add(name)
             return out.read_bytes()
-        if name == "download":
+        if name == "download" and not expected:
             assert "15 minutes" in out.read_text()
             ran.add(name)
             return None
@@ -392,13 +392,18 @@ def exercise(folder: Path) -> None:
         else:
             assert row["range"] == "A12:E12" and cell["value"] == "149 € HT"
         run("delete_document")
-    for fmt in ("pptx", "odp"):
+    for fmt in ("pptx", "odp", "ppt"):
         env["SOURCE_FORMAT"] = fmt
         env["SOURCE_BASE64"] = base64.b64encode(
             (Path(os.environ["FILES_DIR"]) / ("rates." + fmt)).read_bytes()
         ).decode()
+        env["PREVIEW_ONLY"] = "true" if fmt == "ppt" else "false"
         env["DOCUMENT_ID"] = run("upload_document")["id"]
+        del env["PREVIEW_ONLY"]
         ready()
+        if fmt == "ppt":
+            assert run("get_document")["published_preview_only"]
+            assert run("download", 404)["code"] == "not_found"
         shown = run("preview_document")
         assert "MASKED" not in str(shown) and len(shown) == 15
         env["PASSAGE_ID"] = next(

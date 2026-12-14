@@ -2896,6 +2896,7 @@ export interface components {
         | "numbers"
         | "xls"
         | "pptx"
+        | "ppt"
         | "odt"
         | "ods"
         | "odp"
@@ -3301,6 +3302,7 @@ export interface components {
       adapter:
         | "pdf"
         | "ooxml"
+        | "ppt"
         | "rtf"
         | "xls"
         | "xlsb"
@@ -3335,6 +3337,7 @@ export interface components {
         | "numbers"
         | "xls"
         | "pptx"
+        | "ppt"
         | "odt"
         | "ods"
         | "odp"
@@ -4338,6 +4341,7 @@ export interface components {
         | "numbers"
         | "xls"
         | "pptx"
+        | "ppt"
         | "odt"
         | "ods"
         | "odp"
@@ -4422,6 +4426,7 @@ export interface components {
         | "numbers"
         | "xls"
         | "pptx"
+        | "ppt"
         | "odt"
         | "ods"
         | "odp"
@@ -5258,6 +5263,7 @@ export interface components {
         | "numbers"
         | "xls"
         | "pptx"
+        | "ppt"
         | "odt"
         | "ods"
         | "odp"
@@ -5457,6 +5463,7 @@ export interface components {
         | "numbers"
         | "xls"
         | "pptx"
+        | "ppt"
         | "odt"
         | "ods"
         | "odp"
@@ -11380,6 +11387,7 @@ export interface operations {
               | "numbers"
               | "xls"
               | "pptx"
+              | "ppt"
               | "odt"
               | "ods"
               | "odp"
@@ -20617,6 +20625,7 @@ export interface operations {
               | "numbers"
               | "xls"
               | "pptx"
+              | "ppt"
               | "odt"
               | "ods"
               | "odp"
@@ -24684,6 +24693,28 @@ export const documentFormats = [
     },
     media_type:
       "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    preview: "slide",
+    supports_ocr: false,
+  },
+  {
+    adapter: "ppt",
+    citation: {
+      en: "Slide, block and table cell",
+      fr: "Diapositive, bloc et cellule du tableau",
+    },
+    container: "ole",
+    dependencies: ["olefile"],
+    excluded: {
+      en: "Hidden slides and shapes, notes, masters, images and embedded objects. Ambiguous grids are rejected.",
+      fr: "Diapositives et formes masquées, notes, masques, images et objets incorporés. Grilles ambiguës refusées.",
+    },
+    extensions: ["ppt"],
+    group: "office",
+    included: {
+      en: "PowerPoint 97–2003, visible text and rectangular tables in the latest edit",
+      fr: "PowerPoint 97–2003, textes visibles et tableaux rectangulaires de la dernière édition",
+    },
+    media_type: "application/vnd.ms-powerpoint",
     preview: "slide",
     supports_ocr: false,
   },

@@ -12,6 +12,7 @@ FileType = Literal[
     "numbers",
     "xls",
     "pptx",
+    "ppt",
     "odt",
     "ods",
     "odp",
@@ -86,6 +87,7 @@ class FormatRule(Coverage):
     adapter: Literal[
         "pdf",
         "ooxml",
+        "ppt",
         "rtf",
         "xls",
         "xlsb",
@@ -371,6 +373,25 @@ RULES = (
         dependencies=("defusedxml",),
         supports_ocr=False,
         **SLIDES.model_dump(),
+    ),
+    FormatRule(
+        extensions=("ppt",),
+        group="office",
+        adapter="ppt",
+        media_type="application/vnd.ms-powerpoint",
+        container="ole",
+        preview="slide",
+        dependencies=("olefile",),
+        supports_ocr=False,
+        included=describe(
+            "PowerPoint 97–2003, textes visibles et tableaux rectangulaires de la dernière édition",
+            "PowerPoint 97–2003, visible text and rectangular tables in the latest edit",
+        ),
+        excluded=describe(
+            "Diapositives et formes masquées, notes, masques, images et objets incorporés. Grilles ambiguës refusées.",
+            "Hidden slides and shapes, notes, masters, images and embedded objects. Ambiguous grids are rejected.",
+        ),
+        citation=SLIDES.citation,
     ),
     FormatRule(
         extensions=("odt",),
