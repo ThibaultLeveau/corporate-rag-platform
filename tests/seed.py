@@ -137,6 +137,8 @@ def seed() -> None:
                 "mobile.valuesources",
                 "desktop.logevents",
                 "mobile.logevents",
+                "desktop.elements",
+                "mobile.elements",
                 "desktop.routines",
                 "mobile.routines",
                 "desktop.methods",

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<support xmlns:d="urn:atlas:delai">
+  <title>Atlas<draft-comment>MASKED · brouillon</draft-comment></title>
+  <zone>
+    <title>Belgique</title>
+    <d:delai>Belgique · Support P1 sous 45 minutes.</d:delai>
+    <ticket>INC-0472</ticket>
+  </zone>
+  <zone hidden="true"><title>France</title><d:delai>MASKED · Support P1 sous 999 minutes.</d:delai></zone>
+  <zone>
+    <title>France</title>
+    <d:delai>France · Support P1 sous
+      <strong>15 minutes</strong>.</d:delai>
+    <ticket>INC-0427</ticket>
+  </zone>
+  <system>SYS-0442</system>
+</support>

@@ -38,6 +38,8 @@ def withdraw(fmt: str = "docx") -> None:
         module = "0067_data_paths"
     if fmt in GRAMMARS:
         module = "0068_source_code"
+    if fmt == "xml":
+        module = "0069_xml_elements"
     migration = import_module("migrations.versions." + module)
     with engine.begin() as conn:
         migration.recheck(conn)
@@ -63,6 +65,7 @@ def withdraw(fmt: str = "docx") -> None:
         "json",
         "jsonl",
         *GRAMMARS,
+        "xml",
     ],
 )
 def test_restore_from_bytes_cannot_restore_old_evidence(
@@ -119,7 +122,20 @@ def test_restore_from_bytes_cannot_restore_old_evidence(
 
 @pytest.mark.parametrize(
     "fmt",
-    ["rtf", "odt", "md", "html", "epub", "rst", "adoc", "yaml", "json", "py", "ts"],
+    [
+        "rtf",
+        "odt",
+        "md",
+        "html",
+        "epub",
+        "rst",
+        "adoc",
+        "yaml",
+        "json",
+        "py",
+        "ts",
+        "xml",
+    ],
 )
 @pytest.mark.parametrize("downloadable", [True, False])
 def test_withdraw_sealed_and_unsealed_word_files(
@@ -187,6 +203,19 @@ def test_simple_static_program_stays_available_after_migration(
     withdraw("py")
     assert owner.get(base + "/passages").json() == before
     assert owner.get(base + "/versions/1/file?original=true").content == source
+
+
+def test_simple_xml_stays_available_after_migration(operator: TestClient) -> None:
+    owner, org = organization(operator)
+    raw = b"<manual><title>Atlas</title><p>Support</p></manual>"
+    kept = upload(owner, org, "Atlas", raw, "xml")
+    drain()
+    base = org + "/documents/" + kept
+    before = owner.get(base + "/passages").raise_for_status().json()
+    assert before
+    withdraw("xml")
+    assert owner.get(base + "/passages").json() == before
+    assert owner.get(base + "/versions/1/file?original=true").content == raw
 
 
 def test_simple_html_stays_available_after_migration(operator: TestClient) -> None:

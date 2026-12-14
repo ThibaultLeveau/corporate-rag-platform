@@ -2744,7 +2744,7 @@ export interface components {
       end: number;
       /**
        * Items
-       * @description Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record. Log events and program blocks have no neighbors.
+       * @description Cited paragraph and up to four adjacent text blocks on each side under the same heading, or values under the same parent in one record or XML element. Log events and program blocks have no neighbors.
        */
       items: components["schemas"]["SectionLine"][];
       /**
@@ -5293,6 +5293,11 @@ export interface components {
       /** @description Logical address of a scalar in a structured data or configuration file. */
       data?: components["schemas"]["DataAddress"] | null;
       /**
+       * Element
+       * @description Absolute XML path as expanded names, each followed by its one-based ordinal among siblings of the same name.
+       */
+      element?: string[] | null;
+      /**
        * Heading
        * @description Nearest heading block, or zero for structured values and text before the first heading.
        */
@@ -5352,6 +5357,11 @@ export interface components {
       /** Block */
       block: number;
       data?: components["schemas"]["DataAddress"] | null;
+      /**
+       * Element
+       * @description Absolute XML path as expanded names, each followed by its one-based ordinal among siblings of the same name.
+       */
+      element?: string[] | null;
       /** Level */
       level: number | null;
       /** @description Inclusive physical line range of this block in the source file, starting at one. */
@@ -25724,18 +25734,24 @@ export const documentFormats = [
   },
   {
     adapter: "xml",
-    citation: { en: "Section and passage", fr: "Section et passage" },
+    citation: {
+      en: "Element path, heading and physical lines",
+      fr: "Chemin de l’élément, titre et lignes physiques",
+    },
     container: "text",
     dependencies: ["defusedxml"],
     excluded: {
-      en: "External entities and linked resources",
-      fr: "Entités externes et ressources liées",
+      en: "Metadata, comments, hidden elements and embedded drawings. DTDs, complex styles and inclusions rejected.",
+      fr: "Métadonnées, commentaires, éléments masqués et schémas incorporés. DTD, styles complexes et inclusions refusés.",
     },
     extensions: ["xml"],
     group: "web",
-    included: { en: "XML element text", fr: "Texte des éléments XML" },
+    included: {
+      en: "XML element text and headings, namespaces and repeated element positions.",
+      fr: "Texte et titres des éléments XML, espaces de noms et rang des éléments répétés.",
+    },
     media_type: "application/xml",
-    preview: "text",
+    preview: "lines",
     supports_ocr: false,
   },
   {

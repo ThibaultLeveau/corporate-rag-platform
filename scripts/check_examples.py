@@ -583,6 +583,33 @@ def exercise(folder: Path) -> None:
         run("download", 404)
         run("delete_document")
         run("cited_section", 404)
+    env.update(
+        SOURCE_FORMAT="xml",
+        VERSION="1",
+        PREVIEW_ONLY="true",
+        SOURCE_FILE=str(Path(os.environ["FILES_DIR"]) / "support.xml"),
+    )
+    env["DOCUMENT_ID"] = run("upload_document")["id"]
+    del env["SOURCE_FILE"], env["SOURCE_FORMAT"], env["PREVIEW_ONLY"]
+    ready()
+    shown = run("preview_document")
+    assert len(shown) == 8 and "MASKED" not in str(shown)
+    env["PASSAGE_ID"] = shown[5]["id"]
+    proof = run("get_citation")
+    context = run("cited_section")
+    loc = context["anchor"]
+    assert loc == proof["location"] and loc["path"] == ["Atlas", "France"]
+    assert loc["element"] == ["support[1]", "zone[3]", "Q{urn:atlas:delai}delai[1]"]
+    assert loc["lines"] == {"kind": "lines", "start": 12, "end": 13}
+    assert [row["text"] for row in context["items"]] == [
+        "France",
+        "France · Support P1 sous 15 minutes.",
+        "INC-0427",
+    ]
+    assert "45 minutes" not in str(context)
+    run("download", 404)
+    run("delete_document")
+    run("cited_section", 404)
     for fmt in ("json", "jsonl", "yaml", "yml", "toml", "ini"):
         env.update(
             SOURCE_FORMAT=fmt,

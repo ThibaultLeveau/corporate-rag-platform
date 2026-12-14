@@ -346,11 +346,18 @@ EPUB = Coverage(
     ),
 )
 XML = Coverage(
-    included=describe("Texte des éléments XML", "XML element text"),
-    excluded=describe(
-        "Entités externes et ressources liées", "External entities and linked resources"
+    included=describe(
+        "Texte et titres des éléments XML, espaces de noms et rang des éléments répétés.",
+        "XML element text and headings, namespaces and repeated element positions.",
     ),
-    citation=describe("Section et passage", "Section and passage"),
+    excluded=describe(
+        "Métadonnées, commentaires, éléments masqués et schémas incorporés. DTD, styles complexes et inclusions refusés.",
+        "Metadata, comments, hidden elements and embedded drawings. DTDs, complex styles and inclusions rejected.",
+    ),
+    citation=describe(
+        "Chemin de l’élément, titre et lignes physiques",
+        "Element path, heading and physical lines",
+    ),
 )
 DITA = Coverage(
     included=describe(
@@ -873,7 +880,7 @@ RULES = (
         adapter="xml",
         media_type="application/xml",
         container="text",
-        preview="text",
+        preview="lines",
         dependencies=("defusedxml",),
         supports_ocr=False,
         **XML.model_dump(),
