@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Copy, RotateCw } from "lucide-react";
 import { api, read, useLoad, useWork, type Model } from "./client";
+import { changedLines } from "./article-changes";
+import { useRefresh } from "./knowledge";
 import { useText } from "./i18n";
 import { Feedback, Loading, Modal, type Close } from "./shared";
 
@@ -48,6 +50,137 @@ function Side({
       <h3>{changed ? <mark>{item.title}</mark> : item.title}</h3>
       <Differences text={item.markdown} changes={ranges} />
     </section>
+  );
+}
+
+function VersionSide({
+  label,
+  text,
+  ranges,
+  files,
+  compact,
+}: {
+  label: string;
+  text: string;
+  ranges: Changes;
+  files: Model["ComparedAttachment"][];
+  compact: boolean;
+}) {
+  const { t, number } = useText();
+  return (
+    <section tabIndex={0} aria-label={label}>
+      <h3>{label}</h3>
+      {compact ? (
+        changedLines(text, ranges).map((line) => (
+          <div className="comparedLines" key={line.number}>
+            <small>
+              {t.line} {number(line.number)}
+              {line.number !== line.last && "–" + number(line.last)}
+            </small>
+            <Differences text={line.text} changes={line.changes} />
+          </div>
+        ))
+      ) : (
+        <Differences text={text} changes={ranges} />
+      )}
+      {compact && !ranges.length && !files.length && (
+        <small>{t.noChangeHere}</small>
+      )}
+      {files.length > 0 && (
+        <div className="comparedFiles">
+          <strong>{t.attachmentsTitle}</strong>
+          {files.map((item) => (
+            <div key={item.filename}>
+              {item.changed ? <mark>{item.filename}</mark> : item.filename}
+              <small>
+                {item.downloadable ? t.attachmentFull : t.attachmentText}
+              </small>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function PublicationComparison({
+  path,
+  revision,
+  close,
+}: {
+  path: { org_id: string; draft_id: string };
+  revision: number;
+  close: Close;
+}) {
+  const { t, number } = useText();
+  const state = useLoad(
+    () =>
+      read(
+        api.GET(
+          "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/publication-comparison",
+          {
+            params: { path, query: { revision } },
+          },
+        ),
+      ),
+    [path.org_id, path.draft_id, revision].join("/"),
+  );
+  useRefresh(state.reload);
+  const [compact, filter] = useState(true);
+  const item = state.value;
+  const changed =
+    item &&
+    (item.draft_changes.length > 0 ||
+      item.published_changes.length > 0 ||
+      [...item.draft_attachments, ...item.published_attachments].some(
+        (file) => file.changed,
+      ));
+  return (
+    <Modal title={t.comparePublication} close={close}>
+      <div className="draftComparison">
+        {item ? (
+          <>
+            {changed ? (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={compact}
+                  onChange={(event) => filter(event.target.checked)}
+                />
+                {t.onlyChanges}
+              </label>
+            ) : (
+              <p>{t.compareUnchanged}</p>
+            )}
+            <div className="draftSides publicationSides" key={String(compact)}>
+              <VersionSide
+                label={t.compareReleased + " " + number(item.version)}
+                text={item.published}
+                ranges={item.published_changes}
+                compact={!!changed && compact}
+                files={item.published_attachments.filter(
+                  (f) => !changed || !compact || f.changed,
+                )}
+              />
+              <VersionSide
+                label={t.compareRevision + " " + number(item.revision)}
+                text={item.draft}
+                ranges={item.draft_changes}
+                compact={!!changed && compact}
+                files={item.draft_attachments.filter(
+                  (f) => !changed || !compact || f.changed,
+                )}
+              />
+            </div>
+            <div className="row end">
+              <button onClick={close}>{t.backToDraft}</button>
+            </div>
+          </>
+        ) : (
+          <Loading state={state} />
+        )}
+      </div>
+    </Modal>
   );
 }
 

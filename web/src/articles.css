@@ -88,6 +88,38 @@ dialog:has(
   text-underline-offset: 3px;
   text-decoration-color: #9b6609;
 }
+.publicationSides h3 {
+  font-size: 15px;
+}
+.publicationSides pre {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.publicationSides section:last-child mark {
+  background: #d3f3e8;
+  text-decoration-color: var(--accent);
+}
+.comparedLines + .comparedLines {
+  margin-top: 12px;
+}
+.comparedLines small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.comparedFiles {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.comparedFiles small {
+  display: block;
+  margin-top: 2px;
+}
 .draftComparison p:not(.error) {
   color: var(--muted);
   font-size: 13px;

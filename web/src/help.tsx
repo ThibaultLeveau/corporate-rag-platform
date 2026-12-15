@@ -225,6 +225,7 @@ export const paths = [
       "article-conflict",
       "article-publish",
       "article-edit",
+      "article-publication",
       "compare",
       "restore",
     ],

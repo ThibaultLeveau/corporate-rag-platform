@@ -1,3 +1,4 @@
+import operations from "../src/reference.json" with { type: "json" };
 import { test, expect } from "@playwright/test";
 
 test("Find API inputs and denials, navigate with the keyboard and preserve the section", async ({
@@ -169,7 +170,7 @@ test("Map interface actions to the contract and recover filters after opening an
   const count = article.getByRole("status");
   const rows = article.locator("tbody tr");
   await expect(title).toBeFocused();
-  await expect(count).toContainText("158");
+  await expect(count).toContainText(String(operations.length));
   await expect(rows).toHaveCount(10);
   await article
     .getByRole("button", { name: french ? "Suivant" : "Next", exact: true })
@@ -237,7 +238,7 @@ test("Map interface actions to the contract and recover filters after opening an
   await expect(title).toHaveText(
     french ? "Interface and API" : "Interface et API",
   );
-  await expect(count).toContainText("158");
+  await expect(count).toContainText(String(operations.length));
   await page.locator("aside").getByRole("searchbox").fill(id);
   await expect(page.locator("aside nav a")).toHaveCount(1);
 });

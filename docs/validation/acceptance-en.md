@@ -12,7 +12,7 @@ In `/docs/api?lang=en`, search for `examples.transfer`, press Tab then Enter. Ch
 
 Next search for `examples.article` and open the [walkthrough](../../examples/article.py) in the guide on [desktop](article-python-en-desktop.png) and [mobile](article-python-en-mobile.png). Run `make example-article` and check the revision conflict, the 15-minute response time while the edit remains private and 5 minutes in the second edition. The heading anchor stays the same. Both paragraphs survive. Removal from the team ends access in the open session.
 
-In `/docs/api?lang=en#guide-interface`, check all 158 operations. Choose **User action** and search for `Idempotency-Key` on [desktop](interface-map-en-desktop.png) and [mobile](interface-map-en-mobile.png). Replace the search with **Send question** and press Enter. Compare the `ask` identifier with the contract, then return to the table. The filter should persist. Separately check the five **API only** operations and the automatic `health` call.
+In `/docs/api?lang=en#guide-interface`, check all 159 operations. Choose **User action** and search for `Idempotency-Key` on [desktop](interface-map-en-desktop.png) and [mobile](interface-map-en-mobile.png). Replace the search with **Send question** and press Enter. Compare the `ask` identifier with the contract, then return to the table. The filter should persist. Separately check the five **API only** operations and the automatic `health` call.
 
 In `/aide?lang=en#library-ingestion`, navigate the nine chapters using the keyboard. Check the contents on [desktop](library-guide-en-desktop.png) and [mobile](library-guide-en-mobile.png). Search for “import a directory” and compare steps on [desktop](library-import-en-desktop.png) and [mobile](library-import-en-mobile.png). Open the preview step, reload and switch to French. The chapter, step and role should remain the same. Check the screenshot language and return to the duplicate step with Previous.
 
@@ -70,7 +70,9 @@ Check the DITA topic steps, EPUB chapter order and Outlook message body. Attachm
 
 Resume a draft containing a table and an image. Another person can access neither the draft nor its image. After publication check the cited passage and Markdown file.
 
-`/aide?lang=en#article-publish` · `/docs/api?lang=en#publish_article` · [Server](../../tests/test_articles.py) · [Browser](../../web/tests/articles.spec.ts)
+In [the draft](../../web/public/guide/article-publication-en-desktop.png), replace 15 with 5 minutes and check the underlined values [on mobile](../../web/public/guide/article-publication-en-mobile.png). The publication must still say 15 minutes until the new version is ready, including after a failure. Verify reader and reviewer denials with [the comparison test](../../tests/test_article_publication_diff.py).
+
+`/aide?lang=en#article-publication` · `/docs/api?lang=en#compare_publication` · `/aide?lang=en#article-publish` · `/docs/api?lang=en#publish_article` · [Server](../../tests/test_articles.py) · [Browser](../../web/tests/articles.spec.ts)
 
 ## 10. Switch versions
 
