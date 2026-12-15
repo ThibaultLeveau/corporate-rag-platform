@@ -457,6 +457,8 @@ def test_reindex_is_atomic(
     body = "Le contrat " + "service " * 56 + "ZT8429"
     document = publish(owner, path, "Sample", body.encode())
     drain()
+    diagnostic = path + "/documents/" + document + "/versions/1/diagnostic"
+    activation = owner.get(diagnostic).raise_for_status().json()["activation"]
     checks = path + "/search-checks"
     passage = (
         owner.get(path + "/documents/" + document + "/passages")
@@ -494,6 +496,7 @@ def test_reindex_is_atomic(
         (i, windows.digest(parts)) for i in range(1, len(parts))
     ]
     assert reindex.rebuild("fixture") > 0
+    assert owner.get(diagnostic).raise_for_status().json()["activation"] == activation
     assert (
         owner.get(path + "/documents/" + document + "/passages").json()[0]["id"]
         == passage

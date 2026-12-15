@@ -60,6 +60,8 @@ def verify_article(
     check = path + "/versions/2/diagnostic"
     diagnostics = author.get(check).raise_for_status().json()
     assert diagnostics["quality"]["passages"] == document.latest.passage_count
+    assert diagnostics["activation"]["publisher"] == "Léa Bernard"
+    assert diagnostics["activation"]["at"]
     assert (
         diagnostics["phase"] == "publication"
         and diagnostics["timings_ms"]["embedding"] is not None

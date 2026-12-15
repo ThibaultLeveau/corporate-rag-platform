@@ -4816,7 +4816,7 @@
     "en": "Inspect processing, extraction quality and unavailable cells, including XLSB",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/diagnostic",
     "status": "200",
-    "output": "Diagnostic · article, branch_id, can_open_review, cell_issue_files, created, delayed, document_id, embedding, error, excluded_pages, extraction_reused, extraction_saved, format, has_blocks, has_corrections, latest, number, peak_rss_bytes, phase, processing_id, published, quality, recovery, retryable, reused_count, runs, state, team_id, timings_ms, title, wait_ms, window_count",
+    "output": "Diagnostic · activation, article, branch_id, can_open_review, cell_issue_files, created, delayed, document_id, embedding, error, excluded_pages, extraction_reused, extraction_saved, format, has_blocks, has_corrections, latest, number, peak_rss_bytes, phase, processing_id, published, quality, recovery, retryable, reused_count, runs, state, team_id, timings_ms, title, wait_ms, window_count",
     "inputs": [
       {
         "name": "org_id",

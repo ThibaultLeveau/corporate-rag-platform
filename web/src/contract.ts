@@ -2196,6 +2196,20 @@ export interface components {
       /** Teams */
       teams: components["schemas"]["NodeInfo"][];
     };
+    /** Activation */
+    Activation: {
+      /**
+       * At
+       * Format: date-time
+       * @description When this edition became readable, independent of receipt time.
+       */
+      at: string;
+      /**
+       * Publisher
+       * @description Current name of the approving contributor or submitter when still authorized in the original audience.
+       */
+      publisher: string | null;
+    };
     /** AddItems */
     AddItems: {
       /** Files */
@@ -3152,6 +3166,8 @@ export interface components {
     };
     /** Diagnostic */
     Diagnostic: {
+      /** @description Only available for editions published since migration 0089. */
+      activation?: components["schemas"]["Activation"] | null;
       /** Article */
       article: boolean;
       /** Branch Id */

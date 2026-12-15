@@ -363,6 +363,8 @@ def exercise(folder: Path) -> None:
     report = run("version_diagnostic")
     assert report["state"] == "ready" and report["quality"]["passages"] > 0
     assert report["processing_id"] and "lease" not in report
+    assert report["activation"]["at"] and report["activation"]["publisher"]
+    assert set(report["activation"]) == {"at", "publisher"}
     assert report["wait_ms"] == metrics["wait_ms"]
     assert report["peak_rss_bytes"] == metrics["peak_rss_bytes"]
     assert report["quality"]["passages"] == metrics["passages"]

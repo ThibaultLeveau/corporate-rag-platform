@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import article_assets
+from service import article_assets, directory
 from service import schemas as s
 from service.blocks import (
     OFFICE_IMAGES,
@@ -191,7 +191,21 @@ class EmbeddingProgress(BaseModel):
     tokens: int | None
 
 
+class Activation(BaseModel):
+    at: datetime = Field(
+        description="When this edition became readable, independent of receipt time."
+    )
+    publisher: str | None = Field(
+        description="Current name of the approving contributor or submitter when still authorized in the original audience."
+    )
+
+
 class Diagnostic(QueueEntry):
+    activation: Activation | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Only available for editions published since migration 0089.",
+    )
     cell_issue_files: dict[UUID, str] = Field(
         default_factory=dict,
         exclude_if=lambda value: not value,
@@ -336,6 +350,25 @@ def recovery(
     return s.ReadingRecovery.model_validate(row) if row else None
 
 
+def publisher_name(
+    db: Session, org: UUID, person: UUID | None, audience: s.Scope
+) -> str | None:
+    if person is None:
+        return None
+    # A decision is not a permanent directory grant. Suspension and loss of
+    # publication rights also hide a former contributor's current name.
+    try:
+        access = directory.access(db, org, person)
+    except Problem:
+        return None
+    if not Visibility(org, person, access).can_edit(audience):
+        return None
+    name = db.scalar(
+        text("SELECT name FROM users WHERE id=:person"), {"person": person}
+    )
+    return name if isinstance(name, str) else None
+
+
 def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagnostic:
     result = (
         db.execute(
@@ -361,9 +394,12 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
         v.extraction_reused,EXISTS(SELECT FROM extraction_checkpoints c
             WHERE (c.org_id,c.document_id,c.version)=(v.org_id,v.document_id,v.number)
             AND c.created>clock_timestamp()-interval '24 hours') AS extraction_saved,
-        v.quality,v.window_count,v.reused_count
+        v.quality,v.window_count,v.reused_count,r.activated_at,
+        CASE WHEN r.audience=d.audience THEN r.publisher END AS publisher
         FROM documents d JOIN versions v ON
             (v.org_id,v.document_id)=(d.org_id,d.id)
+        LEFT JOIN publication_records r ON
+            (r.org_id,r.document_id,r.version)=(v.org_id,v.document_id,v.number)
         WHERE d.id=:doc AND v.number=:version AND v.number>=d.first_visible AND """
                 + ALLOWED
             ),
@@ -381,6 +417,16 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
     if not result:
         raise Problem()
     value = Diagnostic.model_validate(result)
+    if result["activated_at"] and value.state == "ready":
+        value.activation = Activation(
+            at=result["activated_at"],
+            publisher=publisher_name(
+                db,
+                rights.org,
+                result["publisher"],
+                s.Scope(branch_id=value.branch_id, team_id=value.team_id),
+            ),
+        )
     if value.quality and value.quality.cell_issues:
         references = {
             sample.attachment_id

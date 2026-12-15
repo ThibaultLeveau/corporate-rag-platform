@@ -24,6 +24,11 @@ def seed() -> None:
         )
         db.execute(
             text(
+                "ALTER TABLE publication_records ALTER COLUMN activated_at SET DEFAULT '2026-03-17 09:08:00+00'"
+            )
+        )
+        db.execute(
+            text(
                 "ALTER TABLE ocr_corrections ALTER COLUMN created SET DEFAULT '2026-03-17 09:12:00+00'"
             )
         )
