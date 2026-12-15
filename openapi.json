@@ -108,6 +108,67 @@
         "title": "AddItems",
         "type": "object"
       },
+      "AppliedLimits": {
+        "additionalProperties": false,
+        "description": "Bounds at one decision. Direct uploads have no batch size constraint.",
+        "properties": {
+          "batch_files": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Files"
+          },
+          "batch_mib": {
+            "anyOf": [
+              {
+                "maximum": 1024.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Mib"
+          },
+          "file_mib": {
+            "description": "Organization limit per file at this step.",
+            "maximum": 64.0,
+            "minimum": 1.0,
+            "title": "File Mib",
+            "type": "integer"
+          },
+          "reader_mib": {
+            "anyOf": [
+              {
+                "maximum": 64.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Format and transport ceiling, absent for unrecognized types.",
+            "title": "Reader Mib"
+          }
+        },
+        "required": [
+          "file_mib",
+          "reader_mib",
+          "batch_mib",
+          "batch_files"
+        ],
+        "title": "AppliedLimits",
+        "type": "object"
+      },
       "ArchiveChange": {
         "additionalProperties": false,
         "properties": {
@@ -8896,6 +8957,17 @@
       },
       "ReportItem": {
         "properties": {
+          "admission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppliedLimits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Limits at entry creation or archive expansion, when recorded since 0090."
+          },
           "elapsed_ms": {
             "anyOf": [
               {
@@ -8977,6 +9049,17 @@
             ],
             "title": "State",
             "type": "string"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppliedLimits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Limits at the recorded submission decision. Absent for earlier or unsubmitted entries."
           },
           "version": {
             "anyOf": [

@@ -510,6 +510,44 @@ dialog:has(.importPlan) {
   padding: 15px 0;
   gap: 6px;
 }
+.importBounds {
+  padding: 0;
+  border: none;
+  color: var(--ink);
+  font-size: 13px;
+}
+.importBounds summary {
+  width: fit-content;
+  max-width: 100%;
+  color: var(--accent);
+  padding-block: 6px;
+}
+.importBounds[open] summary {
+  margin-bottom: 2px;
+}
+.importBounds table {
+  width: 100%;
+  max-width: 510px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.importBounds :is(th, td) {
+  text-align: right;
+  font-weight: 450;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.importBounds thead th {
+  color: var(--muted);
+  font-weight: 570;
+  background: var(--hover);
+}
+.importBounds th:first-child {
+  text-align: left;
+}
+.importBounds td {
+  white-space: nowrap;
+}
 .reportRows strong {
   min-width: 0;
   overflow-wrap: anywhere;

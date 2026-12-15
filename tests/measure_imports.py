@@ -144,6 +144,15 @@ def compare_exports(report: ImportReport, content: bytes) -> None:
         assert int(row["version"]) == item.version == 1
         assert row["error"] == "" and item.error is None
         assert row["warnings"].split() == item.warnings
+        for label, bounds in (
+            ("admission", item.admission),
+            ("submission", item.submission),
+        ):
+            assert bounds is not None
+            for name, value in bounds.model_dump().items():
+                assert row[label + "_" + name] == (
+                    str(value) if value is not None else ""
+                )
 
 
 def verify_sources(

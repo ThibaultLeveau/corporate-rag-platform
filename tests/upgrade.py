@@ -81,6 +81,62 @@ def check_reader_upgrade(
     command.upgrade(config, revision)
 
 
+def check_import_bounds(config: Config, org: UUID, user: UUID) -> None:
+    command.upgrade(config, "0089")
+    params = {"org": org, "user": user, "batch": uuid4()}
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO import_batches(org_id,id,user_id,request_id,fingerprint,source)
+                         VALUES(:org,:batch,:user,gen_random_uuid(),sha256('file'),'files')"""),
+            params,
+        )
+        conn.execute(
+            text("""INSERT INTO import_items(org_id,batch_id,position,path,title,size,digest,state)
+                        VALUES(:org,:batch,1,'file.txt','file',4,sha256('file'),'waiting')"""),
+            params,
+        )
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0090")
+    with engine.connect() as conn:
+        assert conn.scalar(
+            text(
+                "SELECT admission IS NULL AND submission IS NULL FROM import_items WHERE batch_id=:batch"
+            ),
+            params,
+        )
+    limits = {"file_mib": 8, "reader_mib": 8, "batch_mib": 256, "batch_files": 250}
+    set_limits = text(
+        "UPDATE import_items SET admission=CAST(:data AS jsonb) WHERE batch_id=:batch"
+    )
+    for value in (
+        {"file_mib": 0},
+        {"storage_mib": 1024},
+        {"batch_files": None},
+        {"reader_mib": 80},
+    ):
+        with pytest.raises(DBAPIError), engine.begin() as conn:
+            conn.execute(
+                set_limits, {**params, "data": json.dumps({**limits, **value})}
+            )
+    with engine.begin() as conn:
+        conn.execute(set_limits, {**params, "data": json.dumps(limits)})
+    with pytest.raises(DBAPIError, match="import bounds"):
+        command.downgrade(config, "0089")
+    with engine.begin() as conn:
+        assert (
+            conn.scalar(
+                text("SELECT admission FROM import_items WHERE batch_id=:batch"), params
+            )
+            == limits
+        )
+        conn.execute(
+            text("DELETE FROM import_batches WHERE id=:batch AND org_id=:org"), params
+        )
+    command.downgrade(config, "0089")
+    command.downgrade(config, "0088")
+
+
 def check_publications(config: Config) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
@@ -129,6 +185,7 @@ def check_archive_actions(config: Config, org: UUID, user: UUID) -> None:
         with pytest.raises(DBAPIError), engine.begin() as conn:
             conn.execute(text("UPDATE versions SET " + assignment))
     check_publications(config)
+    check_import_bounds(config, org, user)
     command.downgrade(config, "0087")
     with engine.connect() as conn:
         assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0087"

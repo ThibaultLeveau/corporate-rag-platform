@@ -1543,11 +1543,11 @@ export const fr: Task[] = [
     first:
       "Dans Documents, choisissez Centre d’import et ouvrez votre lot. Tout publié confirme la publication de chaque fichier. Terminé avec erreurs signale un refus ou un échec.",
     second:
-      "Choisissez Rapport, filtrez par état et sélectionnez CSV pour un tableur ou JSON pour conserver les chemins d’origine.",
+      "Choisissez Rapport, filtrez par état et ouvrez Limites appliquées sous un fichier. Comparez Réception et Soumission. Sélectionnez CSV pour un tableur ou JSON pour conserver les chemins d’origine.",
     caption:
-      "Le rapport filtré réunit le PDF endommagé et l’image en attente de réactivation de l’OCR",
+      "Le plafond par fichier passe de 64 à 20 Mio entre la réception du PDF et sa soumission. Le motif d’échec reste visible.",
     result:
-      "Le rapport couvre toutes les pages du filtre encore accessibles. Il précise les étapes mesurées, les pages avec texte et les avertissements disponibles. Gardez cette copie dans un espace protégé.",
+      "Le rapport couvre toutes les pages du filtre encore accessibles. Il indique les durées, les pages avec texte, les avertissements et les plafonds enregistrés. Les anciennes étapes sans relevé restent absentes. Gardez cette copie dans un espace protégé.",
     fix: "Si le bouton est désactivé, choisissez Tous les états. Un transfert, une expiration ou une perte de droits peut retirer un fichier. Reconnectez-vous avec le compte qui a importé le lot.",
   },
   {
@@ -4324,11 +4324,11 @@ export const en: Task[] = [
     first:
       "In Documents, choose Import center and open your batch. All published confirms that every file was published. Completed with errors indicates a rejection or failure.",
     second:
-      "Choose Report, filter by status and select CSV for a spreadsheet or JSON to preserve the original paths.",
+      "Choose Report, filter by status and open Applied limits under a file. Compare Intake and Submission. Select CSV for a spreadsheet or JSON to preserve the original paths.",
     caption:
-      "Filtered report for the damaged PDF and the image that requires OCR",
+      "The per-file limit changed from 64 to 20 MiB between intake and submission of the PDF. The reason for failure remains visible.",
     result:
-      "The report covers all matching pages still accessible. It includes available timings, page counts with text and warnings. Keep this copy in a protected location.",
+      "The report covers all matching pages still accessible. It includes timings, page counts with text, warnings and recorded limits. Older steps with no record remain absent. Keep this copy in a protected location.",
     fix: "If the button is disabled, choose All statuses. A transfer, expiry or change in permissions may remove a file. Sign in with the account that uploaded the batch.",
   },
   {

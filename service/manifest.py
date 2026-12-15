@@ -21,7 +21,7 @@ from service import schemas as s
 from service.blocks import INLINE_SIZE, LARGE_FORMATS, MAX_BINARY_SIZE
 from service.errors import Problem
 from service.formats import ARCHIVES, BY_EXTENSION, available_archives, refusal
-from service.quotas import BatchLimits
+from service.quotas import MIB, BatchLimits
 
 FORMATS = frozenset(BY_EXTENSION)
 UNPACKERS = BoundedSemaphore(2)
@@ -43,6 +43,43 @@ ImportState = Literal[
     "failed",
 ]
 ImportFilter = Literal["receiving", "processing", "attention", "completed"]
+
+
+class AppliedLimits(s.Payload):
+    """Bounds at one decision. Direct uploads have no batch size constraint."""
+
+    file_mib: int = Field(
+        ge=1, le=64, description="Organization limit per file at this step."
+    )
+    reader_mib: int | None = Field(
+        ge=1,
+        le=64,
+        description="Format and transport ceiling, absent for unrecognized types.",
+    )
+    batch_mib: int | None = Field(ge=1, le=1024)
+    batch_files: int | None = Field(ge=1, le=500)
+
+
+def bounds(
+    limits: BatchLimits,
+    extension: str,
+    *,
+    direct: bool = False,
+    inline: bool = False,
+    container: bool = False,
+) -> str:
+    # Persist only the limits a contributor can already read. ImportLimits
+    # also carries an owner-only quota and must never be serialized here.
+    reader = None
+    if container or extension in FORMATS:
+        large = (container or extension in LARGE_FORMATS) and not (direct or inline)
+        reader = (MAX_BINARY_SIZE if large else INLINE_SIZE) // MIB
+    return AppliedLimits(
+        file_mib=limits.file_mib,
+        reader_mib=reader,
+        batch_mib=None if direct else limits.batch_mib,
+        batch_files=None if direct else limits.batch_files,
+    ).model_dump_json()
 
 
 class Entry(s.Payload):
@@ -326,6 +363,9 @@ def prepare(
         rows.append(
             {
                 "position": position,
+                "admission": bounds(
+                    limits, ext.lower(), inline=member.data is not None
+                ),
                 "path": entry.path,
                 "title": (title or pieces[-1])[:96],
                 "size": entry.size,

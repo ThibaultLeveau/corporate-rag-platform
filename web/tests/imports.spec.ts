@@ -27,7 +27,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     ).toBe(true);
     for (const node of await page
       .locator(
-        ".batchRows,.batchSummary,.transferNote,.entryActions,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows,.importPlan,.planItems,.planCounts,.formatSummary,.attemptMetrics,.formatBreakdown,.batchSelection,.batchResult",
+        ".batchRows,.batchSummary,.transferNote,.entryActions,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows,.importBounds,.importPlan,.planItems,.planCounts,.formatSummary,.attemptMetrics,.formatBreakdown,.batchSelection,.batchResult",
       )
       .all())
       expect(await node.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
@@ -462,6 +462,14 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(modal).toHaveCount(0);
   await expect(zipPreview).toBeFocused();
   await expect(duplicate).toHaveValue("skip");
+  const changeLimits = async (file_mib: number, batch_files: number) => {
+    const changed = await page.request.put(org + "/import-limits", {
+      headers: { "X-CSRF-Token": me.csrf },
+      data: { file_mib, batch_files },
+    });
+    expect(changed.ok()).toBe(true);
+  };
+  await changeLimits(20, 175);
   await zipPreview.press("Enter");
   await button(t.sendBatch).click();
   await expect(page.locator(".entryStatus.ready")).toHaveCount(1, {
@@ -470,6 +478,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(page.locator(".entryStatus.failed")).toHaveCount(2, {
     timeout: 14000,
   });
+  await changeLimits(64, 180);
   await label(t.batchFilter).selectOption("batchAttention");
   await expect(page.locator(".importEntry")).toHaveCount(2);
   const broken = page.locator(".importEntry").filter({ hasText: "Notice.pdf" });
@@ -495,8 +504,38 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(batchReport).toContainText("Support/Agents.txt");
   await filter.selectOption("failed");
   await expect(batchReport).toContainText(t.reportErrors);
-  await button("CSV").focus();
+  const limits = batchReport
+    .locator("summary")
+    .filter({ hasText: t.appliedLimits })
+    .first();
+  await expect(limits).toBeVisible();
+  await limits.press("Enter");
+  const bounds = batchReport.getByRole("table", {
+    name: t.appliedLimits + " · Support/Notice.pdf",
+  });
+  await expect(bounds).toBeVisible();
+  await expect(bounds.getByRole("columnheader")).toHaveText([
+    t.boundName,
+    t.boundAdmission,
+    t.boundSubmission,
+  ]);
+  await expect(bounds.getByRole("cell")).toHaveText([
+    "64 " + t.mib,
+    "20 " + t.mib,
+    "64 " + t.mib,
+    "64 " + t.mib,
+    "256 " + t.mib,
+    "256 " + t.mib,
+    "180",
+    "175",
+  ]);
+  await expect(limits).toBeFocused();
+  await bounds.evaluate((node) => node.scrollIntoView({ block: "nearest" }));
+  await expect(bounds).toBeInViewport({ ratio: 1 });
   await capture("import-report");
+  await limits.press("Space");
+  await expect(bounds).not.toBeVisible();
+  await button("CSV").focus();
   for (const format of ["CSV", "JSON"]) {
     const waiting = page.waitForEvent("download");
     await button(format).press("Enter");
@@ -511,7 +550,12 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
         total: 2,
         outcome: "with_errors",
         items: [
-          { retryable: false, error: "invalid_file" },
+          {
+            retryable: false,
+            error: "invalid_file",
+            admission: { file_mib: 64 },
+            submission: { file_mib: 20 },
+          },
           { retryable: true, error: "ocr_disabled" },
         ],
       });

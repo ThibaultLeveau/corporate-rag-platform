@@ -2215,6 +2215,26 @@ export interface components {
       /** Files */
       files: components["schemas"]["Entry"][];
     };
+    /**
+     * AppliedLimits
+     * @description Bounds at one decision. Direct uploads have no batch size constraint.
+     */
+    AppliedLimits: {
+      /** Batch Files */
+      batch_files: number | null;
+      /** Batch Mib */
+      batch_mib: number | null;
+      /**
+       * File Mib
+       * @description Organization limit per file at this step.
+       */
+      file_mib: number;
+      /**
+       * Reader Mib
+       * @description Format and transport ceiling, absent for unrecognized types.
+       */
+      reader_mib: number | null;
+    };
     /** ArchiveChange */
     ArchiveChange: {
       /** Archived */
@@ -5559,6 +5579,8 @@ export interface components {
     };
     /** ReportItem */
     ReportItem: {
+      /** @description Limits at entry creation or archive expansion, when recorded since 0090. */
+      admission?: components["schemas"]["AppliedLimits"] | null;
       /** Elapsed Ms */
       elapsed_ms: number | null;
       /** Error */
@@ -5590,6 +5612,8 @@ export interface components {
         | "review"
         | "ready"
         | "failed";
+      /** @description Limits at the recorded submission decision. Absent for earlier or unsubmitted entries. */
+      submission?: components["schemas"]["AppliedLimits"] | null;
       /** Version */
       version: number | null;
       /** Warnings */

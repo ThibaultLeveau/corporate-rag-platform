@@ -650,6 +650,12 @@ For expiry during ingestion look for the `content_expired` failure. After explic
 <!-- monitoring -->
 ## Indexing activity and diagnostics
 
+From 0090, the `admission` and `submission` fields of `import_items` retain each entry’s limits in the transaction that creates or submits it. Archive entries are recorded on expansion. A submission after migration can add to a previous entry without reconstructing intake values. A direct upload records both steps at once. The report uses its authorized selection. An audience transfer removes the affected rows. Deletion and the 30-day history retention also cover these limits.
+
+For `file_limit`, compare the size with `file_mib` and the format and transport ceiling `reader_mib` in MiB. Check the batch size and file count too. Missing fields mean there is no record of that step. A failure that rolls back the transaction leaves no record. The SQL function `valid_import_bounds` excludes extra fields, including storage. Test rejection, a limit change and replay with `tests/test_import_reports.py`.
+
+To move from 0089 to 0090, stop writes and workers, back up the database and files together, run `alembic upgrade head` and start the matching images. Verify health and a synthetic report in both formats. Rollback with `alembic downgrade 0089` requires no saved limits. Otherwise restore the previous images and volumes together offline.
+
 From 0089, `publication_records` holds one row per organization, document and activated version. A single SQL statement switches the current version and records the decision using the database clock (`clock_timestamp()`). A transaction failure rolls back both operations. The publisher is the person who approved the review or, by default, the version author. The content steward may be someone else. Deleting the version from storage cascades to its record.
 
 In a contributor’s **Diagnostics**, compare **Received** and **Published**. The current name is hidden after an audience change or loss of publishing rights. The date remains that of the initial activation even after moving, renaming or rebuilding vectors. Restoring an older edition creates another version and a new decision. Editions already available before this migration have no verified publication date.
@@ -954,7 +960,7 @@ docker compose exec -T db sh -c 'df -h "$PGDATA" && df -i "$PGDATA"'
 ### 7. Return to the previous version
 
 1. For a document, the contributor compares versions and restores the required source. Expect a new version. Check its location and denials on old links. `tests.recovery` verifies restoration of the first version as the third.
-2. For the application, freeze writes, stop the API and workers and retain a paired backup of the current state. Verify the revision with `SELECT version_num FROM alembic_version`. Rollback from 0089 to 0088 is blocked if publication records exist. In that case restore the 0088 database and files together. From 0088 to 0087 the loss covers the three attempt metrics. If acceptable and no other migrations intervene, run `alembic downgrade 0087` with the 0088 image, check the revision and reinstate both 0087 images. `tests.upgrade` checks identifiers and digests on this downgrade.
+2. For the application, freeze writes, stop the API and workers and retain a paired backup of the current state. Verify the revision with `SELECT version_num FROM alembic_version`. From 0090, restore the 0089 backup if limits have been recorded. Rollback from 0089 to 0088 is blocked if publication records exist. In that case restore the 0088 database and files together. From 0088 to 0087 the loss covers the three attempt metrics. If acceptable and no other migrations intervene, run `alembic downgrade 0087` with the 0088 image, check the revision and reinstate both 0087 images. `tests.upgrade` checks identifiers and digests on this downgrade.
 3. If the migration refuses or data is incompatible, never force it. Restore the verified volume pair and matching images into a fresh private project following the backup chapter. Identify writes since the backup and revocations to reapply before reopening.
 4. Verify API and worker health, digests, search, citation, out-of-team denial and termination of old sessions after restoring. Run `make check` on the test stack for full restoration. Keep the copy isolated on any discrepancy.
 
