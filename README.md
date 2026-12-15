@@ -313,9 +313,9 @@ In **Processing → Test search**, check the published version and filters even 
 
 **0083.** If a cancellation receives no response, retry in the same dialog. `Idempotency-Key` covers starting and completing an upload, archive expansion, row decisions and batch cancellation. Check `tests/test_import_actions.py` and `web/tests/imports.spec.ts`. Stop services and back up the database and files together before `alembic upgrade head`. After the first receipt, restore that pair and the 0082 images to roll back.
 
-Sur une machine de test, `make measure-imports` mesure la reprise de 100 fichiers pendant que le chat d’une seconde organisation vérifie ses sources. Voir le [protocole et les résultats](docs/validation/binary-imports-fr.md).
+Sur une machine de test, `make measure-imports` mesure la reprise de 100 fichiers pendant que le chat d’une seconde organisation vérifie ses sources. Le contrôle final compare les deux rapports, ouvre cent citations et télécharge cent originaux en deux séries. Prévoyez au moins une minute supplémentaire pour respecter la limite de téléchargement. Voir le [protocole et les résultats](docs/validation/binary-imports-fr.md).
 
-On a test host, `make measure-imports` measures resuming 100 files while a second organization checks chat sources. See the [procedure and results](docs/validation/binary-imports-en.md).
+On a test host, `make measure-imports` measures resuming 100 files while a second organization checks chat sources. The final check compares both reports, opens a hundred citations and downloads a hundred originals in two groups. Allow at least one extra minute for the download limit. See the [procedure and results](docs/validation/binary-imports-en.md).
 
 Depuis 0024, choisissez **Simuler** pour vérifier les destinations et les versions avant **Confirmer l’import**. L’API accepte `POST imports/{batch_id}/preview` puis `POST imports/{batch_id}/commit` avec `Idempotency-Key`. Une nouvelle simulation invalide l’ancienne. La commande de charge confirme désormais les 100 fichiers ensemble et rejoue la même décision. Les mesures 0023 utilisaient les requêtes individuelles. Sauvegardez les deux volumes avant migration. Le retour en 0023 exige leur restauration si des reçus existent.
 
