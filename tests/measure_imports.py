@@ -1,23 +1,28 @@
 """Exercise real storage and parsers on a disposable two-organization stack."""
 
+import csv
 import hashlib
 import json
 import os
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from io import StringIO
 from math import ceil
 from pathlib import Path
 from statistics import median
 from threading import Event
+from urllib.parse import unquote
 from uuid import UUID, uuid4
 
 import httpx2
 
 from service import schemas as s
+from service.capabilities import EffectiveFormat, IngestionCapabilities
 from service.import_preview import ImportPreview
 from service.import_reports import ImportReport
 from service.manifest import BatchDetails
+from service.quotas import Storage
 from service.uploads import UploadStatus
 from tests.recovery import sign_in, wait_for_publication
 from tests.test_knowledge import file
@@ -107,7 +112,97 @@ def send(client: httpx2.Client, url: str, part: int, content: bytes) -> UploadSt
     )
 
 
-def run(client: httpx2.Client, org: str, files: dict[str, Path]) -> dict[str, object]:
+def validate_limits(client: httpx2.Client, org: str, files: dict[str, Path]) -> None:
+    policy = IngestionCapabilities.model_validate(
+        client.get(org + "/ingestion/capabilities").raise_for_status().json()
+    )
+    registry: dict[str, EffectiveFormat] = {
+        ext: fmt for fmt in policy.formats for ext in fmt.rule.extensions
+    }
+    assert policy.limits.batch_files >= len(files)
+    assert (
+        sum(f.stat().st_size for f in files.values()) <= policy.limits.batch_mib * MIB
+    )
+    for name, file_path in files.items():
+        fmt = registry[Path(name).suffix[1:]]
+        assert fmt.available and file_path.stat().st_size <= fmt.file_mib * MIB
+    assert registry["pdf"].file_mib == 64 and registry["pdf"].direct_mib == 8
+
+
+def compare_exports(report: ImportReport, content: bytes) -> None:
+    rows = list(csv.DictReader(StringIO(content.decode("utf-8-sig"), newline="")))
+    assert len(rows) == len(report.items) == report.total
+    for row, item in zip(rows, report.items, strict=True):
+        assert row["path"].startswith("./") and unquote(row["path"][2:]) == item.path
+        assert (
+            int(row["size"])
+            == item.size
+            == int(row["received_bytes"])
+            == item.received_bytes
+        )
+        assert row["state"] == item.state == "ready"
+        assert int(row["version"]) == item.version == 1
+        assert row["error"] == "" and item.error is None
+        assert row["warnings"].split() == item.warnings
+
+
+def verify_sources(
+    client: httpx2.Client,
+    org: str,
+    peer: httpx2.Client,
+    other: str,
+    summary: BatchDetails,
+    files: dict[str, Path],
+) -> None:
+    # Keep verification and the download rate limit outside publication timings.
+    started = time.monotonic()
+    for i, entry in enumerate(summary.items):
+        if i == 50:
+            time.sleep(max(0, started + 61 - time.monotonic()))
+        if time.monotonic() - started > 180:
+            raise TimeoutError("source audit")
+        base = f"{org}/documents/{entry.document_id}"
+        document = s.Document.model_validate(client.get(base).raise_for_status().json())
+        assert (
+            document.id == entry.document_id
+            and document.published == entry.version == 1
+        )
+        assert document.latest.number == 1 and not document.published_excluded_pages
+        (first,) = (
+            client.get(base + "/passages", params={"limit": 1})
+            .raise_for_status()
+            .json()
+        )
+        source = s.Passage.model_validate(first)
+        assert (
+            source.body.strip()
+            and source.document_id == document.id
+            and source.version == 1
+        )
+        link = f"/citations/{source.id}"
+        assert (
+            s.Passage.model_validate(client.get(org + link).raise_for_status().json())
+            == source
+        )
+        assert peer.get(other + link).status_code == 404
+        file = base + "/versions/1/file?original=true"
+        with client.stream("GET", file) as response:
+            response.raise_for_status()
+            assert int(response.headers["Content-Length"]) == entry.size
+            digest = hashlib.sha256()
+            for block in response.iter_bytes(MIB):
+                digest.update(block)
+            assert digest.hexdigest() == entry.sha256 == fingerprint(files[entry.path])
+    print(
+        "Verified",
+        len(files),
+        "originals, published passages, citations and cross-organization denials.",
+    )
+
+
+def run(
+    client: httpx2.Client, org: str, files: dict[str, Path]
+) -> tuple[dict[str, object], BatchDetails]:
     payload = {
         "request_id": str(uuid4()),
         "files": [
@@ -119,7 +214,9 @@ def run(client: httpx2.Client, org: str, files: dict[str, Path]) -> dict[str, ob
     batch = BatchDetails.model_validate(
         client.post(org + "/imports", json=payload).raise_for_status().json()
     )
-    assert batch.remaining == 100
+    assert len(batch.items) == batch.remaining == 100
+    assert {e.path for e in batch.items} == set(files)
+    resumed_at = 0
     root = f"{org}/imports/{batch.id}"
     parts_sent = 0
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -145,6 +242,7 @@ def run(client: httpx2.Client, org: str, files: dict[str, Path]) -> dict[str, ob
                             resumed.received_bytes == 18 * MIB
                             and resumed.missing == status.missing[18:]
                         )
+                        resumed_at = resumed.received_bytes
                         missing = resumed.missing
                     parts, missing = missing[:3], missing[3:]
                     futures = []
@@ -161,6 +259,15 @@ def run(client: httpx2.Client, org: str, files: dict[str, Path]) -> dict[str, ob
             )
             assert checked.verified and checked.received_bytes == entry.size
     staged = time.monotonic()
+    assert resumed_at == 18 * MIB
+    reserved = Storage.model_validate(
+        client.get(org + "/import-limits").raise_for_status().json()
+    )
+    assert (
+        reserved.staged_bytes
+        == reserved.used_bytes
+        == sum(f.stat().st_size for f in files.values())
+    )
     assert client.get(org + "/documents").raise_for_status().json()["total"] == 0
     decisions = [
         {
@@ -185,14 +292,18 @@ def run(client: httpx2.Client, org: str, files: dict[str, Path]) -> dict[str, ob
     assert preview.items[8].title == "notice (2)"
     headers = {"Idempotency-Key": str(uuid4())}
     decision = {"decisions": decisions, "confirmation": str(preview.confirmation)}
-    confirmed_ids: set[UUID | None] = set()
+    confirmed_ids: dict[str, UUID | None] = {}
     for _ in range(2):
         receipt = client.post(root + "/commit", json=decision, headers=headers)
         receipt.raise_for_status()
         assert receipt.status_code == 202 and receipt.headers["Location"].endswith(root)
         accepted = BatchDetails.model_validate(receipt.json())
-        published = {i.document_id for i in accepted.items}
-        assert len(published) == 100 and None not in published
+        published = {i.path: i.document_id for i in accepted.items}
+        assert (
+            set(published) == set(files)
+            and len(set(published.values())) == 100
+            and None not in published.values()
+        )
         assert all(i.version == 1 for i in accepted.items)
         if confirmed_ids:
             assert confirmed_ids == published
@@ -205,7 +316,14 @@ def run(client: httpx2.Client, org: str, files: dict[str, Path]) -> dict[str, ob
         if summary.processing == 0:
             break
         time.sleep(0.5)
+    else:
+        raise TimeoutError("publication")
     elapsed = time.monotonic() - start
+    assert {e.path: e.document_id for e in summary.items} == confirmed_ids
+    storage = Storage.model_validate(
+        client.get(org + "/import-limits").raise_for_status().json()
+    )
+    assert storage.staged_bytes == 0 and storage.used_bytes == reserved.used_bytes
     report = ImportReport.model_validate(
         client.get(root + "/report.json").raise_for_status().json()
     )
@@ -213,20 +331,20 @@ def run(client: httpx2.Client, org: str, files: dict[str, Path]) -> dict[str, ob
     assert report.outcome == "published", Counter(
         (e.state, e.error) for e in report.items
     )
+    assert summary.ready == len(summary.items) == 100
     assert {e.path for e in report.items} == set(files)
     assert all(e.size == e.received_bytes for e in report.items)
     assert parts_sent == sum(ceil(f.stat().st_size / MIB) for f in files.values())
     original = summary.items[0]
-    with client.stream(
-        "GET", f"{org}/documents/{original.document_id}/versions/1/file"
-    ) as response:
-        response.raise_for_status()
-        digest = hashlib.sha256()
-        for block in response.iter_bytes(MIB):
-            digest.update(block)
-        assert digest.hexdigest() == original.sha256
+    compare_exports(report, client.get(root + "/report.csv").raise_for_status().content)
+    times = sorted(e.elapsed_ms for e in report.items if e.elapsed_ms is not None)
+    assert len(times) == 100 and report.size == storage.used_bytes
     return {
         "files": report.total,
+        "work_p50_ms": median(times),
+        "work_p95_ms": times[94],
+        "resumed_bytes": resumed_at,
+        "used_bytes": storage.used_bytes,
         "extensions": len({f.suffix for f in files.values()}),
         "parts": parts_sent,
         "bytes": report.size,
@@ -236,7 +354,7 @@ def run(client: httpx2.Client, org: str, files: dict[str, Path]) -> dict[str, ob
         "total_s": round(elapsed, 3),
         "files_min": round(6000 / elapsed, 2),
         "transfer_mib_s": round(report.size / MIB / (staged - start), 2),
-    }
+    }, summary
 
 
 def measure() -> None:
@@ -268,10 +386,11 @@ def measure() -> None:
             .json()["id"]
         )
         wait_for_publication(peer, other + "/documents/" + doc, 1)
+        validate_limits(sender, org, files)
         done = Event()
         checks = pool.submit(probe, peer, other, doc, done)
         try:
-            result = run(sender, org, files)
+            result, summary = run(sender, org, files)
         finally:
             done.set()
         times = sorted(checks.result())
@@ -281,7 +400,10 @@ def measure() -> None:
             chat_p50_ms=round(median(times) * 1000, 1),
             chat_p95_ms=round(times[ceil(0.95 * len(times)) - 1] * 1000, 1),
         )
-        print(json.dumps(result, sort_keys=True))
+        print(json.dumps(result, sort_keys=True), flush=True)
+        for suffix in ("report.csv", "report.json"):
+            assert peer.get(f"{other}/imports/{summary.id}/{suffix}").status_code == 404
+        verify_sources(sender, org, peer, other, summary, files)
         for account in (sender, peer):
             account.delete("session").raise_for_status()
 

@@ -11,7 +11,9 @@ from sqlalchemy import text
 
 from service import embeddings
 from service.db import engine
+from service.import_reports import ImportReport
 from tests import fixtures
+from tests.measure_imports import compare_exports
 from tests.test_access import add, create, organization
 from tests.test_imports import encoded, request
 from tests.test_knowledge import assign, drain
@@ -142,6 +144,13 @@ def test_reports_recheck_each_version_and_issuer(operator: TestClient) -> None:
         assert owner.get(batch + suffix).status_code == 404
         assert other.get(foreign + "/imports/" + ident + suffix).status_code == 404
         assert author.get(batch + suffix).is_success
+    # Compare both exports at rest, then after a change of audience,
+    # deletion and expiry. A stale report must fail the same check.
+    before = ImportReport.model_validate(
+        author.get(batch + "/report.json").raise_for_status().json()
+    )
+    previous = author.get(batch + "/report.csv").raise_for_status().content
+    compare_exports(before, previous)
     move = {
         "source": {"document_ids": [ids[0]]},
         "destination": {"team_id": peer, "folder_id": None},
@@ -164,6 +173,12 @@ def test_reports_recheck_each_version_and_issuer(operator: TestClient) -> None:
         and report["size"] == 9
         and report["outcome"] == "published"
     )
+    current = ImportReport.model_validate(report)
+    compare_exports(
+        current, author.get(batch + "/report.csv").raise_for_status().content
+    )
+    with pytest.raises(AssertionError):
+        compare_exports(current, previous)
     assign(owner, org, author, [])
     for suffix in REPORTS:
         denied = author.get(batch + suffix)
