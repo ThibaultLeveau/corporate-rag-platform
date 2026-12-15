@@ -105,6 +105,19 @@ test("Review scans before indexing, compare with the original and open a protect
     t.diagMin,
   );
   await button(t.reviewOpen).focus();
+  const report = page.getByRole("dialog", { name: t.diagnostic });
+  await expect(
+    report.getByRole("heading", { name: t.diagnostic }),
+  ).toBeInViewport({ ratio: 1 });
+  expect(
+    await button(t.reviewOpen).evaluate((element) => {
+      const dialog = element.closest("dialog");
+      if (!dialog) return false;
+      const frame = dialog.getBoundingClientRect();
+      const bounds = element.getBoundingClientRect();
+      return frame.bottom - bounds.bottom >= 6 && bounds.top - frame.top >= 6;
+    }),
+  ).toBe(true);
   await screen("diagnostic-ocr");
   await page.keyboard.press("Enter");
   await expect(label(t.reviewText)).toBeVisible();

@@ -173,6 +173,7 @@ export const fr = {
   diagQualityWarning:
     "Des caractères semblent illisibles. Vérifiez le texte extrait et l’encodage du fichier.",
   diagDate: "Réception",
+  diagActivation: "Publication",
   diagPrevious: "Version accessible",
   diagNow: "En cours",
   diagWaiting: "En attente de traitement",
@@ -1520,6 +1521,7 @@ export const en: typeof fr = {
   diagQualityWarning:
     "Some characters appear unreadable. Check the extracted text and file encoding.",
   diagDate: "Received",
+  diagActivation: "Published",
   diagPrevious: "Available version",
   diagNow: "In progress",
   diagWaiting: "Waiting for processing",

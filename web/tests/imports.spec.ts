@@ -617,6 +617,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await page.keyboard.press("Escape");
   await failure.press("Enter");
   const report = page.getByRole("dialog", { name: t.diagnostic });
+  await expect(report.locator(".publicationRecord")).toHaveCount(0);
   await expect(report.locator(".phaseFailure")).toContainText(t.diagAnalysis);
   await expect(report).toContainText(t.probeNoIndex);
   await expect(button(t.testSearch)).toHaveCount(0);
@@ -654,6 +655,14 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await jobs.press("Enter");
   await expect(report).toContainText(t.diagInput);
   await expect(report).toContainText("v2");
+  const record = report.locator(".publicationRecord");
+  await expect(record).toContainText(t.diagActivation);
+  await expect(record).toContainText("Camille Durand");
+  await expect(record.locator("time")).toHaveAttribute(
+    "datetime",
+    /^2026-03-17T09:08:00/,
+  );
+  await expect(record).toBeInViewport({ ratio: 1 });
   await capture("diagnostic");
   await button(t.testSearch).press("Enter");
   const check = page.getByRole("dialog", { name: t.testSearch, exact: true });

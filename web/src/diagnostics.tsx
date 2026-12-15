@@ -575,11 +575,26 @@ export function Diagnostic({
             <Status item={data} />
           </div>
           <p className="monitorHint">
-            {data.format.toUpperCase()} · {date(data.created)}
+            {data.format.toUpperCase()} · {t.diagDate}{" "}
+            <time dateTime={data.created}>{date(data.created)}</time>
             {data.published
               ? " · " + t.diagPrevious + " v" + number(data.published)
               : ""}
           </p>
+          {data.activation && (
+            <p className="monitorHint publicationRecord">
+              {t.diagActivation}{" "}
+              <time dateTime={data.activation.at}>
+                {date(data.activation.at)}
+              </time>
+              {data.activation.publisher && (
+                <>
+                  {" "}
+                  · <bdi>{data.activation.publisher}</bdi>
+                </>
+              )}
+            </p>
+          )}
           {data.published ? (
             excluded ? (
               <p className="monitorHint">{t.probeInvalid}</p>

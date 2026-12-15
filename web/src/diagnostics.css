@@ -392,6 +392,15 @@ dialog:has(> .dialogBody > .formatMetrics) {
   }
 }
 @media (max-width: 560px) {
+  .versionReport:has(> .primary) {
+    gap: 7px;
+  }
+  .versionReport:has(> .primary) .diagnosticGrid {
+    row-gap: 6px;
+  }
+  .versionReport > .primary {
+    scroll-margin-block: 10px;
+  }
   .monitorViews {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

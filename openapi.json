@@ -61,6 +61,34 @@
         "title": "Access",
         "type": "object"
       },
+      "Activation": {
+        "properties": {
+          "at": {
+            "description": "When this edition became readable, independent of receipt time.",
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Current name of the approving contributor or submitter when still authorized in the original audience.",
+            "title": "Publisher"
+          }
+        },
+        "required": [
+          "at",
+          "publisher"
+        ],
+        "title": "Activation",
+        "type": "object"
+      },
       "AddItems": {
         "additionalProperties": false,
         "properties": {
@@ -2809,6 +2837,17 @@
       },
       "Diagnostic": {
         "properties": {
+          "activation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Activation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only available for editions published since migration 0089."
+          },
           "article": {
             "title": "Article",
             "type": "boolean"

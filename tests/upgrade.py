@@ -81,6 +81,28 @@ def check_reader_upgrade(
     command.upgrade(config, revision)
 
 
+def check_publications(config: Config) -> None:
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0089")
+    with engine.connect() as conn:
+        assert not conn.scalar(text("SELECT count(*) FROM publication_records"))
+    insert = """INSERT INTO publication_records(org_id,document_id,version,publisher,audience)
+        SELECT org_id,document_id,number,{},'o' FROM versions LIMIT 1"""
+    with pytest.raises(DBAPIError), engine.begin() as conn:
+        conn.execute(text(insert.format("gen_random_uuid()")))
+    with engine.begin() as conn:
+        conn.execute(text(insert.format("author")))
+    with pytest.raises(DBAPIError, match="publication records"):
+        command.downgrade(config, "0088")
+    with engine.begin() as conn:
+        assert conn.scalar(text("SELECT count(*) FROM publication_records")) == 1
+        conn.execute(text("DELETE FROM publication_records"))
+    command.downgrade(config, "0088")
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT to_regclass('publication_records')")) is None
+
+
 def check_archive_actions(config: Config, org: UUID, user: UUID) -> None:
     command.upgrade(config, "0086")
     command.upgrade(config, "0087")
@@ -106,6 +128,7 @@ def check_archive_actions(config: Config, org: UUID, user: UUID) -> None:
     ):
         with pytest.raises(DBAPIError), engine.begin() as conn:
             conn.execute(text("UPDATE versions SET " + assignment))
+    check_publications(config)
     command.downgrade(config, "0087")
     with engine.connect() as conn:
         assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0087"

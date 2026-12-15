@@ -290,10 +290,17 @@ def publish_version(
             raise Problem()
         if not db.scalar(
             text(
-                """UPDATE documents d SET published=:number,updated=now()
-               WHERE org_id=:org AND id=:doc AND """
+                """WITH activated AS (
+                    UPDATE documents d SET published=:number,updated=now()
+                    WHERE org_id=:org AND id=:doc AND """
                 + CURRENT
-                + " RETURNING id"
+                + """ RETURNING org_id,id,published,audience
+                )
+                INSERT INTO publication_records(org_id,document_id,version,publisher,audience)
+                SELECT a.org_id,a.id,a.published,coalesce(v.reviewer,v.author),a.audience
+                FROM activated a JOIN versions v ON
+                  (v.org_id,v.document_id,v.number)=(a.org_id,a.id,a.published)
+                WHERE v.state='ready' RETURNING document_id"""
             ),
             job.model_dump(),
         ):
