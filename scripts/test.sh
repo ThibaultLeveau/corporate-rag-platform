@@ -3,7 +3,7 @@ set -euo pipefail
 suite="${1:-all}"
 if (( $# > 1 )); then echo "Expected one test suite" >&2; exit 2; fi
 case "$suite" in
-  all|core|formats|examples|browsers|example-transfer|example-article|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
+  all|core|formats|examples|browsers|incidents|example-transfer|example-article|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
   *) echo "Unknown test suite" >&2; exit 2 ;;
 esac
 export RECOVERY_PROJECT=fr-mobile
@@ -17,7 +17,7 @@ export EMBEDDING_MODELS='["fixture","alternate"]' EMBEDDING_MODEL=fixture EMBEDD
 export FILES_DIR=$(mktemp -d)
 export DB_PASSWORD=$(openssl rand -hex 32)
 export DB_PORT=55483 DB_HOST=127.0.0.1 APP_PORT=18417
-if [[ "$suite" == browsers || "$suite" == example-* || "$suite" == measure-imports || "$suite" == measure-ocr ]]; then
+if [[ "$suite" == browsers || "$suite" == incidents || "$suite" == example-* || "$suite" == measure-imports || "$suite" == measure-ocr ]]; then
   export DB_PORT=55484 APP_PORT=18521
 fi
 export BASE_URL="http://127.0.0.1:$APP_PORT"
@@ -69,6 +69,12 @@ fi
 if [[ "$suite" == browsers || "$suite" == examples || "$suite" == example-* ]]; then
   python -c 'import os; from service.bootstrap import bootstrap; bootstrap("operator@example.com", "Operator", os.environ["TEST_PASSWORD"])'
 else
+  if [[ "$suite" == incidents ]]; then
+    # Match the loopback connection to the disposable container before downgrading.
+    export INCIDENT_DB_SYSTEM_ID
+    INCIDENT_DB_SYSTEM_ID=$(stack exec -T db psql -U corporate -d corporate -Atc 'SELECT system_identifier FROM pg_control_system()')
+    python -c 'from tests.upgrade import verify_target; verify_target()'
+  fi
   alembic downgrade base
   alembic upgrade 0001
   alembic upgrade 0002
@@ -76,12 +82,19 @@ else
   python -m tests.upgrade
   if [[ "$suite" == all ]]; then
     pytest -q
+  elif [[ "$suite" == incidents ]]; then
+    pytest -q tests/test_incident_recovery.py tests/test_health.py tests/test_checkpoints.py \
+      tests/test_ocr_languages.py tests/test_embedding_checkpoints.py tests/test_provider_budgets.py \
+      tests/test_processing_deadlines.py tests/test_offline_index.py \
+      tests/test_providers.py::test_reindex_cutover_cancellation_and_failure \
+      tests/test_providers.py::test_reindex_lost_lease_and_owner_revocation \
+      tests/test_knowledge.py::test_versions_recovery_deletion
   else
     python -m tests.python_groups "$suite"
   fi
 fi
 stack build app worker
-if [[ "$suite" == all || "$suite" == core || "$suite" == formats ]]; then
+if [[ "$suite" == all || "$suite" == core || "$suite" == formats || "$suite" == incidents ]]; then
   # Copy the host sandbox before starting either writer. Otherwise the worker
   # can acknowledge a pending purge on an empty volume, then receive the file.
   COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$FILES_DIR" . |
@@ -97,13 +110,27 @@ if [[ "$suite" == all || "$suite" == examples || "$suite" == example-article ]];
 fi
 if [[ "$suite" == example-* ]]; then exit 0; fi
 python -m tests.corpus
-if [[ "$suite" == all || "$suite" == examples ]]; then
+if [[ "$suite" == all || "$suite" == examples || "$suite" == incidents ]]; then
   stack exec -T worker python - < tests/ocr_checks.py
-  python scripts/check_examples.py
+  if [[ "$suite" != incidents ]]; then python scripts/check_examples.py; fi
 fi
 # Index the example before testing that the platform model is locked.
 EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python examples/administration.py
 python -m tests.seed
+if [[ "$suite" == incidents ]]; then
+  stack exec -T worker sh -ec 'stat /tmp/heartbeat && df -h /private-files /tmp && df -i /private-files /tmp' >/dev/null
+  stack exec -T db sh -ec 'df -h "$PGDATA" && df -i "$PGDATA"' >/dev/null
+  for component in app worker; do
+    packs=$(stack exec -T "$component" /usr/bin/tesseract --list-langs)
+    grep -qx 'eng' <<<"$packs"
+    grep -qx 'fra' <<<"$packs"
+  done
+  python -m tests.import_drill "$(stack ps -q worker)" "rag-check-$$"
+  stack up --no-build --wait --wait-timeout 60
+  curl --fail --silent --max-time 10 "$BASE_URL/api/v1/health"
+  echo "Incident recovery verified on the disposable stack"
+  exit 0
+fi
 python -m tests.slide_seed
 if [[ "$suite" == all || "$suite" == examples ]]; then
   python -m tests.legacy

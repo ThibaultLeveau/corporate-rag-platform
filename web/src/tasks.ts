@@ -1629,7 +1629,7 @@ export const fr: Task[] = [
     caption: "Extraction de l’image bloquée par la désactivation de l’OCR",
     result:
       "Réessayer ne relance que la version sélectionnée. Une édition déjà publiée reste accessible pendant le traitement.",
-    fix: "En cas de conflit, actualisez la liste. Une empreinte incorrecte exige un nouveau dépôt du fichier original.",
+    fix: "En cas de conflit, actualisez la liste. Une empreinte incorrecte exige un nouveau dépôt du fichier original. Si la publication reste bloquée, transmettez au support l’identifiant du dernier essai et l’heure du problème. Attendez la correction avant de réessayer.",
   },
   {
     id: "diagnostic",
@@ -4395,7 +4395,7 @@ export const en: Task[] = [
     caption: "Image extraction blocked while OCR is off",
     result:
       "Retry only submits the selected version again. An existing published edition remains available during processing.",
-    fix: "On conflict, refresh the list. A checksum mismatch requires a new upload of the original file.",
+    fix: "On conflict, refresh the list. A checksum mismatch requires a new upload of the original file. If publication stalls, send support the latest run ID and the time of the incident. Wait for a fix before retrying.",
   },
   {
     id: "diagnostic",
