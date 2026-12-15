@@ -5,7 +5,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  ChevronRight,
+  List,
+} from "lucide-react";
 import { Brand } from "./status";
 import { useText } from "./i18n";
 import { SearchBox } from "./shared";
@@ -21,6 +27,7 @@ const copy = {
     next: "Suivant",
     application: "Application",
     toc: "Sommaire",
+    topics: "thèmes",
     guide: "Guide",
   },
   en: {
@@ -32,6 +39,7 @@ const copy = {
     next: "Next",
     application: "Application",
     toc: "Contents",
+    topics: "topics",
     guide: "Guide",
   },
 };
@@ -57,11 +65,14 @@ type Props = {
 export function Book({ api = false, chapters, children }: Props) {
   const { lang, t, number } = useText(),
     c = copy[lang];
+  const [expanded, expand] = useState(!location.hash);
+  const toggle = useRef<HTMLButtonElement>(null);
   const start = chapters.find((item) => item.navigation === "start");
   const [query, search] = useState(""),
     [hash, change] = useState(location.hash.slice(1));
   useEffect(() => {
     const event = () => {
+      expand(false);
       change(location.hash.slice(1));
       search("");
     };
@@ -71,9 +82,9 @@ export function Book({ api = false, chapters, children }: Props) {
   const nav = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
-  function reveal() {
+  function revealLink() {
     const list = nav.current;
-    const link = list?.querySelector('[aria-current="page"]');
+    const link = list?.querySelector("[aria-current]");
     if (list && link) {
       // Only scroll the contents pane itself, even when it sits above a mobile article.
       const bounds = list.getBoundingClientRect(),
@@ -82,6 +93,10 @@ export function Book({ api = false, chapters, children }: Props) {
         list.scrollTop +=
           selected.top - bounds.top - (bounds.height - selected.height) / 2;
     }
+  }
+
+  function reveal() {
+    revealLink();
     title.current?.focus({ preventScroll: true });
     title.current?.closest("article")?.scrollIntoView({ block: "start" });
   }
@@ -90,11 +105,16 @@ export function Book({ api = false, chapters, children }: Props) {
     if (hash) reveal();
   }, [hash]);
 
+  useLayoutEffect(() => {
+    if (expanded) revealLink();
+  }, [expanded]);
+
   const words = normalize(query.trim()).split(/\s+/);
   const results = chapters
     .map((item, i) => ({ item, i }))
     .filter(({ item }) => {
-      if (!query.trim()) return !item.navigation;
+      if (!query.trim())
+        return !item.navigation || item.navigation === "chapter";
       if (item.navigation === "step") return false;
       const text = normalize(item.title + " " + item.terms);
       return words.every((word) => text.includes(word));
@@ -122,6 +142,45 @@ export function Book({ api = false, chapters, children }: Props) {
               ? t.admin
               : t.member;
   }
+  const sections: { name: string; entries: typeof results }[] = [];
+  if (!query.trim()) {
+    for (const entry of results) {
+      const current = sections.at(-1);
+      const name = entry.item.group;
+      if (name || !current)
+        sections.push({ name: name ?? c.toc, entries: [entry] });
+      else current.entries.push(entry);
+    }
+  }
+  function renderLink({ item, i }: (typeof results)[number]) {
+    return (
+      <a
+        key={item.id}
+        aria-current={
+          index === i
+            ? "page"
+            : hash.startsWith(item.id + "/")
+              ? "location"
+              : undefined
+        }
+        href={"#" + item.id}
+        onClick={() => {
+          if (hash === item.id) {
+            expand(false);
+            search("");
+            requestAnimationFrame(reveal);
+          }
+        }}
+      >
+        {item.method ? (
+          <span className="guideMethod">{item.method}</span>
+        ) : (
+          item.ordinal && number(item.ordinal) + ". "
+        )}
+        {item.title}
+      </a>
+    );
+  }
   const other = lang === "fr" ? "en" : "fr";
   return (
     <div className="book">
@@ -138,76 +197,111 @@ export function Book({ api = false, chapters, children }: Props) {
         </nav>
       </header>
       <main>
-        <aside>
-          <h2>{api ? t.api : t.help}</h2>
-          {api && <a href="/api/v1/openapi.json">OpenAPI</a>}
-          {start && (
-            <a
-              className="bookStart"
-              href={"#" + start.id}
-              aria-current={
-                chapter.id === start.id
-                  ? "page"
-                  : chapter.navigation
-                    ? "location"
-                    : undefined
-              }
-              onClick={() => {
-                if (chapter.id === start.id) {
-                  search("");
-                  requestAnimationFrame(reveal);
+        <aside
+          onKeyDown={(event) => {
+            if (
+              event.key === "Escape" &&
+              expanded &&
+              toggle.current?.offsetWidth
+            ) {
+              expand(false);
+              toggle.current.focus();
+            }
+          }}
+        >
+          <button
+            className="bookToggle"
+            ref={toggle}
+            aria-expanded={expanded}
+            aria-controls="bookMenu"
+            onClick={() => expand(!expanded)}
+          >
+            <List aria-hidden="true" />
+            {c.toc}
+            <ChevronRight aria-hidden="true" />
+          </button>
+          <div id="bookMenu">
+            <div className="bookHeading">
+              <h2>{api ? t.api : t.help}</h2>
+              {!query.trim() && (
+                <span>
+                  {number(sections.length)} {c.topics}
+                </span>
+              )}
+            </div>
+            {api && <a href="/api/v1/openapi.json">OpenAPI</a>}
+            {start && (
+              <a
+                className="bookStart"
+                href={"#" + start.id}
+                aria-current={
+                  chapter.id === start.id
+                    ? "page"
+                    : chapter.navigation
+                      ? "location"
+                      : undefined
                 }
-              }}
-            >
-              <BookOpen size={16} aria-hidden="true" />
-              {start.title}
-            </a>
-          )}
-          <SearchBox label={t.search} value={query} change={search} />
-          <nav ref={nav} aria-label={c.toc}>
-            {!results.length && (
-              <div className="bookEmpty">
-                <p role="status">{c.noResults}</p>
-                <button
-                  onClick={() => {
+                onClick={() => {
+                  if (chapter.id === start.id) {
+                    expand(false);
                     search("");
-                    nav.current
-                      ?.closest("aside")
-                      ?.querySelector("input")
-                      ?.focus();
-                  }}
-                >
-                  {c.clear}
-                </button>
-              </div>
+                    requestAnimationFrame(reveal);
+                  }
+                }}
+              >
+                <BookOpen size={16} aria-hidden="true" />
+                {start.title}
+              </a>
             )}
-            {results.map(({ item, i }) => (
-              <div key={item.id}>
-                {item.group && !query.trim() && (
-                  <strong className="bookGroup">{item.group}</strong>
-                )}
-                <a
-                  aria-current={index === i ? "page" : undefined}
-                  href={"#" + item.id}
-                  onClick={() => {
-                    if (hash === item.id) {
+            <SearchBox label={t.search} value={query} change={search} />
+            <nav ref={nav} aria-label={c.toc}>
+              {!results.length && (
+                <div className="bookEmpty">
+                  <p role="status">{c.noResults}</p>
+                  <button
+                    onClick={() => {
                       search("");
-                      requestAnimationFrame(reveal);
-                    }
-                  }}
-                >
-                  {item.method ? (
-                    <span className="guideMethod">{item.method}</span>
-                  ) : (
-                    item.ordinal && number(item.ordinal) + ". "
-                  )}
-                  {item.title}
-                </a>
-              </div>
-            ))}
-          </nav>
+                      nav.current
+                        ?.closest("aside")
+                        ?.querySelector("input")
+                        ?.focus();
+                    }}
+                  >
+                    {c.clear}
+                  </button>
+                </div>
+              )}
+              {query.trim()
+                ? results.map(renderLink)
+                : sections.map(({ name, entries }) => (
+                    <details
+                      key={name + ":" + hash}
+                      open={
+                        !!hash &&
+                        entries.some(
+                          ({ item }) =>
+                            item.id === chapter.id ||
+                            chapter.id.startsWith(item.id + "/"),
+                        )
+                      }
+                    >
+                      <summary>
+                        <ChevronRight size={16} aria-hidden="true" />
+                        {name}
+                        <span>{number(entries.length)}</span>
+                      </summary>
+                      {entries.map(renderLink)}
+                    </details>
+                  ))}
+            </nav>
+          </div>
         </aside>
-        <article className="box" id={chapter.id} key={chapter.id}>
+        <article
+          onFocus={() => expand(false)}
+          className="box"
+          id={chapter.id}
+          key={chapter.id}
+        >
           <span className="pill">{role(chapter.role)}</span>
           <h1 ref={title} tabIndex={-1}>
             {chapter.ordinal && number(chapter.ordinal) + ". "}

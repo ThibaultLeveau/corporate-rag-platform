@@ -85,6 +85,15 @@ test("organization administration and access boundaries", async ({
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  if (mobile) {
+    const jump = manual.locator('a[href="#contents"]');
+    await expect(jump).toBeInViewport();
+    await jump.press("Enter");
+    await expect(manual.locator("nav")).toBeFocused();
+  }
+  await expect(manual.locator("nav")).toBeInViewport();
+  await manual.locator('nav a[href="#architecture"]').press("Enter");
+  await expect(manual.locator("h2#architecture")).toBeInViewport();
   await manual.close();
   await nav(t.organizations);
   await button(t.createOrg).click();

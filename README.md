@@ -28,6 +28,10 @@ docker compose exec app python -m service.bootstrap operator@example.com --name 
 
 [État / Status](http://127.0.0.1:8417/status) · [Aide](http://127.0.0.1:8417/aide?lang=fr) · [Help](http://127.0.0.1:8417/aide?lang=en) · [Guide API](http://127.0.0.1:8417/docs/api?lang=fr) · [API guide](http://127.0.0.1:8417/docs/api?lang=en) · [OpenAPI](http://127.0.0.1:8417/api/v1/openapi.json).
 
+Dans **Aide** et **Guide API**, ouvrez un thème pour afficher ses rubriques. Le nombre à droite indique combien il en contient. Sur mobile, **Sommaire** rouvre le menu depuis la page en cours. La recherche parcourt aussi les thèmes repliés.
+
+In **Help** and the **API guide**, expand a topic to see its sections. The number on the right shows how many it contains. On mobile, **Contents** reopens the menu from the current page. Search includes collapsed topics.
+
 ## Configuration
 
 Les services externes sont désactivés par défaut. Après `make init`, exécuter `make enable-providers` puis `make local-model` (MiniLM) ou `make up` (sans montage local). Sur une installation existante, sauvegarder la base, les fichiers et les secrets avant la migration 0004. **Ne pas relancer `make init`**. La commande d’activation ajoute uniquement les variables absentes de `.env`. Elle préserve les destinations personnalisées et les clés OpenAI enregistrées.
