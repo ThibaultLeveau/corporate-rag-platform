@@ -45,6 +45,47 @@ def short_pattern(question: str) -> str:
     )
 
 
+# Use a small, explicit vocabulary only for a table's heading. Never expand
+# the content, the embedded question, identifiers, labels or quoted text.
+HEADER_WORDS = {
+    word: "(" + " | ".join(group) + ")"
+    for group in (
+        ("delai", "delay"),
+        ("duree", "duration"),
+        ("taux", "rate"),
+        ("remise", "discount"),
+        ("tarif", "prix", "price"),
+        ("montant", "amount"),
+        ("quantite", "quantity"),
+    )
+    for word in group
+}
+
+
+def cell_terms(tokens: list[str]) -> dict[str, str]:
+    headings: list[str] = []
+    coordinates: list[str] = []
+    for token in tokens:
+        key = token.replace("é", "e")
+        if key in HEADER_WORDS:
+            headings.append(key)
+        else:
+            coordinates.append(token)
+    if not coordinates or not headings:
+        return {
+            "column_terms": "",
+            "column_variants": "",
+            "dimensions": "",
+            "row_terms": "",
+        }
+    return {
+        "column_terms": " & ".join(headings),
+        "column_variants": " & ".join(dict.fromkeys(HEADER_WORDS[h] for h in headings)),
+        "dimensions": " & ".join(coordinates),
+        "row_terms": " | ".join(coordinates),
+    }
+
+
 # A subtree can change during an embedding call. Resolve its membership in
 # the same snapshot as the ranking, even when the caller's grants are stable.
 TREE_VISIBLE = (
@@ -112,6 +153,21 @@ exact_matches AS (
    AND to_tsvector('simple',search_fold(concat_ws(' ',cell->>'sheet',cell->>'table',cell->>'label',
        cell->>'heading',cell->>'value'))) @@ required
  ORDER BY position LIMIT 30
+), column_matches AS (
+ -- Match translated words only in the heading, with an independent row
+ -- term and all other coordinates in this same cell's visible metadata.
+ -- A numeric value cannot stand in for the requested year.
+ SELECT id,heading @@ native AS literal,
+   row_number() OVER (ORDER BY (heading @@ native) DESC,ts_rank_cd(words,query) DESC,id) AS position
+ FROM eligible,q,
+   LATERAL (SELECT to_tsvector('simple',search_fold(cell->>'heading')) AS heading,
+      to_tsquery('simple',search_fold(NULLIF(:column_terms,''))) AS native) h
+ WHERE :column_terms<>'' AND cell IS NOT NULL AND words IS NOT NULL
+   AND heading @@ to_tsquery('simple',search_fold(NULLIF(:column_variants,'')))
+   AND to_tsvector('simple',search_fold(cell->>'label')) @@ to_tsquery('simple',search_fold(NULLIF(:row_terms,'')))
+   AND to_tsvector('simple',search_fold(concat_ws(' ',cell->>'sheet',cell->>'table',
+       cell->>'label',cell->>'heading'))) @@ to_tsquery('simple',search_fold(NULLIF(:dimensions,'')))
+ ORDER BY position LIMIT 30
 ), vectors AS (
  SELECT id,embedding FROM eligible WHERE words IS NOT NULL
  UNION ALL
@@ -151,6 +207,10 @@ exact_matches AS (
    UNION ALL SELECT id,1.0/(60+position) FROM semantic
    UNION ALL SELECT id,1.0/(60+position) FROM section_matches
    UNION ALL SELECT id,1.0/(60+position) FROM cell_matches
+   -- A fully specified column can be absent from both top-30 lists
+   -- on a wide row. Prefer it to two general votes, with literal labels
+   -- ahead of translated headings. Exact technical IDs still dominate.
+   UNION ALL SELECT id,(CASE WHEN literal THEN 6.0 ELSE 3.0 END)/(60+position) FROM column_matches
    UNION ALL SELECT id,1.0/(60+position) FROM vocabulary
    UNION ALL SELECT id,hits FROM exact_matches
  ) results GROUP BY id
@@ -213,6 +273,26 @@ STOP = {
     "do",
     "does",
 }
+
+
+def query_terms(question: str) -> dict[str, str]:
+    tokens = list(
+        dict.fromkeys(
+            w
+            for w in re.findall(
+                r"[^\W_]+", unicodedata.normalize("NFC", question.lower())
+            )
+            if w not in STOP and len(w.encode()) <= 256
+        )
+    )
+    return {
+        "question": question,
+        "compact": short_code(question),
+        "pattern": short_pattern(question),
+        "terms": " | ".join(tokens),
+        "required": " & ".join(tokens),
+        **cell_terms(tokens),
+    }
 
 
 def interactive(
@@ -279,24 +359,11 @@ def search(
         guard()
         if embeddings.configured(db, rights.org) != model:
             raise Problem("reindex_required", 409)
-    tokens = list(
-        dict.fromkeys(
-            w
-            for w in re.findall(
-                r"[^\W_]+", unicodedata.normalize("NFC", query.question.lower())
-            )
-            if w not in STOP and len(w.encode()) <= 256
-        )
-    )
     params.update(
         vectors=json.dumps(vectors),
-        question=query.question,
-        compact=short_code(query.question),
-        pattern=short_pattern(query.question),
         profile=model.fingerprint(),
-        terms=" | ".join(tokens),
-        required=" & ".join(tokens),
         hybrid=hybrid,
+        **query_terms(query.question),
     )
     subtree = query.folder_id is not None
     if subtree:
