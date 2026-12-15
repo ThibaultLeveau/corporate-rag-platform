@@ -1,15 +1,20 @@
 """Exercise the actual isolated parser and both OCR languages inside the worker."""
 
 import re
+import subprocess
 from io import BytesIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import monotonic
+from typing import Any
+from unittest.mock import patch
 
 from PIL import Image, ImageDraw, ImageFont
 from pillow_heif import register_heif_opener
 from pypdf import PageObject, PdfReader, PdfWriter, Transformation
 from pypdf.generic import ContentStream, DictionaryObject, NameObject
 
+from service import scans
 from service.blocks import IMAGE_TYPES, CaptureSettings, PageSettings, Region
 from service.errors import Problem
 from service.ingestion import extract
@@ -539,7 +544,46 @@ def verify_scan_tables() -> None:
     print("All 36 OCR cell addresses, headings, numbers and units verified")
 
 
+def verify_missing_language() -> None:
+    # Only this invocation sees an incomplete copy of the packaged data.
+    # Do not change the worker image or allow a configurable OCR command.
+    original = Path("/usr/share/tesseract-ocr/5/tessdata")
+    image = page("Incident P1 : 15 minutes")
+    with TemporaryDirectory() as name:
+        for entry in ("eng.traineddata", "configs"):
+            (Path(name) / entry).symlink_to(original / entry)
+        invoke = subprocess.run
+        statuses: list[int] = []
+
+        def english_only(
+            command: list[str], **kwargs: Any
+        ) -> subprocess.CompletedProcess[bytes]:
+            assert command == scans.ocr_command("fr+en")
+            result = invoke(
+                command, **{**kwargs, "env": {**kwargs["env"], "TESSDATA_PREFIX": name}}
+            )
+            statuses.append(result.returncode)
+            return result
+
+        with patch.object(subprocess, "run", english_only):
+            report = scans.read_frame(image, 1, 1, CaptureSettings(languages="fr+en"))
+        assert statuses == [0] and report.error == "ocr_missing" and not report.chunks
+    result = parse_image(
+        "png",
+        encode(image, "PNG"),
+        CaptureSettings(languages="fr+en", automatic_language=True),
+        1,
+    )
+    assert result.status == "ocr" and not result.error
+    exact = next(c for c in result.chunks if "15 minutes" in c.body)
+    assert (
+        isinstance(exact.location, Region) and exact.location.ocr_languages == "fr+en"
+    )
+    print("OCR pack recovery verified with a successful partial engine exit.")
+
+
 def verify() -> None:
+    verify_missing_language()
     verify_columns()
     verify_scan_tables()
     measure_degraded()

@@ -8,7 +8,13 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import formats, review
-from service.blocks import IMAGE_TYPES, MAIL_FORMATS, CaptureSettings, Chunk
+from service.blocks import (
+    IMAGE_TYPES,
+    MAIL_FORMATS,
+    PAGED_FORMATS,
+    CaptureSettings,
+    Chunk,
+)
 from service.errors import Problem
 from service.segments import bounded
 
@@ -78,6 +84,9 @@ def profile(job: Job, policy: CaptureSettings) -> bytes:
         schema = b"pdf-scan-tables-v7\0"
     elif job.format in IMAGE_TYPES:
         schema = b"image-pages-v3\0"
+    # A previous extractor could have accepted a partial language pack.
+    if policy.enabled and job.format in PAGED_FORMATS | MAIL_FORMATS:
+        schema += b"ocr-packs-v1\0"
     return hashlib.sha256(
         schema
         + job.org.bytes

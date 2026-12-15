@@ -118,7 +118,9 @@ def test_force_keeps_reviewable_lines_and_uncertainty_on_the_correct_side() -> N
                 rows.append(
                     f"5\t1\t1\t1\t{line}\t{i}\t{x + i * 60}\t{300 + 65 * line}\t52\t31\t{score}\t{word}"
                 )
-    job = subprocess.CompletedProcess(["tesseract"], 0, stdout="\n".join(rows).encode())
+    job = subprocess.CompletedProcess(
+        ["tesseract"], 0, stdout="\n".join(rows).encode(), stderr=b""
+    )
     with patch.object(subprocess, "run", return_value=job):
         page = pdf_page(
             SOURCE.read_bytes(), PageSettings(force=True, threshold=80), 2, 0

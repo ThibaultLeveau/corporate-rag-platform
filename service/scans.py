@@ -267,18 +267,25 @@ def recognize(image: Image.Image, languages: str) -> list[Line]:
         job = subprocess.run(
             ocr_command(languages),
             input=data,
-            stderr=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
+            capture_output=True,
             timeout=10,
             env={"OMP_THREAD_LIMIT": "1", "LC_ALL": "C"},
-            check=True,
+            check=False,
         )
     except FileNotFoundError:
         raise ValueError("ocr_missing") from None
     except subprocess.TimeoutExpired:
         raise ValueError("parser_limit") from None
-    except subprocess.CalledProcessError:
-        raise ValueError("ocr_failed") from None
+    # The packaged engine exits successfully when just one of the two
+    # languages loads. Classify its C-locale diagnosis before reading any TSV.
+    # Never forward the engine output or paths to the application or logs.
+    if (
+        b"Failed loading language" in job.stderr
+        or b"Error opening data file" in job.stderr
+    ):
+        raise ValueError("ocr_missing")
+    if job.returncode:
+        raise ValueError("ocr_failed")
     words: dict[tuple[str, ...], list[Word]] = {}
     for row in csv.reader(
         io.StringIO(job.stdout.decode("utf-8")), delimiter="\t", quoting=csv.QUOTE_NONE
