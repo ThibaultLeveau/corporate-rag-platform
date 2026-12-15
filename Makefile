@@ -36,6 +36,11 @@ check: lint audit test
 check-core check-formats check-examples check-browsers:
 	bash scripts/test.sh $(@:check-%=%)
 
+.PHONY: measure-reference
+measure-reference:
+	bash scripts/test.sh reference-v1
+	bash scripts/test.sh reference-v2
+
 .PHONY: check-incidents
 check-incidents:
 	bash scripts/test.sh incidents

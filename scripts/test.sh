@@ -3,7 +3,7 @@ set -euo pipefail
 suite="${1:-all}"
 if (( $# > 1 )); then echo "Expected one test suite" >&2; exit 2; fi
 case "$suite" in
-  all|core|formats|examples|browsers|incidents|example-transfer|example-article|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
+  all|core|formats|examples|browsers|incidents|reference-v1|reference-v2|example-transfer|example-article|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
   *) echo "Unknown test suite" >&2; exit 2 ;;
 esac
 export RECOVERY_PROJECT=fr-mobile
@@ -17,7 +17,7 @@ export EMBEDDING_MODELS='["fixture","alternate"]' EMBEDDING_MODEL=fixture EMBEDD
 export FILES_DIR=$(mktemp -d)
 export DB_PASSWORD=$(openssl rand -hex 32)
 export DB_PORT=55483 DB_HOST=127.0.0.1 APP_PORT=18417
-if [[ "$suite" == browsers || "$suite" == incidents || "$suite" == example-* || "$suite" == measure-imports || "$suite" == measure-ocr ]]; then
+if [[ "$suite" == browsers || "$suite" == incidents || "$suite" == reference-* || "$suite" == example-* || "$suite" == measure-imports || "$suite" == measure-ocr ]]; then
   export DB_PORT=55484 APP_PORT=18521
 fi
 export BASE_URL="http://127.0.0.1:$APP_PORT"
@@ -43,6 +43,36 @@ if [[ "$suite" == measure-sheets || "$suite" == measure-presentations ]]; then
   exit 0
 fi
 stack up --wait db
+if [[ "$suite" == reference-* ]]; then
+  export MEASURE_REFERENCE=1
+  case "${REFERENCE_PROFILE:-fixture}" in
+    fixture) ;;
+    minilm)
+      bash scripts/local-model.sh
+      export MODEL_DIR="$PWD/.local/minilm"
+      export EMBEDDING_MODEL=paraphrase-multilingual-MiniLM-L12-v2
+      ;;
+    *) echo "Choose fixture or minilm" >&2; exit 2 ;;
+  esac
+  source_dir="$PWD"
+  if [[ "$suite" == reference-v1 ]]; then
+    # Export only the pinned release. No switch of the developer's branch.
+    original=dd68192247b986197e18221edb157b23ea82455b
+    source_dir="$FILES_DIR/released"
+    mkdir "$source_dir"
+    git archive "$original" service migrations tests alembic.ini pyproject.toml uv.lock |
+      tar -xf - -C "$source_dir"
+    cp tests/reference_set.py tests/test_reference_search.py "$source_dir/tests/"
+    (cd "$source_dir" && uv sync --frozen --python 3.12)
+  fi
+  echo "Benchmark $suite with $EMBEDDING_MODEL"
+  (
+    cd "$source_dir"
+    .venv/bin/alembic upgrade head
+    .venv/bin/python -m pytest -q -s --tb=short tests/test_reference_search.py
+  )
+  exit 0
+fi
 alembic upgrade head
 if [[ "$suite" == measure-ocr ]]; then
   stack up --build --wait
