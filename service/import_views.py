@@ -40,7 +40,7 @@ VISIBLE_BATCHES = (
 ), items AS (
     SELECT b.org_id,b.id AS batch_id,b.audience,b.folder_id,i.position,i.path,i.title,i.size,
        (b.archive_format IS NOT NULL AND NOT b.expanded) AS container,
-       i.digest,i.document_id,i.version,
+       i.digest,i.document_id,i.version,i.admission,i.submission,
        CASE WHEN i.state='waiting' AND b.created>=now()-interval '24 hours' THEN u.id END AS upload_id,
        CASE WHEN i.state IN ('sent','staged') THEN i.size
             WHEN u.id IS NOT NULL AND b.created>=now()-interval '24 hours'

@@ -92,6 +92,7 @@ def prepare(
         rows: list[dict[str, object]] = [
             {
                 "position": 1,
+                "admission": manifest.bounds(limits, archive_format, container=True),
                 "path": entry.path,
                 "title": entry.path[:96],
                 "size": entry.size,
@@ -137,8 +138,8 @@ def add_rows(
     db: Session, rights: Visibility, batch: UUID, rows: list[dict[str, object]]
 ) -> None:
     db.execute(
-        text("""INSERT INTO import_items(org_id,batch_id,position,path,title,size,digest,error,staged,state)
-             VALUES (:org,:batch,:position,:path,:title,:size,:digest,:error,:staged,:state)"""),
+        text("""INSERT INTO import_items(org_id,batch_id,position,path,title,size,digest,error,staged,state,admission)
+             VALUES (:org,:batch,:position,:path,:title,:size,:digest,:error,:staged,:state,CAST(:admission AS jsonb))"""),
         [{"org": rights.org, "batch": batch, **r} for r in rows],
     )
 
@@ -156,8 +157,9 @@ def direct(
           FROM documents d JOIN versions v ON (d.org_id,d.id,d.latest)=(v.org_id,v.document_id,v.number)
           WHERE d.org_id=:org AND d.id=:doc RETURNING id
         )
-        INSERT INTO import_items(org_id,batch_id,position,path,title,size,digest,state,document_id,version)
-          SELECT :org,receipt.id,1,:path,:title,v.size,v.sha256,'sent',v.document_id,v.number
+        INSERT INTO import_items(org_id,batch_id,position,path,title,size,digest,state,document_id,version,admission,submission)
+          SELECT :org,receipt.id,1,:path,:title,v.size,v.sha256,'sent',v.document_id,v.number,
+                 CAST(:bounds AS jsonb),CAST(:bounds AS jsonb)
           FROM receipt,versions v WHERE v.org_id=:org AND v.document_id=:doc AND v.number=:version"""),
         {
             "org": rights.org,
@@ -166,6 +168,9 @@ def direct(
             "doc": item.id,
             "title": item.title,
             "path": item.title + "." + item.latest.format,
+            "bounds": manifest.bounds(
+                quotas.limits(db, rights.org), item.latest.format, direct=True
+            ),
             "version": item.latest.number,
         },
     )
@@ -358,6 +363,9 @@ def submit(
             len(raw) != item.size or hashlib.sha256(raw).hexdigest() != item.sha256
         ):
             raise Problem("checksum_mismatch", 422)
+        applied = manifest.bounds(
+            limits, uploads.file_type(item.path), inline=isinstance(raw, bytes)
+        )
         try:
             doc = queue(db, rights, info, item, decision, raw)
         except Problem as exc:
@@ -365,18 +373,23 @@ def submit(
                 raise
             db.execute(
                 text(
-                    "UPDATE import_items SET state='rejected',error='invalid_file'"
+                    "UPDATE import_items SET state='rejected',error='invalid_file',submission=CAST(:bounds AS jsonb)"
                     + WHERE
                 ),
-                params,
+                {**params, "bounds": applied},
             )
         else:
             db.execute(
                 text(
-                    "UPDATE import_items SET document_id=:doc,version=:number,state='sent'"
+                    "UPDATE import_items SET document_id=:doc,version=:number,state='sent',submission=CAST(:bounds AS jsonb)"
                     + WHERE
                 ),
-                {**params, "doc": doc.id, "number": doc.latest.number},
+                {
+                    **params,
+                    "doc": doc.id,
+                    "number": doc.latest.number,
+                    "bounds": applied,
+                },
             )
             if doc.latest.format in {"dita", "ditamap"}:
                 dita_links.register(db, rights.org, doc.id, doc.latest.number)

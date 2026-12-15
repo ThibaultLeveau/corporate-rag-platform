@@ -1355,6 +1355,12 @@ def exercise(folder: Path) -> None:
     assert run("get_import")["ready"] == 1
     report = run("list_import_items")
     assert report["total"] == 1 and report["items"][0]["path"] == "Equipe/Guide.txt"
+    record = report["items"][0]
+    assert (
+        record["admission"]
+        == record["submission"]
+        == {**plan["limits"], "reader_mib": 8}
+    )
     assert run("import_report_json") == report
     run("import_report_csv")
     run("forget_import")

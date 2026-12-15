@@ -5,7 +5,7 @@ from io import StringIO
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -76,7 +76,20 @@ ERRORS = frozenset(
 )
 
 
-class ReportItem(diagnostics.Progress):
+class Limits(BaseModel):
+    admission: manifest.AppliedLimits | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Limits at entry creation or archive expansion, when recorded since 0090.",
+    )
+    submission: manifest.AppliedLimits | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Limits at the recorded submission decision. Absent for earlier or unsubmitted entries.",
+    )
+
+
+class ReportItem(diagnostics.Progress, Limits):
     retryable: bool
     path: str
     size: int
@@ -93,7 +106,7 @@ class ImportReport(BaseModel):
     items: list[ReportItem]
 
 
-class _Record(BaseModel):
+class _Record(Limits):
     path: str
     size: int
     received_bytes: int
@@ -112,6 +125,8 @@ class _Record(BaseModel):
             # Legacy single uploads may have an arbitrary title instead of a path.
             path = "document"
         return ReportItem(
+            admission=self.admission,
+            submission=self.submission,
             path=path,
             size=self.size,
             received_bytes=self.received_bytes,
@@ -156,7 +171,7 @@ def report(
             text(
                 import_views.VISIBLE_BATCHES
                 + """
-            SELECT i.path,i.size,i.received_bytes,i.state,i.version,i.error,v.phase,v.timings,v.quality
+            SELECT i.path,i.size,i.received_bytes,i.state,i.version,i.error,i.admission,i.submission,v.phase,v.timings,v.quality
             FROM items i LEFT JOIN versions v ON
             (v.org_id,v.document_id,v.number)=(i.org_id,i.document_id,i.version)
             ORDER BY i.position"""
@@ -189,6 +204,12 @@ def spreadsheet_path(path: str) -> str:
     return "./" + path
 
 
+def limit_cells(bounds: manifest.AppliedLimits | None) -> tuple[int | None, ...]:
+    if bounds is None:
+        return (None, None, None, None)
+    return (bounds.file_mib, bounds.reader_mib, bounds.batch_mib, bounds.batch_files)
+
+
 def as_csv(data: ImportReport) -> bytes:
     stream = StringIO(newline="")
     writer = csv.writer(stream, quoting=csv.QUOTE_ALL)
@@ -205,6 +226,14 @@ def as_csv(data: ImportReport) -> bytes:
             "pages_with_text",
             "warnings",
             "retryable",
+            "admission_file_mib",
+            "admission_reader_mib",
+            "admission_batch_mib",
+            "admission_batch_files",
+            "submission_file_mib",
+            "submission_reader_mib",
+            "submission_batch_mib",
+            "submission_batch_files",
         )
     )
     for item in data.items:
@@ -221,6 +250,8 @@ def as_csv(data: ImportReport) -> bytes:
                 item.pages_with_text,
                 " ".join(item.warnings),
                 str(item.retryable).lower(),
+                *limit_cells(item.admission),
+                *limit_cells(item.submission),
             )
         )
     return stream.getvalue().encode("utf-8-sig")

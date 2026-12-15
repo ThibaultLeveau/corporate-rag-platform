@@ -15,9 +15,11 @@ from service.import_reports import ImportReport
 from tests import fixtures
 from tests.measure_imports import compare_exports
 from tests.test_access import add, create, organization
-from tests.test_imports import encoded, request
-from tests.test_knowledge import assign, drain
+from tests.test_import_preview import key
+from tests.test_imports import encoded, entry, request
+from tests.test_knowledge import assign, drain, publish
 from tests.test_maintenance import elapse
+from tests.test_zip_binary import packed, prepare_archive, stage
 
 REPORTS = ("/items", "/report.json", "/report.csv")
 
@@ -25,6 +27,101 @@ REPORTS = ("/items", "/report.json", "/report.csv")
 @pytest.fixture(autouse=True)
 def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+
+
+def test_receipt_limits_survive_changes_and_replay(operator: TestClient) -> None:
+    owner, org = organization(operator)
+    policy = org + "/import-limits"
+    first = {"file_mib": 1, "batch_mib": 17, "batch_files": 11}
+    second = {"file_mib": 16, "batch_mib": 35, "batch_files": 23}
+    final = {"file_mib": 4, "batch_mib": 18, "batch_files": 15}
+    owner.put(policy, json={**first, "storage_mib": 9017}).raise_for_status()
+    request_data = request({"A.txt": b"private", "B.pdf": b"x" * (1024**2 + 1)})
+    manifest = owner.post(org + "/imports", json=request_data).raise_for_status().json()
+    path = org + "/imports/" + manifest["id"]
+    owner.put(policy, json=second).raise_for_status()
+    addition = {"files": [entry("C.pdf", b"pdf")]}
+    header = key()
+    owner.post(path + "/items", json=addition, headers=header).raise_for_status()
+    owner.put(policy, json=final).raise_for_status()
+    upload = {"content": encoded(b"private")}
+    owner.put(path + "/items/1", json=upload).raise_for_status()
+    drain()
+    owner.put(policy, json={"file_mib": 2}).raise_for_status()
+    owner.post(org + "/imports", json=request_data).raise_for_status()
+    owner.post(path + "/items", json=addition, headers=header).raise_for_status()
+    owner.put(path + "/items/1", json=upload).raise_for_status()
+    exported = owner.get(path + "/report.json").raise_for_status()
+    assert "storage_mib" not in exported.text and "9017" not in exported.text
+    a, b, c = exported.json()["items"]
+    assert a["admission"] == {**first, "reader_mib": 8}
+    assert a["submission"] == {**final, "reader_mib": 8}
+    assert a["state"] == "ready" and a["version"] == 1
+    assert b["admission"] == {**first, "reader_mib": 64}
+    assert b["error"] == "file_limit" and b["state"] == "rejected"
+    assert c["admission"] == {**second, "reader_mib": 64}
+    assert b.get("submission") is c.get("submission") is None
+    assert owner.get(path + "/items?offset=1&limit=1").json()["items"] == [b]
+    data = owner.get(path + "/report.csv").raise_for_status()
+    rows = list(csv.DictReader(StringIO(data.content.decode("utf-8-sig"))))
+    assert "storage_mib" not in data.text and "9017" not in data.text
+    for row, item in zip(rows, (a, b, c), strict=True):
+        for when in ("admission", "submission"):
+            for name in (*first, "reader_mib"):
+                value = (item.get(when) or {}).get(name)
+                assert row[when + "_" + name] == (str(value) if value else "")
+
+
+def test_archive_receipts_use_the_expansion_and_submission_limits(
+    operator: TestClient,
+) -> None:
+    owner, org = organization(operator)
+    raw = packed({"Team/guide.txt": b"Atlas", "unreadable.xyz": b"unknown"})
+    batch = prepare_archive(owner, org, raw)
+    stage(owner, org, batch, raw)
+    policy = org + "/import-limits"
+    owner.put(policy, json={"file_mib": 14}).raise_for_status()
+    owner.put(batch + "/expand").raise_for_status()
+    owner.put(policy, json={"file_mib": 5}).raise_for_status()
+    plan = {"decisions": [{"position": 1, "action": "publish"}]}
+    proof = owner.post(batch + "/preview", json=plan).raise_for_status().json()
+    body = {**plan, "confirmation": proof["confirmation"]}
+    headers = key()
+    owner.post(batch + "/commit", headers=headers, json=body).raise_for_status()
+    owner.put(policy, json={"file_mib": 3}).raise_for_status()
+    owner.post(batch + "/commit", headers=headers, json=body).raise_for_status()
+    a, b = owner.get(batch + "/items").raise_for_status().json()["items"]
+    assert (a["admission"]["file_mib"], a["submission"]["file_mib"]) == (14, 5)
+    assert a["submission"]["reader_mib"] == 8
+    assert b["admission"]["file_mib"] == 14 and b["admission"]["reader_mib"] is None
+    assert b["error"] == "unsupported_format" and b.get("submission") is None
+
+
+def test_direct_receipt_and_historic_missing_limits(operator: TestClient) -> None:
+    owner, org = organization(operator)
+    owner.put(
+        org + "/import-limits", json={"file_mib": 32, "batch_mib": 1}
+    ).raise_for_status()
+    publish(owner, org, "Guide", b"Atlas")
+    batch = owner.get(org + "/imports").raise_for_status().json()["items"][0]["id"]
+    path = org + "/imports/" + batch + "/report.json"
+    item = owner.get(path).raise_for_status().json()["items"][0]
+    assert (
+        item["admission"]
+        == item["submission"]
+        == {"file_mib": 32, "reader_mib": 8, "batch_mib": None, "batch_files": None}
+    )
+    # A previous release did not retain any of these values.
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE import_items SET admission=NULL,submission=NULL WHERE batch_id=:batch"
+            ),
+            {"batch": batch},
+        )
+    old = owner.get(path).raise_for_status().json()["items"][0]
+    assert "admission" not in old and "submission" not in old
+    assert old["path"] == item["path"]
 
 
 def test_export_and_filters(operator: TestClient) -> None:
