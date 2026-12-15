@@ -61,6 +61,10 @@ measure-sheets:
 measure-ocr:
 	bash scripts/test.sh measure-ocr
 
+.PHONY: measure-formats
+measure-formats:
+	bash scripts/test.sh measure-formats
+
 .PHONY: measure-imports
 measure-imports:
 	bash scripts/test.sh measure-imports

@@ -17,8 +17,10 @@ PART_SIZE = 1024**2
 TRANSFER = (b"A" * PART_SIZE) + SOURCE
 
 
-def sign_in(client: httpx2.Client, account: str, *, group: str = "") -> str:
-    project = os.environ.get("RECOVERY_PROJECT", "fr-mobile")
+def sign_in(
+    client: httpx2.Client, account: str, *, group: str = "", project: str | None = None
+) -> str:
+    project = project or os.environ.get("RECOVERY_PROJECT", "fr-mobile")
     assert project in ("fr-mobile", "fr-desktop", "en-mobile", "en-desktop")
     credentials = {
         "email": f"{account}@{project}.{group}atlas.example.com",

@@ -71,6 +71,8 @@ def seed() -> None:
                 "mobile.library",
                 "desktop.library",
                 "mobile.formats",
+                "desktop.evidence",
+                "mobile.evidence",
                 "desktop.formats",
                 "desktop.ocr",
                 "mobile.ocr",
