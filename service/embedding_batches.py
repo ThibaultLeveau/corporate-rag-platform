@@ -141,6 +141,6 @@ class BatchRun:
                 self.progress.tokens += vectors.tokens
         elif self.progress.tokens is not None:
             self.progress.tokens += sum(
-                len(windows.tokenizer().encode(s).ids) for s in batch
+                len(embeddings.local_tokenizer().encode(s).ids) for s in batch
             )
         self.record(db)

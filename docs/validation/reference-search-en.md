@@ -44,3 +44,28 @@ Apple M5 Pro Mac arm64, Python 3.12, local database in Docker, quantized multili
 | V2 MiniLM | 4.644 / 6.685 | 203.59 | 7.466 / 8.678 | 133.44 | 1099.1 |
 
 Concurrent checks on the same host affect timings. Before grouping reads, hybrid V2 search used twelve SQL requests. It uses six for this corpus. The test median dropped from 8.913 to 5.226 ms. Hybrid V2 also evaluates long windows, titles and structured locations. The MiniLM memory increase and latency gap need a separate check. Eight texts cannot establish installation capacity.
+
+## Shared MiniLM vocabulary
+
+Segmentation, inference and usage accounting now read one vocabulary per process. The [startup test](../../tests/test_shared_tokenizer.py) starts three splits and three encodings concurrently. It counted four reads before the fix and one afterwards. It checks padding and its mask, special tokens, evidence at the end of the text and rejection of an unsplit input longer than 128 tokens.
+
+To compare vectors, keep this revision’s script and run it in each source tree with the same verified local weights. All five texts are synthetic. The test contacts neither a database nor a provider.
+
+```sh
+bash scripts/local-model.sh
+export MODEL_DIR="$PWD/.local/minilm"
+.venv/bin/python - < tests/measure_vocabulary.py
+```
+
+On the same Mac, the ten windows produce 384-dimensional vectors. SHA-256 fingerprints match across revisions for both windows (`5618135b5b01f762e8b7d38515c36e29b755ef3925ec24e962c744e838a1aa9b`) and vectors (`6b848e57c5ace38082d35d1cd8edec92c3abc182e33000e6430fd28503467609`). Peak memory for this standalone check drops from 1,044.1 to 772.5 MiB. Compare fingerprints on the same architecture and inference runtime version.
+
+A new run of the eight-publication protocol used the same hardware and budgets. Tied pairs can change order. Per-question Recall@5 stayed unchanged. Every series produced four correct citations, four abstentions and nine denials.
+
+| Revision and profile | Lexical median / p95 (ms) | Requests/s | Hybrid median / p95 (ms) | Requests/s | Peak (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| V1 test | 4.906 / 7.638 | 186.01 | 4.638 / 5.692 | 208.92 | 228.4 |
+| V2 test | 5.147 / 7.033 | 186.06 | 5.665 / 8.328 | 162.41 | 216.2 |
+| V1 MiniLM | 6.844 / 10.435 | 137.11 | 6.931 / 9.501 | 139.23 | 836.8 |
+| V2 MiniLM | 4.604 / 8.322 | 200.79 | 6.795 / 7.176 | 146.54 | 828.1 |
+
+With real embeddings, peak memory returns to the V1 level. The hybrid median remains close to V1 in this run. The deterministic series, which does not use this vocabulary, retains some ranking overhead. Do not extrapolate this difference to remote requests. The change preserves index profiles and checkpoints.

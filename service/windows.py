@@ -12,7 +12,6 @@ from uuid import UUID
 from pydantic import Field, TypeAdapter, ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from tokenizers import Tokenizer
 
 from service import embeddings
 from service.errors import Problem
@@ -20,15 +19,6 @@ from service.errors import Problem
 type Groups = list[embeddings.Vectors]
 type ByteLimit = Annotated[int, Field(ge=256, le=4096, strict=True)]
 BOUNDARY = re.compile(r"\n|(?<=[.!?。！？])\s")
-
-
-@lru_cache(maxsize=1)
-def tokenizer() -> Tokenizer:
-    # The model snapshot itself requests truncation. Count special tokens too.
-    encoder = Tokenizer.from_file(str(embeddings.DIRECTORY / "tokenizer.json"))
-    encoder.no_truncation()
-    encoder.no_padding()
-    return encoder
 
 
 @lru_cache(maxsize=1)
@@ -51,7 +41,7 @@ def split(space: embeddings.Space, body: str) -> list[str]:
 
     def fits(value: str) -> bool:
         if local:
-            return len(tokenizer().encode(value).ids) <= limit
+            return len(embeddings.local_tokenizer().encode(value).ids) <= limit
         return len(value.encode()) <= limit
 
     parts: list[str] = []

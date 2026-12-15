@@ -714,6 +714,10 @@ Après `make install`, sur un clone complet avec Docker, lancez `make measure-re
 
 After `make install`, in a full clone with Docker, run `make measure-reference` and then `REFERENCE_PROFILE=minilm make measure-reference` for quantized MiniLM on CPU. Each revision migrates a disposable database on local port 55484. The [per-question results](docs/validation/reference-search-en.md) cover Recall@5, citations, denials and timings. CI runs test generation and vectors against the current revision.
 
+Pour vérifier la compatibilité des vecteurs de MiniLM, exécutez `bash scripts/local-model.sh` puis `MODEL_DIR="$PWD/.local/minilm" .venv/bin/python -m tests.measure_vocabulary`. Comparez les deux empreintes sur la même machine. Le vocabulaire commun aux calculs et au découpage ne nécessite aucune réindexation.
+
+To check MiniLM vector compatibility, run `bash scripts/local-model.sh` and then `MODEL_DIR="$PWD/.local/minilm" .venv/bin/python -m tests.measure_vocabulary`. Compare both fingerprints on the same host. Sharing a vocabulary for inference and segmentation requires no reindexing.
+
 ### Vocabulaire local · Local vocabulary
 
 Sur un PDF étiqueté, vérifiez le numéro de page de la citation. Le classement peut privilégier le contenu suivant une brève couverture. Les [mesures de référence](docs/validation/tagged-search-fr.md) distinguent le comportement avec MiniLM de celui des modèles de test.
