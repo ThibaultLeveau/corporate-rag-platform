@@ -819,6 +819,12 @@ operations = {
         "Compare local text with the current private draft",
         '{title:"Support",revision:(env.REVISION|tonumber),markdown:env.ARTICLE_TEXT}',
     ),
+    "compare_publication": (
+        "contributor",
+        "Comparer sa révision enregistrée à la publication active",
+        "Compare your saved revision with the active publication",
+        "",
+    ),
     "copy_draft": (
         "contributor",
         "Garder la saisie locale dans un autre brouillon privé",
@@ -1087,7 +1093,12 @@ def generate() -> None:
             url += "?view=${REVIEW_VIEW:-received}&offset=0&limit=20"
         if action == "read_article_review":
             url += "?offset=0&limit=20"
-        if action in ("discard_draft", "export_markdown", "close_article_review"):
+        if action in (
+            "discard_draft",
+            "export_markdown",
+            "close_article_review",
+            "compare_publication",
+        ):
             url += "?revision=$REVISION"
         if action == "list_import_items":
             url += "?view=ready&offset=0&limit=25"

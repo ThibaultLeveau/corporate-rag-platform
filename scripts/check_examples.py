@@ -1604,6 +1604,7 @@ def exercise(folder: Path) -> None:
     run("copy_draft", 409)
     source_id = env["DRAFT_ID"]
     env["REVISION"] = str(comparison["revision"])
+    run("compare_publication", 404)
     assert env["REVISION"] == saved_revision
     duplicate = run("copy_draft")
     assert duplicate["markdown"] == env["ARTICLE_TEXT"] and duplicate["id"] != source_id
@@ -1696,7 +1697,15 @@ def exercise(folder: Path) -> None:
     current = run("edit_article")
     assert run("edit_article", replay=True) == current
     env.update(DRAFT_ID=current["id"], REVISION=str(current["revision"]))
+    draft_diff = run("compare_publication")
+    assert draft_diff["draft"] == draft_diff["published"] == current["markdown"]
+    assert draft_diff["draft_attachments"] == draft_diff["published_attachments"]
+    assert draft_diff["version"] == 1
+    env["REVISION"] = str(current["revision"] + 1)
+    run("compare_publication", 409)
+    env["REVISION"] = str(current["revision"])
     run("discard_draft")
+    run("compare_publication", 404)
     run("edit_article", 404, replay=True)
     assert run("list_drafts")["total"] == 0
     run("delete_document")
