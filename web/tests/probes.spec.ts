@@ -128,6 +128,8 @@ test("Track a private question through index cutover, inspect its passage and de
   await capture("probe-result");
   const first = (await (await page.request.get(url)).json()).items[0];
   expect(first.question).toBe(question);
+  expect(first.reference.section).toContain("Incidents");
+  await expect(modal.locator(".checkDetails")).toContainText("Incidents");
   const other = await (
     await request.post("/api/v1/session", {
       data: { email: "lea@" + domain, password: process.env.TEST_PASSWORD },
@@ -295,6 +297,49 @@ test("Track a private question through index cutover, inspect its passage and de
   await expect(modal).toContainText(t.probeEmpty);
   expect((await (await page.request.get(url)).json()).total).toBe(0);
   await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  // A failed private third edition must never be selected as evidence.
+  const failed = await page.request.post(record + "/versions", {
+    headers,
+    data: {
+      format: "pdf",
+      content: Buffer.from("%PDF-Invalid").toString("base64"),
+    },
+  });
+  expect(failed.status()).toBe(202);
+  await expect
+    .poll(async () => (await (await page.request.get(record)).json()).latest, {
+      timeout: 14000,
+    })
+    .toMatchObject({ number: 3, state: "failed" });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(
+    page.locator(".docRow").filter({ hasText: title }),
+  ).toContainText(t.failed);
+  await label(t.pickFile + " · " + title).check();
+  await button(title).press("Enter");
+  await button(t.catalogueProcessing).press("Enter");
+  await expect(page.locator(".versionReport")).toContainText(title + " · v3");
+  await expect(page.locator(".diagnosticCheck")).toContainText(
+    t.probePublication + " v2",
+  );
+  await button(t.testSearch).focus();
+  await capture("probe-published");
+  const filtered = page.waitForRequest((req) =>
+    new URL(req.url()).pathname.endsWith("/passages"),
+  );
+  await button(t.testSearch).press("Enter");
+  expect(
+    new URL((await filtered).url()).searchParams.getAll("document_ids"),
+  ).toEqual([id]);
+  await expect(modal.locator("h3").first()).toHaveText(title + " · v2");
+  await expect(modal.locator(".checkScope")).toContainText(
+    t.selection + " (1)",
+  );
+  await expect(modal.locator("blockquote")).toContainText("30 minutes");
+  await expect(modal).not.toContainText("15 minutes");
+  await page.keyboard.press("Escape");
+  await expect(button(t.testSearch)).toBeFocused();
   await page.keyboard.press("Escape");
   const reference = "Atlas · REF-4260";
   const added = await page.request.post(org + "/documents", {

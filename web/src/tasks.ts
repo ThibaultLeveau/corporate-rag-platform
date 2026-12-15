@@ -1289,11 +1289,25 @@ export const fr: Task[] = [
     fix: "Si la réponse manque, gardez la fenêtre ouverte et recommencez avec la même question, le même passage et le même périmètre. Si le document est exclu, corrigez votre sélection. Vérifiez le droit de contribution et la limite de 50 questions par organisation.",
   },
   {
+    id: "probe-published",
+    role: "contributor",
+    title: "Vérifier la publication après un échec",
+    first:
+      "Dans Documents, ouvrez le titre puis Traitement. Depuis le Centre d’import, vous pouvez aussi choisir Suivi de l’indexation puis le document. Comparez le numéro suivi et la publication.",
+    second:
+      "Choisissez Tester la recherche. Vérifiez le numéro de version, le périmètre et le passage avant d’enregistrer votre question.",
+    caption:
+      "Après l’échec de la v3 de Service Atlas, le contrôle porte sur la v2 publiée",
+    result:
+      "Seul le texte publié peut être retrouvé. Les restrictions de dossier, de sous-dossiers et de sélection sont conservées. Pour le diagnostic d’une page exclue, consultez la liste des pages du traitement.",
+    fix: "Sans publication, suivez l’état du traitement. Attendez la fin de l’indexation, faites valider les pages en attente ou corrigez l’erreur indiquée. Si votre sélection exclut le document, modifiez-la dans Documents puis rouvrez le diagnostic.",
+  },
+  {
     id: "probe-result",
     role: "contributor",
     title: "Vérifier le rang d’un passage",
     first:
-      "Dans Documents, ouvrez le titre de la publication puis Tester la recherche. Sous Mes questions témoins, repérez la question et son périmètre.",
+      "Dans Documents, ouvrez le titre de la publication puis Tester la recherche. Sous Mes questions témoins, repérez la question, son périmètre et le repère du passage.",
     second:
       "Si En attente ou Contrôle en cours apparaît, laissez la liste se mettre à jour. Lisez le rang puis choisissez Ouvrir le passage. Comparez l’extrait avec la réponse attendue. Revenez et utilisez Relancer le contrôle ou Supprimer la question.",
     caption: "Le passage attendu apparaît au premier rang pour REF-7421",
@@ -4019,11 +4033,25 @@ export const en: Task[] = [
     fix: "If you receive no response, keep the dialog open and retry with the same question, passage and scope. If the document is excluded, correct your selection. Check your contribution rights and the limit of 50 questions per organization.",
   },
   {
+    id: "probe-published",
+    role: "contributor",
+    title: "Check the publication after a failed update",
+    first:
+      "In Documents, open the title and select Processing. You can also open Import center, select Indexing activity and choose the document. Compare the version you are tracking with the published one.",
+    second:
+      "Choose Test search. Check the version number, scope and passage before saving your question.",
+    caption:
+      "After v3 of Service Atlas failed, the check uses published version v2",
+    result:
+      "Only published text can appear in the results. Folder, subfolder and document restrictions carry over. For an excluded page, review the page list in the processing report.",
+    fix: "If nothing is published yet, check the status. Wait for indexing, have pending pages reviewed or resolve the reported error. If your selection excludes this document, change it in Documents and reopen the report.",
+  },
+  {
     id: "probe-result",
     role: "contributor",
     title: "Check the rank of a passage",
     first:
-      "In Documents, open the publication by title and choose Test search. Under My test questions, find the question and its scope.",
+      "In Documents, open the publication by title and choose Test search. Under My test questions, find the question, its scope and the passage location.",
     second:
       "If you see Pending or Checking, wait for the list to refresh. Read the rank and choose Open passage. Compare the excerpt with the expected answer. Go back and choose Rerun check or Delete question.",
     caption: "The expected passage ranks first for REF-7421",

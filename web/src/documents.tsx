@@ -84,6 +84,7 @@ import {
   useFolderPath,
   type Directory,
   type Focus,
+  selectionOf,
 } from "./folders";
 import { audiences, FilingDialog, type Batch, type Filing } from "./filing";
 import type { Initial } from "./imports";
@@ -93,7 +94,7 @@ import {
   payload,
   archiveExtension,
 } from "./import-files";
-import { SearchChecks } from "./probes";
+import { SearchChecks, usePassages } from "./probes";
 import { Articles, ArticleLink } from "./articles";
 import { Review } from "./review";
 import { Maintenance, PolicyDialog } from "./maintenance";
@@ -292,6 +293,12 @@ export function Documents({
       selected: [...ids].sort(),
     });
   }
+  const focus: Focus = {
+    scope,
+    folder,
+    recursive: !!folder && recursive,
+    selected: picked,
+  };
   if (!access.value) return <Loading state={access} />;
   if (reviews && editors.length)
     return (
@@ -333,7 +340,7 @@ export function Documents({
               className="openImports"
               aria-label={t.importCenter}
               title={t.importCenter}
-              onClick={() => showCenter({ folder: current })}
+              onClick={() => showCenter({ folder: current, focus })}
             >
               <Inbox />
               <span>{t.importCenter}</span>
@@ -868,12 +875,7 @@ export function Documents({
           key={doc.id}
           options={options}
           initial={dialog.mode === "more" ? "versions" : "preview"}
-          focus={{
-            scope,
-            folder,
-            recursive: !!folder && recursive,
-            selected: picked,
-          }}
+          focus={focus}
           reload={listing.reload}
           editArticle={(draft) => open({ mode: "articles", draft })}
           org={org}
@@ -1119,6 +1121,7 @@ function Details({
       {section === "processing" &&
         (doc.editable ? (
           <Diagnostic
+            focus={focus}
             org={org}
             doc={doc.id}
             version={doc.latest.number}
@@ -1429,6 +1432,7 @@ function Details({
       )}
       {doc.editable && report != null && (
         <Diagnostic
+          focus={focus}
           org={org}
           doc={doc.id}
           version={report}
@@ -1450,17 +1454,17 @@ function Preview({
   const [checking, show] = useState(false);
   const { t, number } = useText();
   const [page, move] = useState(0);
-  const state = useLoad(
-    () =>
-      read(
-        api.GET(
-          "/api/v1/organizations/{org_id}/documents/{document_id}/passages",
-          { params: { ...path(org, doc), query: { offset: page * 20 } } },
-        ),
-      ),
-    String(page) + "-" + doc.published,
+  const state = usePassages(
+    org,
+    doc.id,
+    doc.published,
+    page,
+    selectionOf(focus),
   );
-  useRefresh(state.reload);
+  if (focus.selected.length && !focus.selected.includes(doc.id))
+    return <p role="alert">{t.probeInvalid}</p>;
+  if (state.value?.some((passage) => passage.version !== doc.published))
+    return <p role="status">{t.probeStale}</p>;
   return (
     <>
       {checking && doc.editable && doc.published != null && (

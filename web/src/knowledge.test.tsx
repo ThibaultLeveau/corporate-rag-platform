@@ -151,6 +151,7 @@ test("each completed check shows only its current result in the active language"
     title: "Manual",
     version: 2,
     passage_id: "p",
+    reference: null,
     position: 1,
     checked: null,
   };

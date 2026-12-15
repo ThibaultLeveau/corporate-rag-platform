@@ -174,7 +174,7 @@ export const interactions: Record<string, Interaction> = {
   preview_document: action("documents", "openDocument"),
   download: action("documents", "download"),
   search: { mode: "api" },
-  create_search_check: action("testSearch", "probeSave"),
+  create_search_check: action("catalogueProcessing", "testSearch", "probeSave"),
   list_search_checks: action("documents", "probeList"),
   get_search_check: { mode: "api" },
   run_search_check: action("probeList", "probeRetry"),

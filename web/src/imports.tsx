@@ -42,6 +42,7 @@ import { Pager, ScopeSelect, scopeKey, scopeOf, useRefresh } from "./knowledge";
 import {
   folderTrail,
   useFolders,
+  type Focus,
   type Option,
   type Directory,
 } from "./folders";
@@ -96,6 +97,7 @@ type Target = {
   folder?: Directory;
 };
 export type Initial = {
+  focus?: Focus;
   selection?: LocalSet;
   start?: boolean;
   folder?: Directory;
@@ -184,8 +186,14 @@ export function ImportCenter({
       <Processing
         org={org}
         options={options}
-        initialScope={scope}
-        initialFolder={initial.folder?.id ?? ""}
+        initial={
+          initial.focus ?? {
+            scope,
+            folder: initial.folder?.id ?? "",
+            recursive: false,
+            selected: [],
+          }
+        }
         close={() => {
           track(false);
           history.reload();
