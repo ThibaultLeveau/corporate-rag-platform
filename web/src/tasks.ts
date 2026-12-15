@@ -1312,7 +1312,7 @@ export const fr: Task[] = [
       "Si En attente ou Contrôle en cours apparaît, laissez la liste se mettre à jour. Lisez le rang puis choisissez Ouvrir le passage. Vérifiez le repère et la valeur. Dans l’exemple, la section Incidents indique 15 minutes pour REF-7421. Revenez et utilisez Relancer le contrôle ou Supprimer la question.",
     caption: "Le passage attendu apparaît au premier rang pour REF-7421",
     result:
-      "Un rang entre 1 et 5 indique que le passage a été retrouvé. Si vous lisez Hors des 5 premiers, vérifiez l’extraction et le vocabulaire. Pour un tableau, précisez le nom de la ligne et celui de la colonne. Pour une procédure, ajoutez le titre de la section. Une suppression annule les prochaines vérifications.",
+      "Un rang entre 1 et 5 indique que le passage a été retrouvé. Si vous lisez Hors des 5 premiers, vérifiez l’extraction et le vocabulaire. Pour un tableau, précisez le nom de la ligne et celui de la colonne. Pour une procédure, ajoutez le titre de la section. Recopiez les références en gardant les soulignés. VDD_IO et VDD_IO_AUX désignent deux éléments distincts. Une suppression annule les prochaines vérifications.",
     fix: "Si le délai passe de 15 à 30 minutes, ouvrez la nouvelle publication. Vérifiez le délai de 30 minutes, choisissez cet extrait puis enregistrez la question à nouveau. L’ancienne référence reste à vérifier. En cas d’échec, vérifiez l’index avec le responsable et relancez.",
   },
   {
@@ -4096,7 +4096,7 @@ export const en: Task[] = [
       "If you see Pending or Checking, wait for the list to refresh. Read the rank and choose Open passage. Check the location and value. In this example, the Incidents section gives 15 minutes for REF-7421. Go back and choose Rerun check or Delete question.",
     caption: "The expected passage ranks first for REF-7421",
     result:
-      "Ranks 1 to 5 mean the passage was found. For Outside the top 5, review extraction and wording. For a table, include the row and column names. For a procedure, add the section heading. Deletion cancels future checks.",
+      "Ranks 1 to 5 mean the passage was found. For Outside the top 5, review extraction and wording. For a table, include the row and column names. For a procedure, add the section heading. Keep underscores when copying a reference. VDD_IO and VDD_IO_AUX identify different items. Deletion cancels future checks.",
     fix: "If the delay changes from 15 to 30 minutes, open the new publication. Check the 30-minute delay, select that passage and save the question again. The original reference still requires review. If the check failed, verify the index with the owner and retry.",
   },
   {

@@ -92,3 +92,18 @@ Le [contrôle du dossier](../../tests/test_search_plan.py) mesure aussi dix form
 Dans un essai ciblé de 50 recherches hybrides MiniLM, convertir chaque fenêtre du vecteur de question une seule fois dans PostgreSQL fait passer la médiane de 11,869 à 4,653 ms et le p95 de 13,609 à 6,310 ms. Le débit séquentiel passe de 87,20 à 205,41 recherches/s. Dans la série B avec toutes les optimisations, ce dossier donne 3,003 / 4,165 ms avec les doubles et 5,087 / 6,894 ms avec MiniLM en hybride.
 
 Sur les [71 extensions](format-evidence-fr.md), chaque exécution de `make measure-formats` garde 142 sources sur 142 au rang 1 dans les deux modes, 71 originaux vérifiés et 146 refus. Pour les 426 recherches hybrides à chaud, l’exécution témoin avant optimisation donne 6,780 / 9,558 ms avec les doubles et 8,717 / 12,307 ms avec MiniLM. La première mesure après optimisation monte à 7,292 / 11,873 et 8,947 / 14,990 ms. La suivante donne 5,626 / 6,828 et 7,578 / 8,728 ms. L’écart entre séries, également visible sur la durée d’extraction, impose de répéter les mesures sur le matériel cible.
+
+## Références techniques sans chiffre
+
+Le [test des références](../../tests/test_symbol_references.py) publie trois textes de 15 minutes face à 40 sections de 99 minutes. Pour chaque référence, il pose la référence seule, une question française et une question anglaise en minuscules. Sur les mêmes fichiers et le même Mac, le classement lexical puis hybride a donné les rangs ci-dessous avec les deux profils. Une absence signifie que la source manque dans les huit résultats.
+
+| Référence | Schéma 0090, trois rangs | Schéma 0091, trois rangs |
+| --- | --- | --- |
+| INC-0427 | 1, 1, 1 | 1, 1, 1 |
+| PDK_3.4 | 1, 1, 1 | 1, 1, 1 |
+| VDD_IO | absent, absent, absent | 1, 1, 1 |
+| Recall@5 | 6/9 | 9/9 |
+
+Le cas d’accès compare le texte réellement transmis. Seules les 15 minutes de l’équipe choisie sont envoyées. Les 35 minutes de VDD IO, les 45 minutes de VDD_IO_AUX et les deux publications interdites restent absentes. Une question portant aussi sur un symbole absent ne déclenche aucun appel de génération. Le contrôle numérique rejette la quantité associée à une autre ligne. Un renommage ou un remplacement en cours de génération bloque la restitution. Les groupes de lettres ASCII séparés par des soulignés comptent à partir de quatre caractères au total.
+
+Sur les huit textes V1, trois nouvelles exécutions par profil confirment les rangs utiles, les quatre citations, les quatre abstentions et les neuf refus. En hybride, les médianes et p95 des 60 recherches sont de 4,648 / 5,493 ms en V1 et 4,771 / 6,622 ms en V2 avec les doubles. Avec MiniLM elles sont de 6,149 / 8,934 ms en V1 et 5,887 / 7,871 ms en V2. Dans le dossier de 262 passages, les 50 recherches hybrides MiniLM donnent 4,985 / 6,948 ms, soit 192,69 recherches/s. Les tests de migration comparent les colonnes recalculées et le vecteur d’une publication existante à l’aller et au retour. Le coût d’une réécriture sur une grande base dépend de son volume.
