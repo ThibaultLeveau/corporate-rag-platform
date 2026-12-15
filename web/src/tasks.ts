@@ -2319,7 +2319,7 @@ export const fr: Task[] = [
     role: "contributor",
     title: "Retrouver une décision après une coupure",
     first:
-      "Dans Révisions, si la réponse manque après Enregistrer, Faire expirer ou Renouveler, gardez la fenêtre ouverte. Vérifiez le titre et attendez le retour de la connexion.",
+      "Dans Révisions, si la réponse manque après Enregistrer, Confirmer la révision, Faire expirer ou Renouveler, gardez la fenêtre ouverte. Vérifiez le titre et attendez le retour de la connexion.",
     second:
       "Reprenez la même action sans changer la saisie. Dans la confirmation de renouvellement, sélectionnez à nouveau Renouveler.",
     caption:
@@ -5076,7 +5076,7 @@ export const en: Task[] = [
     role: "contributor",
     title: "Recover a decision after a lost connection",
     first:
-      "In Reviews, if you receive no response after Save, Expire now or Renew, leave the dialog open. Check the title and wait for the connection to return.",
+      "In Reviews, if you receive no response after Save, Confirm review, Expire now or Renew, leave the dialog open. Check the title and wait for the connection to return.",
     second:
       "Repeat the same action without editing the form. In the renewal confirmation, select Renew again.",
     caption: "The dialog stays open to resume renewal of the on-call procedure",

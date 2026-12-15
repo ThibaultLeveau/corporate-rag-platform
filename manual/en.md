@@ -620,6 +620,8 @@ Archiving moves the `published` pointer to `archived_version` and sets it to nul
 <!-- maintenance -->
 ## Content reviews and expiry
 
+To investigate a lost response, run `web/tests/maintenance.spec.ts` on the isolated stack. Check server success, browser interruption and the read on tab focus separately. With no concurrent decision the sample publication should advance one revision and stay there after the keyboard retry. A missing `requestfailed` event cannot establish response loss. Check focus and interception before examining receipts.
+
 In 0087 a schedule or withdrawal decision and its receipt in `document_requests` share the organization lock and transaction. The digest covers the identifier and validated fields. A renewal records the version number after any copy needed for reindexing. Check contribution rights on every read. A repeated PUT only acknowledges the write, even if a renewed archive has left the list. A withdrawal that predates a renewal no longer applies. For conflicts check the current revision and state with the contributor. Keep keys and deadlines out of logs.
 
 Stop writes and workers and back up the database and files together. Apply `alembic upgrade head`, restart the services, check health and verify concurrent cases from `tests/test_maintenance_requests.py` on an isolated stack. Check for a single additional version if the embedding profile changed. Before the first schedule or withdrawal receipt, roll back with `alembic downgrade 0086` and the previous images. After that receipt, restore the paired backup and previous images and reconcile later changes before reopening writes.
