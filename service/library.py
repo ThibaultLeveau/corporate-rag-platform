@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from service import embeddings, folders, identity, originals, quotas
 from service import schemas as s
-from service.blocks import FileType
+from service.blocks import INLINE_SIZE, FileType
 from service.db import engine
 from service.errors import Problem
 from service.signatures import validate_signature
@@ -132,16 +132,25 @@ def document(
     return result
 
 
-def decode(upload: s.FilePayload) -> tuple[bytes, bytes]:
+def raw_content(content: str) -> bytes:
     try:
-        data = base64.b64decode(upload.content, validate=True)
+        return base64.b64decode(content, validate=True)
     except ValueError:
         raise Problem("invalid_file", 422) from None
-    if len(data) > 8388608:
+
+
+def decode(upload: s.FilePayload) -> tuple[bytes, bytes]:
+    return verify_upload(upload.format, raw_content(upload.content), upload.sha256)
+
+
+def verify_upload(
+    fmt: FileType, data: bytes, sha256: str | None
+) -> tuple[bytes, bytes]:
+    if len(data) > INLINE_SIZE:
         raise Problem("too_large", 413)
-    validate_signature(upload.format, data[:16], has_null=b"\0" in data)
+    validate_signature(fmt, data[:16], has_null=b"\0" in data)
     digest = hashlib.sha256(data).digest()
-    if upload.sha256 is not None and bytes.fromhex(upload.sha256) != digest:
+    if sha256 is not None and bytes.fromhex(sha256) != digest:
         raise Problem("checksum_mismatch", 422)
     return data, digest
 

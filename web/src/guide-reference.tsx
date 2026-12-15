@@ -44,6 +44,9 @@ export const referenceText = {
     body: "Corps JSON",
     header: "En-tête",
     binary: "Corps binaire",
+    form: "Formulaire multipart",
+    formChoice:
+      "Envoyez un seul corps. Utilisez multipart/form-data pour le fichier binaire. Les clients existants peuvent envoyer du JSON avec content en base64.",
     field: "Champ",
     type: "Type",
     source: "Emplacement",
@@ -109,6 +112,9 @@ export const referenceText = {
     body: "JSON body",
     header: "Header",
     binary: "Binary body",
+    form: "Multipart form",
+    formChoice:
+      "Send one request body. Use multipart/form-data for the binary file. Existing clients can send JSON with base64 content.",
     field: "Field",
     type: "Type",
     source: "Location",
@@ -211,6 +217,9 @@ export function ParameterList({ operation }: { operation: Operation }) {
     c = referenceText[lang];
   return (
     <table className="guideInputs" aria-labelledby="parameters">
+      {operation.inputs.some((field) => field.source === "form") && (
+        <caption>{c.formChoice}</caption>
+      )}
       <thead>
         <tr>
           <th scope="col">{c.field}</th>
@@ -233,7 +242,9 @@ export function ParameterList({ operation }: { operation: Operation }) {
                     ? c.header
                     : source === "binary"
                       ? c.binary
-                      : c.body}
+                      : source === "form"
+                        ? c.form
+                        : c.body}
             </td>
             <td className={required ? "guideRequired" : undefined}>
               {required ? c.required : c.optional}

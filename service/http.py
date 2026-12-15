@@ -13,7 +13,8 @@ from markdown_it import MarkdownIt
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.middleware.base import RequestResponseEndpoint
 
-from service import api, identity, uploads
+from service import api, edition, identity, uploads
+from service.blocks import INLINE_SIZE
 from service.errors import Problem
 from service.formats import refusal
 
@@ -70,7 +71,21 @@ def reject(request: Request) -> Response | None:
         maximum = 32768
         content_type = "application/json"
         if request.method == "POST":
-            if re.fullmatch(
+            media = request.headers.get("content-type", "").split(";")[0]
+            if media == "multipart/form-data" and re.fullmatch(
+                prefix + r"article-drafts/(?:markdown|[0-9a-fA-F-]{36}/images)",
+                request.url.path,
+            ):
+                if not length or request.headers.get("content-encoding"):
+                    return failure("invalid", 422)
+                maximum = (
+                    INLINE_SIZE
+                    if request.url.path.endswith("/markdown")
+                    else edition.IMAGE_BYTES
+                ) + 16384
+                content_type = media
+                request.state.binary_part = True
+            elif re.fullmatch(
                 prefix
                 + r"(?:documents(?:/[0-9a-fA-F-]{36}/versions)?|imports/zip|article-drafts/markdown|article-drafts/[0-9a-fA-F-]{36}/images)",
                 request.url.path,

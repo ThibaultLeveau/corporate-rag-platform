@@ -404,9 +404,9 @@ export const fr = {
   markdownImport: "Importer un .md",
   markdownFile: "Choisir un fichier Markdown",
   markdownHelp:
-    "Fichier .md ou .markdown en UTF-8, jusqu’à 8 Mio. Utilisez des images PNG intégrées avec un texte alternatif.",
+    "Fichier .md ou .markdown en UTF-8, jusqu’à {size} Mio. Utilisez des images PNG intégrées avec un texte alternatif.",
   markdownInvalid:
-    "Choisissez un fichier .md ou .markdown non vide de 8 Mio maximum.",
+    "Choisissez un fichier .md ou .markdown non vide qui respecte la taille indiquée.",
   markdownStart: "Créer le brouillon",
   markdownExport: "Exporter en Markdown",
   articleBlank: "Page vierge",
@@ -566,7 +566,8 @@ export const fr = {
   articleAlt: "Texte alternatif",
   articleAltHelp:
     "Décrivez l’information utile de l’image pour les lecteurs et la recherche.",
-  articleImageHelp: "PNG, JPEG ou WebP · 2 Mio maximum · 12 images par article",
+  articleImageHelp:
+    "PNG, JPEG ou WebP · {size} Mio maximum · 12 images par article",
   articleInsert: "Insérer",
   articleAddRow: "Ajouter une ligne",
   articleRemoveRow: "Retirer la ligne",
@@ -1746,8 +1747,9 @@ export const en: typeof fr = {
   markdownImport: "Import .md",
   markdownFile: "Choose Markdown file",
   markdownHelp:
-    "UTF-8 .md or .markdown file, up to 8 MiB. Use embedded PNG images with alt text.",
-  markdownInvalid: "Choose a non-empty .md or .markdown file up to 8 MiB.",
+    "UTF-8 .md or .markdown file, up to {size} MiB. Use embedded PNG images with alt text.",
+  markdownInvalid:
+    "Choose a non-empty .md or .markdown file within the size limit shown.",
   markdownStart: "Create draft",
   markdownExport: "Export Markdown",
   articleBlank: "Blank page",
@@ -1903,7 +1905,8 @@ export const en: typeof fr = {
   articleAlt: "Alternative text",
   articleAltHelp:
     "Describe the information readers and search need from this image.",
-  articleImageHelp: "PNG, JPEG or WebP · Up to 2 MiB · 12 images per article",
+  articleImageHelp:
+    "PNG, JPEG or WebP · Up to {size} MiB · 12 images per article",
   articleInsert: "Insert",
   articleAddRow: "Add row",
   articleRemoveRow: "Remove row",

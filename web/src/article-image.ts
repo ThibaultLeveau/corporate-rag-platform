@@ -1,7 +1,8 @@
 import type { Editor } from "@tiptap/core";
 import type { EditorState } from "@tiptap/pm/state";
 import { api, read, Failure, type useRequestKey } from "./client";
-import { payload } from "./import-files";
+import { checksum } from "./import-files";
+import { editorForm } from "./editor-form";
 
 export type PastedImage = { file: File; state: EditorState };
 export type ImageTarget = () => Promise<{
@@ -56,18 +57,19 @@ export async function insertImage(
     throw new Failure("articleImageInvalid");
   checkPosition(editor, state);
   const { path, revision } = await target();
-  const bytes = await payload(file);
+  const sha256 = await checksum(await file.arrayBuffer());
   checkPosition(editor, state);
   const result = await recover(
     "image",
-    { path, revision, format, alt, sha256: bytes.sha256 },
+    { path, revision, format, alt, sha256 },
     (header) =>
       read(
         api.POST(
           "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/images",
           {
             params: { path, header },
-            body: { format, ...bytes, revision, alternative: alt },
+            body: { format, content: file, sha256, revision, alternative: alt },
+            bodySerializer: editorForm,
           },
         ),
       ),

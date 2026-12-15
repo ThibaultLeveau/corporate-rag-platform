@@ -17,14 +17,30 @@ from service import (
     quotas,
 )
 from service import schemas as s
-from service.blocks import CaptureSettings
+from service.blocks import INLINE_SIZE, CaptureSettings
 from service.errors import Problem
 from service.visibility import Visibility
 
 
-class MarkdownUpload(s.FilePayload, s.Destination, s.Title):
+class MarkdownFields(s.Destination, s.Title):
     format: Literal["md"]
     sha256: str = Field(pattern=r"^[a-fA-F0-9]{64}$")
+
+
+class MarkdownUpload(MarkdownFields, s.FilePayload):
+    pass
+
+
+class MarkdownFile(MarkdownFields):
+    content: bytes = Field(
+        strict=True,
+        min_length=1,
+        max_length=INLINE_SIZE,
+        json_schema_extra={"format": "binary"},
+    )
+
+
+type MarkdownSource = MarkdownUpload | MarkdownFile
 
 
 def check_limit(db: Session, rights: Visibility, size: int) -> None:
@@ -32,9 +48,13 @@ def check_limit(db: Session, rights: Visibility, size: int) -> None:
         raise Problem("file_limit", 413)
 
 
-def parse(db: Session, rights: Visibility, data: MarkdownUpload) -> edition.Portable:
+def parse(db: Session, rights: Visibility, data: MarkdownSource) -> edition.Portable:
     folders.destination(db, rights, data, data.folder_id)
-    raw, _ = library.decode(data)
+    raw, _ = (
+        library.decode(data)
+        if isinstance(data, MarkdownUpload)
+        else library.verify_upload(data.format, data.content, data.sha256)
+    )
     check_limit(db, rights, len(raw))
     db.close()
     if not articles.PARSERS.acquire(blocking=False):
@@ -50,7 +70,7 @@ def parse(db: Session, rights: Visibility, data: MarkdownUpload) -> edition.Port
 def create(
     db: Session,
     rights: Visibility,
-    data: MarkdownUpload,
+    data: MarkdownSource,
     portable: edition.Portable,
     key: UUID,
 ) -> articles.ArticleDraft:

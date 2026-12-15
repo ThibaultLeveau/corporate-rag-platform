@@ -74,6 +74,18 @@ def test_reference_distinguishes_inputs_and_required_fields() -> None:
             model = spec["components"]["schemas"][body["$ref"].split("/")[-1]]
             for name in model["properties"]:
                 expected[("body", name)] = name in model.get("required", [])
+        if entry["id"] in {"import_markdown", "upload_illustration"}:
+            form = op["requestBody"]["content"]["multipart/form-data"]["schema"]
+            file = form["properties"]["content"]
+            assert file["minLength"] == 1 and file["format"] == "binary"
+            assert file["maxLength"] == (
+                8388608 if entry["id"] == "import_markdown" else 2097152
+            )
+            assert "content" in form["required"]
+            assert ' -F "content=@' in entry["curl"] and "base64" not in entry["curl"]
+            assert set(form["properties"]) == set(model["properties"])
+            for name in form["properties"]:
+                expected[("form", name)] = name in form["required"]
         fields = entry["inputs"]
         assert len(fields) == len(expected), entry["id"]
         assert {

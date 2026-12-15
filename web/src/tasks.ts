@@ -1873,7 +1873,7 @@ export const fr: Task[] = [
     first:
       "Dans Documents, ouvrez le dossier puis Créer un article. Vérifiez l’audience. Sur la page vierge, choisissez Importer un .md.",
     second:
-      "Utilisez Choisir un fichier Markdown, puis vérifiez le titre et la destination. Sélectionnez Créer le brouillon.",
+      "Utilisez Choisir un fichier Markdown (8 Mio maximum, selon le plafond de l’organisation). Le nom du fichier préremplit le titre. Modifiez-le si nécessaire, vérifiez la destination et sélectionnez Créer le brouillon.",
     caption:
       "Le fichier Permanence Atlas.md est prêt à être importé dans l’équipe API.",
     result:
@@ -1982,10 +1982,10 @@ export const fr: Task[] = [
     first:
       "Dans Créer un article, choisissez l’audience. En mode Éditeur, placez le curseur et collez une image PNG, JPEG ou WebP de 2 Mio au maximum avec Ctrl+V ou ⌘V.",
     second:
-      "Vérifiez le format et la taille. Dans Texte alternatif, expliquez l’information utile en 160 caractères maximum. Cliquez sur Insérer, puis vérifiez la capture dans Aperçu.",
+      "Vérifiez le format et la taille. La limite affichée tient compte du plafond de votre organisation. Dans Texte alternatif, expliquez l’information utile en 160 caractères maximum. Cliquez sur Insérer, puis vérifiez la capture dans Aperçu.",
     caption: "Le format, la taille et la description de la capture avant envoi",
     result:
-      "Échap annule le collage. Sur une page vierge, Insérer crée un brouillon privé. Après publication, la recherche utilise la description de l’image.",
+      "Échap annule le collage. Insérer envoie l’image sans son nom de fichier et crée un brouillon privé sur une page vierge. Après publication, la recherche utilise la description de l’image.",
     fix: "Après une coupure, réessayez Insérer dans le même dialogue. En cas de conflit, comparez les textes avant de recoller. Si le presse-papiers contient plusieurs images, copiez-les une par une.",
   },
   {
@@ -4650,7 +4650,7 @@ export const en: Task[] = [
     first:
       "In Documents, open the folder and choose Create article. Check the audience. On the blank page, choose Import .md.",
     second:
-      "Use Choose Markdown file and check the title and destination. Select Create draft.",
+      "Use Choose Markdown file (up to 8 MiB, subject to your organization’s limit). The title defaults to the filename. Edit it if needed, check the destination and select Create draft.",
     caption: "Atlas on-call.md is ready for import into the API team.",
     result:
       "The private draft opens. Choose Preview to check headings and images. Readers cannot see the draft before publication.",
@@ -4758,10 +4758,10 @@ export const en: Task[] = [
     first:
       "In Create article, choose the audience. In Editor, place the cursor and press Ctrl+V or ⌘V to paste one PNG, JPEG or WebP image up to 2 MiB.",
     second:
-      "Check the format and size. Enter Alternative text describing the key information in up to 160 characters. Select Insert, then check the screenshot in Preview.",
+      "Check the format and size. The limit shown accounts for your organization’s settings. Enter Alternative text describing the key information in up to 160 characters. Select Insert, then check the screenshot in Preview.",
     caption: "Screenshot format, size and description before upload",
     result:
-      "Escape cancels the paste. On a blank page, Insert creates a private draft. After publication, search uses the image description.",
+      "Escape cancels the paste. Insert sends the image without its filename and creates a private draft on a blank page. After publication, search uses the image description.",
     fix: "If disconnected, try Insert again in the same dialog. In a conflict, compare both texts before pasting again. Copy multiple images one at a time.",
   },
   {

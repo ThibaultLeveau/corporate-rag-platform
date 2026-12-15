@@ -6,6 +6,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import datetime
+from functools import cached_property
 from pathlib import Path
 from threading import BoundedSemaphore
 from typing import Annotated, Literal, Self
@@ -82,12 +83,9 @@ class ArticleSource(s.Title, article_assets.Attachments):
     structure: structure.ArticleStructure | None
 
 
-class ArticleImage(s.FilePayload):
+class ImageFields(s.Payload):
     format: Literal["jpg", "jpeg", "png", "webp"]
     sha256: str = Field(pattern=r"^[a-fA-F0-9]{64}$")
-    content: str = Field(
-        min_length=4, max_length=2796204, json_schema_extra={"format": "byte"}
-    )
     revision: int | None = Field(default=None, ge=1, le=2147483647, strict=True)
     alternative: str | None = Field(default=None, min_length=1, max_length=160)
 
@@ -109,6 +107,32 @@ class ArticleImage(s.FilePayload):
         ):
             raise ValueError("invalid_reference")
         return self
+
+
+class ArticleImage(ImageFields, s.FilePayload):
+    content: str = Field(
+        min_length=4, max_length=2796204, json_schema_extra={"format": "byte"}
+    )
+
+    @cached_property
+    def original(self) -> bytes:
+        return library.raw_content(self.content)
+
+
+class ImageFile(ImageFields):
+    content: bytes = Field(
+        strict=True,
+        min_length=1,
+        max_length=edition.IMAGE_BYTES,
+        json_schema_extra={"format": "binary"},
+    )
+
+    @property
+    def original(self) -> bytes:
+        return self.content
+
+
+type ImageSource = ArticleImage | ImageFile
 
 
 class ImageReference(s.Payload):
@@ -372,8 +396,10 @@ def discard(db: Session, rights: Visibility, ident: UUID, revision: int) -> None
     )
 
 
-def normalized(data: ArticleImage) -> bytes:
-    raw, _ = library.decode(data)
+def normalized(data: ImageSource) -> bytes:
+    raw, _ = library.verify_upload(data.format, data.original, data.sha256)
+    if len(raw) > edition.IMAGE_BYTES:
+        raise Problem("too_large", 413)
     if not PARSERS.acquire(blocking=False):
         raise Problem("busy", 503)
     try:

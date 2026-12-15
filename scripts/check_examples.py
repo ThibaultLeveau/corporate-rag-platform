@@ -1499,6 +1499,7 @@ def exercise(folder: Path) -> None:
     env.update(ARTICLE_TEXT=templates[1]["markdown"])
     env.update(
         DRAFT_ID=run("create_draft")["id"],
+        IMAGE_FILE=str(Path(os.environ["FILES_DIR"]) / "notice.png"),
         IMAGE_SHA256=hashlib.sha256(base64.b64decode(env["IMAGE_BASE64"])).hexdigest(),
     )
     assert run("create_draft")["id"] == env["DRAFT_ID"]
