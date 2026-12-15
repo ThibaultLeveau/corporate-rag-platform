@@ -1244,7 +1244,7 @@ export const fr: Task[] = [
     caption:
       "La pièce jointe 2 affiche 15 minutes pour la France et le ticket INC-0427. Le message indique aussi son auteur déclaré et sa date.",
     result:
-      "Deux fichiers peuvent porter le même nom. Le premier concerne la Belgique. L’auteur et la date proviennent du courriel et ne prouvent pas son authenticité.",
+      "Les pièces lisibles sont consultables séparément. Deux fichiers peuvent porter le même nom. Le premier concerne la Belgique. Vérifiez le numéro de la pièce et le ticket avant de reprendre le délai. L’auteur et la date proviennent du courriel et ne prouvent pas son authenticité.",
     fix: "Si Pièces écartées apparaît, ouvrez le détail et demandez une copie lisible. Avant publication, retirez les données privées de l’original, y compris les destinataires cachés, ou choisissez Aperçu seul.",
   },
   {
@@ -4028,7 +4028,7 @@ export const en: Task[] = [
     caption:
       "Attachment 2 shows 15 minutes for France and ticket INC-0427. The message also shows its declared author and date.",
     result:
-      "Two files can share a name. The first is for Belgium. The author and date come from the email and do not prove authenticity.",
+      "Readable attachments can be checked separately. Two files can share a name. The first is for Belgium. Check the attachment number and ticket before using the response time. The author and date come from the email and do not prove authenticity.",
     fix: "If Skipped attachments appears, open the details and ask for a readable copy. Before publishing, remove private data from the original, including blind recipients, or choose Preview only.",
   },
   {

@@ -1,5 +1,7 @@
 # Document acceptance tests
 
+For release requirements, also follow the [twelve V2 checks](v2-en.md).
+
 From a clone containing revision `dd68192247b986197e18221edb157b23ea82455b`, follow the prerequisites in the [README](../../README.md), then run `make install` and `make check`. Use free test ports and a disposable instance. Checks use PostgreSQL, pgvector and deterministic models. Browser tests exercise related workflows in French and English at 390 × 844 and 1440 × 900. Each server test adds direct checks to the corresponding browser workflow.
 
 Help and API paths below are relative to your instance origin. Open them after signing in with the role specified in the guide. Use fictional data only. For each issue record the Git revision, scenario, language, dimensions, HTTP status and correlation ID if available. Keep questions, excerpts and secrets out of the report. Separately check the configured embedding and generation models before an authorized deployment.
@@ -68,7 +70,11 @@ Import Tarifs.xls and open cell B2 in the Atlas sheet. Check 15 %, the service a
 
 ## 8. Read structured publications
 
-Check the DITA topic steps, EPUB chapter order and Outlook message body. Attachments stay out of the index. External links trigger no downloads.
+Check the DITA topic steps, EPUB chapter order and Outlook message body. Readable, approved attachments have their own location in the index. Skipped attachments must supply no excerpts. External links trigger no downloads.
+
+In the [three sample mail files](../../tests/test_mail_parts.py), check line 1 of Délais.txt in attachment 2 of message 1 for EML and MSG, or message 2 for MBOX. The section gives 15 minutes and INC-0427. Reject the first attachment’s 45 minutes and ticket INC-0008 from a different message. Revocation must also block direct access to the section.
+
+`/aide?lang=en#mail-attachment` · `/aide?lang=en#outlook-attachment` · `/aide?lang=en#mailbox-source` · `/docs/api?lang=en#cited_section`
 
 `/aide?lang=en#topic-source` · `/docs/api?lang=en#preview_document` · [Server](../../tests/test_publications.py) · [Browser](../../web/tests/formats.spec.ts)
 
