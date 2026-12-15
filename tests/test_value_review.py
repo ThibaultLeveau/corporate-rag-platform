@@ -22,7 +22,7 @@ def read(words: Sequence[tuple[str, float]], threshold: int = 80) -> list[Chunk]
         f"5\t1\t1\t1\t1\t{i}\t{20 + i}\t30\t20\t20\t{score}\t{word}"
         for i, (word, score) in enumerate(words)
     )
-    job = subprocess.CompletedProcess(["tesseract"], 0, stdout=tsv.encode())
+    job = subprocess.CompletedProcess(["tesseract"], 0, stdout=tsv.encode(), stderr=b"")
     with patch.object(subprocess, "run", return_value=job):
         return list(scans.scan(bitmap, 1, CaptureSettings(threshold=threshold)))
 
