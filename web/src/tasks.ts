@@ -1395,7 +1395,7 @@ export const fr: Task[] = [
     caption:
       "Après la coupure, trois parties du mémo sont enregistrées et le premier fichier est vérifié",
     result:
-      "Après vérification du chemin, de la taille et de l’empreinte, le navigateur envoie uniquement les parties manquantes. Les fichiers déjà traités gardent leur version. Dans Rapport, vérifiez le chemin de chaque fichier. Pour un scan À vérifier, ouvrez Vérifier le texte et comparez la zone avant de valider la version.",
+      "Après vérification du chemin, de la taille et de l’empreinte, le navigateur envoie uniquement les parties manquantes. Les fichiers déjà traités gardent leur version. Dans Rapport, vérifiez le chemin et la version de chaque fichier. Pour distinguer deux homonymes, comparez les dossiers dans l’export JSON. Pour un scan À vérifier, ouvrez Vérifier le texte et comparez la zone avant de valider la version.",
     fix: "Si un fichier a changé, choisissez l’original ou utilisez Annuler les fichiers restants et créez un nouveau lot. Les fichiers restants expirent après 24 h.",
   },
   {
@@ -4163,7 +4163,7 @@ export const en: Task[] = [
     caption:
       "After reconnecting, three parts of the memo are stored and the first file is verified",
     result:
-      "After matching path, size and checksum, the browser sends only missing parts. Previously processed files keep their version. In Report, check the path of each file. For a scan marked In review, open Review text and compare the region before approving the version.",
+      "After matching path, size and checksum, the browser sends only missing parts. Previously processed files keep their version. In Report, check each file’s path and version. For files with the same name, compare folders in the JSON export. For a scan marked In review, open Review text and compare the region before approving the version.",
     fix: "If a file changed, select its original or use Cancel remaining files and create another batch. Pending entries expire after 24 hours.",
   },
   {
