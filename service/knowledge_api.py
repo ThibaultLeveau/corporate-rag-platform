@@ -4,7 +4,8 @@ from uuid import UUID
 
 from fastapi import Body, Depends, Header, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
-from pydantic import Field
+from pydantic import Field, StrictBytes
+from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -28,6 +29,8 @@ from service import (
     document_requests,
     draft_actions,
     draft_comparison,
+    edition,
+    editor_forms,
     embeddings,
     filing,
     folders,
@@ -60,7 +63,7 @@ from service import (
 )
 from service import schemas as s
 from service.api import Db, User, org, router
-from service.blocks import CaptureSettings
+from service.blocks import INLINE_SIZE, CaptureSettings
 from service.db import engine
 from service.errors import Problem
 from service.formats import ARCHIVE_RULES, REFUSED, RULES
@@ -1604,15 +1607,30 @@ def create_draft(
         )
 
 
-@router.post(drafts + "/markdown", status_code=201)
+@router.post(
+    drafts + "/markdown",
+    status_code=201,
+    openapi_extra=editor_forms.contract(article_files.MarkdownFile),
+)
 def import_markdown(
     org_id: UUID,
-    data: article_files.MarkdownUpload,
+    request: Request,
+    body: Annotated[article_files.MarkdownUpload | SkipJsonSchema[StrictBytes], Body()],
     key: Annotated[UUID, Header(alias="Idempotency-Key")],
     db: Db,
     user: User,
 ) -> articles.ArticleDraft:
     identity.limit("draft:" + str(user.id), 30)
+    data = (
+        editor_forms.read(
+            article_files.MarkdownFile,
+            request.headers.get("content-type", ""),
+            body,
+            INLINE_SIZE,
+        )
+        if isinstance(body, bytes)
+        else body
+    )
     imported = article_files.parse(db, visibility(db, org_id, user), data)
     with Session(engine) as write, write.begin():
         return article_files.create(
@@ -2017,16 +2035,31 @@ def discard_draft(
     return s.Done()
 
 
-@router.post(draft + "/images", status_code=201)
+@router.post(
+    draft + "/images",
+    status_code=201,
+    openapi_extra=editor_forms.contract(articles.ImageFile),
+)
 def upload_illustration(
     org_id: UUID,
     draft_id: UUID,
-    data: articles.ArticleImage,
+    transport: Request,
+    body: Annotated[articles.ArticleImage | SkipJsonSchema[StrictBytes], Body()],
     db: Db,
     user: User,
     key: EditorKey = None,
 ) -> articles.ImageReference:
     identity.limit("image:" + str(user.id), 24)
+    data = (
+        editor_forms.read(
+            articles.ImageFile,
+            transport.headers.get("content-type", ""),
+            body,
+            edition.IMAGE_BYTES,
+        )
+        if isinstance(body, bytes)
+        else body
+    )
     request = draft_actions.Illustration(draft_id, data, key)
     if existing := request.replay(db, visibility(db, org_id, user, lock=True)):
         return existing

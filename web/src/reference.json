@@ -5824,6 +5824,48 @@
       },
       {
         "name": "branch_id",
+        "source": "form",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "content",
+        "source": "form",
+        "type": "binary",
+        "required": true
+      },
+      {
+        "name": "folder_id",
+        "source": "form",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "format",
+        "source": "form",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sha256",
+        "source": "form",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "team_id",
+        "source": "form",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "title",
+        "source": "form",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "branch_id",
         "source": "body",
         "type": "uuid | null",
         "required": false
@@ -5878,7 +5920,7 @@
       "502",
       "503"
     ],
-    "curl": "openssl base64 -A -in \"$MARKDOWN_FILE\" | jq -Rsc '{title:\"Support\",team_id:env.TEAM_ID,format:\"md\",sha256:env.MARKDOWN_SHA256,content:.}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/markdown\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/markdown\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --form-string \"title=Support\" --form-string \"team_id=$TEAM_ID\" --form-string \"format=md\" --form-string \"sha256=$MARKDOWN_SHA256\" -F \"content=@$MARKDOWN_FILE;type=application/octet-stream;filename=blob\""
   },
   {
     "id": "export_markdown",
@@ -5992,6 +6034,36 @@
       },
       {
         "name": "alternative",
+        "source": "form",
+        "type": "string | null",
+        "required": false
+      },
+      {
+        "name": "content",
+        "source": "form",
+        "type": "binary",
+        "required": true
+      },
+      {
+        "name": "format",
+        "source": "form",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "form",
+        "type": "integer | null",
+        "required": false
+      },
+      {
+        "name": "sha256",
+        "source": "form",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "alternative",
         "source": "body",
         "type": "string | null",
         "required": false
@@ -6034,7 +6106,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{format:\"png\",content:env.IMAGE_BASE64,sha256:env.IMAGE_SHA256,revision:(env.REVISION|tonumber),alternative:\"Atlas\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/images\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/images\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --form-string \"format=png\" --form-string \"sha256=$IMAGE_SHA256\" --form-string \"revision=$REVISION\" --form-string \"alternative=Atlas\" -F \"content=@$IMAGE_FILE;type=application/octet-stream;filename=blob\""
   },
   {
     "id": "draft_illustration",

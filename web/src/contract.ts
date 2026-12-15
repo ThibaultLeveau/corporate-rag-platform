@@ -8141,6 +8141,28 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["MarkdownUpload"];
+        "multipart/form-data": {
+          /** Branch Id */
+          branch_id?: string | null;
+          /**
+           * Content
+           * Format: binary
+           */
+          content: Blob;
+          /** Folder Id */
+          folder_id?: string | null;
+          /**
+           * Format
+           * @constant
+           */
+          format: "md";
+          /** Sha256 */
+          sha256: string;
+          /** Team Id */
+          team_id?: string | null;
+          /** Title */
+          title: string;
+        };
       };
     };
     responses: {
@@ -9537,6 +9559,24 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["ArticleImage"];
+        "multipart/form-data": {
+          /** Alternative */
+          alternative?: string | null;
+          /**
+           * Content
+           * Format: binary
+           */
+          content: Blob;
+          /**
+           * Format
+           * @enum {string}
+           */
+          format: "jpg" | "jpeg" | "png" | "webp";
+          /** Revision */
+          revision?: number | null;
+          /** Sha256 */
+          sha256: string;
+        };
       };
     };
     responses: {

@@ -6281,10 +6281,10 @@
           }
         },
         "required": [
-          "title",
           "format",
           "sha256",
-          "content"
+          "content",
+          "title"
         ],
         "title": "MarkdownUpload",
         "type": "object"
@@ -13627,6 +13627,86 @@
               "schema": {
                 "$ref": "#/components/schemas/MarkdownUpload"
               }
+            },
+            "multipart/form-data": {
+              "encoding": {
+                "content": {
+                  "contentType": "application/octet-stream"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "branch_id": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Branch Id"
+                  },
+                  "content": {
+                    "format": "binary",
+                    "maxLength": 8388608,
+                    "minLength": 1,
+                    "title": "Content",
+                    "type": "string"
+                  },
+                  "folder_id": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Folder Id"
+                  },
+                  "format": {
+                    "const": "md",
+                    "title": "Format",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "pattern": "^[a-fA-F0-9]{64}$",
+                    "title": "Sha256",
+                    "type": "string"
+                  },
+                  "team_id": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Team Id"
+                  },
+                  "title": {
+                    "maxLength": 96,
+                    "minLength": 1,
+                    "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+                    "title": "Title",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "format",
+                  "sha256",
+                  "content"
+                ],
+                "title": "MarkdownFile",
+                "type": "object"
+              }
             }
           },
           "required": true
@@ -15558,6 +15638,73 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ArticleImage"
+              }
+            },
+            "multipart/form-data": {
+              "encoding": {
+                "content": {
+                  "contentType": "application/octet-stream"
+                }
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "alternative": {
+                    "anyOf": [
+                      {
+                        "maxLength": 160,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Alternative"
+                  },
+                  "content": {
+                    "format": "binary",
+                    "maxLength": 2097152,
+                    "minLength": 1,
+                    "title": "Content",
+                    "type": "string"
+                  },
+                  "format": {
+                    "enum": [
+                      "jpg",
+                      "jpeg",
+                      "png",
+                      "webp"
+                    ],
+                    "title": "Format",
+                    "type": "string"
+                  },
+                  "revision": {
+                    "anyOf": [
+                      {
+                        "maximum": 2147483647,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Revision"
+                  },
+                  "sha256": {
+                    "pattern": "^[a-fA-F0-9]{64}$",
+                    "title": "Sha256",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "format",
+                  "sha256",
+                  "content"
+                ],
+                "title": "ImageFile",
+                "type": "object"
               }
             }
           },

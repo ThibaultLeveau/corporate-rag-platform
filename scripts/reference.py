@@ -697,7 +697,7 @@ operations = {
         "contributor",
         "Créer un brouillon depuis un fichier Markdown autonome",
         "Start a draft from a standalone Markdown file",
-        '{title:"Support",team_id:env.TEAM_ID,format:"md",sha256:env.MARKDOWN_SHA256,content:.}',
+        "multipart/form-data",
     ),
     "export_markdown": (
         "contributor",
@@ -715,7 +715,7 @@ operations = {
         "contributor",
         "Nettoyer une image et obtenir sa référence Markdown pour cette révision",
         "Normalize an image and obtain its Markdown reference for this revision",
-        '{format:"png",content:env.IMAGE_BASE64,sha256:env.IMAGE_SHA256,revision:(env.REVISION|tonumber),alternative:"Atlas"}',
+        "multipart/form-data",
     ),
     "draft_illustration": (
         "contributor",
@@ -1013,6 +1013,17 @@ def inputs(op: dict[str, Any], schemas: dict[str, Any]) -> list[dict[str, object
                 }
             )
             return parameters
+        if "multipart/form-data" in media:
+            form = media["multipart/form-data"]["schema"]
+            for name, schema in form["properties"].items():
+                parameters.append(
+                    {
+                        "name": name,
+                        "source": "form",
+                        "type": input_type(schema, schemas),
+                        "required": name in form["required"],
+                    }
+                )
         body = media["application/json"]["schema"]
         shape = schemas[body["$ref"].rsplit("/", 1)[1]]
         required = set(shape.get("required", []))
@@ -1199,11 +1210,16 @@ def generate() -> None:
                 + " --json @-"
             )
         elif action == "import_markdown":
-            command = (
-                'openssl base64 -A -in "$MARKDOWN_FILE" | '
-                + f"jq -Rsc '{body}' | "
-                + command
-                + " --json @-"
+            command += (
+                ' --form-string "title=Support" --form-string "team_id=$TEAM_ID"'
+                ' --form-string "format=md" --form-string "sha256=$MARKDOWN_SHA256"'
+                ' -F "content=@$MARKDOWN_FILE;type=application/octet-stream;filename=blob"'
+            )
+        elif action == "upload_illustration":
+            command += (
+                ' --form-string "format=png" --form-string "sha256=$IMAGE_SHA256"'
+                ' --form-string "revision=$REVISION" --form-string "alternative=Atlas"'
+                ' -F "content=@$IMAGE_FILE;type=application/octet-stream;filename=blob"'
             )
         elif body:
             command = f"jq -nc '{body}' | " + command + " --json @-"
