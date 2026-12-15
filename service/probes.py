@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import directory, library, retrieval
+from service import directory, dispatch, library, retrieval
 from service import schemas as s
 from service.db import engine
 from service.errors import Problem
@@ -161,15 +161,19 @@ class Job(BaseModel):
 
 def claim() -> Job | None:
     with engine.begin() as conn:
+        turn = dispatch.reserve(conn, "check")
+        if not turn:
+            return None
         row = (
             conn.execute(
                 text("""WITH next AS (
-          SELECT org_id,id FROM search_checks WHERE state IN ('pending','running') AND available<=now()
+          SELECT org_id,id FROM search_checks WHERE org_id=:org AND state IN ('pending','running') AND available<=now()
           ORDER BY available FOR UPDATE SKIP LOCKED LIMIT 1)
           UPDATE search_checks c SET state='running',lease=gen_random_uuid(),attempts=attempts+1,
             available=clock_timestamp()+interval '90 seconds' FROM next
           WHERE (c.org_id,c.id)=(next.org_id,next.id)
-          RETURNING c.org_id AS org,c.user_id AS "user",c.id,c.lease,c.attempts""")
+          RETURNING c.org_id AS org,c.user_id AS "user",c.id,c.lease,c.attempts"""),
+                {"org": turn.org},
             )
             .mappings()
             .one_or_none()

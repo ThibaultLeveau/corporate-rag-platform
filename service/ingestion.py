@@ -3,8 +3,13 @@
 import hashlib
 import json
 import logging
+import os
 import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
+from threading import Event
 from uuid import uuid4
 
 from pydantic import TypeAdapter
@@ -18,6 +23,7 @@ from service import (
     checkpoints,
     diagnostics,
     directory,
+    dispatch,
     dita_links,
     dita_references,
     edition,
@@ -56,29 +62,20 @@ log = logging.getLogger("worker")
 DEFAULT_POLICY = CaptureSettings()
 
 
-def claim() -> Job | None:
-    # Prefer the least occupied tenant, then its oldest turn. A 30-second
-    # head start for small originals cannot indefinitely delay a larger one.
+def claim(*, short: bool | None = None) -> Job | None:
     with engine.begin() as conn:
+        turn = dispatch.reserve(conn, "version", short=short)
+        if not turn:
+            return None
         row = (
             conn.execute(
-                text("""
-        WITH candidate AS (
-          SELECT o.id FROM organizations o
-          WHERE EXISTS(SELECT FROM versions q WHERE q.org_id=o.id
-              AND q.state IN ('pending','indexing') AND q.available<=now())
-          ORDER BY (SELECT count(*) FROM versions active WHERE active.org_id=o.id
-              AND active.state='indexing' AND active.available>now()),
-              o.last_dispatch NULLS FIRST,o.id
-          FOR NO KEY UPDATE OF o SKIP LOCKED LIMIT 1
-        ), turn AS (
-          UPDATE organizations SET last_dispatch=clock_timestamp()
-          FROM candidate WHERE organizations.id=candidate.id RETURNING organizations.id
-        ), next AS (
-          SELECT org_id,document_id,number FROM versions q JOIN turn ON turn.id=q.org_id
-          WHERE state IN ('pending','indexing') AND available<=now()
-          ORDER BY available - CASE WHEN size<=1048576 THEN interval '30 seconds' ELSE interval '0' END,
-                   available,document_id,number FOR UPDATE OF q SKIP LOCKED LIMIT 1)
+                text(f"""
+        WITH next AS (
+          SELECT org_id,document_id,number FROM versions q
+          WHERE q.org_id=:org AND q.state IN ('pending','indexing') AND q.available<=now()
+            AND {dispatch.SHORT}=:short
+          ORDER BY {dispatch.PRIORITY},q.available,q.document_id,q.number
+          FOR UPDATE OF q SKIP LOCKED LIMIT 1)
         UPDATE versions v SET lease=gen_random_uuid(),processing_id=gen_random_uuid(),
           wait_ms=greatest(0,round(extract(epoch from clock_timestamp()-v.available)*1000)::bigint),
           state='indexing',extraction_reused=false,embedding_progress=NULL,
@@ -88,7 +85,8 @@ def claim() -> Job | None:
                   CASE WHEN EXISTS (SELECT FROM documents d WHERE d.org_id=v.org_id AND d.id=v.document_id AND d.article)
                        THEN 'article' ELSE v.format END AS format,v.storage,v.author,v.attempts,
                   v.size,v.sha256
-        """)
+        """),
+                {"org": turn.org, "short": turn.short},
             )
             .mappings()
             .one_or_none()
@@ -883,10 +881,10 @@ def purge() -> bool:
         return bool(keys)
 
 
-def process(*, attachments: bool = True) -> bool:
-    job = claim()
+def process(*, attachments: bool = True, short: bool | None = None) -> bool:
+    job = claim(short=short)
     if not job:
-        return attachments and attachment_jobs.process()
+        return attachments and not short and attachment_jobs.process()
     try:
         outcome = ingest_version(job)
     except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary
@@ -917,25 +915,69 @@ def process(*, attachments: bool = True) -> bool:
     return True
 
 
-def run() -> None:
-    logging.basicConfig(level=logging.INFO)
-    while True:
+def serve(
+    tasks: tuple[Callable[[], bool], ...],
+    stop: Event,
+    progress: list[float],
+    slot: int,
+) -> None:
+    cursor = slot % len(tasks)
+    while not stop.is_set():
         try:
-            purge()
-            migrating = index_changes.process()
-            checked = probes.process()
-            attachment = attachment_jobs.process()
-            if (
-                not process(attachments=False)
-                and not migrating
-                and not checked
-                and not attachment
-            ):
-                time.sleep(0.5)
-            Path("/tmp/heartbeat").touch()
-        except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary
+            for _ in tasks:
+                task = tasks[cursor]
+                cursor = (cursor + 1) % len(tasks)
+                if task():
+                    break
+            else:
+                stop.wait(0.5)
+            progress[slot] = time.time()
+        except Exception as exc:  # noqa: BLE001 - never include the failed payload
             log.error("worker failure=%s", type(exc).__name__)
-            time.sleep(2)
+            stop.wait(2)
+
+
+def heartbeat_at(path: Path, progress: list[float]) -> None:
+    # A healthy idle lane must not mask a stalled reader. Preserve the
+    # existing 180-second Compose health check, using the oldest pulse.
+    oldest = min(progress)
+    if not path.exists():
+        path.touch()
+    os.utime(path, (oldest, oldest))
+
+
+def run(*, stop: Event | None = None, heartbeat: Path = Path("/tmp/heartbeat")) -> None:
+    logging.basicConfig(level=logging.INFO)
+    stop = stop or Event()
+    normal: tuple[Callable[[], bool], ...] = (
+        index_changes.process,
+        probes.process,
+        attachment_jobs.process,
+        partial(process, attachments=False, short=False),
+    )
+    small: tuple[Callable[[], bool], ...] = (
+        partial(process, attachments=False, short=True),
+    )
+    lanes = (normal, normal, small)
+    progress = [time.time()] * len(lanes)
+    with ThreadPoolExecutor(max_workers=len(lanes)) as workers:
+        try:
+            jobs = [
+                workers.submit(serve, tasks, stop, progress, i)
+                for i, tasks in enumerate(lanes)
+            ]
+            while not stop.is_set():
+                if any(job.done() for job in jobs) and not stop.is_set():
+                    raise RuntimeError("Processing thread stopped")
+                try:
+                    purge()
+                    heartbeat_at(heartbeat, progress)
+                    stop.wait(0.5)
+                except Exception as exc:  # noqa: BLE001 - worker maintenance boundary
+                    log.error("worker failure=%s", type(exc).__name__)
+                    stop.wait(2)
+        finally:
+            stop.set()
 
 
 if __name__ == "__main__":

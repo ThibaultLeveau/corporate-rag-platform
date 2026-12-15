@@ -60,6 +60,30 @@ def wait_for_ocr(worker: str, doc: UUID) -> None:
     raise TimeoutError("No active OCR observed after the first page")
 
 
+def wait_for_all_readers(worker: str) -> None:
+    # A short publication now runs independently. Observe the oldest lane's
+    # pulse after the mutation, using the worker clock for both timestamps.
+    subprocess.run(
+        [
+            "docker",
+            "exec",
+            worker,
+            "python",
+            "-c",
+            """import os,time
+after=time.time()
+deadline=time.monotonic()+65
+while os.stat('/tmp/heartbeat').st_mtime<=after:
+    if time.monotonic()>deadline:
+        raise TimeoutError('No fresh processing heartbeat')
+    time.sleep(0.1)
+""",
+        ],
+        check=True,
+        timeout=70,
+    )
+
+
 def publish(client: httpx2.Client, org: str, team: UUID, title: str) -> s.Document:
     data = {"title": title, "team_id": str(team), **file(b"Existing support hours")}
     result = s.Document.model_validate(
@@ -134,8 +158,7 @@ def verify(
             == "Existing support hours"
         )
 
-    # A fresh job completing on the same single worker is a barrier after
-    # the current page. For the long scan it also checks cooperative yield.
+    # The reserved slot can complete a text while a page is still running.
     network = next(
         t.id
         for t in s.Access.model_validate(
@@ -143,8 +166,15 @@ def verify(
         ).teams
         if t.name == "Réseau"
     )
+    submitted = time.monotonic()
     small = publish(owner, org, network, "Short " + action)
     wait_for_publication(owner, f"{org}/documents/{small.id}", 1)
+    print(
+        "Short publication ms",
+        action,
+        round((time.monotonic() - submitted) * 1000),
+        flush=True,
+    )
     if action == "reindex":
         assert author.get(path).raise_for_status().json()["published"] == 1
         wait_for_publication(author, path, 2)
@@ -158,6 +188,7 @@ def verify(
             for p in author.get(path + "/passages").raise_for_status().json()
         )
     else:
+        wait_for_all_readers(worker)
         assert_absent(author, path)
     with engine.connect() as conn:
         params = {"doc": item.id, "org": org.split("/")[-1]}

@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import embeddings, providers, windows
+from service import dispatch, embeddings, providers, windows
 from service import schemas as s
 from service.db import engine
 from service.errors import Problem
@@ -143,15 +143,19 @@ class Job(BaseModel):
 
 def claim() -> Job | None:
     with engine.begin() as conn:
+        turn = dispatch.reserve(conn, "index")
+        if not turn:
+            return None
         row = (
             conn.execute(
                 text("""WITH next AS (
-            SELECT org_id FROM embedding_jobs WHERE state<>'failed' AND available<=now()
+            SELECT org_id FROM embedding_jobs WHERE org_id=:org AND state<>'failed' AND available<=now()
             ORDER BY available FOR UPDATE SKIP LOCKED LIMIT 1)
             UPDATE embedding_jobs j SET lease=gen_random_uuid(),attempts=attempts+1,
             available=clock_timestamp()+interval '90 seconds',state='indexing' FROM next
             WHERE next.org_id=j.org_id RETURNING j.org_id AS org,lease,model,provider,profile,attempts,dimensions
-        """)
+        """),
+                {"org": turn.org},
             )
             .mappings()
             .one_or_none()
