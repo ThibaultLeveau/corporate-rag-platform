@@ -856,6 +856,84 @@ curl -fsS --max-time 10 http://127.0.0.1:18427/api/v1/health
 
 After recovery, check the revision and counts for accounts, memberships, documents and passages. Compare file sizes and digests. Sign in again as an authorized user and open the conversation, citation and file. With a second account outside the team, verify that the title is hidden and the same URLs return 404. `make test` runs this drill using two disposable projects and deterministic models. If a check fails, keep the copy isolated and start again from a verified backup.
 
+<!-- recovery-steps -->
+## Recover from an incident
+
+On the private host, identify the Compose project, revision, volumes and UTC time before intervening. Compare counts a few minutes apart. Operator privileges do not justify opening source text. Retain only codes, timestamps and correlation IDs. Never copy environment variables or HTTP headers. Suspend writes if the target is uncertain.
+
+On a test workstation, run `make check-incidents` after `make install` using loopback ports 55484 and 18521. It runs migrations both ways on fictional data, recovery tests, a Tesseract exercise and a worker restart. The same checks also run in `make check`, along with full restoration to fresh volumes. Only inject failures or simulate clock changes in tests.
+
+### 1. Stalled queue
+
+Run this read-only query on the affected project. A missing row means that queue has no work in the selected states. `waiting` counts jobs still pending more than three minutes after becoming eligible. `overdue` counts previously claimed jobs whose leases have expired. Human reviews and deferred retries are not stalled jobs.
+
+```sql
+WITH work AS (
+  SELECT 'versions' AS source, state, available FROM versions
+   WHERE state IN ('pending','indexing')
+  UNION ALL SELECT 'attachments', state, available FROM article_attachments
+   WHERE state IN ('pending','checking')
+  UNION ALL SELECT 'indexes', state, available FROM embedding_jobs
+   WHERE state IN ('pending','indexing')
+  UNION ALL SELECT 'checks', state, available FROM search_checks
+   WHERE state IN ('pending','running')
+)
+SELECT source,
+       count(*) FILTER (WHERE state='pending'
+         AND available < now()-interval '3 minutes') AS waiting,
+       count(*) FILTER (WHERE state<>'pending'
+         AND available <= now()) AS overdue
+FROM work GROUP BY source ORDER BY source;
+```
+
+1. Check `docker compose ps -a`. If the queue is growing, compare free space, PostgreSQL health, provider limits and counter changes. In the worker check the latest heartbeat with `stat /tmp/heartbeat`. Health requires the oldest of the three processing lanes to have reported within 180 seconds.
+2. Resolve the cause. If the service is stopped, run `docker compose start worker`. If the process still makes no progress, restart only the worker of the verified project. Avoid repeated restarts.
+3. Check that the queue shrinks and a short fictional text reaches publication just once in a test organization. If the counters stall, suspend new imports. Reproduce with `tests/test_incident_recovery.py`.
+
+### 2. Expired lease
+
+1. Locate the queue with a rising `overdue` count and verify database time with `SELECT clock_timestamp()`. A version lease lasts three minutes, a check or reindexing lease 90 seconds. Valid work can renew the lease.
+2. Let a healthy worker reclaim the job. Leave leases, dates and published versions untouched in SQL. Track the new attempt ID. After three failures, address the cause first.
+3. In `tests.import_drill`, a worker stops after OCR before publication. Verify a single version, unique positions and identical original bytes after recovery. If a late result becomes visible, suspend writes and retain the backup for diagnosis.
+
+### 3. Low disk space
+
+1. Compare available bytes and inodes on the database volume, file volume and temporary storage. Check host capacity as well. A publication failure with `interrupted` warrants this check but does not establish a storage problem by itself.
+
+```sh
+docker compose exec -T worker df -h /private-files /tmp
+docker compose exec -T worker df -i /private-files /tmp
+docker compose exec -T db sh -c 'df -h "$PGDATA" && df -i "$PGDATA"'
+```
+
+2. Suspend uploads before space runs out. Allow for new versions, intermediate files, expanded archives, indexes and PostgreSQL logs. Extend the affected volume or restore onto adequate storage. Never remove originals, tracked temporary files or database logs by hand.
+3. After recovery, check digests, the previous publication and the purge queue. Retry the same version if diagnostics allow. `tests/test_incident_recovery.py` simulates `ENOSPC` while syncing the file and then the directory after rename. Verify that the new source stays hidden until commit, the old one remains readable and the final file matches the received bytes.
+
+### 4. Missing OCR language
+
+1. Compare the organization policy, recognized languages and page statuses. Distinguish `ocr_missing` from explicit `ocr_disabled`. Check `/usr/bin/tesseract --list-langs` in both services as described in the recognition chapter.
+2. Restore images containing both languages, then restart the service and retry the affected version. Keep the confidence threshold unchanged.
+3. Compare the digits in the region to the original. `tests/ocr_checks.py` omits French from the temporary test directory only, requires rejection even when the engine exits successfully and then verifies the “15 minutes” region.
+
+### 5. Embedding provider unavailable
+
+1. Distinguish `embedding_missing`, `embedding_failed` and `rate_limit`. Check network, certificate and approved model. The owner tests a dedicated connection in settings. Check the platform service separately. Never copy a key or silently switch providers.
+2. Allow automatic retries and wait a minute for a local limit. For a failed version check its number, saved extraction and retained inputs. Select **Retry** once the cause is resolved. Checkpoints must match the version and profile and be under 24 hours old.
+3. Verify the citation and published version. `tests/test_checkpoints.py` verifies text reuse and `tests/test_provider_budgets.py` checks recovery of four inputs out of twenty. For an incompatible profile follow the next procedure.
+
+### 6. Interrupted reindexing
+
+1. In settings check the active model and job state. Online, let the worker reclaim an expired lease. If the job failed, verify owner privileges and the target model before requesting reindexing again. Cancellation invalidates pending results.
+2. Offline, keep writes suspended and check `SELECT model FROM embedding_choice WHERE singleton`. If cutover has already succeeded, avoid repeating it. Otherwise resolve the cause and repeat the command in the embedding chapter. Never manually activate staged vectors.
+3. Compare the same saved question and citation before and after. Confirm that another organization remains unchanged. Keep the service closed if profiles are mixed. `tests/test_providers.py`, `tests/test_processing_deadlines.py` and `tests/test_offline_index.py` exercise both modes.
+
+### 7. Return to the previous version
+
+1. For a document, the contributor compares versions and restores the required source. Expect a new version. Check its location and denials on old links. `tests.recovery` verifies restoration of the first version as the third.
+2. For the application, freeze writes, stop the API and workers and retain a paired backup of the current state. Verify the revision with `SELECT version_num FROM alembic_version`. From 0088 to 0087 the loss covers the three attempt metrics. If acceptable and no other migrations intervene, run `alembic downgrade 0087` with the 0088 image, check the revision and reinstate both 0087 images. `tests.upgrade` checks identifiers and digests on this downgrade.
+3. If the migration refuses or data is incompatible, never force it. Restore the verified volume pair and matching images into a fresh private project following the backup chapter. Identify writes since the backup and revocations to reapply before reopening.
+4. Verify API and worker health, digests, search, citation, out-of-team denial and termination of old sessions after restoring. Run `make check` on the test stack for full restoration. Keep the copy isolated on any discrepancy.
+
 <!-- incident -->
 ## Checks and incidents
 

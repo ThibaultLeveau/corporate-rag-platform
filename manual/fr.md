@@ -856,6 +856,84 @@ curl -fsS --max-time 10 http://127.0.0.1:18427/api/v1/health
 
 Après restauration, contrôler la révision, le nombre de comptes, les appartenances, les documents et les passages. Comparer les tailles et empreintes des fichiers. Reconnecter un compte autorisé, ouvrir sa conversation, sa citation puis le fichier. Avec un autre compte exclu de l’équipe, vérifier l’absence de titre et le refus 404 sur les mêmes URL. `make test` reproduit cet exercice avec deux projets jetables et des modèles déterministes. Si un contrôle échoue, garder la copie isolée et reprendre depuis une sauvegarde vérifiée.
 
+<!-- recovery-steps -->
+## Reprendre après un incident
+
+Sur la machine privée, identifier le projet Compose, la révision, les volumes et l’heure UTC avant d’intervenir. Comparer les compteurs à quelques minutes d’intervalle. Les droits d’exploitation ne justifient pas de lire les textes. Conserver uniquement les codes, heures et identifiants de corrélation. Ne jamais copier les variables d’environnement ni les en-têtes HTTP. En cas de doute sur la cible, suspendre toute écriture.
+
+Sur un poste de test, `make check-incidents` après `make install` utilise les ports de boucle locale 55484 et 18521. Il exécute les migrations aller et retour sur données fictives, les tests de reprise, un essai Tesseract et un redémarrage du worker. Les contrôles correspondants tournent aussi dans `make check`, avec restauration complète sur volumes vierges. Les injections de panne et changements d’heure simulés sont réservés aux tests.
+
+### 1. File bloquée
+
+Exécuter la requête en lecture seule sur le projet concerné. Une ligne absente signifie que cette file ne contient aucun travail dans ces états. `waiting` compte les travaux disponibles depuis plus de trois minutes qui restent en attente. `overdue` compte ceux qu’un traitement a déjà pris mais dont le bail a expiré. Les revues humaines et les reprises encore différées ne sont pas des blocages.
+
+```sql
+WITH work AS (
+  SELECT 'versions' AS source, state, available FROM versions
+   WHERE state IN ('pending','indexing')
+  UNION ALL SELECT 'attachments', state, available FROM article_attachments
+   WHERE state IN ('pending','checking')
+  UNION ALL SELECT 'indexes', state, available FROM embedding_jobs
+   WHERE state IN ('pending','indexing')
+  UNION ALL SELECT 'checks', state, available FROM search_checks
+   WHERE state IN ('pending','running')
+)
+SELECT source,
+       count(*) FILTER (WHERE state='pending'
+         AND available < now()-interval '3 minutes') AS waiting,
+       count(*) FILTER (WHERE state<>'pending'
+         AND available <= now()) AS overdue
+FROM work GROUP BY source ORDER BY source;
+```
+
+1. Vérifier `docker compose ps -a`. Si la file grossit, comparer l’espace disponible, l’état de PostgreSQL, les limites du fournisseur et la progression des compteurs. Vérifier depuis le worker les dernières pulsations avec `stat /tmp/heartbeat`. Le contrôle de santé exige moins de 180 secondes depuis la plus ancienne pulsation des trois traitements.
+2. Corriger la cause. Si le service est arrêté, lancer `docker compose start worker`. Si le processus reste sans progression après correction, redémarrer uniquement le worker du projet vérifié. Éviter les redémarrages en série.
+3. Vérifier que la file décroît et qu’un petit texte fictif atteint la publication une seule fois dans une organisation de test. Si les compteurs stagnent, suspendre les nouveaux imports. Reproduire avec `tests/test_incident_recovery.py`.
+
+### 2. Bail expiré
+
+1. Repérer la file dont `overdue` progresse et vérifier l’heure de la base avec `SELECT clock_timestamp()`. Un bail de version dure trois minutes, un contrôle ou une réindexation 90 secondes. Une opération valide peut renouveler son bail.
+2. Laisser un worker sain reprendre le travail. Ne pas modifier le bail, les dates ni la version publiée en SQL. Suivre l’identifiant du nouvel essai. Après trois échecs, traiter d’abord la cause.
+3. Dans `tests.import_drill`, un worker s’arrête après OCR avant la publication. Vérifier une seule version, des positions uniques et le même original après reprise. Si un résultat tardif est visible, suspendre les écritures et conserver la sauvegarde pour diagnostic.
+
+### 3. Espace disque insuffisant
+
+1. Comparer les octets et les inodes disponibles sur les volumes de la base et des fichiers ainsi que sur les espaces temporaires. Vérifier aussi le disque hôte. Un échec `interrupted` en publication justifie ce contrôle sans établir à lui seul un manque d’espace.
+
+```sh
+docker compose exec -T worker df -h /private-files /tmp
+docker compose exec -T worker df -i /private-files /tmp
+docker compose exec -T db sh -c 'df -h "$PGDATA" && df -i "$PGDATA"'
+```
+
+2. Suspendre les dépôts avant épuisement. Réserver la place des nouvelles versions, fichiers intermédiaires, archives ouvertes, index et journaux PostgreSQL. Étendre le volume concerné ou restaurer sur un stockage dimensionné. Ne supprimer ni original, ni fichier temporaire suivi, ni journal de la base à la main.
+3. Après rétablissement, vérifier les empreintes, la publication précédente et la file de purge. Relancer la même version si le diagnostic le permet. `tests/test_incident_recovery.py` simule `ENOSPC` à la synchronisation du fichier puis du dossier après renommage. Vérifier que la nouvelle source reste inaccessible avant validation, que l’ancienne reste lisible et que le fichier final correspond aux octets reçus.
+
+### 4. Langue OCR absente
+
+1. Comparer la politique de l’organisation, les langues reconnues et le statut des pages. Une erreur `ocr_missing` diffère de la désactivation explicite `ocr_disabled`. Vérifier `/usr/bin/tesseract --list-langs` dans les deux services comme indiqué au chapitre sur la reconnaissance.
+2. Rétablir les images avec les deux langues, puis relancer le service et la version concernée. Ne pas abaisser le seuil de confiance.
+3. Vérifier que la zone contient les chiffres de l’original. `tests/ocr_checks.py` retire le français du seul répertoire temporaire d’essai, exige le refus même en cas de sortie réussie du moteur, puis vérifie la zone « 15 minutes ».
+
+### 5. Fournisseur d’embeddings indisponible
+
+1. Distinguer `embedding_missing`, `embedding_failed` et `rate_limit`. Vérifier réseau, certificat et modèle approuvé. Le responsable teste sa connexion dédiée dans les paramètres. Contrôler séparément le service de plateforme. Ne jamais copier une clé ni basculer implicitement vers un autre fournisseur.
+2. Respecter les reprises automatiques et attendre une minute en cas de limite locale. Pour une version en échec, vérifier son numéro, la présence de l’extraction et les entrées conservées. Utiliser **Réessayer** après correction. Les points de reprise doivent correspondre à la version et au profil et dater de moins de 24 heures.
+3. Vérifier la citation et la version publiée. `tests/test_checkpoints.py` contrôle la conservation du texte et `tests/test_provider_budgets.py` la reprise de quatre entrées sur vingt. En cas de profil incompatible, passer à la procédure suivante.
+
+### 6. Réindexation interrompue
+
+1. Dans les paramètres, relever le modèle actif et l’état du travail. En ligne, laisser le worker reprendre le bail expiré. Si le travail est en échec, vérifier les droits du responsable et le modèle cible avant de demander à nouveau la réindexation. Une annulation invalide les résultats en attente.
+2. Hors ligne, maintenir les écritures suspendues et vérifier `SELECT model FROM embedding_choice WHERE singleton`. Si la bascule a déjà réussi, ne pas la répéter. Sinon, corriger la cause et relancer la commande du chapitre sur les embeddings. Ne jamais activer manuellement des vecteurs intermédiaires.
+3. Contrôler la même question témoin et sa citation avant et après. Vérifier une autre organisation inchangée. Un mélange de profils impose de garder le service fermé. `tests/test_providers.py`, `tests/test_processing_deadlines.py` et `tests/test_offline_index.py` vérifient les deux modes.
+
+### 7. Retour à la version précédente
+
+1. Pour un document, le contributeur compare les versions puis restaure la source voulue. Une nouvelle version doit être créée. Contrôler son repère et les refus sur les anciens liens. `tests.recovery` vérifie la restauration de la première version en troisième position.
+2. Pour l’application, bloquer les écritures, arrêter l’API et les workers et conserver une copie appariée de l’état actuel. Vérifier la révision avec `SELECT version_num FROM alembic_version`. Pour passer de 0088 à 0087, la perte concerne les trois mesures d’essai. Si elle est acceptée et qu’aucune autre migration ne s’interpose, utiliser l’image 0088 pour exécuter `alembic downgrade 0087`, vérifier la révision puis remettre les deux images 0087. `tests.upgrade` vérifie les identifiants et les empreintes sur ce retour.
+3. Si la migration refuse ou si les données ne sont pas compatibles, ne pas forcer. Restaurer les deux volumes vérifiés et les images correspondantes dans un projet privé neuf selon le chapitre de sauvegarde. Identifier les écritures postérieures à la sauvegarde et les révocations à réappliquer avant de rouvrir.
+4. Vérifier la santé de l’API et du worker, les empreintes, la recherche, la citation, le compte hors équipe et la clôture des anciennes sessions après restauration. Pour la restauration complète, lancer `make check` sur la pile de test. Toute divergence impose de garder la copie isolée.
+
 <!-- incident -->
 ## Contrôles et incidents
 
