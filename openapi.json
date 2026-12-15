@@ -20298,6 +20298,30 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "Repeat for up to 50 distinct items in the current library view, including pending items or editable archives. Mutually exclusive with document_ids. Any missing or filtered item returns 404 for the whole selection before pagination. This parameter does not grant access to chat or to group actions.",
+            "in": "query",
+            "name": "batch_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Repeat for up to 50 distinct items in the current library view, including pending items or editable archives. Mutually exclusive with document_ids. Any missing or filtered item returns 404 for the whole selection before pagination. This parameter does not grant access to chat or to group actions.",
+              "title": "Batch Ids"
+            }
           }
         ],
         "responses": {

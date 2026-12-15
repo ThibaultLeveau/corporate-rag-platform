@@ -48,6 +48,28 @@ class Filters(s.Selection):
             raise ValueError("Invalid date interval")
 
 
+class DocumentFilters(Filters):
+    batch_ids: list[UUID] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=s.MAX_SELECTION,
+        description=(
+            "Repeat for up to 50 distinct items in the current library view, including "
+            "pending items or editable archives. Mutually exclusive with document_ids. "
+            "Any missing or filtered item returns 404 for the whole selection before pagination. "
+            "This parameter does not grant access to chat or to group actions."
+        ),
+    )
+
+    def model_post_init(self, context: object) -> None:
+        super().model_post_init(context)
+        if self.batch_ids is not None:
+            if self.document_ids is not None:
+                raise ValueError("Choose one selection")
+            if len(set(self.batch_ids)) != len(self.batch_ids):
+                raise ValueError("Duplicate document")
+
+
 class FacetFilters(Filters):
     facet: Literal["tag", "language", "author", "steward", "file_type"]
     match: Term = ""
@@ -159,12 +181,19 @@ def source(
     return " AND ".join(clauses), params
 
 
-def documents(db: Session, rights: Visibility, f: Filters) -> s.Library:
+def documents(db: Session, rights: Visibility, f: DocumentFilters) -> s.Library:
     roster = (
         maintenance.contributors(db, rights.org) if f.author_id or f.steward_id else {}
     )
     sql, params = source(db, rights, f, roster)
+    if f.batch_ids is not None:
+        # Keep the publication-only rule for document_ids. For management,
+        # intersect the full catalogue view, including archive edit rights,
+        # with the requested rows before counting, ordering or limiting.
+        params["selected_docs"] = f.batch_ids
     total = db.scalar(text("SELECT count(*)" + sql), params)
+    if f.batch_ids is not None and total != len(f.batch_ids):
+        raise Problem()
     rows = db.execute(
         text(
             "SELECT "
@@ -186,6 +215,11 @@ def documents(db: Session, rights: Visibility, f: Filters) -> s.Library:
                 number=doc.published, format=fmt, created=created
             )
         result.items.append(doc)
+    if f.batch_ids is not None and len(result.items) != len(
+        f.batch_ids[f.offset : f.offset + f.limit]
+    ):
+        # A deadline can pass between the two statements.
+        raise Problem()
     return result
 
 

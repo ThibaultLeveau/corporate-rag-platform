@@ -4087,6 +4087,12 @@
         "source": "query",
         "type": "integer",
         "required": false
+      },
+      {
+        "name": "batch_ids",
+        "source": "query",
+        "type": "uuid[] | null",
+        "required": false
       }
     ],
     "errors": [
@@ -4102,7 +4108,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&recursive=true&tag=support\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents?batch_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&recursive=true&tag=support&limit=50\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "upload_document",

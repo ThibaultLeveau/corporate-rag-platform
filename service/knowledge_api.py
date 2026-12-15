@@ -725,7 +725,10 @@ def forget_import(org_id: UUID, batch_id: UUID, db: Db, user: User) -> s.Done:
 
 @router.get(docs, dependencies=[Depends(unique_scope)])
 def list_documents(
-    org_id: UUID, db: Db, user: User, filters: Annotated[catalogue.Filters, Query()]
+    org_id: UUID,
+    db: Db,
+    user: User,
+    filters: Annotated[catalogue.DocumentFilters, Query()],
 ) -> s.Library:
     return catalogue.documents(db, visibility(db, org_id, user, lock=True), filters)
 

@@ -1107,7 +1107,7 @@ def generate() -> None:
         if action == "list_imports":
             url += "?status=receiving&limit=20&offset=0"
         if action == "list_documents":
-            url += "?published_only=true&document_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&recursive=true&tag=support"
+            url += "?batch_ids=$DOCUMENT_ID&folder_id=$FOLDER_ID&recursive=true&tag=support&limit=50"
         if action == "list_facets":
             url += "?facet=author&folder_id=$FOLDER_ID&recursive=true&query=minutes&file_type=txt&language=fr&limit=20"
         if action == "list_search_checks":
