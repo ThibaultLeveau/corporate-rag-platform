@@ -488,16 +488,12 @@ def test_model_snapshot_truncation_is_disabled(
     tokenizer.enable_truncation(max_length=128)
     tokenizer.save(str(tmp_path / "tokenizer.json"))
     monkeypatch.setattr(embeddings, "DIRECTORY", tmp_path)
-    windows.tokenizer.cache_clear()
-    try:
-        phrase = ("REF-DOC-2026-001, " * 29) + "P1 : 15 minutes."
-        actual = windows.tokenizer()
-        assert len(actual.encode(phrase).ids) > 128
-        parts = windows.split(embeddings.Space(None, embeddings.LOCAL), phrase)
-        assert len(parts) > 1 and parts[-1].endswith("P1 : 15 minutes.")
-        assert all(len(actual.encode(part).ids) <= 128 for part in parts)
-    finally:
-        windows.tokenizer.cache_clear()
+    phrase = ("REF-DOC-2026-001, " * 29) + "P1 : 15 minutes."
+    actual = embeddings.local_tokenizer()
+    assert len(actual.encode(phrase).ids) > 128
+    parts = windows.split(embeddings.Space(None, embeddings.LOCAL), phrase)
+    assert len(parts) > 1 and parts[-1].endswith("P1 : 15 minutes.")
+    assert all(len(actual.encode(part).ids) <= 128 for part in parts)
 
 
 @pytest.mark.parametrize("operation", ["search", "answers"])

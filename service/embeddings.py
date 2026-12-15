@@ -16,6 +16,7 @@ from uuid import UUID
 from pydantic import TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from tokenizers import Tokenizer
 
 from service import generation, provider_budget, providers
 from service.errors import Problem
@@ -126,6 +127,24 @@ def checked_platform(model: str | None) -> Space:
 
 
 _load_lock = Lock()
+_vocabulary_lock = Lock()
+
+
+def local_tokenizer() -> Tokenizer:
+    # Counting can start before the first inference. Serialize both entry
+    # points and configure the vocabulary exactly once, before sharing it.
+    with _vocabulary_lock:
+        return _load_tokenizer(DIRECTORY)
+
+
+@lru_cache(maxsize=1)
+def _load_tokenizer(directory: Path) -> Tokenizer:
+    tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
+    tokenizer.no_truncation()
+    # Pad only to the longest input in this batch. Encoding a single
+    # window still gives its exact length including special tokens.
+    tokenizer.enable_padding(pad_id=1, pad_token="<pad>")
+    return tokenizer
 
 
 def local_encoder() -> Callable[[list[str]], Vectors]:
@@ -138,12 +157,9 @@ def local_encoder() -> Callable[[list[str]], Vectors]:
 def _load_encoder() -> Callable[[list[str]], Vectors]:
     import numpy as np
     import onnxruntime as rt  # type: ignore[import-untyped]
-    from tokenizers import Tokenizer
 
     rt.disable_telemetry_events()
-    tokenizer = Tokenizer.from_file(str(DIRECTORY / "tokenizer.json"))
-    tokenizer.no_truncation()
-    tokenizer.enable_padding(pad_id=1, pad_token="<pad>")
+    tokenizer = local_tokenizer()
     settings = rt.SessionOptions()
     settings.intra_op_num_threads = 2
     session = rt.InferenceSession(

@@ -227,7 +227,7 @@ def test_final_identifier_is_encoded_and_found_by_each_ranking_path(
     assert usage["input_bytes"] == sum(len(s.encode()) for s in sent)
     if model.model == embeddings.LOCAL:
         assert usage["tokens"] == sum(
-            len(windows.tokenizer().encode(s).ids) for s in sent
+            len(embeddings.local_tokenizer().encode(s).ids) for s in sent
         )
         assert usage["tokens"] > 128
     else:
