@@ -85,6 +85,62 @@ export function Progress({ data }: { data: Model["Progress"] }) {
   );
 }
 
+function Bounds({ item }: { item: Item }) {
+  const { t, number } = useText();
+  const phases = [
+    { label: t.boundAdmission, limits: item.admission },
+    { label: t.boundSubmission, limits: item.submission },
+  ].filter((phase) => phase.limits);
+  if (!phases.length) return null;
+  const rows = [
+    ["file_mib", t.boundFile],
+    ["reader_mib", t.boundReader],
+    ["batch_mib", t.boundVolume],
+    ["batch_files", t.boundCount],
+  ] as const;
+  return (
+    <details className="importBounds">
+      <summary aria-label={t.appliedLimits + " · " + item.path}>
+        {t.appliedLimits}
+      </summary>
+      <table aria-label={t.appliedLimits + " · " + item.path}>
+        <thead>
+          <tr>
+            <th scope="col">{t.boundName}</th>
+            {phases.map(({ label }) => (
+              <th scope="col" key={label}>
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows
+            .filter(([field]) =>
+              phases.some(({ limits }) => limits?.[field] != null),
+            )
+            .map(([field, title]) => (
+              <tr key={field}>
+                <th scope="row">{title}</th>
+                {phases.map(({ label, limits }) => {
+                  const value = limits?.[field];
+                  return (
+                    <td key={label}>
+                      {value == null
+                        ? "—"
+                        : number(value) +
+                          (field === "batch_files" ? "" : " " + t.mib)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}
+
 function Row({ item }: { item: Item }) {
   const { t, number, fileSize, transferred } = useText();
   return (
@@ -111,6 +167,7 @@ function Row({ item }: { item: Item }) {
       {item.error && (
         <small className="batchIssue">{message(t, item.error)}</small>
       )}
+      <Bounds item={item} />
     </li>
   );
 }
@@ -225,8 +282,8 @@ export function ImportReport({
           </div>
           <p>{t.reportHint}</p>
           <ul className="reportRows">
-            {data.items.map((item, index) => (
-              <Row key={index} item={item} />
+            {data.items.map((item) => (
+              <Row key={item.path} item={item} />
             ))}
           </ul>
           <Pager
