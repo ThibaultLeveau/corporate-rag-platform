@@ -708,6 +708,12 @@ Si une procédure donne plusieurs délais, demandez la priorité précise et com
 
 When a procedure lists multiple response times, ask for a specific priority and compare the answer with the corresponding entry in the citation. An ambiguous association can result in abstention. Check French and English cases in `tests/test_evidence.py`. Only new answers are affected.
 
+### Corpus de recherche V1 · V1 retrieval corpus
+
+Après `make install`, sur un clone complet avec Docker, lancez `make measure-reference` puis, pour MiniLM quantifié sur CPU, `REFERENCE_PROFILE=minilm make measure-reference`. Chaque révision migre sa base jetable sur le port local 55484. Les [résultats par question](docs/validation/reference-search-fr.md) détaillent le Recall@5, les citations, les refus et les temps. La CI utilise la génération et les vecteurs de test sur la révision courante.
+
+After `make install`, in a full clone with Docker, run `make measure-reference` and then `REFERENCE_PROFILE=minilm make measure-reference` for quantized MiniLM on CPU. Each revision migrates a disposable database on local port 55484. The [per-question results](docs/validation/reference-search-en.md) cover Recall@5, citations, denials and timings. CI runs test generation and vectors against the current revision.
+
 ### Vocabulaire local · Local vocabulary
 
 Sur un PDF étiqueté, vérifiez le numéro de page de la citation. Le classement peut privilégier le contenu suivant une brève couverture. Les [mesures de référence](docs/validation/tagged-search-fr.md) distinguent le comportement avec MiniLM de celui des modèles de test.

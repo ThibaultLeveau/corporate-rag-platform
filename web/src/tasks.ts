@@ -2472,7 +2472,7 @@ export const fr: Task[] = [
       "La source de la réponse indique 15 minutes à la page 2 de Procédure P1.",
     result:
       "Une étiquette complète aide à classer un passage par publication autorisée. Essayez aussi « P1 » seul pour écarter P10. Si seule l’étiquette contient P1, l’assistant s’abstient. Vérifiez le délai dans le texte du PDF. Une recherche sur le titre de la couverture permet aussi de retrouver la première page.",
-    fix: "Pour une étiquette composée, gardez tous les mots dans l’ordre. Si une autre procédure est mieux classée, cochez le bon fichier dans Documents puis choisissez Interroger la sélection.",
+    fix: "Si « urgent » ne retrouve pas votre procédure, essayez son code exact, par exemple P1. Pour une étiquette composée, gardez tous les mots dans l’ordre. Si une autre procédure est mieux classée, cochez le bon fichier dans Documents puis choisissez Interroger la sélection.",
   },
   {
     id: "transfer",
@@ -5226,7 +5226,7 @@ export const en: Task[] = [
     caption: "The cited source shows 15 minutes on page 2 of Procédure P1.",
     result:
       "A complete tag helps rank one passage per authorized publication. Try “P1” alone to exclude P10. If only the tag contains P1, the assistant abstains. Verify the response time in the PDF text. You can also search for the cover title to find the first page.",
-    fix: "For a multiword tag, keep all words in order. If another procedure ranks higher, check the right file in Documents and choose Ask about selection.",
+    fix: "If “urgent” misses your procedure, try its exact code, such as P1. For a multiword tag, keep all words in order. If another procedure ranks higher, check the right file in Documents and choose Ask about selection.",
   },
   {
     id: "transfer",
