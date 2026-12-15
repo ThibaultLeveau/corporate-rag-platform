@@ -1634,15 +1634,15 @@ export const fr: Task[] = [
   {
     id: "diagnostic",
     role: "contributor",
-    title: "Vérifier la qualité d’une version",
+    title: "Vérifier la publication et la qualité d’une version",
     first:
       "Dans Documents, ouvrez les actions d’un document puis choisissez Diagnostic près de la version à examiner.",
     second:
-      "Consultez Données extraites. Comparez les passages, les caractères et les cellules avec le fichier. Contrôlez les caractères de remplacement ou les répétitions inhabituelles dans l’aperçu.",
-    caption: "Détail d’une version publiée et mesures de l’extraction",
+      "Comparez Réception et Publication. Le nom indique qui a validé cette version. Dans Données extraites, comparez les passages, les caractères et les cellules avec le fichier.",
+    caption: "Publication de la version 2 et mesures de l’extraction",
     result:
-      "Les durées sont affichées en millisecondes. Un tiret indique une mesure absente. Un passage long peut produire plusieurs vecteurs.",
-    fix: "Pour une ancienne version sans mesures, comparez les extraits disponibles. Si le texte est illisible, vérifiez l’encodage puis remplacez le fichier.",
+      "Publication indique quand la version est devenue consultable. Après un changement d’audience ou de droits, le nom peut être masqué. Les durées sont en millisecondes. Un tiret signale une mesure absente. Un passage long peut produire plusieurs vecteurs.",
+    fix: "Si Publication manque, vérifiez l’état de la version. Les anciennes publications peuvent ne pas être datées. Si l’aperçu contient des caractères illisibles ou des répétitions, vérifiez l’encodage puis remplacez le fichier.",
   },
   {
     id: "diagnostic-pages",
@@ -4414,15 +4414,15 @@ export const en: Task[] = [
   {
     id: "diagnostic",
     role: "contributor",
-    title: "Check extraction quality for a version",
+    title: "Check publication and extraction quality for a version",
     first:
       "In Documents, open the actions for a document, then select Diagnostics next to the version to inspect.",
     second:
-      "Check Extracted data. Compare the passages, characters and cells with the file. Check the preview for replacement characters or unusual repetition.",
-    caption: "Published version details and extraction measurements",
+      "Compare Received and Published. The name identifies who approved this version. In Extracted data, compare passages, characters and cells with the file.",
+    caption: "Version 2 publication and extraction measurements",
     result:
-      "Times are shown in milliseconds. A dash means no measurement is available. One long passage can produce several vectors.",
-    fix: "For an older version without measurements, compare available excerpts. If text is unreadable, check its encoding and replace the file.",
+      "Published indicates when the version became available. A change of audience or permissions may hide the name. Times are in milliseconds. A dash indicates a missing measurement. One long passage can produce several vectors.",
+    fix: "If Published is missing, check the version status. Older publications may have no date. If the preview contains unreadable characters or repetition, check the encoding and replace the file.",
   },
   {
     id: "diagnostic-pages",
