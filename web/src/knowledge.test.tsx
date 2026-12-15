@@ -167,7 +167,7 @@ test("each completed check shows only its current result in the active language"
     );
     expect(result).toContain(lang === "fr" ? "Rang 3 / 5" : "Rank 3 / 5");
     expect(result).toContain(
-      lang === "fr" ? "Passage modifié" : "Passage changed",
+      lang === "fr" ? "Référence à vérifier" : "Review needed",
     );
     expect(result).toContain(
       lang === "fr" ? "Hors des 5 premiers" : "Outside the top 5",

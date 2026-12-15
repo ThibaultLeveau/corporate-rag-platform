@@ -208,9 +208,88 @@ test("Track a private question through index cutover, inspect its passage and de
     timeout: 16000,
   });
   await expect(button(t.probeInspect)).toHaveCount(0);
-  await button(t.probeDelete).click();
+  const history = modal.locator(".checkHistory");
+  const previous = history
+    .getByRole("listitem")
+    .filter({ hasText: t.probeChanged });
+  const reopen = previous.getByRole("button", { name: t.probeReview });
+  const unsaved = modal.getByRole("textbox", { name: t.probeQuestion });
+  await unsaved.fill("REF-472");
+  await reopen.press("Enter");
+  await expect(modal).toHaveCount(0);
+  const review = page.getByRole("dialog", { name: t.probeReview, exact: true });
+  await expect(review).toContainText(question);
+  const choice = review.getByRole("combobox", {
+    name: t.expectedSource,
+    exact: true,
+  });
+  const save = review.getByRole("button", { name: t.probeSave });
+  await expect(choice).toHaveValue("-1");
+  await expect(save).toBeDisabled();
+  await expect(review.locator("blockquote")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(modal.locator(".checkHistory")).toContainText(question);
+  await expect(reopen).toBeFocused();
+  await expect(unsaved).toHaveValue("REF-472");
+  await expect(button(t.probeSave)).toBeDisabled();
+  await reopen.press("Enter");
+  await expect(choice).toHaveValue("-1");
+  // Native select typeahead works with the "Passage" label in both locales.
+  await choice.press("p");
+  await expect(choice).toHaveValue("0");
+  await expect(review.locator("blockquote")).toContainText("30 minutes");
+  await expect(review).not.toContainText("15 minutes");
+  await expect(save).toBeEnabled();
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await capture("probe-review");
+  const copies: string[] = [];
+  await page.route(url, async (route) => {
+    const incoming = route.request();
+    if (!isSave(incoming)) return route.continue();
+    copies.push(incoming.headers()["idempotency-key"] ?? "");
+    if (copies.length > 1) return route.continue();
+    expect((await route.fetch()).status()).toBe(202);
+    await route.abort("connectionreset");
+  });
+  await save.press("Enter");
+  await expect(review.getByRole("alert")).toHaveText(t.deliveryUnknown);
+  await expect(review.locator("blockquote")).toContainText("30 minutes");
+  await save.press("Enter");
+  await expect(review).toHaveCount(0);
+  await expect(unsaved).toHaveValue("REF-472");
+  await page.unroute(url);
+  expect(copies[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(copies).toEqual([copies[0], copies[0]]);
+  expect(copies[0]).not.toBe(submissionKeys[0]);
+  await expect(history.locator(".checkResult.hit")).toHaveText(
+    t.probeHit + " 1 / 5",
+    { timeout: 14000 },
+  );
+  const checks = await (await page.request.get(url)).json();
+  expect(checks.total).toBe(2);
+  const [replacement, obsolete] = checks.items;
+  expect(obsolete.id).toBe(first.id);
+  expect(obsolete.state).toBe("changed");
+  expect(obsolete.passage_id).toBeNull();
+  expect(obsolete.rank).toBeNull();
+  expect(replacement.version).toBe(2);
+  for (const field of [
+    "question",
+    "branch_id",
+    "team_id",
+    "folder_id",
+    "include_subfolders",
+    "document_ids",
+  ])
+    expect(replacement[field]).toEqual(first[field]);
+  expect((await request.get(url + "/" + replacement.id)).status()).toBe(404);
+  const removeOriginal = previous.getByRole("button", { name: t.probeDelete });
+  await removeOriginal.click();
+  await page.keyboard.press("Escape");
+  await expect(previous).toContainText(question);
+  await removeOriginal.click();
+  await button(t.delete).click();
+  await expect(previous).toHaveCount(0);
+  await expect(history).toContainText(question);
   await button(t.probeDelete).click();
   await button(t.delete).click();
   await expect(modal).toContainText(t.probeEmpty);
