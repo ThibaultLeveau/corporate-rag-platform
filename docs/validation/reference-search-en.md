@@ -69,3 +69,26 @@ A new run of the eight-publication protocol used the same hardware and budgets. 
 | V2 MiniLM | 4.604 / 8.322 | 200.79 | 6.795 / 7.176 | 146.54 | 828.1 |
 
 With real embeddings, peak memory returns to the V1 level. The hybrid median remains close to V1 in this run. The deterministic series, which does not use this vocabulary, retains some ranking overhead. Do not extrapolate this difference to remote requests. The change preserves index profiles and checkpoints.
+
+## Ranking cost and rank verification
+
+On the same Mac, repeat the two commands at the top three times. For each series below, each column is the median of its three independent measurements, with 60 warm hybrid queries per measurement. “Before” uses V2 with bilingual headings and migration 0090. A and B use the same optimizations. Concurrent load varies. V1 provides a control. Peak memory covers the Python process for the eight-document corpus.
+
+| Series | Profile | V1 hybrid median / p95 (ms) | V2 hybrid median / p95 (ms) | Requests/s V1 → V2 | Peaks V1 → V2 (MiB) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Before | test | 4.762 / 5.645 | 5.775 / 7.939 | 201.73 → 163.70 | 228.2 → 211.3 |
+| Before | MiniLM | 6.253 / 7.773 | 7.113 / 10.052 | 153.11 → 133.40 | 837.0 → 829.1 |
+| After A | test | 5.472 / 8.609 | 5.276 / 9.997 | 167.24 → 162.76 | 228.4 → 212.7 |
+| After A | MiniLM | 6.949 / 9.981 | 6.586 / 7.948 | 131.91 → 148.67 | 837.5 → 830.2 |
+| After B | test | 4.816 / 5.343 | 4.364 / 4.951 | 196.64 → 227.07 | 228.4 → 212.6 |
+| After B | MiniLM | 7.139 / 7.891 | 6.285 / 7.910 | 135.47 → 155.72 | 837.4 → 830.2 |
+
+Recall@5 is unchanged for both revisions in all three series, including ranks 6 and 7 for “urgent” with MiniLM without a tag. All four citations, four abstentions and nine denials remain correct. Both optimized series show a lower V2 hybrid median than V1 in the same series. Test p95 increases in A and decreases in B. For MiniLM in B, p95 differs by 0.019 ms. These measurements do not guarantee an upper latency bound.
+
+In an instrumented run on the historical corpus, building the SQL text each time took an average of 115.45 µs over 500 calls. Looking up the prepared text took 0.02 µs. For 132 rankings including warm-up, median SQL execution time went from 1.655 to 1.489 ms. Checking profiles and the active model takes one read instead of two. Only SQL structure is shared. IDs, permissions and question vectors are request-specific.
+
+The [folder test](../../tests/test_search_plan.py) also measures ten inputs over 262 passages, with 120 sections, 126 cells and 16 passages from a guide. One copy remains outside the folder. Timing starts after identity and membership checks. A first pass compares results including ties with full ranking on the same data. The test then repeats the ten questions five times.
+
+In a focused run of 50 MiniLM hybrid searches, converting each query vector window once in PostgreSQL reduced median latency from 11.869 to 4.653 ms and p95 from 13.609 to 6.310 ms. Sequential throughput went from 87.20 to 205.41 searches/s. In series B with all optimizations, hybrid searches in this folder took 3.003 / 4.165 ms with test doubles and 5.087 / 6.894 ms with MiniLM.
+
+Across [71 extensions](format-evidence-en.md), every `make measure-formats` run retains 142 out of 142 sources at rank 1 in both modes, 71 verified originals and 146 denials. For the 426 warm hybrid searches, a control run before optimization gave 6.780 / 9.558 ms with test doubles and 8.717 / 12.307 ms with MiniLM. The first run after optimization rose to 7.292 / 11.873 and 8.947 / 14.990 ms. The next run gave 5.626 / 6.828 and 7.578 / 8.728 ms. The variation between runs also affects extraction time. Repeat these measurements on the target hardware.

@@ -200,7 +200,7 @@ def test_final_identifier_is_encoded_and_found_by_each_ranking_path(
         vectors = embeddings.encode(db, rights.org, model, parts)
         semantic = db.execute(
             text(
-                retrieval.CANDIDATES
+                retrieval.candidates(folder=False)
                 + """
           SELECT e.document_id,e.id FROM semantic s JOIN eligible e USING(id) ORDER BY s.position LIMIT 5"""
             ),

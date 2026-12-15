@@ -1,0 +1,159 @@
+"""Exercise query planning on the same authorized PostgreSQL selection."""
+
+import json
+import os
+import time
+from unittest.mock import patch
+from uuid import UUID
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import event, text
+from sqlalchemy.orm import Session
+
+from service import embeddings, generation, identity, retrieval
+from service.db import engine
+from service.schemas import Search
+from service.visibility import visibility
+from tests import fixtures
+from tests.test_access import organization
+from tests.test_bilingual_cells import table
+from tests.test_folders import folder
+from tests.test_knowledge import drain, publish
+from tests.test_providers import INDEX
+from tests.test_reference_search import timing
+from tests.test_tag_search import tag
+from tests.test_word_sources import document
+
+
+@pytest.mark.parametrize("dedicated", [False, True])
+def test_selection_and_profile_share_one_snapshot(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, dedicated: bool
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+    owner, org = organization(operator)
+    if dedicated:
+        owner.put(
+            org + "/providers/embedding", json={"provider": "OpenAI", "key": "fixture"}
+        ).raise_for_status()
+        owner.put(org + "/embeddings", json=INDEX).raise_for_status()
+    doc = publish(owner, org, "Handbook", b"Incident P1 : 15 minutes.")
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        calls = 0
+
+        def count(*args: object) -> None:
+            nonlocal calls
+            calls += 1
+
+        event.listen(db.connection(), "before_cursor_execute", count)
+        hits = retrieval.search(db, rights, Search(question="P1"), hybrid=False)
+        assert [str(hit.document_id) for hit in hits] == [doc]
+        # One snapshot of the configuration and visible profiles, one ranking.
+        assert calls == 2
+
+
+def test_ranking_workload(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    root = folder(owner, org, "Operations")
+    source = "\n\n".join(
+        f"# Procedure {n}\n\nEscalation step {n}, verify contacts and record the time."
+        for n in range(120)
+    )
+    manual = publish(owner, org, "Internal", source.encode(), "md", folder_id=root)
+    prices = publish(
+        owner, org, "Services", table("Delay", "15 minutes"), "csv", folder_id=root
+    )
+    guide = publish(owner, org, "Atlas", document("md"), "md", folder_id=root)
+    publish(owner, org, "Outside", document("md"), "md")
+    drain()
+    tag(owner, org, [guide], "urgent")
+    requests = (
+        "urgent",
+        "contacts",
+        "Incident P1",
+        "Quel délai pour un incident P1 ?",
+        "P1",
+        "Support France",
+        "INC-0427",
+        "PDK_3.4",
+        "VDD_IO",
+        "de la",
+    )
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        total = db.scalar(
+            text(
+                """SELECT count(*) FROM documents d JOIN passages p ON
+            (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
+            WHERE d.folder_id=:folder AND d.org_id=:org"""
+            ),
+            {"folder": root, "org": rights.org},
+        )
+        assert total == 120 + 126 + 16
+        for hybrid in (False, True):
+            samples = []
+            initial: list[list[UUID]] = []
+            rounds = 6 if os.getenv("MEASURE_REFERENCE") == "1" else 2
+            for turn in range(rounds):
+                for i, question in enumerate(requests):
+                    query = Search(question=question, folder_id=UUID(root))
+                    start = time.perf_counter()
+                    hits = retrieval.search(db, rights, query, hybrid=hybrid)
+                    elapsed = 1000 * (time.perf_counter() - start)
+                    assert {str(p.document_id) for p in hits} <= {manual, prices, guide}
+                    if question == "urgent":
+                        assert guide in {str(p.document_id) for p in hits[:5]}
+                    if question == "Support France":
+                        assert "Support P1 sous 15 minutes." in {
+                            p.body for p in hits[:5]
+                        }
+                    if question == "Quel délai pour un incident P1 ?":
+                        assert (
+                            str(hits[0].document_id) == prices
+                            and "15 minutes" in hits[0].body
+                        )
+                    if question in ("INC-0427", "PDK_3.4", "VDD_IO"):
+                        assert (
+                            str(hits[0].document_id) == guide
+                            and question in hits[0].body
+                        )
+                    ids = [p.id for p in hits]
+                    if turn:
+                        samples.append(elapsed)
+                        assert ids == initial[i]
+                    else:
+                        initial.append(ids)
+                        # No ranking change, including ties on repeated terms.
+                        with patch.object(
+                            retrieval, "needs_structure", return_value=True
+                        ):
+                            full = retrieval.search(db, rights, query, hybrid=hybrid)
+                        assert hits == full
+            print(json.dumps({"hybrid": hybrid, "passages": total, **timing(samples)}))
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("P1", False),
+        ("What is P1?", False),
+        ("de la", False),
+        ("identifier", False),
+        ("INC-0427", True),
+        ("délai", True),
+        ("VDD_IO", True),
+        ("P1 delay", True),
+    ],
+)
+def test_simple_plan_has_one_lexeme_at_most(question: str, expected: bool) -> None:
+    assert (
+        retrieval.needs_structure(retrieval.query_terms(question)["terms"]) is expected
+    )

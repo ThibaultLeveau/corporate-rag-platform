@@ -69,3 +69,26 @@ Nouvelle exécution du protocole complet à huit publications, sur le même mat�
 | V2 MiniLM | 4,604 / 8,322 | 200,79 | 6,795 / 7,176 | 146,54 | 828,1 |
 
 Avec le modèle réel, le pic rejoint celui de la V1. La médiane hybride reste proche de la V1 sur cette série. La série déterministe, qui n’utilise pas le vocabulaire local, garde un surcoût de classement. Ne pas extrapoler cet écart à des appels distants. La modification ne touche ni le profil de l’index ni les points de reprise.
+
+## Coût du classement et vérification des rangs
+
+Sur le même Mac, répéter trois fois les deux commandes du début. Pour chaque série ci-dessous, chaque colonne donne la médiane de ses trois mesures indépendantes, 60 requêtes hybrides à chaud par mesure. « Avant » utilise la V2 avec les en-têtes bilingues et la migration 0090. A et B utilisent les mêmes optimisations. La charge concurrente varie et le coût de la V1 sert de témoin. Le pic porte sur le processus Python du corpus à huit documents.
+
+| Série | Profil | V1 hybride médiane / p95 (ms) | V2 hybride médiane / p95 (ms) | Requêtes/s V1 → V2 | Pics V1 → V2 (Mio) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Avant | test | 4,762 / 5,645 | 5,775 / 7,939 | 201,73 → 163,70 | 228,2 → 211,3 |
+| Avant | MiniLM | 6,253 / 7,773 | 7,113 / 10,052 | 153,11 → 133,40 | 837,0 → 829,1 |
+| Après A | test | 5,472 / 8,609 | 5,276 / 9,997 | 167,24 → 162,76 | 228,4 → 212,7 |
+| Après A | MiniLM | 6,949 / 9,981 | 6,586 / 7,948 | 131,91 → 148,67 | 837,5 → 830,2 |
+| Après B | test | 4,816 / 5,343 | 4,364 / 4,951 | 196,64 → 227,07 | 228,4 → 212,6 |
+| Après B | MiniLM | 7,139 / 7,891 | 6,285 / 7,910 | 135,47 → 155,72 | 837,4 → 830,2 |
+
+Le Recall@5 reste identique pour les deux versions dans les trois séries, y compris les rangs 6 et 7 pour « urgent » avec MiniLM sans étiquette. Les quatre citations, quatre abstentions et neuf refus restent corrects. Les deux séries après optimisation réduisent la médiane hybride V2 par rapport à la V1 de la même série. Le p95 de test augmente dans A et diminue dans B. Avec MiniLM dans B, 0,019 ms sépare les p95. Ces mesures ne garantissent pas un délai maximal.
+
+Dans une mesure instrumentée sur le corpus historique, la construction répétée du texte SQL coûtait 115,45 µs en moyenne sur 500 appels. La consultation du texte déjà construit coûtait 0,02 µs. Les 132 classements, chauffe comprise, ont pris 1,655 puis 1,489 ms en médiane pour l’exécution SQL. La vérification des profils et du modèle actif passe de deux lectures à une. Seule la structure SQL est partagée. Les identifiants, les autorisations et les vecteurs de la question restent propres à la requête.
+
+Le [contrôle du dossier](../../tests/test_search_plan.py) mesure aussi dix formulations sur 262 passages, soit 120 sections, 126 cellules et 16 passages d’un guide. Une copie du guide reste hors dossier. La mesure commence après identification et lecture des appartenances. Une passe compare les résultats, égalités comprises, à ceux du classement complet sur les mêmes données. Suivent cinq passages sur les dix questions.
+
+Dans un essai ciblé de 50 recherches hybrides MiniLM, convertir chaque fenêtre du vecteur de question une seule fois dans PostgreSQL fait passer la médiane de 11,869 à 4,653 ms et le p95 de 13,609 à 6,310 ms. Le débit séquentiel passe de 87,20 à 205,41 recherches/s. Dans la série B avec toutes les optimisations, ce dossier donne 3,003 / 4,165 ms avec les doubles et 5,087 / 6,894 ms avec MiniLM en hybride.
+
+Sur les [71 extensions](format-evidence-fr.md), chaque exécution de `make measure-formats` garde 142 sources sur 142 au rang 1 dans les deux modes, 71 originaux vérifiés et 146 refus. Pour les 426 recherches hybrides à chaud, l’exécution témoin avant optimisation donne 6,780 / 9,558 ms avec les doubles et 8,717 / 12,307 ms avec MiniLM. La première mesure après optimisation monte à 7,292 / 11,873 et 8,947 / 14,990 ms. La suivante donne 5,626 / 6,828 et 7,578 / 8,728 ms. L’écart entre séries, également visible sur la durée d’extraction, impose de répéter les mesures sur le matériel cible.

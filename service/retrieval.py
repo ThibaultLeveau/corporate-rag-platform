@@ -93,45 +93,15 @@ TREE_VISIBLE = (
 )
 
 
-def candidates(*, folder: bool) -> str:
-    start = "WITH "
-    if folder:
-        start += "selected_tree AS MATERIALIZED (" + FOLDER_SCOPE + "), "
-    return (
-        start
-        + """allowed AS MATERIALIZED (
- SELECT d.org_id,d.id,d.published,d.title,d.title_words,d.title_ids,d.tags,v.format
- FROM documents d JOIN versions v ON
- (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)
- WHERE """
-        + (TREE_VISIBLE if folder else VISIBLE)
-        + """ AND v.profile=:profile
-), eligible AS MATERIALIZED (
- SELECT p.org_id,p.document_id,p.id,p.position,
-        -- Keep a tag-only row available to the one-per-document vote.
-        -- It contributes to neither lexical nor vector ranking on its own.
-        CASE WHEN :pattern='' OR concat_ws(' ',d.title,p.section,p.body) ~* :pattern
-             THEN p.words||d.title_words END AS words,
-        p.identifiers||d.title_ids AS identifiers,p.embedding,
-        CASE WHEN p.location->>'kind'='cell' THEN p.location END AS cell,
+# Section and cell evidence require at least two distinct terms. Keep
+# projections, ranking and votes together so simple queries skip all three.
+STRUCTURED_FIELDS = """        CASE WHEN p.location->>'kind'='cell' THEN p.location END AS cell,
         CASE WHEN p.location->>'kind'='section' AND p.location->>'role'<>'heading'
           THEN to_tsvector('simple',search_fold(p.body)) END AS paragraph,
         CASE WHEN p.location->>'kind'='section'
           THEN to_tsvector('simple',search_fold(p.section)) END AS path_words,
-        CASE WHEN d.format='pdf' AND cardinality(d.tags)>0 AND p.position=0 AND p.page=1
-           THEN length(p.words)<=3 AND p.body !~ '[[:digit:]]'
-           ELSE false END AS possible_cover
- FROM allowed d JOIN passages p ON (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
-), q AS (SELECT to_tsquery('simple',search_fold(:terms)) AS query,technical_ids(:question) AS ids,
-                 to_tsquery('simple',search_fold(:required)) AS required,
-                 to_tsvector('simple',search_fold(:question)) AS question_words),
-exact_matches AS (
- SELECT id, count(*) AS hits FROM eligible,q,
-   LATERAL unnest(q.ids) AS term WHERE term=ANY(identifiers) GROUP BY id
-), lexical AS (
- SELECT id,row_number() OVER (ORDER BY ts_rank_cd(words,query) DESC,id) AS position
- FROM eligible,q WHERE words @@ query ORDER BY position LIMIT 30
-), section_matches AS (
+"""
+STRUCTURED_MATCHES = """), section_matches AS (
  -- A heading can identify the subject without answering the question.
  -- Require a distinct query term on each side. Do not count the title
  -- or any neighboring passage as evidence for this paragraph.
@@ -168,15 +138,67 @@ exact_matches AS (
    AND to_tsvector('simple',search_fold(concat_ws(' ',cell->>'sheet',cell->>'table',
        cell->>'label',cell->>'heading'))) @@ to_tsquery('simple',search_fold(NULLIF(:dimensions,'')))
  ORDER BY position LIMIT 30
-), vectors AS (
+"""
+STRUCTURED_VOTES = """   UNION ALL SELECT id,1.0/(60+position) FROM section_matches
+   UNION ALL SELECT id,1.0/(60+position) FROM cell_matches
+   -- A fully specified column can be absent from both top-30 lists
+   -- on a wide row. Prefer it to two general votes, with literal labels
+   -- ahead of translated headings. Exact technical IDs still dominate.
+   UNION ALL SELECT id,(CASE WHEN literal THEN 6.0 ELSE 3.0 END)/(60+position) FROM column_matches
+"""
+
+
+def candidates(*, folder: bool, structured: bool = True) -> str:
+    start = "WITH "
+    if folder:
+        start += "selected_tree AS MATERIALIZED (" + FOLDER_SCOPE + "), "
+    return (
+        start
+        + """allowed AS MATERIALIZED (
+ SELECT d.org_id,d.id,d.published,d.title,d.title_words,d.title_ids,d.tags,v.format
+ FROM documents d JOIN versions v ON
+ (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)
+ WHERE """
+        + (TREE_VISIBLE if folder else VISIBLE)
+        + """ AND v.profile=:profile
+), eligible AS MATERIALIZED (
+ SELECT p.org_id,p.document_id,p.id,p.position,
+        -- Keep a tag-only row available to the one-per-document vote.
+        -- It contributes to neither lexical nor vector ranking on its own.
+        CASE WHEN :pattern='' OR concat_ws(' ',d.title,p.section,p.body) ~* :pattern
+             THEN p.words||d.title_words END AS words,
+        p.identifiers||d.title_ids AS identifiers,CASE WHEN :hybrid THEN p.embedding END AS embedding,
+"""
+        + (STRUCTURED_FIELDS if structured else "")
+        + """        CASE WHEN d.format='pdf' AND cardinality(d.tags)>0 AND p.position=0 AND p.page=1
+           THEN length(p.words)<=3 AND p.body !~ '[[:digit:]]'
+           ELSE false END AS possible_cover
+ FROM allowed d JOIN passages p ON (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
+), q AS (SELECT to_tsquery('simple',search_fold(:terms)) AS query,technical_ids(:question) AS ids,
+                 to_tsquery('simple',search_fold(:required)) AS required,
+                 to_tsvector('simple',search_fold(:question)) AS question_words),
+exact_matches AS (
+ SELECT id, count(*) AS hits FROM eligible,q,
+   LATERAL unnest(q.ids) AS term WHERE term=ANY(identifiers) GROUP BY id
+), lexical AS (
+ SELECT id,row_number() OVER (ORDER BY ts_rank_cd(words,query) DESC,id) AS position
+ FROM eligible,q WHERE words @@ query ORDER BY position LIMIT 30
+"""
+        + (STRUCTURED_MATCHES if structured else "")
+        + """), vectors AS (
  SELECT id,embedding FROM eligible WHERE words IS NOT NULL
  UNION ALL
  SELECT e.id,x.embedding FROM eligible e JOIN passage_parts x
     ON (e.org_id,e.id)=(x.org_id,x.passage_id) WHERE e.words IS NOT NULL
+), query_vectors AS MATERIALIZED (
+ -- Decode each query window once. Doing this inside the aggregate would
+ -- parse the same vector again for every eligible passage and part.
+ SELECT CAST(value AS vector) AS embedding
+ FROM jsonb_array_elements_text(CAST(:vectors AS jsonb)) WHERE :hybrid
 ), distances AS (
- SELECT v.id,min(v.embedding <=> CAST(qv.value AS vector)) AS distance
- FROM vectors v, jsonb_array_elements_text(CAST(:vectors AS jsonb)) qv
- WHERE :hybrid GROUP BY v.id
+ SELECT v.id,min(v.embedding <=> qv.embedding) AS distance
+ FROM query_vectors qv CROSS JOIN vectors v
+ GROUP BY v.id
 ), semantic AS (
  -- Equal distances are common with repeated procedures. Break ties with
  -- lexical evidence from the very same authorized set before taking 30.
@@ -205,13 +227,9 @@ exact_matches AS (
  SELECT id,sum(score) AS score FROM (
    SELECT id,1.0/(60+position) AS score FROM lexical
    UNION ALL SELECT id,1.0/(60+position) FROM semantic
-   UNION ALL SELECT id,1.0/(60+position) FROM section_matches
-   UNION ALL SELECT id,1.0/(60+position) FROM cell_matches
-   -- A fully specified column can be absent from both top-30 lists
-   -- on a wide row. Prefer it to two general votes, with literal labels
-   -- ahead of translated headings. Exact technical IDs still dominate.
-   UNION ALL SELECT id,(CASE WHEN literal THEN 6.0 ELSE 3.0 END)/(60+position) FROM column_matches
-   UNION ALL SELECT id,1.0/(60+position) FROM vocabulary
+"""
+        + (STRUCTURED_VOTES if structured else "")
+        + """   UNION ALL SELECT id,1.0/(60+position) FROM vocabulary
    UNION ALL SELECT id,hits FROM exact_matches
  ) results GROUP BY id
 )
@@ -219,8 +237,35 @@ exact_matches AS (
     )
 
 
-CANDIDATES = candidates(folder=False)
-FOLDER_CANDIDATES = candidates(folder=True)
+# Only SQL text is shared across requests. Bind the configuration and the
+# visible profiles in a single snapshot. An empty selection needs no model.
+SEARCH_SPACE = text(
+    """WITH profiles AS MATERIALIZED (
+    SELECT array_agg(DISTINCT v.profile) AS fingerprints
+    FROM documents d JOIN versions v ON
+    (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published)
+    WHERE """
+    + VISIBLE
+    + """) SELECT binding.*,profiles.fingerprints
+        FROM profiles CROSS JOIN ("""
+    + embeddings.BINDING
+    + ") binding WHERE profiles.fingerprints IS NOT NULL"
+)
+
+RANKING = {
+    (subtree, structured): text(
+        candidates(folder=subtree, structured=structured)
+        + "SELECT "
+        + PASSAGE
+        + ACTIVE_FROM
+        + " JOIN ranked r ON r.id=p.id WHERE "
+        + (TREE_VISIBLE if subtree else VISIBLE)
+        + " ORDER BY r.score DESC,p.id LIMIT 8"
+    )
+    for subtree in (False, True)
+    for structured in (False, True)
+}
+
 STOP = {
     "a",
     "au",
@@ -295,6 +340,12 @@ def query_terms(question: str) -> dict[str, str]:
     }
 
 
+def needs_structure(terms: str) -> bool:
+    # Only skip these votes when the simple dictionary cannot produce
+    # multiple nodes. Keep the full plan for non-ASCII and compound input.
+    return bool(terms) and not (terms.isascii() and terms.isalnum())
+
+
 def interactive(
     db: Session, rights: Visibility, actor: identity.Actor, query: Search
 ) -> list[Passage]:
@@ -316,22 +367,11 @@ def search(
     guard: Callable[[], None] | None = None,
 ) -> list[Passage]:
     params = rights.filter(db, query)
-    status = (
-        db.execute(
-            text(
-                """SELECT DISTINCT v.profile FROM documents d JOIN versions v ON
-     (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.published) WHERE """
-                + VISIBLE
-            ),
-            params,
-        )
-        .scalars()
-        .all()
-    )
-    if not status:
+    status = db.execute(SEARCH_SPACE, params).mappings().one_or_none()
+    if status is None:
         return []
-    model = embeddings.configured(db, rights.org)
-    if set(status) != {model.fingerprint()}:
+    model = embeddings.Binding.model_validate(status).space()
+    if status["fingerprints"] != [model.fingerprint()]:
         raise Problem("reindex_required", 409)
 
     def encode(inputs: list[str]) -> embeddings.Vectors:
@@ -359,29 +399,19 @@ def search(
         guard()
         if embeddings.configured(db, rights.org) != model:
             raise Problem("reindex_required", 409)
+    terms = query_terms(query.question)
     params.update(
         vectors=json.dumps(vectors),
         profile=model.fingerprint(),
         hybrid=hybrid,
-        **query_terms(query.question),
+        **terms,
     )
     subtree = query.folder_id is not None
     if subtree:
         params.update(
             folder=query.folder_id, include_subfolders=query.include_subfolders
         )
-    rows = db.execute(
-        text(
-            (FOLDER_CANDIDATES if subtree else CANDIDATES)
-            + "SELECT "
-            + PASSAGE
-            + ACTIVE_FROM
-            + " JOIN ranked r ON r.id=p.id WHERE "
-            + (TREE_VISIBLE if subtree else VISIBLE)
-            + " ORDER BY r.score DESC,p.id LIMIT 8"
-        ),
-        params,
-    )
+    rows = db.execute(RANKING[subtree, needs_structure(terms["terms"])], params)
     return [Passage.model_validate(row) for row in rows.mappings()]
 
 

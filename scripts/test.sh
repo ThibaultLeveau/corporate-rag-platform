@@ -85,7 +85,11 @@ if [[ "$suite" == reference-* ]]; then
   (
     cd "$source_dir"
     .venv/bin/alembic upgrade head
-    .venv/bin/python -m pytest -q -s --tb=short tests/test_reference_search.py
+    cases=(tests/test_reference_search.py)
+    if [[ "$suite" == reference-v2 ]]; then
+      cases+=(tests/test_search_plan.py::test_ranking_workload)
+    fi
+    .venv/bin/python -m pytest -q -s --tb=short "${cases[@]}"
   )
   exit 0
 fi
