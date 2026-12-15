@@ -3273,8 +3273,18 @@ export interface components {
       latest: number;
       /** Number */
       number: number;
+      /**
+       * Peak Rss Bytes
+       * @description Maximum observed parser or OCR process RSS for this version.
+       */
+      peak_rss_bytes: number | null;
       /** Phase */
       phase: ("integrity" | "extraction" | "embedding" | "publication") | null;
+      /**
+       * Processing Id
+       * @description Last attempt's log identifier. Confers no access.
+       */
+      processing_id: string | null;
       /** Published */
       published: number | null;
       quality: components["schemas"]["Quality"] | null;
@@ -3298,6 +3308,11 @@ export interface components {
       timings_ms: components["schemas"]["Durations"];
       /** Title */
       title: string;
+      /**
+       * Wait Ms
+       * @description Time from eligibility to the most recent claim, excluding backoff.
+       */
+      wait_ms: number | null;
       /** Window Count */
       window_count: number | null;
     };
@@ -3658,6 +3673,127 @@ export interface components {
        * @description Displayed value confirmed against the saved normal appearance.
        */
       value: string;
+    };
+    /**
+     * FormatMetrics
+     * @description Latest matching versions before pagination. Unknown measurements stay null.
+     */
+    FormatMetrics: {
+      /** Failed */
+      failed: number;
+      /** Format */
+      format:
+        | (
+            | "svg"
+            | "drawio"
+            | "vsdx"
+            | "pdf"
+            | "docx"
+            | "doc"
+            | "pages"
+            | "xlsx"
+            | "xlsb"
+            | "numbers"
+            | "xls"
+            | "pptx"
+            | "ppt"
+            | "key"
+            | "odt"
+            | "ods"
+            | "odp"
+            | "md"
+            | "txt"
+            | "csv"
+            | "tsv"
+            | "html"
+            | "htm"
+            | "eml"
+            | "msg"
+            | "mbox"
+            | "epub"
+            | "xhtml"
+            | "rtf"
+            | "xml"
+            | "dita"
+            | "ditamap"
+            | "json"
+            | "jsonl"
+            | "yaml"
+            | "yml"
+            | "toml"
+            | "ini"
+            | "log"
+            | "py"
+            | "js"
+            | "ts"
+            | "tsx"
+            | "jsx"
+            | "sql"
+            | "java"
+            | "sh"
+            | "css"
+            | "go"
+            | "rs"
+            | "c"
+            | "cpp"
+            | "h"
+            | "cs"
+            | "php"
+            | "rb"
+            | "tex"
+            | "latex"
+            | "rst"
+            | "adoc"
+            | "asciidoc"
+            | "png"
+            | "jpg"
+            | "jpeg"
+            | "webp"
+            | "tif"
+            | "tiff"
+            | "bmp"
+            | "gif"
+            | "heic"
+            | "heif"
+          )
+        | "article";
+      /** Input Bytes */
+      input_bytes: number | null;
+      /** Measured Waits */
+      measured_waits: number;
+      /** Passages */
+      passages: number | null;
+      /**
+       * Peak Rss Bytes
+       * @description Largest observed single reader or OCR child peak.
+       */
+      peak_rss_bytes: number | null;
+      /**
+       * Processing Ms
+       * @description Recorded stage durations, excluding human review.
+       */
+      processing_ms: number | null;
+      /** Runs */
+      runs: number | null;
+      /** Source Bytes */
+      source_bytes: number;
+      /**
+       * Token Gaps
+       * @description Versions with sent inputs lacking a complete token count.
+       */
+      token_gaps: number;
+      /**
+       * Tokens
+       * @description Input tokens of completed new embedding batches. Null if incomplete.
+       */
+      tokens: number | null;
+      /** Versions */
+      versions: number;
+      /**
+       * Wait Ms
+       * @description Sum of known last-claim delays since eligibility.
+       */
+      wait_ms: number | null;
     };
     /** FormatRule */
     FormatRule: {
@@ -5151,6 +5287,8 @@ export interface components {
     };
     /** Queue */
     Queue: {
+      /** By Format */
+      by_format: components["schemas"]["FormatMetrics"][];
       /** Delayed */
       delayed: number;
       /** Failed */

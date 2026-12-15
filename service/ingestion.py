@@ -79,10 +79,12 @@ def claim() -> Job | None:
           WHERE state IN ('pending','indexing') AND available<=now()
           ORDER BY available - CASE WHEN size<=1048576 THEN interval '30 seconds' ELSE interval '0' END,
                    available,document_id,number FOR UPDATE OF q SKIP LOCKED LIMIT 1)
-        UPDATE versions v SET lease=gen_random_uuid(),state='indexing',extraction_reused=false,embedding_progress=NULL,
+        UPDATE versions v SET lease=gen_random_uuid(),processing_id=gen_random_uuid(),
+          wait_ms=greatest(0,round(extract(epoch from clock_timestamp()-v.available)*1000)::bigint),
+          state='indexing',extraction_reused=false,embedding_progress=NULL,
           attempts=attempts+1,available=clock_timestamp()+interval '3 minutes' FROM next
         WHERE (v.org_id,v.document_id,v.number)=(next.org_id,next.document_id,next.number)
-        RETURNING v.org_id AS org,v.document_id AS doc,v.number,v.lease,
+        RETURNING v.org_id AS org,v.document_id AS doc,v.number,v.lease,v.processing_id,
                   CASE WHEN EXISTS (SELECT FROM documents d WHERE d.org_id=v.org_id AND d.id=v.document_id AND d.article)
                        THEN 'article' ELSE v.format END AS format,v.storage,v.author,v.attempts,
                   v.size,v.sha256
@@ -666,7 +668,26 @@ def include_attachments(job: Job, body: list[Chunk]) -> list[Chunk]:
     return chunks
 
 
+def record_peak(job: Job, size: int) -> None:
+    # Preserve the peak across page checkpoints, human review and retries.
+    # A worker whose lease has expired cannot amend the replacement's report.
+    with Session(engine) as db, db.begin():
+        current(db, job)
+        if not db.scalar(
+            text("""UPDATE versions SET peak_rss_bytes=greatest(peak_rss_bytes,:rss)
+                WHERE org_id=:org AND document_id=:doc AND number=:number
+                AND lease=:lease AND state='indexing' AND available>clock_timestamp() RETURNING number"""),
+            {**job.model_dump(), "rss": size},
+        ):
+            raise Problem()
+
+
 def ingest_version(job: Job) -> str:
+    with parsers.observe_peak(lambda size: record_peak(job, size)):
+        return process_version(job)
+
+
+def process_version(job: Job) -> str:
     if job.attempts > 3:
         raise Problem("interrupted", 409)
     start = time.monotonic()
@@ -887,7 +908,7 @@ def process(*, attachments: bool = True) -> bool:
     # A claim authorizes writes. Use a separate identifier for the log.
     log.info(
         "job=%s org=%s document=%s version=%s outcome=%s",
-        uuid4(),
+        job.processing_id,
         job.org,
         job.doc,
         job.number,

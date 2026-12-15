@@ -143,7 +143,36 @@ class QueueEntry(BaseModel):
     delayed: bool
 
 
+class FormatMetrics(BaseModel):
+    """Latest matching versions before pagination. Unknown measurements stay null."""
+
+    format: FileType | Literal["article"]
+    versions: int
+    failed: int
+    source_bytes: int
+    runs: int | None
+    measured_waits: int
+    wait_ms: int | None = Field(
+        description="Sum of known last-claim delays since eligibility."
+    )
+    processing_ms: int | None = Field(
+        description="Recorded stage durations, excluding human review."
+    )
+    peak_rss_bytes: int | None = Field(
+        description="Largest observed single reader or OCR child peak."
+    )
+    passages: int | None
+    input_bytes: int | None
+    tokens: int | None = Field(
+        description="Input tokens of completed new embedding batches. Null if incomplete."
+    )
+    token_gaps: int = Field(
+        description="Versions with sent inputs lacking a complete token count."
+    )
+
+
 class Queue(BaseModel):
+    by_format: list[FormatMetrics]
     total: int
     processing: int
     review: int
@@ -182,6 +211,15 @@ class Diagnostic(QueueEntry):
     format: FileType
     error: str | None
     runs: int | None
+    processing_id: UUID | None = Field(
+        description="Last attempt's log identifier. Confers no access."
+    )
+    wait_ms: int | None = Field(
+        description="Time from eligibility to the most recent claim, excluding backoff."
+    )
+    peak_rss_bytes: int | None = Field(
+        description="Maximum observed parser or OCR process RSS for this version."
+    )
     timings_ms: Durations
     quality: Quality | None
     window_count: int | None
@@ -211,7 +249,16 @@ def queue(
         """WITH eligible AS MATERIALIZED (
         SELECT """
         + FIELDS
-        + """ FROM documents d JOIN versions v ON
+        + """,CASE WHEN d.article THEN 'article' ELSE v.format END AS format,
+        v.size,v.runs,v.wait_ms,v.peak_rss_bytes,
+        (v.quality->>'passages')::integer AS passages,
+        (v.embedding_progress->>'input_bytes')::bigint AS input_bytes,
+        (v.embedding_progress->>'tokens')::bigint AS tokens,
+        CASE WHEN v.timings<>'{}' THEN
+          coalesce((v.timings->>'integrity')::bigint,0)+coalesce((v.timings->>'extraction')::bigint,0)+
+          coalesce((v.timings->>'embedding')::bigint,0)+coalesce((v.timings->>'publication')::bigint,0)
+        END AS completed_ms
+        FROM documents d JOIN versions v ON
           (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
         WHERE """
         + ALLOWED
@@ -220,8 +267,17 @@ def queue(
         SELECT * FROM eligible WHERE :view='all' OR state=:view
             OR (:view='processing' AND state IN ('pending','indexing'))
             OR (:view='delayed' AND delayed)
+    ), statistics AS (
+        SELECT format,count(*) AS versions,count(*) FILTER(WHERE state='failed') AS failed,
+          sum(size) AS source_bytes,sum(runs) AS runs,count(wait_ms) AS measured_waits,
+          sum(wait_ms) AS wait_ms,sum(completed_ms) AS processing_ms,max(peak_rss_bytes) AS peak_rss_bytes,
+          sum(passages) AS passages,sum(input_bytes) AS input_bytes,
+          CASE WHEN NOT bool_or(input_bytes>0 AND tokens IS NULL) THEN sum(tokens) END AS tokens,
+          count(*) FILTER(WHERE input_bytes>0 AND tokens IS NULL) AS token_gaps
+        FROM selection GROUP BY format
     ), page AS (
-        SELECT * FROM selection ORDER BY delayed DESC,
+        SELECT document_id,title,article,branch_id,team_id,number,created,state,phase,delayed
+        FROM selection ORDER BY delayed DESC,
         CASE state WHEN 'failed' THEN 0 WHEN 'review' THEN 1 WHEN 'indexing' THEN 2
              WHEN 'pending' THEN 3 ELSE 4 END, created DESC, document_id
         LIMIT :limit OFFSET :offset
@@ -232,6 +288,7 @@ def queue(
       count(*) FILTER(WHERE state='failed') AS failed,
       count(*) FILTER(WHERE state='ready') AS ready,
       count(*) FILTER(WHERE delayed) AS delayed,
+      COALESCE((SELECT json_agg(statistics ORDER BY format) FROM statistics),'[]'::json) AS by_format,
       COALESCE((SELECT json_agg(page) FROM page),'[]'::json) AS items
       FROM eligible"""
     )
@@ -287,6 +344,7 @@ def diagnose(db: Session, rights: Visibility, doc: UUID, version: int) -> Diagno
                 + FIELDS
                 + """,
         d.latest,d.published,v.excluded_pages,v.format,v.error,v.runs,v.timings AS timings_ms,
+        v.processing_id,v.wait_ms,v.peak_rss_bytes,
         v.embedding_progress || jsonb_build_object('saved',(SELECT coalesce(sum(b.entries),0)
             FROM embedding_batches b WHERE (b.org_id,b.document_id,b.version)=(v.org_id,v.document_id,v.number)
             AND b.created>clock_timestamp()-interval '24 hours')) AS embedding,

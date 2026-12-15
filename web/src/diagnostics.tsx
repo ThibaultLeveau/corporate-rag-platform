@@ -3,6 +3,7 @@ import { CoverageNotice } from "./coverage";
 import { useState, useRef, useEffect } from "react";
 import {
   ArrowLeft,
+  ChartNoAxesColumn,
   ChevronRight,
   FileText,
   FilePenLine,
@@ -46,6 +47,7 @@ import { CorrectionHistory } from "./corrections";
 import { pageFormats, wordParts } from "./formats";
 import { PageReport } from "./page-report";
 import { SourceBlocks } from "./source-blocks";
+import { AttemptMetrics, ProcessingMetrics } from "./processing-metrics";
 import "./diagnostics.css";
 
 function CellReport({
@@ -183,6 +185,7 @@ export function Processing({
   const [folder, select] = useState(initial.folder);
   const [recursive, include] = useState(initial.recursive);
   const [documents, restrict] = useState(initial.selected);
+  const [metrics, showMetrics] = useState(false);
   const [view, setView] = useState<View>("all");
   const [selected, open] = useState<{ doc: string; version: number }>();
   const { filter, type, title, page, move } = useTerm();
@@ -215,7 +218,15 @@ export function Processing({
         <ArrowLeft />
         {t.importCenter}
       </button>
-      <Header title={t.monitor} />
+      <Header title={t.monitor}>
+        <button disabled={!data?.total} onClick={() => showMetrics(true)}>
+          <ChartNoAxesColumn size={17} />
+          {t.metricFormats}
+        </button>
+      </Header>
+      {metrics && data && (
+        <ProcessingMetrics data={data} close={() => showMetrics(false)} />
+      )}
       <p className="monitorHint">{t.diagVisible}</p>
       {documents.length > 0 && (
         <div className="row monitorActions">
@@ -485,6 +496,7 @@ export function Diagnostic({
   const { t, number, date } = useText();
   const [review, edit] = useState<Model["Document"]>();
   const [checking, test] = useState<Model["Document"]>();
+  const [metrics, showMetrics] = useState(false);
   const [coverage, showCoverage] = useState(false);
   const [recover, resume] = useState<Model["ReadingRecovery"]>();
   const [copyKey, prepare] = useState<string>();
@@ -659,7 +671,17 @@ export function Diagnostic({
             </p>
           ) : (
             <>
-              <h3>{t.diagDurations}</h3>
+              <div className="row split metricHeading">
+                <h3>{t.diagDurations}</h3>
+                {data.processing_id && (
+                  <button className="link" onClick={() => showMetrics(true)}>
+                    {t.metricRun}
+                  </button>
+                )}
+              </div>
+              {metrics && data.processing_id && (
+                <AttemptMetrics data={data} close={() => showMetrics(false)} />
+              )}
               <dl className="diagnosticGrid">
                 <dt>{t.diagRuns}</dt>
                 <dd>{number(data.runs)}</dd>

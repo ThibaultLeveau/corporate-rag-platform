@@ -1565,6 +1565,32 @@ export const fr: Task[] = [
     fix: "Si l’attente se prolonge après actualisation, communiquez le numéro de version et l’étape à votre administrateur.",
   },
   {
+    id: "ingestion-metrics",
+    role: "contributor",
+    title: "Comparer les échecs par format",
+    first:
+      "Dans Documents, ouvrez le Centre d’import puis Suivi de l’indexation. Vérifiez le périmètre, le dossier et le filtre d’état. Choisissez Mesures par format.",
+    second:
+      "Comparez Échecs et Versions puis ouvrez une ligne, par exemple TXT. Lisez le temps d’attente et le pic mémoire du lecteur. Sur mobile, la taille et la durée sont dans la ligne ouverte.",
+    caption: "Mesures de la sélection avec le détail du fichier TXT",
+    result:
+      "Les totaux couvrent toutes les pages du filtre actif. Sources compte les octets des dernières versions. Les passages et les tokens correspondent aux mesures disponibles. Les calculs repris ne sont pas comptés deux fois.",
+    fix: "Un tiret indique une mesure inconnue. Si la liste est vide, vérifiez vos filtres et vos droits de contribution. Utilisez Échap pour revenir à la liste.",
+  },
+  {
+    id: "ingestion-attempt",
+    role: "contributor",
+    title: "Retrouver un essai pour le support",
+    first:
+      "Dans Suivi de l’indexation, ouvrez la ligne concernée. Repérez la version et l’étape en échec dans Diagnostic.",
+    second:
+      "Choisissez Dernier essai et sélectionnez l’Identifiant de suivi. Communiquez cet identifiant au support sans joindre le document ni votre question.",
+    caption: "Attente, mémoire du lecteur et identifiant du dernier essai",
+    result:
+      "L’identifiant change au prochain essai. L’attente exclut le délai programmé des reprises. Le pic mémoire couvre les lectures observées sur cette version.",
+    fix: "La commande apparaît une fois le traitement lancé. Pour une ancienne version sans mesure, indiquez le numéro de version et l’étape affichée.",
+  },
+  {
     id: "diagnostic-resume",
     role: "contributor",
     title: "Reprendre après une panne d’indexation",
@@ -4304,6 +4330,32 @@ export const en: Task[] = [
     result:
       "The counts cover the latest version of each item you can edit. Personal batches remain private.",
     fix: "If the delay persists after refreshing, tell your administrator the version number and processing step.",
+  },
+  {
+    id: "ingestion-metrics",
+    role: "contributor",
+    title: "Compare failures by format",
+    first:
+      "In Documents, open Import center and select Indexing activity. Check the scope, folder and status filter. Choose Metrics by format.",
+    second:
+      "Compare Failures with Versions, then expand a row such as TXT. Check wait time and peak reader memory. On mobile, the expanded row also shows size and duration.",
+    caption: "Metrics for the selection with the TXT file details expanded",
+    result:
+      "Totals cover all pages of the filtered list. Sources counts bytes in the latest versions. Passage and token counts use available measurements. Resumed computations do not count twice.",
+    fix: "A dash indicates an unknown measurement. If the list is empty, check your filters and contribution rights. Press Escape to return to the list.",
+  },
+  {
+    id: "ingestion-attempt",
+    role: "contributor",
+    title: "Find a run for support",
+    first:
+      "In Indexing activity, open the relevant row. Find the version and the failed step in Diagnostics.",
+    second:
+      "Choose Latest run and select the Tracking ID. Send this ID to support without attaching the document or your question.",
+    caption: "Wait time, reader memory and tracking ID for the latest run",
+    result:
+      "The ID changes on the next attempt. Wait time excludes the scheduled delay before a retry. Peak memory covers observed reads for this version.",
+    fix: "The control appears after processing starts. For an older version without measurements, provide the version number and the step shown.",
   },
   {
     id: "diagnostic-resume",

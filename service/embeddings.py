@@ -172,22 +172,37 @@ def remote(model: str, inputs: list[str]) -> Vectors:
     return request_vectors(destination, key, model, inputs)
 
 
+class ReportedVectors(list[list[float]]):
+    """The provider counted this successful call's input tokens."""
+
+    def __init__(self, values: Vectors, tokens: int) -> None:
+        super().__init__(values)
+        self.tokens = tokens
+
+
 def request_vectors(
     destination: Destination, key: str, model: str, inputs: list[str]
 ) -> Vectors:
-    data: Any = asyncio.run(
+    response = asyncio.run(
         generation.request_provider(
             destination, key, {"model": model, "input": inputs}, limit_bytes=4_194_304
         )
-    )["data"]
+    )
+    data: Any = response["data"]
     if not isinstance(data, list) or sorted(item["index"] for item in data) != list(
         range(len(inputs))
     ):
         raise ValueError
-    return TypeAdapter(list[list[float]]).validate_python(
+    vectors = TypeAdapter(list[list[float]]).validate_python(
         [item["embedding"] for item in sorted(data, key=lambda item: item["index"])],
         strict=True,
     )
+    usage = response.get("usage")
+    tokens = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+    # Some compatible endpoints omit usage. Never infer a token count from bytes.
+    if type(tokens) is int and 0 < tokens <= 2**31 - 1:
+        return ReportedVectors(vectors, tokens)
+    return vectors
 
 
 def encode(

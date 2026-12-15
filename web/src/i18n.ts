@@ -177,6 +177,26 @@ export const fr = {
   diagNow: "En cours",
   diagWaiting: "En attente de traitement",
   diagAll: "Toutes",
+  metricFormats: "Mesures par format",
+  metricScope:
+    "Dernières versions de toutes les pages de la liste filtrée. Ouvrez un format pour consulter ses mesures.",
+  metricMatched: "Versions retenues",
+  metricRun: "Dernier essai",
+  metricIdentifier: "Identifiant de suivi",
+  metricSupport:
+    "En cas d’incident, transmettez cet identifiant au support pour retrouver cet essai.",
+  metricType: "Format",
+  metricErrors: "Échecs",
+  metricSize: "Sources",
+  metricElapsed: "Traitement",
+  metricWait: "Attente avant démarrage",
+  metricObserved: "Attentes mesurées",
+  metricMemory: "Pic mémoire du lecteur",
+  metricUnknown: "Versions sans décompte",
+  metricMemoryHelp:
+    "L’attente exclut le délai de reprise. Le pic correspond au maximum observé pour un seul lecteur ou processus OCR sur cette version.",
+  metricHelp:
+    "Les durées cumulent les étapes mesurées et excluent la validation humaine. Les tokens comptent les nouveaux calculs du dernier essai. Un tiret indique une mesure indisponible.",
   diagVisible: "Dernière version de chaque contenu que vous pouvez modifier.",
   maintenance: "Révisions",
   policy: "Révision et expiration",
@@ -1499,6 +1519,26 @@ export const en: typeof fr = {
   diagNow: "In progress",
   diagWaiting: "Waiting for processing",
   diagAll: "All",
+  metricFormats: "Metrics by format",
+  metricScope:
+    "Latest versions across all pages of the filtered list. Expand a format to see its measurements.",
+  metricMatched: "Matching versions",
+  metricRun: "Latest run",
+  metricIdentifier: "Tracking ID",
+  metricSupport:
+    "If something goes wrong, share this ID with support so they can locate this run.",
+  metricType: "Format",
+  metricErrors: "Failures",
+  metricSize: "Sources",
+  metricElapsed: "Processing",
+  metricWait: "Wait before start",
+  metricObserved: "Measured waits",
+  metricMemory: "Peak reader memory",
+  metricUnknown: "Versions without counts",
+  metricMemoryHelp:
+    "Wait time excludes retry delays. The peak is the highest observed for any single reader or OCR process for this version.",
+  metricHelp:
+    "Durations sum the measured stages and exclude human review. Tokens cover new computations in the latest run. A dash means the measurement is unavailable.",
   diagVisible: "Latest version of each item you can edit.",
   maintenance: "Reviews",
   policy: "Review and expiry",

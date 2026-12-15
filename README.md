@@ -98,6 +98,10 @@ For a 202, the cURL example saves headers in `$OUT.headers`. Use a private direc
 
 ### Versions et restauration / Versions and restoration
 
+**0088.** Dans **Suivi de l’indexation → Mesures par format**, vérifiez les échecs de la sélection puis ouvrez **Dernier essai** dans le diagnostic d’une version. `tests/test_ingestion_metrics.py` vérifie les mesures et la confidentialité. Arrêtez les écritures et le worker, sauvegardez ensemble base et originaux puis appliquez `alembic upgrade head`. Redémarrez les images correspondantes. Pour revenir à 0087, arrêtez les services, exécutez `alembic downgrade 0087` et restaurez les images précédentes. Les nouveaux compteurs seront perdus.
+
+**0088.** In **Indexing activity → Metrics by format**, check failures in the selection and open **Latest run** in version diagnostics. `tests/test_ingestion_metrics.py` verifies measurements and confidentiality. Stop writes and the worker, back up the database and originals together, then run `alembic upgrade head`. Restart the matching images. For rollback, stop services, run `alembic downgrade 0087` and restore the previous images. New counters will be lost.
+
 **0087.** Dans **Révisions**, après une coupure, répétez **Enregistrer**, **Faire expirer** ou **Renouveler** dans la fenêtre ouverte. L’API accepte `Idempotency-Key` avec le même corps. Vérifiez les échéances et une seule version supplémentaire en cas de réindexation. Après sauvegarde appariée et arrêt des écritures, appliquer `alembic upgrade head`. Retour par `alembic downgrade 0086` avant tout reçu de calendrier ou de retrait, puis par restauration de la sauvegarde avec les images précédentes.
 
 **0087.** In **Reviews**, retry **Save**, **Expire now** or **Renew** in the open dialog after a connection loss. The API accepts `Idempotency-Key` with the same body. Check the deadlines and a single additional version when reindexing. After a paired backup and stopping writes, apply `alembic upgrade head`. Roll back with `alembic downgrade 0086` before any schedule or withdrawal receipt, then by restoring the backup with the previous images.

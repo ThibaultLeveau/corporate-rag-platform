@@ -352,11 +352,17 @@ def exercise(folder: Path) -> None:
     assert run("update_version_note")["text"] is None
     assert "has_note" not in run("list_versions")[0]
     run("retry_index", 409)
-    assert env["DOCUMENT_ID"] in [
-        item["document_id"] for item in run("ingestion_queue")["items"]
-    ]
+    queue = run("ingestion_queue")
+    assert [item["document_id"] for item in queue["items"]] == [env["DOCUMENT_ID"]]
+    (metrics,) = queue["by_format"]
+    assert metrics["versions"] == metrics["measured_waits"] == 1
+    assert metrics["failed"] == 0 and metrics["peak_rss_bytes"] > 0
     report = run("version_diagnostic")
     assert report["state"] == "ready" and report["quality"]["passages"] > 0
+    assert report["processing_id"] and "lease" not in report
+    assert report["wait_ms"] == metrics["wait_ms"]
+    assert report["peak_rss_bytes"] == metrics["peak_rss_bytes"]
+    assert report["quality"]["passages"] == metrics["passages"]
     assert report["retryable"] is False
     assert report["extraction_saved"] is False
     assert report["extraction_reused"] is False
