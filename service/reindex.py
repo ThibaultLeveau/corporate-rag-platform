@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import groupby, islice
+from time import sleep
 from typing import BinaryIO, NamedTuple
 from uuid import UUID
 
@@ -16,7 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from service import embeddings, windows
+from service import embeddings, provider_budget, windows
 from service.db import engine
 from service.errors import Problem
 from service.visibility import CURRENT
@@ -158,8 +159,16 @@ def calculate(snap: Snapshot, plan: BinaryIO, output: BinaryIO) -> bytes:
 
     def encode(values: list[str]) -> embeddings.Vectors:
         # Even two windows of one passage may straddle a withdrawal.
-        snap.bodies(batch)
-        return embeddings.embed(snap.model, values)
+        with provider_budget.platform(batch[0].org, "offline"):
+            snap.bodies(batch)
+            try:
+                return embeddings.embed(snap.model, values)
+            except Problem as exc:
+                if exc.code != "rate_limit":
+                    raise
+            sleep(provider_budget.WINDOW)
+            snap.bodies(batch)
+            return embeddings.embed(snap.model, values)
 
     for _, group in groupby(references(plan), key=lambda ref: ref.org):
         while batch := list(islice(group, 16)):

@@ -9,7 +9,8 @@ from sqlalchemy.engine import Connection
 
 # Classify by bounded work, not the compressed size of a scan or an archive.
 # An article is stored as Markdown but can include large, separate attachments.
-SHORT = """(q.size<=8192 AND q.format IN ('txt','md') AND NOT EXISTS (
+SHORT_BYTES = 8192
+SHORT = f"""(q.size<={SHORT_BYTES} AND q.format IN ('txt','md') AND NOT EXISTS (
     SELECT FROM documents d WHERE d.org_id=q.org_id AND d.id=q.document_id AND d.article
 ))"""
 PRIORITY = """q.available - CASE WHEN q.size<=1048576 THEN interval '30 seconds'

@@ -7,7 +7,7 @@ import httpx2
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import providers
+from service import provider_budget, providers
 from service.errors import Problem
 from service.providers import Destination, catalog
 from service.schemas import Generation, Settings
@@ -221,4 +221,5 @@ def complete(db: Session, org: UUID, system: str, prompt: str) -> str:
         payload["system"] = system
     else:
         messages.insert(0, {"role": "system", "content": system})
+    provider_budget.consume(org, "generation", shared=False)
     return answer_text(dest, asyncio.run(request_provider(dest, key, payload)))

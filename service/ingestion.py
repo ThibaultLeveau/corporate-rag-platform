@@ -35,6 +35,7 @@ from service import (
     parsers,
     probes,
     provenance,
+    provider_budget,
     recognition,
     review,
     scanned_tables,
@@ -365,7 +366,15 @@ def incremental_vectors(
             run.check_model(db)
             if job.format == "article":
                 article_assets.verify(db, job.org, job.doc, job.number)
-            vectors = embeddings.encode(db, job.org, model, batch, finish_read=True)
+            short = job.format in ("txt", "md") and job.size <= dispatch.SHORT_BYTES
+            vectors = embeddings.encode(
+                db,
+                job.org,
+                model,
+                batch,
+                finish_read=True,
+                lane="short" if short else "worker",
+            )
         with Session(engine) as db, db.begin():
             current(db, job, publish=True)
             run.save(db, batch, vectors)
@@ -890,7 +899,10 @@ def process(*, attachments: bool = True, short: bool | None = None) -> bool:
     except Exception as exc:  # noqa: BLE001 - isolated parser or worker failure boundary
         # Keep payloads, provider responses and parser diagnostics out of logs.
         outcome = exc.code if isinstance(exc, Problem) else "interrupted"
-        transient = outcome in ("interrupted", "embedding_failed") and job.attempts < 3
+        transient = (
+            outcome in ("interrupted", "embedding_failed", "rate_limit")
+            and job.attempts < 3
+        )
         with engine.begin() as conn:
             conn.execute(
                 text("""UPDATE versions SET state=:state,error=:error,
@@ -899,7 +911,9 @@ def process(*, attachments: bool = True, short: bool | None = None) -> bool:
                 {
                     **job.model_dump(),
                     "state": "pending" if transient else "failed",
-                    "delay": 5 * min(job.attempts, 3),
+                    "delay": provider_budget.WINDOW
+                    if outcome == "rate_limit"
+                    else 5 * min(job.attempts, 3),
                     "error": None if transient else outcome,
                 },
             )

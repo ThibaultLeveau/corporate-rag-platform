@@ -1,11 +1,12 @@
 import json
 from pathlib import Path
 from unittest.mock import patch
+from uuid import uuid4
 
 import httpx2
 import pytest
 
-from service import embeddings
+from service import embeddings, provider_budget
 from service.errors import Problem
 
 
@@ -50,10 +51,15 @@ def test_independent_credentials_and_order(monkeypatch: pytest.MonkeyPatch) -> N
         )
 
     client = httpx2.AsyncClient
-    with patch.object(
-        httpx2,
-        "AsyncClient",
-        lambda **options: client(**options, transport=httpx2.MockTransport(handler)),
+    with (
+        provider_budget.platform(uuid4(), "interactive"),
+        patch.object(
+            httpx2,
+            "AsyncClient",
+            lambda **options: client(
+                **options, transport=httpx2.MockTransport(handler)
+            ),
+        ),
     ):
         assert embeddings.embed("private", ["A", "B"]) == [[1.0, 0.0], [0.0, 1.0]]
         monkeypatch.delenv("EMBEDDING_KEY")
