@@ -1,5 +1,7 @@
 # Recette documentaire
 
+Pour les conditions de livraison, suivez aussi les [douze critères V2](v2-fr.md).
+
 Depuis un clone avec l’historique de la révision `dd68192247b986197e18221edb157b23ea82455b`, suivez les prérequis du [README](../../README.md), puis exécutez `make install` et `make check`. Utilisez des ports de test libres et une instance jetable. Les contrôles utilisent PostgreSQL, pgvector et des modèles déterministes. Les tests navigateur jouent les parcours associés en français et anglais à 390 × 844 et 1440 × 900. Chaque contrôle serveur complète son parcours navigateur avec des vérifications directes.
 
 Les chemins d’aide et d’API ci-dessous sont relatifs à l’origine de votre instance. Ouvrez-les après connexion avec le rôle indiqué dans le guide. Utilisez uniquement des données fictives. Pour chaque anomalie, relevez la révision Git, le scénario, la langue, les dimensions, le statut HTTP et l’identifiant de corrélation si disponible. Gardez les questions, les extraits et les secrets hors du compte rendu. Vérifiez séparément le modèle d’embedding et la génération réellement configurés avant un déploiement autorisé.
@@ -68,7 +70,11 @@ Importez Tarifs.xls puis ouvrez la cellule B2 de la feuille Atlas. Vérifiez 15 
 
 ## 8. Lire les publications structurées
 
-Contrôlez les étapes du sujet DITA, l’ordre des chapitres EPUB et le corps du message Outlook. Les pièces jointes restent hors de l’index. Un lien externe ne provoque aucun téléchargement.
+Contrôlez les étapes du sujet DITA, l’ordre des chapitres EPUB et le corps du message Outlook. Les pièces jointes lisibles et approuvées ont leur propre repère dans l’index. Une pièce écartée ne doit fournir aucun extrait. Un lien externe ne provoque aucun téléchargement.
+
+Dans les [trois courriers fictifs](../../tests/test_mail_parts.py), vérifiez la ligne 1 de Délais.txt dans la pièce 2 du message 1 pour EML et MSG, du message 2 pour MBOX. La section donne 15 minutes et INC-0427. Refusez les 45 minutes de la première pièce et le ticket INC-0008 d’un autre message. Une révocation doit bloquer aussi la consultation directe de la section.
+
+`/aide?lang=fr#mail-attachment` · `/aide?lang=fr#outlook-attachment` · `/aide?lang=fr#mailbox-source` · `/docs/api?lang=fr#cited_section`
 
 `/aide?lang=fr#topic-source` · `/docs/api?lang=fr#preview_document` · [Serveur](../../tests/test_publications.py) · [Navigateur](../../web/tests/formats.spec.ts)
 

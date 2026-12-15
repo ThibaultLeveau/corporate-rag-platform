@@ -124,6 +124,96 @@ test("each acceptance workflow refers to matching live guides and test files", (
   expect(links("en")).toEqual(links("fr"));
 });
 
+test("V2 release criteria link to live evidence in both languages", () => {
+  const criteria = [
+    "visibility",
+    "folder",
+    "transfer",
+    "mixed-pdf",
+    "spreadsheet",
+    "article",
+    "tail",
+    "resume",
+    "revocation",
+    "limits",
+    "checks",
+    "restore",
+  ];
+  function evidence(lang: "fr" | "en") {
+    const suffix = "-" + lang + ".md";
+    const dir = "../docs/validation/";
+    const read = (name: string) => readFileSync(dir + name + suffix, "utf8");
+    const matrix = read("v2");
+    const previous = read("acceptance");
+    const readme = readFileSync("../README.md", "utf8");
+    expect(previous).toContain("(v2" + suffix + ")");
+    expect(readme).toContain("(docs/validation/v2" + suffix + ")");
+    for (const id of [
+      "mail-attachment",
+      "outlook-attachment",
+      "mailbox-source",
+    ]) {
+      expect(previous).toContain("/aide?lang=" + lang + "#" + id);
+    }
+    expect(previous).toContain("(../../tests/test_mail_parts.py)");
+    const anchors = [...matrix.matchAll(/^<a id="([a-z-]+)"><\/a>$/gm)].map(
+      (m) => m[1],
+    );
+    expect(anchors).toEqual(criteria);
+    const cases = matrix.split(/^<a id="[a-z-]+"><\/a>$/m).slice(1);
+    expect(cases).toHaveLength(criteria.length);
+    const local = (section: string) =>
+      [...section.matchAll(/\]\(([^)]+)\)/g)].map(([, target]) => {
+        expect(target).toBeTruthy();
+        if (!target) throw new Error("Missing file");
+        const [file, fragment] = target.split("#");
+        if (!file || file.includes(":"))
+          throw new Error("Expected a repository link");
+        expect(existsSync(dir + file), target).toBe(true);
+        if (file.endsWith(".md") && !file.endsWith("README.md"))
+          expect(file.endsWith(suffix)).toBe(true);
+        if (fragment) {
+          expect(readFileSync(dir + file, "utf8")).toContain(
+            'id="' + fragment + '"',
+          );
+        }
+        return file.replace(suffix, ".md");
+      });
+    const files = local(matrix);
+    for (const file of [
+      "format-evidence",
+      "reference-search",
+      "binary-imports",
+      "scan-adjustments",
+    ]) {
+      expect(files).toContain(file + ".md");
+    }
+    const rows = cases.map((row, i) => {
+      expect(row.trimStart().startsWith("## " + (i + 1) + ". ")).toBe(true);
+      const urls = [
+        ...row.matchAll(/`\/(aide|docs\/api)\?lang=(fr|en)#([a-z0-9_-]+)`/g),
+      ];
+      for (const route of ["aide", "docs/api"]) {
+        const ids =
+          route === "aide"
+            ? tasks.map((t) => t.id)
+            : operations.map((op) => op.id);
+        const matching = urls.filter((m) => m[1] === route);
+        expect(matching.length).toBeGreaterThan(0);
+        for (const [, , locale, id] of matching) {
+          expect(locale).toBe(lang);
+          expect(ids).toContain(id);
+        }
+      }
+      const paths = local(row);
+      expect(paths.some((path) => path.startsWith("../../tests/"))).toBe(true);
+      return urls.map((match) => match[3]);
+    });
+    return { files, rows, commands: matrix.match(/`make [a-z-]+`/g) };
+  }
+  expect(evidence("fr")).toEqual(evidence("en"));
+});
+
 test("API topics use stable anchors and link to documented operations in both languages", () => {
   const keys = (lang: "fr" | "en") =>
     topics(lang).map(({ id, sections, links }) => [id, sections.length, links]);
