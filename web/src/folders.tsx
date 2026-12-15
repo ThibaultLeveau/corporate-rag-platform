@@ -34,6 +34,15 @@ export type Focus = {
   selected: string[];
 };
 
+export function selectionOf(focus: Focus) {
+  return {
+    ...scopeOf(focus.scope),
+    folder_id: focus.folder || undefined,
+    include_subfolders: !!focus.folder && focus.recursive,
+    document_ids: focus.selected.length ? focus.selected : undefined,
+  };
+}
+
 async function pages<T>(
   get: (offset: number) => Promise<{ total: number; items: T[] }>,
 ) {

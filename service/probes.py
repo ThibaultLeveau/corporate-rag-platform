@@ -21,9 +21,13 @@ MAX_CHECKS = 50
 SELECT = (
     """
  SELECT c.id,c.question,c.team_id,c.branch_id,c.folder_id,c.include_subfolders,
-   CASE WHEN matched.id IS NULL AND c.state IN ('hit','miss') THEN 'changed' ELSE c.state END AS state,
-   CASE WHEN matched.id IS NOT NULL THEN c.rank END AS rank,c.checked,
-   d.id AS document_id,d.title,d.published AS version,matched.id AS passage_id,matched.position+1 AS position,
+   CASE WHEN p.id IS NULL AND c.state IN ('hit','miss') THEN 'changed' ELSE c.state END AS state,
+   CASE WHEN p.id IS NOT NULL THEN c.rank END AS rank,c.checked,
+   d.id AS document_id,d.title,d.published AS version,p.id AS passage_id,p.position+1 AS position,
+   CASE WHEN p.id IS NOT NULL THEN jsonb_build_object(
+        'page',p.page,'section',p.section,'location',p.location,'origin',"""
+    + library.PASSAGE_ORIGIN
+    + """) END AS reference,
    c.selected_count,ARRAY(SELECT s.document_id FROM check_documents s
       WHERE (s.org_id,s.check_id)=(c.org_id,c.id) ORDER BY s.document_id) AS document_ids
  FROM search_checks c
@@ -31,16 +35,16 @@ SELECT = (
  JOIN documents d ON (d.org_id,d.id)=(c.org_id,original.document_id)
  JOIN versions prior ON (prior.org_id,prior.document_id,prior.number)=(d.org_id,d.id,original.version)
  JOIN versions live ON (live.org_id,live.document_id,live.number)=(d.org_id,d.id,d.published)
- LEFT JOIN passages matched ON
-    (matched.org_id,matched.document_id,matched.version,matched.position)=(d.org_id,d.id,d.published,original.position)
-    AND live.format=prior.format AND matched.body=original.body
-    AND (matched.page,matched.section,matched.location,matched.block_id,matched.source_start,matched.source_end,
-         matched.attachment_id,matched.attachment_position,matched.article_index)
+ LEFT JOIN passages p ON
+    (p.org_id,p.document_id,p.version,p.position)=(d.org_id,d.id,d.published,original.position)
+    AND live.format=prior.format AND p.body=original.body
+    AND (p.page,p.section,p.location,p.block_id,p.source_start,p.source_end,
+         p.attachment_id,p.attachment_position,p.article_index)
         IS NOT DISTINCT FROM
         (original.page,original.section,original.location,original.block_id,original.source_start,original.source_end,
          original.attachment_id,original.attachment_position,original.article_index)
     AND (original.article_index IS NULL OR
-         live.article_layout->'blocks'->(matched.article_index::integer)->>'id'
+         live.article_layout->'blocks'->(p.article_index::integer)->>'id'
          =prior.article_layout->'blocks'->(original.article_index::integer)->>'id')
  WHERE c.user_id=:user AND original.version>=d.first_visible AND d.published IS NOT NULL
  AND (CAST(:id AS uuid) IS NULL OR c.id=:id)

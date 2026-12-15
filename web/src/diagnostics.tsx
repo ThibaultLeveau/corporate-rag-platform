@@ -6,6 +6,7 @@ import {
   ChevronRight,
   FileText,
   FilePenLine,
+  SearchCheck,
   RotateCcw,
   ScanText,
 } from "lucide-react";
@@ -28,15 +29,16 @@ import {
   SearchBox,
   type Close,
 } from "./shared";
-import { FolderChoice, Recursive, useFolders, type Option } from "./folders";
 import {
-  Pager,
-  ScopeSelect,
-  scopeOf,
-  scopeKey,
-  useRefresh,
-  useTerm,
-} from "./knowledge";
+  FolderChoice,
+  Recursive,
+  useFolders,
+  type Focus,
+  selectionOf,
+  type Option,
+} from "./folders";
+import { SearchChecks } from "./probes";
+import { Pager, ScopeSelect, scopeKey, useRefresh, useTerm } from "./knowledge";
 import { useText, message, type Messages } from "./i18n";
 import { Review } from "./review";
 import { SelectPages } from "./recognition";
@@ -168,20 +170,19 @@ function phaseLabel(t: Messages, item: Model["QueueEntry"]) {
 export function Processing({
   org,
   options,
-  initialScope,
-  initialFolder,
+  initial,
   close,
 }: {
   org: Org;
   options: Option[];
-  initialScope: string;
-  initialFolder: string;
+  initial: Focus;
   close: Close;
 }) {
   const { t, number, date } = useText();
-  const [scope, choose] = useState(initialScope);
-  const [folder, select] = useState(initialFolder);
-  const [recursive, include] = useState(false);
+  const [scope, choose] = useState(initial.scope);
+  const [folder, select] = useState(initial.folder);
+  const [recursive, include] = useState(initial.recursive);
+  const [documents, restrict] = useState(initial.selected);
   const [view, setView] = useState<View>("all");
   const [selected, open] = useState<{ doc: string; version: number }>();
   const { filter, type, title, page, move } = useTerm();
@@ -189,9 +190,7 @@ export function Processing({
   useEffect(() => back.current?.focus(), []);
   const folders = useFolders(org, scope, true);
   const query = {
-    ...scopeOf(scope),
-    folder_id: folder || undefined,
-    include_subfolders: !!folder && recursive,
+    ...selectionOf({ scope, folder, recursive, selected: documents }),
     title,
     view,
     offset: page * 20,
@@ -218,6 +217,22 @@ export function Processing({
       </button>
       <Header title={t.monitor} />
       <p className="monitorHint">{t.diagVisible}</p>
+      {documents.length > 0 && (
+        <div className="row monitorActions">
+          <strong>
+            {t.selection} · {number(documents.length)}
+          </strong>
+          <button
+            className="link"
+            onClick={() => {
+              restrict([]);
+              move(0);
+            }}
+          >
+            {t.clearSelection}
+          </button>
+        </div>
+      )}
       <div className="monitorFilter">
         <SearchBox
           label={t.searchDocs}
@@ -333,7 +348,18 @@ export function Processing({
         </>
       )}
       {selected && (
-        <Diagnostic org={org} {...selected} close={exit} finish={exit} />
+        <Diagnostic
+          org={org}
+          focus={{
+            scope,
+            folder,
+            recursive: !!folder && recursive,
+            selected: documents,
+          }}
+          {...selected}
+          close={exit}
+          finish={exit}
+        />
       )}
     </section>
   );
@@ -441,6 +467,7 @@ function Extraction({
 
 export function Diagnostic({
   embedded = false,
+  focus,
   org,
   doc,
   version,
@@ -451,11 +478,13 @@ export function Diagnostic({
   doc: string;
   version: number;
   embedded?: boolean;
+  focus: Focus;
   close: Close;
   finish: Close;
 }) {
   const { t, number, date } = useText();
   const [review, edit] = useState<Model["Document"]>();
+  const [checking, test] = useState<Model["Document"]>();
   const [coverage, showCoverage] = useState(false);
   const [recover, resume] = useState<Model["ReadingRecovery"]>();
   const [copyKey, prepare] = useState<string>();
@@ -474,6 +503,28 @@ export function Diagnostic({
   );
   const parts = wordParts(data?.format);
   const current = data?.latest === version;
+  const excluded = focus.selected.length > 0 && !focus.selected.includes(doc);
+  async function checkPublication() {
+    if (!data?.published || excluded) return;
+    const query = {
+      ...selectionOf(focus),
+      document_ids: focus.selected.length ? focus.selected : [doc],
+      published_only: true,
+      limit: 50,
+    };
+    const candidates = await read(
+      api.GET("/api/v1/organizations/{org_id}/documents", {
+        params: { ...params(org.id), query },
+      }),
+    );
+    const publication = candidates.items.find((item) => item.id === doc);
+    if (!publication?.editable) throw new Failure("not_found");
+    if (publication.published !== data.published) {
+      state.reload();
+      throw new Failure("probeStale");
+    }
+    test(publication);
+  }
   const retry = async () => {
     await read(
       api.POST("/api/v1/organizations/{org_id}/documents/{document_id}/retry", {
@@ -517,6 +568,48 @@ export function Diagnostic({
               ? " · " + t.diagPrevious + " v" + number(data.published)
               : ""}
           </p>
+          {data.published ? (
+            excluded ? (
+              <p className="monitorHint">{t.probeInvalid}</p>
+            ) : (
+              <div className="diagnosticCheck">
+                <button
+                  type="button"
+                  className="inspectBlocks"
+                  aria-disabled={work.busy}
+                  aria-busy={work.busy}
+                  onClick={() => void work.run(checkPublication)}
+                >
+                  <SearchCheck size={16} /> {t.testSearch}
+                </button>
+                {data.published !== version && (
+                  <span>
+                    {t.probePublication} v{number(data.published)}
+                  </span>
+                )}
+              </div>
+            )
+          ) : (
+            <p className="monitorHint">
+              {data.state === "review"
+                ? t.probeAwaitReview
+                : data.state === "failed"
+                  ? t.probeNoIndex
+                  : t.probeWait}
+            </p>
+          )}
+          {checking && data.published && (
+            <SearchChecks
+              org={org}
+              doc={checking}
+              initial={focus}
+              initialPage={0}
+              close={() => {
+                test(undefined);
+                state.reload();
+              }}
+            />
+          )}
           <CoverageNotice parts={parts} pages={data.excluded_pages} />
           {data.quality?.cell_issues && (
             <CellReport

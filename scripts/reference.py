@@ -1123,7 +1123,11 @@ def generate() -> None:
         if action == "read_review":
             url += "?offset=${PASSAGE_OFFSET:-0}&limit=20"
         if action == "preview_document":
-            url += "?offset=${PASSAGE_OFFSET:-0}"
+            url += (
+                "?offset=${PASSAGE_OFFSET:-0}&limit=20"
+                "${PASSAGE_FOLDER_ID:+&folder_id=$PASSAGE_FOLDER_ID&recursive=true}"
+                "${PASSAGE_SELECTION:+&document_ids=$PASSAGE_SELECTION}"
+            )
         if action == "cited_references":
             url += "?offset=${REFERENCE_OFFSET:-0}"
         if action == "cited_row":

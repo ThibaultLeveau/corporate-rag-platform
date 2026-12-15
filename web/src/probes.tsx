@@ -37,7 +37,7 @@ import {
   useRefresh,
   useScopes,
 } from "./knowledge";
-import { folderTrail, useFolders, type Focus } from "./folders";
+import { folderTrail, selectionOf, useFolders, type Focus } from "./folders";
 import { DocumentScope } from "./document-scope";
 import { sourceLabel } from "./formats";
 import "./probes.css";
@@ -69,22 +69,37 @@ export function CheckResult({ item }: { item: Check }) {
   );
 }
 
-function usePassages(
+type Selection = Pick<
+  Check,
+  "branch_id" | "team_id" | "folder_id" | "include_subfolders" | "document_ids"
+>;
+
+export function usePassages(
   org: Org,
   document: string,
   version: number | null,
   page: number,
+  selection: Selection,
 ) {
   const path = { org_id: org.id, document_id: document };
+  const query = {
+    ...scopeOf(scopeKey(selection)),
+    folder_id: selection.folder_id ?? undefined,
+    include_subfolders: selection.include_subfolders,
+    document_ids: selection.document_ids ?? undefined,
+    offset: page * 20,
+  };
   const passages = useLoad(
-    () =>
-      read(
-        api.GET(
-          "/api/v1/organizations/{org_id}/documents/{document_id}/passages",
-          { params: { path, query: { offset: page * 20 } } },
-        ),
-      ),
-    JSON.stringify([org.id, document, version, page]),
+    async () =>
+      query.document_ids && !query.document_ids.includes(document)
+        ? []
+        : read(
+            api.GET(
+              "/api/v1/organizations/{org_id}/documents/{document_id}/passages",
+              { params: { path, query } },
+            ),
+          ),
+    JSON.stringify([org.id, document, version, query]),
   );
   useRefresh(passages.reload);
   return passages;
@@ -127,7 +142,7 @@ function ReviewReference({
   const work = useWork();
   const [page, move] = useState(0);
   const [chosen, pick] = useState("");
-  const passages = usePassages(org, item.document_id, item.version, page);
+  const passages = usePassages(org, item.document_id, item.version, page, item);
   const values = passages.value;
   const index = values?.findIndex((p) => p.id === chosen) ?? -1;
   const match = values?.[index];
@@ -235,7 +250,10 @@ export function SearchChecks({
   const submit = useRequestKey();
   const [reviewId, review] = useState<string>();
   const returnTo = useRef<string | null>(null);
-  const passages = usePassages(org, doc.id, doc.published, page);
+  const excluded =
+    focus.selected.length > 0 && !focus.selected.includes(doc.id);
+  const restriction = selectionOf(focus);
+  const passages = usePassages(org, doc.id, doc.published, page, restriction);
   const history = useLoad(
     () =>
       read(
@@ -269,24 +287,7 @@ export function SearchChecks({
   useRefresh(history.reload, active ? 1000 : 7000);
   const match = passages.value?.[position];
   const changed = passages.value?.some((p) => p.version !== doc.published);
-  const excluded =
-    focus.selected.length > 0 && !focus.selected.includes(doc.id);
-  const restriction = {
-    ...scopeOf(focus.scope),
-    folder_id: focus.folder || undefined,
-    include_subfolders: !!focus.folder && focus.recursive,
-    document_ids: focus.selected.length ? focus.selected : undefined,
-  };
-  function describe(
-    value: Pick<
-      Check,
-      | "branch_id"
-      | "team_id"
-      | "folder_id"
-      | "include_subfolders"
-      | "document_ids"
-    >,
-  ) {
+  function describe(value: Selection) {
     const labels = [
       options.find((o) => o.key === scopeKey(value))?.label ?? t.not_found,
     ];
@@ -470,6 +471,9 @@ export function SearchChecks({
                       {describe(item)} · v{number(item.version)}
                       {item.checked && " · " + date(item.checked)}
                     </small>
+                    {item.reference && (
+                      <small>{sourceLabel(item.reference, copy)}</small>
+                    )}
                     {item.state === "changed" && (
                       <button
                         className="link"

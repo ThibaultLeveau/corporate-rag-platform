@@ -392,6 +392,9 @@ def exercise(folder: Path) -> None:
     cell_row = run("cited_row")
     assert cell_row["row"] == 2 and cell_row["range"] == "A2:B2"
     assert cell_row["items"][cell_row["target"]]["passage_id"] == env["PASSAGE_ID"]
+    env.update(PASSAGE_FOLDER_ID=env["FOLDER_ID"], PASSAGE_SELECTION=env["DOCUMENT_ID"])
+    assert citation in run("preview_document")
+    del env["PASSAGE_FOLDER_ID"], env["PASSAGE_SELECTION"]
     env["CHECK_ID"] = run("create_search_check")["id"]
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
@@ -402,6 +405,10 @@ def exercise(folder: Path) -> None:
             assert check["state"] == "hit" and 1 <= check["rank"] <= 5
             assert check["version"] == citation["version"]
             assert check["passage_id"] == env["PASSAGE_ID"]
+            assert check["reference"] == {
+                key: citation[key] for key in ("page", "section", "location", "origin")
+            }
+            assert "body" not in check
             assert run("get_citation") == citation
             break
         time.sleep(0.25)

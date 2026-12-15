@@ -139,6 +139,19 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await screen("catalogue-text");
   await button(t.catalogueProcessing).press("Enter");
   await expect(dialog).toContainText(t.diagInput);
+  const passageRequest = page.waitForRequest((req) =>
+    new URL(req.url()).pathname.endsWith("/passages"),
+  );
+  await button(t.testSearch).press("Enter");
+  const parameters = new URL((await passageRequest).url()).searchParams;
+  expect(parameters.get("folder_id")).toMatch(/^[a-f0-9-]{36}$/);
+  expect(parameters.get("include_subfolders")).toBe("true");
+  const check = page.getByRole("dialog", { name: t.testSearch, exact: true });
+  await expect(check.locator(".checkScope")).toContainText("Opérations");
+  await expect(check.locator(".checkScope")).toContainText(t.withChildren);
+  await expect(check.locator("blockquote")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button(t.testSearch)).toBeFocused();
   await button(t.catalogueAccess).press("Enter");
   await expect(dialog).toContainText("Atlas / Ingénierie / Plateforme / API");
   await expect(dialog).toContainText("Opérations / Astreinte");

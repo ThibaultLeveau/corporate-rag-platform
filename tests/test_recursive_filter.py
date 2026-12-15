@@ -85,6 +85,39 @@ def test_lists_and_totals_use_the_requested_subtree(
         assert result.status_code == 422 and result.json() == {"code": "invalid"}
 
 
+def test_check_preview_cannot_widen_a_folder_or_document_selection(
+    operator: TestClient,
+) -> None:
+    owner, org = organization(operator)
+    parent = folder(owner, org, "Atlas")
+    child = folder(owner, org, "Child", parent)
+    doc = publish(owner, org, "Notice", b"Incident P1 15 minutes", folder_id=child)
+    sibling = publish(owner, org, "Other", b"25 minutes", folder_id=child)
+    outside = publish(owner, org, "Outside", b"95 minutes")
+    drain()
+    path = org + "/documents/" + doc + "/passages"
+    expected = owner.get(path).raise_for_status().json()
+    assert len(expected) == 1
+    selected = {"folder_id": parent, "recursive": "true", "document_ids": doc}
+    assert owner.get(path, params=selected).raise_for_status().json() == expected
+    assert owner.get(path, params={**selected, "offset": "20"}).json() == []
+    for denied in (
+        {"folder_id": parent},
+        {**selected, "document_ids": sibling},
+        {**selected, "document_ids": [doc, outside]},
+        {**selected, "document_ids": [doc, str(uuid4())]},
+        {"team_id": str(uuid4())},
+    ):
+        result = owner.get(path, params=denied)
+        assert result.status_code == 404 and result.json() == {"code": "not_found"}
+    for invalid in (
+        {**selected, "recursive": ["false", "true"]},
+        {**selected, "include_subfolders": "false"},
+        {**selected, "document_ids": ""},
+    ):
+        assert owner.get(path, params=invalid).status_code == 422
+
+
 def test_recursive_selection_survives_checks_answers_and_history(
     operator: TestClient,
 ) -> None:
@@ -177,6 +210,15 @@ def test_recursive_selection_survives_checks_answers_and_history(
         org + "/library/moves", json={**move, "confirmation": proof["confirmation"]}
     ).raise_for_status()
     assert owner.post(org + "/search", json=query).status_code == 404
+    preview = org + "/documents/" + doc + "/passages"
+    assert owner.get(preview).is_success
+    assert (
+        owner.get(
+            preview,
+            params={"folder_id": parent, "document_ids": doc, "recursive": "true"},
+        ).status_code
+        == 404
+    )
     assert owner.post(link, json=selection).status_code == 404
     assert owner.get(history).status_code == 404
     assert owner.get(checks).json()["total"] == 0

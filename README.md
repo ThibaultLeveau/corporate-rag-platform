@@ -275,6 +275,10 @@ Une modification du texte ou du repère, même un décalage d’une ligne, deman
 
 Changes to text or location, even a one-line shift, require **Review reference**. Select the published passage and choose **Save and test**. Check three moves and an exact restore in `tests/test_probes.py`. Upgrade API and worker together. The schema stays unchanged.
 
+Dans **Traitement → Tester la recherche**, vérifiez la version publiée et les filtres même si la dernière version a échoué. `preview_document` accepte le périmètre de recherche. Le champ `reference` de `get_search_check` restitue le repère actif. Contrôlez `tests/test_recursive_filter.py` et `web/tests/probes.spec.ts`. Livrez l’API avant le client.
+
+In **Processing → Test search**, check the published version and filters even if the latest update failed. `preview_document` accepts the search scope. The `reference` field in `get_search_check` returns the active location. Check `tests/test_recursive_filter.py` and `web/tests/probes.spec.ts`. Upgrade the API before the client.
+
 ### Imports groupés / Bulk imports
 
 **0083.** Si une annulation reste sans réponse, recommencez dans la même fenêtre. `Idempotency-Key` protège l’ouverture et la finalisation du transfert, la décompression, la décision par ligne et l’annulation du lot. Vérifier `tests/test_import_actions.py` et le parcours `web/tests/imports.spec.ts`. À l’arrêt, sauvegarder base et fichiers ensemble avant `alembic upgrade head`. Après le premier reçu, restaurer cette paire et les images de 0082 pour revenir en arrière.

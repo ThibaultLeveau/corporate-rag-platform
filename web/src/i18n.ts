@@ -596,6 +596,12 @@ export const fr = {
   resume_mismatch:
     "Aucun fichier ne correspond aux chemins et empreintes attendus. Sélectionnez les originaux.",
   testSearch: "Tester la recherche",
+  probePublication: "Recherche limitée à la publication",
+  probeAwaitReview:
+    "La recherche sera disponible après validation et indexation.",
+  probeNoIndex:
+    "Aucune version publiée. Corrigez l’erreur avant de tester la recherche.",
+  probeWait: "Attendez la première publication pour tester la recherche.",
   probeSelectionHint:
     "Choisissez un périmètre qui contient le passage attendu. Ce choix s’applique uniquement à la nouvelle question.",
   probeQuestion: "Question témoin",
@@ -1897,6 +1903,11 @@ export const en: typeof fr = {
   resume_mismatch:
     "No files match the expected paths and checksums. Select the originals.",
   testSearch: "Test search",
+  probePublication: "Search is limited to published version",
+  probeAwaitReview: "Search will be available after approval and indexing.",
+  probeNoIndex:
+    "No published version. Resolve the error before testing search.",
+  probeWait: "Wait for the first publication to test search.",
   probeSelectionHint:
     "Choose a scope that includes the expected passage. This applies only to the new question.",
   probeQuestion: "Test question",

@@ -1866,6 +1866,88 @@
         "title": "CheckPage",
         "type": "object"
       },
+      "CheckReference": {
+        "description": "Location within the currently published version. No passage body or previous location.",
+        "properties": {
+          "location": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "cell": "#/components/schemas/Cell",
+                    "lines": "#/components/schemas/Lines",
+                    "region": "#/components/schemas/Region",
+                    "section": "#/components/schemas/Section",
+                    "slide": "#/components/schemas/Slide"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Cell"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Slide"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Lines"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Region"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Section"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PassageOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          }
+        },
+        "required": [
+          "page",
+          "section",
+          "location",
+          "origin"
+        ],
+        "title": "CheckReference",
+        "type": "object"
+      },
       "Choice": {
         "additionalProperties": false,
         "properties": {
@@ -9459,6 +9541,17 @@
             ],
             "title": "Rank"
           },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckReference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Published reference, null when the expected passage changed or moved. Use passage_id to open the current citation."
+          },
           "state": {
             "enum": [
               "pending",
@@ -9500,6 +9593,7 @@
           "version",
           "passage_id",
           "position",
+          "reference",
           "state",
           "rank",
           "checked"
@@ -22313,6 +22407,7 @@
     },
     "/api/v1/organizations/{org_id}/documents/{document_id}/passages": {
       "get": {
+        "description": "Read up to 20 published passages within the optional search selection.",
         "operationId": "preview_document_api_v1_organizations__org_id__documents__document_id__passages_get",
         "parameters": [
           {
@@ -22337,6 +22432,103 @@
           },
           {
             "in": "query",
+            "name": "branch_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Branch Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "team_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Team Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "folder_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Folder Id"
+            }
+          },
+          {
+            "description": "Include the selected folder's descendants. Defaults to false when neither spelling is supplied.",
+            "in": "query",
+            "name": "include_subfolders",
+            "required": false,
+            "schema": {
+              "description": "Include the selected folder's descendants. Defaults to false when neither spelling is supplied.",
+              "title": "Include Subfolders",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id.",
+            "in": "query",
+            "name": "recursive",
+            "required": false,
+            "schema": {
+              "description": "Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id.",
+              "title": "Recursive",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.",
+            "in": "query",
+            "name": "document_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.",
+              "title": "Document Ids"
+            }
+          },
+          {
+            "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
@@ -22344,6 +22536,18 @@
               "maximum": 1000000,
               "minimum": 0,
               "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
               "type": "integer"
             }
           }

@@ -288,6 +288,7 @@ export const paths = [
       "format-coverage",
       "failure",
       "diagnostic",
+      "probe-published",
       "diagnostic-ocr",
       "slide-recovery",
       "status",

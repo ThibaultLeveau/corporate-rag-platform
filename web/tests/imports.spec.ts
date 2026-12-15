@@ -601,6 +601,8 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await failure.press("Enter");
   const report = page.getByRole("dialog", { name: t.diagnostic });
   await expect(report.locator(".phaseFailure")).toContainText(t.diagAnalysis);
+  await expect(report).toContainText(t.probeNoIndex);
+  await expect(button(t.testSearch)).toHaveCount(0);
   const target = docs.items.find(
     (item: { title: string }) => item.title === "Consigne",
   );
@@ -627,6 +629,12 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(report).toContainText(t.diagInput);
   await expect(report).toContainText("v2");
   await capture("diagnostic");
+  await button(t.testSearch).press("Enter");
+  const check = page.getByRole("dialog", { name: t.testSearch, exact: true });
+  await expect(check.locator("h3").first()).toHaveText("Agents · v2");
+  await expect(check.locator("blockquote")).toContainText("Service Atlas");
+  await page.keyboard.press("Escape");
+  await expect(button(t.testSearch)).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(jobs).toBeFocused();
   await button(t.importCenter).click();

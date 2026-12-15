@@ -891,7 +891,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Preview Document */
+    /**
+     * Preview Document
+     * @description Read up to 20 published passages within the optional search selection.
+     */
     get: operations["preview_document_api_v1_organizations__org_id__documents__document_id__passages_get"];
     put?: never;
     post?: never;
@@ -2836,6 +2839,27 @@ export interface components {
       items: components["schemas"]["SearchCheck"][];
       /** Total */
       total: number;
+    };
+    /**
+     * CheckReference
+     * @description Location within the currently published version. No passage body or previous location.
+     */
+    CheckReference: {
+      /** Location */
+      location:
+        | (
+            | components["schemas"]["Cell"]
+            | components["schemas"]["Slide"]
+            | components["schemas"]["Lines"]
+            | components["schemas"]["Region"]
+            | components["schemas"]["Section"]
+          )
+        | null;
+      origin: components["schemas"]["PassageOrigin"] | null;
+      /** Page */
+      page: number | null;
+      /** Section */
+      section: string | null;
     };
     /** Choice */
     Choice: {
@@ -5703,6 +5727,8 @@ export interface components {
       question: string;
       /** Rank */
       rank: number | null;
+      /** @description Published reference, null when the expected passage changed or moved. Use passage_id to open the current citation. */
+      reference: components["schemas"]["CheckReference"] | null;
       /**
        * State
        * @enum {string}
@@ -14450,7 +14476,17 @@ export interface operations {
   preview_document_api_v1_organizations__org_id__documents__document_id__passages_get: {
     parameters: {
       query?: {
+        branch_id?: string | null;
+        team_id?: string | null;
+        folder_id?: string | null;
+        /** @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied. */
+        include_subfolders?: boolean;
+        /** @description Alias of include_subfolders for requests. If both are supplied they must agree. True requires folder_id. */
+        recursive?: boolean;
+        /** @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection. */
+        document_ids?: string[] | null;
         offset?: number;
+        limit?: number;
       };
       header?: never;
       path: {

@@ -74,6 +74,14 @@
       126px 18px;
   }
 }
+.diagnosticCheck {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
 .versionReport {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

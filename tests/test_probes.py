@@ -271,10 +271,25 @@ def test_moved_witness_requires_an_explicit_new_reference(
     key = owner.post(checks, json=source).raise_for_status().json()["id"]
     path = checks + "/" + key
     assert probes.process()
-    assert owner.get(path).json()["rank"] == 1
+    first_result = owner.get(path).raise_for_status().json()
+    assert first_result["rank"] == 1
+    assert first_result["reference"] == {
+        key: original[key] for key in ("section", "page", "location", "origin")
+    }
+    assert "body" not in first_result
     owner.post(url + "/versions", json=file(moved, fmt)).raise_for_status()
     drain()
     candidates = passages()
+    page = url + "/passages"
+    expected = owner.get(page).raise_for_status().json()
+    assert expected and owner.get(page + "?limit=1").json() == expected[:1]
+    assert (
+        owner.get(page, params={"offset": 1, "limit": 1, "document_ids": doc}).json()
+        == expected[1:2]
+    )
+    assert owner.get(page + "?limit=20").json() == expected
+    for limit in [0, 21]:
+        assert owner.get(page, params={"limit": limit}).status_code == 422
     assert (
         all(
             hit["body"] == original["body"]
@@ -296,6 +311,7 @@ def test_moved_witness_requires_an_explicit_new_reference(
         result = owner.get(path).raise_for_status().json()
         assert result["version"] == 2 and result["state"] == "changed"
         assert result["rank"] is result["position"] is result["passage_id"] is None
+        assert result["reference"] is None
         assert owner.get(checks).json()["items"] == [result]
         assert (
             peer.get(path).status_code == peer.post(path + "/runs").status_code == 404
@@ -311,6 +327,8 @@ def test_moved_witness_requires_an_explicit_new_reference(
     assert owner.get(path).json()["state"] == "changed"
     fresh = owner.get(checks + "/" + saved.json()["id"]).raise_for_status().json()
     assert fresh["state"] == "hit" and fresh["passage_id"] == selected
+    assert fresh["reference"]["location"] == candidates[-1]["location"]
+    assert owner.get(path).json()["reference"] is None
 
 
 def test_recreated_article_block_is_not_the_saved_reference(
@@ -414,6 +432,7 @@ def test_revoked_checks_never_submit_or_store_a_rank(operator: TestClient) -> No
     with patch.object(embeddings, "encode") as sent, pytest.raises(Problem):
         probes.evaluate(late)
     sent.assert_not_called()
+    assert author.get(path).status_code == 404
     assert author.delete(path).status_code == 404
 
 
