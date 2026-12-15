@@ -14,6 +14,8 @@ Next search for `examples.article` and open the [walkthrough](../../examples/art
 
 In `/docs/api?lang=en#guide-interface`, check all 158 operations. Choose **User action** and search for `Idempotency-Key` on [desktop](interface-map-en-desktop.png) and [mobile](interface-map-en-mobile.png). Replace the search with **Send question** and press Enter. Compare the `ask` identifier with the contract, then return to the table. The filter should persist. Separately check the five **API only** operations and the automatic `health` call.
 
+In `/aide?lang=en#library-ingestion`, navigate the nine chapters using the keyboard. Check the contents on [desktop](library-guide-en-desktop.png) and [mobile](library-guide-en-mobile.png). Search for “import a directory” and compare steps on [desktop](library-import-en-desktop.png) and [mobile](library-import-en-mobile.png). Open the preview step, reload and switch to French. The chapter, step and role should remain the same. Check the screenshot language and return to the duplicate step with Previous.
+
 ## 1. Replay version 1.2 requests
 
 Sign in, publish a TXT file without metadata and ask about P1. Find the conversation and open its source. A strict client accepts the document without empty filing fields. A signed-out session can no longer read it. On the test stack also check the [V1 client build](../../web/check-v1.js) and its [execution](../../web/compat/consumer.ts). The same library contains an XLSX rendered as text with 149 € HT and a pending scan which cannot be downloaded. In the current application the workbook retains its format and bytes.

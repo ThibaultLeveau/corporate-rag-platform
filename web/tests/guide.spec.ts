@@ -73,6 +73,9 @@ test("bilingual guides, links, screenshots and operator isolation", async ({
   await page.goto("/docs/api");
   await expect(page.locator('a[href="/api/v1/openapi.json"]')).toBeVisible();
   await expect(page.locator("article")).toContainText("X-CSRF-Token");
+  await expect(
+    page.locator('article a[href="/aide?lang=' + lang + '#library-ingestion"]'),
+  ).toBeVisible();
   await page.locator('aside nav a[href="#guide-errors"]').click();
   for (const text of [
     "401 unauthorized",
@@ -169,4 +172,156 @@ test("recoverable error and keyboard navigation", async ({ page }, info) => {
     info.project.name.startsWith("fr") ? "indisponible" : "unavailable",
   );
   await expect(login).toHaveValue("demo@example.com");
+});
+test("Browse the nine library chapters and resume a step without loading the API reference", async ({
+  page,
+}, info) => {
+  const french = info.project.name.startsWith("fr");
+  const lang = french ? "fr" : "en";
+  const hub = "#library-ingestion";
+  const app = "/aide?lang=" + lang;
+  const guide = page.getByRole("article");
+  const title = guide.getByRole("heading", { level: 1 });
+  const search = page.getByRole("searchbox");
+  const scripts = new Set<string>();
+  page.on("response", (response) => {
+    if (response.request().resourceType() === "script")
+      scripts.add(response.url());
+  });
+  await page.goto(app);
+  const home = page.locator('aside a[href="' + hub + '"]');
+  await expect(home).toHaveText(
+    french ? "Bibliothèque et ingestion" : "Library and ingestion",
+  );
+  await home.press("Enter");
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  const links = guide.locator("ol a");
+  await expect(links).toHaveCount(9);
+  const paths = await links.evaluateAll((items) =>
+    items.map((item) => item.getAttribute("href")),
+  );
+  const checkWidth = async () => {
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(await guide.evaluate((el) => el.clientWidth >= el.scrollWidth)).toBe(
+      true,
+    );
+  };
+  const capture = async (name: string) => {
+    if (!process.env.CAPTURE_GUIDES) return;
+    await page.evaluate(() => document.fonts.ready);
+    await guide.evaluate((element) =>
+      element.scrollIntoView({ block: "start" }),
+    );
+    await page.screenshot({
+      path: "../docs/validation/" + name + "-" + info.project.name + ".png",
+      animations: "disabled",
+    });
+  };
+  await checkWidth();
+  await capture("library-guide");
+  for (const [index, href] of paths.entries()) {
+    if (!href) throw Error("Missing chapter link");
+    await guide.locator('ol a[href="' + href + '"]').press("Enter");
+    await expect(title).toBeFocused();
+    await expect(title).toContainText(index + 1 + ".");
+    await checkWidth();
+    await expect(guide.locator("ol a").first()).toBeVisible();
+    await guide
+      .locator('a[href="' + hub + '"]')
+      .first()
+      .press("Enter");
+    await expect(guide).toHaveAttribute("id", hub.slice(1));
+    await expect(links).toHaveCount(9);
+  }
+  await search.fill(french ? "importer un repertoire" : "import a directory");
+  await page.locator('aside nav a[href="#library-import"]').press("Enter");
+  await expect(search).toHaveValue("");
+  await expect(title).toHaveText(
+    french ? "3. Importer un répertoire" : "3. Import a directory",
+  );
+  await capture("library-import");
+  await guide
+    .locator('a[href="#library-import/import-preview"]')
+    .press("Enter");
+  const image = guide.locator("figure img");
+  await expect(image).toBeVisible();
+  await expect(guide.locator("figure > a")).toHaveAttribute(
+    "href",
+    "/guide/import-preview-" + info.project.name + ".png",
+  );
+  await expect(guide).toContainText(
+    french ? "nouvelle version" : "new version",
+  );
+  await checkWidth();
+  await page.goBack();
+  await expect(guide).toHaveAttribute("id", "library-import");
+  await page.goForward();
+  await expect(guide).toHaveAttribute("id", "library-import/import-preview");
+  await page.reload();
+  await expect(image).toBeVisible();
+  await page.locator("header a[lang]").click();
+  await expect(guide).toHaveAttribute("id", "library-import/import-preview");
+  await expect(image).toHaveAttribute(
+    "src",
+    "/guide/import-preview-" + (french ? "en" : "fr") + "-desktop.png",
+  );
+  await expect(title).toBeFocused();
+  await guide.locator("footer a").first().press("Enter");
+  await expect(guide).toHaveAttribute("id", "library-import/import-conflicts");
+  await expect(title).toBeFocused();
+  await search.fill("missing_task_in_library");
+  await expect(page.locator("aside nav a")).toHaveCount(0);
+  await page.locator("aside nav button").press("Enter");
+  await expect(search).toBeFocused();
+  await page.locator('aside nav a[href="#folders"]').click();
+  await expect(guide).toHaveAttribute("id", "folders");
+  expect(scripts.size).toBeGreaterThan(1);
+  for (const url of scripts) {
+    const source = await (await page.request.get(url)).text();
+    expect(source).not.toContain("/docs/technique");
+    expect(source).not.toContain("curl -sS --fail-with-body");
+    expect(source).not.toContain("examples.transfer");
+    expect(source).not.toContain("/api/v1/organizations/{org_id}/answers");
+  }
+});
+test("An interrupted workspace download leaves a keyboard retry and restores the session", async ({
+  page,
+}, info) => {
+  const login = await page.request.post("/api/v1/session", {
+    data: {
+      email: "camille@" + info.project.name + ".guide.atlas.example.com",
+      password: process.env.TEST_PASSWORD,
+    },
+  });
+  expect(login.ok()).toBe(true);
+  const { csrf } = await login.json();
+  try {
+    // A module preload can fail before the browser requests the module again.
+    const asset = "**/assets/workspace-*.js";
+    await page.route(asset, (r) => r.abort("failed"));
+    await page.goto("/");
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText(
+      info.project.name.startsWith("fr") ? "indisponible" : "unavailable",
+    );
+    await page.unroute(asset);
+    await page
+      .getByRole("button", {
+        name: info.project.name.startsWith("fr") ? "Réessayer" : "Retry",
+        exact: true,
+      })
+      .press("Enter");
+    await expect(
+      page.getByRole("heading", { name: "Assistant", exact: true }),
+    ).toBeVisible();
+  } finally {
+    await page.request.delete("/api/v1/session", {
+      headers: { "X-CSRF-Token": csrf },
+    });
+  }
 });

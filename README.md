@@ -203,6 +203,10 @@ Lancez ensuite `make example-article` pour exécuter [le scénario de publicatio
 
 Then run `make example-article` to execute the [publication scenario](examples/article.py) on a fresh isolated stack using the same ports. Check the concurrent edit conflict, retention of both paragraphs, the change from 15 to 5 minutes, comparison and immediate denial for the reader removed from the team. The [Python guide](http://127.0.0.1:8417/docs/api?lang=en#guide-article-python) describes the steps covered by `make check` and `make check-examples`.
 
+Dans [Bibliothèque et ingestion](http://127.0.0.1:8417/aide?lang=fr#library-ingestion), choisissez un des neuf parcours. Pour contrôler un doublon, ouvrez **Importer un répertoire** puis [Vérifier la simulation et confirmer une seule fois](http://127.0.0.1:8417/aide?lang=fr#library-import/import-preview). L’adresse conserve l’étape et le parcours. La recherche et les anciens liens de procédure restent utilisables. Contrôlez les deux langues avec `CAPTURE_GUIDES=1 make test`.
+
+In [Library and ingestion](http://127.0.0.1:8417/aide?lang=en#library-ingestion), choose one of the nine chapters. To check a duplicate, open **Import a directory**, then [Check a preview and confirm once](http://127.0.0.1:8417/aide?lang=en#library-import/import-preview). The address retains both chapter and step. Search and existing procedure links still work. Check both languages with `CAPTURE_GUIDES=1 make test`.
+
 Dans [Interface et API](http://127.0.0.1:8417/docs/api?lang=fr#guide-interface), recherchez **Envoyer la question**, puis ouvrez `ask`. Vérifiez l’identifiant OpenAPI, le rôle et la condition de reprise. Le filtre **API uniquement** isole les opérations sans commande dans l’application. Les appels automatiques incluent les images lues par le navigateur.
 
 In [Interface and API](http://127.0.0.1:8417/docs/api?lang=en#guide-interface), search for **Send question** and open `ask`. Check the OpenAPI identifier, role and retry condition. **API only** filters to operations without a corresponding application control. Automatic calls include images loaded by the browser.

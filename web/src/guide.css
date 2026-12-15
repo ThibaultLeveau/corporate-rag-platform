@@ -401,3 +401,86 @@
     width: 100%;
   }
 }
+.book aside .bookStart {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--accent);
+  font-weight: 600;
+  min-height: 40px;
+}
+.bookStart svg,
+.librarySteps svg {
+  flex-shrink: 0;
+}
+.book aside:has(.bookStart) nav {
+  max-height: calc(100dvh - 270px);
+}
+.book .librarySteps {
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.book .librarySteps li {
+  margin: 0;
+}
+.librarySteps a {
+  display: flex;
+  gap: 16px;
+  padding: 14px 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.librarySteps a:hover,
+.librarySteps a:focus-visible {
+  background: #f6f9fa;
+}
+.librarySteps a:focus-visible {
+  outline-offset: -2px;
+}
+.librarySteps a > span {
+  width: 20px;
+  flex-shrink: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.librarySteps strong {
+  font-weight: 600;
+}
+.librarySteps small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.librarySteps svg {
+  margin-left: auto;
+}
+.bookBack {
+  justify-self: start;
+}
+.bookTrail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 800px) {
+  .book aside:has(.bookStart) nav {
+    max-height: 128px;
+  }
+  .librarySteps a {
+    gap: 8px;
+    padding: 12px 4px;
+  }
+  .librarySteps a > span {
+    width: 14px;
+  }
+}

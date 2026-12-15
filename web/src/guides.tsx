@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   referenceText,
   ParameterList,
@@ -6,16 +6,11 @@ import {
   TopicPage,
   type Topic,
 } from "./guide-reference";
-import { ArrowLeft, ArrowRight, ZoomIn } from "lucide-react";
-import { Brand } from "./status";
-import { type Lang, Language, useText } from "./i18n";
-import { fr, en, type Task } from "./tasks";
-import { SearchBox } from "./shared";
-import { normalize } from "./guide-search";
+import { Book, type Chapter } from "./book";
+import { type Lang, useText } from "./i18n";
 import { InterfaceMap, OperationInfo, initialMap } from "./guide-map";
 import operations from "./reference.json";
 import { documentFormats } from "./contract";
-import "./guide.css";
 
 const extensions = documentFormats
   .flatMap((rule) => rule.extensions)
@@ -222,46 +217,17 @@ const copy = {
     row: "Pour une cellule, GET citations/$PASSAGE_ID/row vérifie la lecture de la publication active. Sans offset, la page contient le passage cité. offset vaut de 0 à 1200, limit de 1 à 20 (5 par défaut). Le statut 200 renvoie sheet, row, range, target, total, offset et items. target donne la position du passage dans la ligne à partir de zéro. total compte les segments visibles. Chaque élément contient passage_id, cell, segment (à partir de 1) et segments. Entre les bornes de range, des adresses peuvent manquer. Comparez les identifiants de passage en cas de cellule longue. La consultation n’envoie rien au modèle. Une cellule inaccessible, un autre type de passage ou un tableau ambigu donne 404. Vérifiez les paramètres en cas de 422. Au-delà de 90 lectures par minute et par compte, attendez après un 429.",
     locations:
       "Les passages de search, de la consultation, de la comparaison et des citations conservent page, section et body. Le champ location est facultatif. Pour kind=cell, contrôlez sheet, address, label, heading et value. Dans les exemples cURL et Python, B2 contient 15 minutes. Pour kind=slide, number suit l’ordre de la présentation. Pour kind=lines, start et end délimitent les lignes incluses. Tous les repères commencent à 1. Une référence retirée renvoie 404, même si vous connaissez son UUID.",
-    public: "Accès public",
     parameters: "Paramètres et corps",
-    clear: "Effacer la recherche",
-    noResults: "Aucune rubrique trouvée.",
     errorLink: "Consulter les codes d’erreur",
-    groups: {
-      accept: "Premiers pas",
-      scope: "Choisir un périmètre",
-      answer: "Poser une question",
-      upload: "Gérer les documents",
-      "capture-policy": "Contrôler le texte reconnu",
-      "file-formats": "Vérifier une source structurée",
-      "probe-create": "Tester la recherche",
-      "import-start": "Importer en nombre",
-      "article-create": "Rédiger un article",
-      "review-plan": "Planifier les révisions",
-      folders: "Organiser la bibliothèque",
-      "folder-scope": "Restreindre et transférer l’accès",
-      compare: "Gérer les versions",
-      organization: "Administrer l’organisation",
-      abstention: "Résoudre un problème",
-    },
     resources:
       "Publier exige l’appartenance à l’audience et sa délégation, sauf administration des documents communs. Omettez team_id et branch_id pour l’organisation, utilisez un seul identifiant pour une publication restreinte. Les mêmes champs définissent Global, Branche ou Équipe en recherche. Un changement de périmètre impose une nouvelle conversation. Sans réponse, abstained vaut true. Les repères [1] et suivants correspondent à citations[0] et suivants. Utilisez PASSAGE_ID pour la citation, DOCUMENT_ID et VERSION pour le fichier, CONVERSATION_ID pour reprendre le fil.",
     recovery:
       "Sur une route privée, 401 unauthorized exige une nouvelle session. En cas de 403 csrf, appelez GET /api/v1/session pour retrouver le jeton associé au cookie actif. Après 403 forbidden, vérifiez le rôle requis avant toute nouvelle tentative. Vérifiez l’organisation active et les équipes avec GET /api/v1/organizations/{org_id}/access, puis relisez la conversation et sa citation. Après un changement d’équipe, remplacez les anciens choix par ceux de la réponse 200. Une session passée dans une autre organisation reçoit 404 sur la précédente. Une réponse 404 not_found ne précise pas si la source existe. Effacez les aperçus locaux et évitez tout élargissement automatique du périmètre. En cas de conflit reindex_required, contactez l’opérateur.",
     async:
       "Envoyez un fichier en base64 par requête (8 Mio maximum). Après 202, lisez latest.details.state ou à défaut latest.state toutes les deux secondes pendant 60 secondes maximum. pending et indexing indiquent le travail en cours. review attend une décision, arrêtez la boucle. ready publie la version. failed conserve la précédente et expose latest.error. Corrigez un fichier invalide par remplacement et réessayez un échec temporaire. Supprimer retire immédiatement les accès. La purge physique est asynchrone.",
-    signed: "Compte connecté",
-    previous: "Précédent",
-    next: "Suivant",
-    application: "Application",
-    result: "Résultat attendu",
-    fix: "En cas de difficulté",
-    zoom: "Agrandir",
-    status: "État du service",
     setup: "Utiliser l’API",
     answer: "Réponse",
     errors: "Erreurs possibles",
-    toc: "Sommaire",
     find: "Recherchez un code HTTP, un paramètre ou une route. Combinez le nom d’un champ et la fin de la route pour cibler une opération. Un champ facultatif peut être omis. Seuls les types qui incluent null acceptent explicitement cette valeur.",
     instructions:
       "Avec Bash, jq et cURL 7.82 ou ultérieur, préparez un répertoire privé et des valeurs fictives. Utilisez un compte de test existant. Les exemples d’écriture modifient réellement les données de l’instance ciblée.",
@@ -506,46 +472,17 @@ const copy = {
     row: "For a cell, GET citations/$PASSAGE_ID/row checks read access to the current publication. Omit offset to open the page containing the citation. offset accepts 0 to 1200 and limit accepts 1 to 20 (default 5). A 200 response includes sheet, row, range, target, total, offset and items. target is the zero-based passage position across the row. total counts visible segments. Each item includes passage_id, cell, segment (starting at 1) and segments. The range can contain gaps. Compare passage IDs for long cells. Viewing a row sends nothing to the model. Inaccessible cells, other passage types and ambiguous tables return 404. Check parameters on 422. Above 90 reads per minute per account, wait after a 429.",
     locations:
       "Passages from search, preview, comparison and citations retain page, section and body. The location field is optional. For kind=cell, check sheet, address, label, heading and value. The cURL and Python examples retrieve 15 minutes in B2. For kind=slide, number follows presentation order. For kind=lines, start and end are inclusive. All positions start at 1. A withdrawn reference returns 404 even with a known UUID.",
-    public: "Public access",
     parameters: "Parameters and body",
-    clear: "Clear search",
-    noResults: "No matching section.",
     errorLink: "Look up error codes",
-    groups: {
-      accept: "Getting started",
-      scope: "Choose a scope",
-      answer: "Ask a question",
-      upload: "Manage documents",
-      "capture-policy": "Review recognized text",
-      "file-formats": "Verify a structured source",
-      "probe-create": "Test search",
-      "import-start": "Import in bulk",
-      "article-create": "Write an article",
-      "review-plan": "Schedule content reviews",
-      folders: "Organize the library",
-      "folder-scope": "Narrow and transfer access",
-      compare: "Manage versions",
-      organization: "Manage your organization",
-      abstention: "Troubleshooting",
-    },
     resources:
       "Publishing requires audience membership and a matching grant, except for administrators managing common documents. Omit team_id and branch_id for the organization or supply one identifier for a restricted publication. The same fields select Global, Branch or Team for retrieval. A different scope requires a new conversation. For abstentions, abstained is true. Markers [1] and up match citations[0] and up. Use PASSAGE_ID for the citation, DOCUMENT_ID and VERSION for the file, CONVERSATION_ID to resume the conversation.",
     recovery:
       "On a private endpoint, sign in again after 401 unauthorized. For 403 csrf, use GET /api/v1/session to retrieve the token for the current cookie. For 403 forbidden, check the required role before retrying. Verify the active organization and teams with GET /api/v1/organizations/{org_id}/access, then fetch the conversation and citation again. After a team change, replace the previous choices with those in the 200 response. If the session has switched organizations, the previous organization returns 404. A 404 not_found response does not reveal whether the source exists. Clear local previews and never widen the scope automatically. For a reindex_required conflict, contact the operator.",
     async:
       "Send one base64 file per request (up to 8 MiB). After 202, poll latest.details.state or fall back to latest.state every two seconds for at most 60 seconds. pending and indexing indicate ongoing work. Stop polling if review requires a decision. ready publishes the version. failed preserves the previous version and exposes latest.error. Replace an invalid file or retry a temporary failure. Deletion revokes access immediately. Physical purging is asynchronous.",
-    signed: "Signed-in account",
-    previous: "Previous",
-    next: "Next",
-    application: "Application",
-    result: "Expected result",
-    fix: "Troubleshooting",
-    zoom: "Enlarge",
-    status: "Service status",
     setup: "Use the API",
     answer: "Response",
     errors: "Possible errors",
-    toc: "Contents",
     find: "Search for a status code, parameter or route. Combine a field name and the end of a route to narrow the results. You can omit optional fields. Only types that include null accept it as an explicit value.",
     instructions:
       "Using Bash, jq and cURL 7.82 or later, prepare a private directory and fictitious values. Use an existing test account. Write examples modify data on your chosen instance.",
@@ -591,49 +528,6 @@ const copy = {
       "The Python walkthrough creates a sample organization and team, uploads, waits for indexing, asks a question and opens the cited file. It also checks denial for the owner outside the team. make test starts the disposable instance and runs the example. To repeat on that instance with its operator EMAIL and PASSWORD, run",
   },
 };
-function Procedure({ task }: { task: Task }) {
-  const { lang } = useText(),
-    c = copy[lang];
-  const mobile = "/guide/" + task.id + "-" + lang + "-mobile.png",
-    desktop = "/guide/" + task.id + "-" + lang + "-desktop.png";
-  const [fullSize, enlarge] = useState(desktop);
-  return (
-    <>
-      <ol>
-        <li>
-          {task.first}{" "}
-          {task.id === "status" && <a href="/status">{c.status}</a>}
-        </li>
-        <li>{task.second}</li>
-      </ol>
-      <figure>
-        <a href={fullSize} target="_blank" rel="noreferrer">
-          <picture>
-            <source media="(max-width:640px)" srcSet={mobile} />
-            <img
-              src={desktop}
-              alt={task.caption}
-              onLoad={(event) =>
-                enlarge(new URL(event.currentTarget.currentSrc).pathname)
-              }
-            />
-          </picture>
-        </a>
-        <figcaption>
-          {task.caption}{" "}
-          <a href={fullSize} target="_blank" rel="noreferrer">
-            <ZoomIn />
-            {c.zoom}
-          </a>
-        </figcaption>
-      </figure>
-      <h3>{c.result}</h3>
-      <p>{task.result}</p>
-      <h3>{c.fix}</h3>
-      <p>{task.fix}</p>
-    </>
-  );
-}
 
 export function topics(lang: Lang): Topic[] {
   const c = copy[lang],
@@ -1107,16 +1001,6 @@ export IMAGE_SHA256=$(openssl dgst -sha256 -r Atlas.png | cut -d ' ' -f1)`,
     },
   ];
 }
-
-type Chapter = {
-  id: string;
-  title: string;
-  role: string;
-  terms: string;
-  group?: string;
-  method?: string;
-};
-
 function apiChapters(lang: Lang, guides: Topic[]): Chapter[] {
   const labels = referenceText[lang],
     groups = new Map(Object.entries(labels.operationGroups));
@@ -1149,226 +1033,57 @@ function apiChapters(lang: Lang, guides: Topic[]): Chapter[] {
   ];
 }
 
-function Book({ api }: { api: boolean }) {
-  const { lang, t, number } = useText(),
+export function Guide() {
+  const { lang } = useText(),
     c = copy[lang],
-    tasks = lang === "fr" ? fr : en;
+    guides = topics(lang);
   const [map, filterMap] = useState(initialMap);
-  const [query, search] = useState(""),
-    [hash, change] = useState(location.hash.slice(1));
-  useEffect(() => {
-    const event = () => {
-      change(location.hash.slice(1));
-      search("");
-    };
-    window.addEventListener("hashchange", event);
-    return () => window.removeEventListener("hashchange", event);
-  }, []);
-  const guides = api ? topics(lang) : [];
-  const groups = new Map(Object.entries(c.groups));
-  const chapters: Chapter[] = api
-    ? apiChapters(lang, guides)
-    : tasks.map((item) => ({
-        ...item,
-        terms: Object.values(item).join(" "),
-        group: groups.get(item.id),
-      }));
-  const nav = useRef<HTMLElement>(null);
-  const title = useRef<HTMLHeadingElement>(null);
-
-  function reveal() {
-    const list = nav.current;
-    const link = list?.querySelector('[aria-current="page"]');
-    if (list && link) {
-      // Only scroll the contents pane itself, even when it sits above a mobile article.
-      const bounds = list.getBoundingClientRect(),
-        selected = link.getBoundingClientRect();
-      if (selected.bottom > bounds.bottom || selected.top < bounds.top)
-        list.scrollTop +=
-          selected.top - bounds.top - (bounds.height - selected.height) / 2;
-    }
-    title.current?.focus({ preventScroll: true });
-    title.current?.closest("article")?.scrollIntoView({ block: "start" });
-  }
-
-  useLayoutEffect(() => {
-    if (hash) reveal();
-  }, [hash]);
-
-  const words = normalize(query.trim()).split(/\s+/);
-  const results = chapters
-    .map((item, i) => ({ item, i }))
-    .filter(({ item }) => {
-      const text = normalize(item.title + " " + item.terms);
-      return words.every((word) => text.includes(word));
-    });
-  const index = Math.max(
-      0,
-      chapters.findIndex((x) => x.id === hash),
-    ),
-    chapter = chapters[index];
-  if (!chapter) return null;
-  const previous = chapters[index - 1],
-    next = chapters[index + 1],
-    task = tasks.find((x) => x.id === chapter.id),
-    topic = guides.find((x) => x.id === chapter.id),
-    op = operations.find((x) => x.id === chapter.id);
-  function role(r: string) {
-    if (r === "guide") return referenceText[lang].guide;
-    if (r === "contributor") return t.contributor;
-    return r === "public"
-      ? c.public
-      : r === "signed"
-        ? c.signed
-        : r === "owner"
-          ? t.ownerFull
-          : r === "operator"
-            ? t.operator
-            : r === "admin"
-              ? t.admin
-              : t.member;
-  }
-  const other = lang === "fr" ? "en" : "fr";
   return (
-    <div className="book">
-      <header>
-        <Brand />
-        <nav>
-          <a href="/">{c.application}</a>
-          <a href={(api ? "/aide" : "/docs/api") + "?lang=" + lang}>
-            {api ? t.help : t.api}
-          </a>
-          <a href={"?lang=" + other + "#" + chapter.id} lang={other}>
-            {other === "fr" ? "Français" : "English"}
-          </a>
-        </nav>
-      </header>
-      <main>
-        <aside>
-          <h2>{api ? t.api : t.help}</h2>
-          {api && <a href="/api/v1/openapi.json">OpenAPI</a>}
-          <SearchBox label={t.search} value={query} change={search} />
-          <nav ref={nav} aria-label={c.toc}>
-            {!results.length && (
-              <div className="bookEmpty">
-                <p role="status">{c.noResults}</p>
-                <button
-                  onClick={() => {
-                    search("");
-                    nav.current
-                      ?.closest("aside")
-                      ?.querySelector("input")
-                      ?.focus();
-                  }}
-                >
-                  {c.clear}
-                </button>
-              </div>
-            )}
-            {results.map(({ item, i }) => (
-              <div key={item.id}>
-                {item.group && !query.trim() && (
-                  <strong className="bookGroup">{item.group}</strong>
-                )}
-                <a
-                  aria-current={index === i ? "page" : undefined}
-                  href={"#" + item.id}
-                  onClick={() => {
-                    if (hash === item.id) {
-                      search("");
-                      requestAnimationFrame(reveal);
-                    }
-                  }}
-                >
-                  {item.method ? (
-                    <span className="guideMethod">{item.method}</span>
-                  ) : (
-                    !api && number(i + 1) + ". "
-                  )}
-                  {item.title}
-                </a>
-              </div>
-            ))}
-          </nav>
-        </aside>
-        <article className="box" id={chapter.id} key={chapter.id}>
-          <span className="pill">{role(chapter.role)}</span>
-          <h1 ref={title} tabIndex={-1}>
-            {!api && number(index + 1) + ". "}
-            {chapter.title}
-          </h1>
-          {api ? (
-            op ? (
+    <Book api chapters={apiChapters(lang, guides)}>
+      {(chapter, role) => {
+        const topic = guides.find((x) => x.id === chapter.id),
+          op = operations.find((x) => x.id === chapter.id);
+        return op ? (
+          <>
+            <code>{op.route}</code>
+            {op.inputs.length > 0 && (
               <>
-                <code>{op.route}</code>
-                {op.inputs.length > 0 && (
-                  <>
-                    <h3 id="parameters">{c.parameters}</h3>
-                    <ParameterList operation={op} />
-                  </>
-                )}
-                <h3>cURL</h3>
-                <pre>{op.curl}</pre>
-                <h3>{c.answer}</h3>
-                <code>
-                  {op.status} · {op.output}
-                </code>
-                {op.status === "202" && <JobTracking operation={op} />}
-                <OperationInfo operation={op} />
-                <h3>{c.errors}</h3>
-                <p>
-                  {op.errors.join(", ")} ·{" "}
-                  <a href="#guide-errors">{c.errorLink}</a>
-                </p>
-                <h3>{referenceText[lang].topics}</h3>
-                <ul className="guideLinks">
-                  {guides
-                    .filter(
-                      (guide) =>
-                        guide.id !== "guide-errors" &&
-                        guide.links.includes(op.id),
-                    )
-                    .map((guide) => (
-                      <li key={guide.id}>
-                        <a href={"#" + guide.id}>{guide.title}</a>
-                      </li>
-                    ))}
-                </ul>
+                <h3 id="parameters">{c.parameters}</h3>
+                <ParameterList operation={op} />
               </>
-            ) : topic?.id === "guide-interface" ? (
-              <InterfaceMap role={role} filter={map} update={filterMap} />
-            ) : (
-              topic && <TopicPage topic={topic} />
-            )
-          ) : task ? (
-            <Procedure task={task} />
-          ) : null}
-          <footer className="row split">
-            {previous ? (
-              <a href={"#" + previous.id}>
-                <ArrowLeft />
-                {c.previous}
-              </a>
-            ) : (
-              <span />
             )}
-            {next && (
-              <a href={"#" + next.id}>
-                {c.next}
-                <ArrowRight />
-              </a>
-            )}
-          </footer>
-        </article>
-      </main>
-    </div>
-  );
-}
-
-export function Guide({ api, lang }: { api: boolean; lang: Lang }) {
-  return (
-    <Language.Provider value={lang}>
-      <Book api={api} />
-    </Language.Provider>
+            <h3>cURL</h3>
+            <pre>{op.curl}</pre>
+            <h3>{c.answer}</h3>
+            <code>
+              {op.status} · {op.output}
+            </code>
+            {op.status === "202" && <JobTracking operation={op} />}
+            <OperationInfo operation={op} />
+            <h3>{c.errors}</h3>
+            <p>
+              {op.errors.join(", ")} · <a href="#guide-errors">{c.errorLink}</a>
+            </p>
+            <h3>{referenceText[lang].topics}</h3>
+            <ul className="guideLinks">
+              {guides
+                .filter(
+                  (guide) =>
+                    guide.id !== "guide-errors" && guide.links.includes(op.id),
+                )
+                .map((guide) => (
+                  <li key={guide.id}>
+                    <a href={"#" + guide.id}>{guide.title}</a>
+                  </li>
+                ))}
+            </ul>
+          </>
+        ) : topic?.id === "guide-interface" ? (
+          <InterfaceMap role={role} filter={map} update={filterMap} />
+        ) : (
+          topic && <TopicPage topic={topic} />
+        );
+      }}
+    </Book>
   );
 }

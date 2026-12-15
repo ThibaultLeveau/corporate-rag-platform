@@ -5,6 +5,7 @@ import { fr, en, Language } from "./i18n";
 import { fr as tasks, en as english } from "./tasks";
 import operations from "./reference.json";
 import { topics } from "./guides";
+import { paths, helpChapters } from "./help";
 import { referenceText } from "./guide-reference";
 import { MemberEditor } from "./editors";
 import { Avatar } from "./shared";
@@ -183,4 +184,48 @@ test("Both article walkthroughs cover conflict recovery, citation and revocation
   expect(readFileSync("../scripts/test.sh", "utf8")).toContain(
     "python -m examples.article",
   );
+});
+test("Library and ingestion preserves every existing task, role and screenshot in both languages", () => {
+  const keys = (lang: "fr" | "en") =>
+    helpChapters(lang).map(({ id, role, ordinal, navigation }) => [
+      id,
+      role,
+      ordinal,
+      navigation,
+    ]);
+  expect(keys("fr")).toEqual(keys("en"));
+  expect(paths).toHaveLength(9);
+  const proof = [
+    "folders",
+    "transfer",
+    "import-preview",
+    "import-monitor",
+    "scan-review",
+    "article-publish",
+    "sheet-row",
+    "review-queue",
+    "capture-policy",
+  ];
+  for (const lang of ["fr", "en"] as const) {
+    const procedures = lang === "fr" ? tasks : english;
+    const entries = helpChapters(lang);
+    expect(entries.slice(0, procedures.length).map((x) => x.id)).toEqual(
+      procedures.map((t) => t.id),
+    );
+    expect(new Set(entries.map((x) => x.id)).size).toBe(entries.length);
+    for (const [index, path] of paths.entries()) {
+      const chapter = entries.find((x) => x.id === path.id);
+      expect(chapter?.ordinal).toBe(index + 1);
+      expect(chapter?.title).toBe(path[lang].title);
+      expect(chapter?.terms).toBeTruthy();
+      expect(path.steps).toContain(proof[index]);
+      for (const id of path.steps) {
+        const task = procedures.find((t) => t.id === id);
+        const target = entries.find((x) => x.id === path.id + "/" + id);
+        expect(target?.title).toBe(task?.title);
+        expect(target?.role).toBe(task?.role);
+        expect(target?.navigation).toBe("step");
+      }
+    }
+  }
 });
