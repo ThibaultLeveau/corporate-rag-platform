@@ -92,3 +92,18 @@ The [folder test](../../tests/test_search_plan.py) also measures ten inputs over
 In a focused run of 50 MiniLM hybrid searches, converting each query vector window once in PostgreSQL reduced median latency from 11.869 to 4.653 ms and p95 from 13.609 to 6.310 ms. Sequential throughput went from 87.20 to 205.41 searches/s. In series B with all optimizations, hybrid searches in this folder took 3.003 / 4.165 ms with test doubles and 5.087 / 6.894 ms with MiniLM.
 
 Across [71 extensions](format-evidence-en.md), every `make measure-formats` run retains 142 out of 142 sources at rank 1 in both modes, 71 verified originals and 146 denials. For the 426 warm hybrid searches, a control run before optimization gave 6.780 / 9.558 ms with test doubles and 8.717 / 12.307 ms with MiniLM. The first run after optimization rose to 7.292 / 11.873 and 8.947 / 14.990 ms. The next run gave 5.626 / 6.828 and 7.578 / 8.728 ms. The variation between runs also affects extraction time. Repeat these measurements on the target hardware.
+
+## Technical references without digits
+
+The [reference test](../../tests/test_symbol_references.py) publishes three texts stating 15 minutes against 40 sections stating 99 minutes. For each reference it submits the bare identifier, a French question and an English question with a lowercase identifier. On the same files and Mac, lexical and hybrid ranking gave the following ranks with both profiles. Missing means the source is absent from all eight results.
+
+| Reference | Schema 0090, three ranks | Schema 0091, three ranks |
+| --- | --- | --- |
+| INC-0427 | 1, 1, 1 | 1, 1, 1 |
+| PDK_3.4 | 1, 1, 1 | 1, 1, 1 |
+| VDD_IO | missing, missing, missing | 1, 1, 1 |
+| Recall@5 | 6/9 | 9/9 |
+
+The access case checks the actual model payload. Only the selected team’s 15 minutes reach the model. The 35 minutes for VDD IO, 45 minutes for VDD_IO_AUX and two forbidden publications stay out. A question that also mentions a missing symbol triggers no generation call. Numeric validation rejects a quantity from another row. Renaming or replacing the source during generation blocks the response. Alphabetic symbols made of ASCII letter groups separated by underscores must be at least four characters long in total.
+
+On the eight V1 texts, three new runs per profile confirm the relevant ranks, four citations, four abstentions and nine denials. For the 60 hybrid searches, medians and p95s are 4.648 / 5.493 ms in V1 and 4.771 / 6.622 ms in V2 with test doubles. With MiniLM they are 6.149 / 8.934 ms in V1 and 5.887 / 7.871 ms in V2. In the 262-passage folder, 50 MiniLM hybrid searches give 4.985 / 6.948 ms at 192.69 searches/s. Migration tests compare the refreshed columns and the vector of an existing publication on upgrade and downgrade. The cost of rewriting large tables depends on their size.
