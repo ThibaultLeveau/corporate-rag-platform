@@ -13,7 +13,7 @@ from threading import Lock
 from typing import Any
 from uuid import UUID
 
-from pydantic import TypeAdapter
+from pydantic import BaseModel, TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from tokenizers import Tokenizer
@@ -93,27 +93,37 @@ class Space:
         ).hexdigest()
 
 
-def configured(db: Session, org: UUID) -> Space:
-    row = db.execute(
-        text(
-            # Lock the shared choice only if this organization uses it. Never
-            # fetch ciphertext or fall back when a dedicated key disappears.
-            """SELECT o.embedding_provider,o.embedding_model,
-                 CASE WHEN o.embedding_provider IS NULL THEN
-                   (SELECT model FROM embedding_choice WHERE singleton FOR SHARE)
-                 END AS shared_model,
-                 EXISTS (SELECT FROM provider_keys k WHERE k.org_id=o.id
-                   AND k.purpose='embedding' AND k.provider=o.embedding_provider) AS connected
-               FROM organizations o WHERE o.id=:org"""
-        ),
-        {"org": org},
-    ).one()
-    if row.embedding_provider is not None:
-        dest = providers.catalog("embedding").get(row.embedding_provider)
-        if not dest or row.embedding_model not in dest.models or not row.connected:
+# Lock the shared choice only if this organization uses it. Never fetch
+# ciphertext or fall back when a dedicated key disappears.
+BINDING = """SELECT o.embedding_provider,o.embedding_model,
+    CASE WHEN o.embedding_provider IS NULL THEN
+        (SELECT model FROM embedding_choice WHERE singleton FOR SHARE)
+    END AS shared_model,
+    EXISTS (SELECT FROM provider_keys k WHERE k.org_id=o.id
+        AND k.purpose='embedding' AND k.provider=o.embedding_provider) AS connected
+    FROM organizations o WHERE o.id=:org"""
+READ_BINDING = text(BINDING)
+
+
+class Binding(BaseModel):
+    embedding_provider: str | None
+    embedding_model: str | None
+    shared_model: str | None
+    connected: bool
+
+    def space(self) -> Space:
+        if self.embedding_provider is None:
+            return checked_platform(platform_model(self.shared_model))
+        dest = providers.catalog("embedding").get(self.embedding_provider)
+        model = self.embedding_model
+        if not self.connected or not dest or not model or model not in dest.models:
             raise Problem("embedding_missing", 503)
-        return Space(row.embedding_provider, row.embedding_model)
-    return checked_platform(platform_model(row.shared_model))
+        return Space(self.embedding_provider, model)
+
+
+def configured(db: Session, org: UUID) -> Space:
+    row = db.execute(READ_BINDING, {"org": org}).mappings().one()
+    return Binding.model_validate(row).space()
 
 
 def platform_space(db: Session) -> Space:
