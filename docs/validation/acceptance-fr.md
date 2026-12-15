@@ -12,7 +12,7 @@ Dans `/docs/api?lang=fr`, recherchez `examples.transfer`, appuyez sur Tab puis E
 
 Recherchez ensuite `examples.article` et ouvrez [le parcours](../../examples/article.py) dans le guide, sur [ordinateur](article-python-fr-desktop.png) et [mobile](article-python-fr-mobile.png). Avec `make example-article`, vérifiez le conflit de révision, le délai de 15 minutes tant que la modification reste privée puis les 5 minutes dans la seconde édition. L’ancre du titre reste stable. Les deux paragraphes sont conservés. Le retrait de l’équipe coupe l’accès dans la session ouverte.
 
-Dans `/docs/api?lang=fr#guide-interface`, vérifiez les 158 opérations. Choisissez **Action utilisateur** et recherchez `Idempotency-Key` sur [ordinateur](interface-map-fr-desktop.png) et [mobile](interface-map-fr-mobile.png). Remplacez la recherche par **Envoyer la question** et appuyez sur Entrée. Comparez l’identifiant de `ask` au contrat, puis revenez au tableau. Le filtre doit rester en place. Contrôlez séparément les cinq opérations **API uniquement** et la lecture automatique de `health`.
+Dans `/docs/api?lang=fr#guide-interface`, vérifiez les 159 opérations. Choisissez **Action utilisateur** et recherchez `Idempotency-Key` sur [ordinateur](interface-map-fr-desktop.png) et [mobile](interface-map-fr-mobile.png). Remplacez la recherche par **Envoyer la question** et appuyez sur Entrée. Comparez l’identifiant de `ask` au contrat, puis revenez au tableau. Le filtre doit rester en place. Contrôlez séparément les cinq opérations **API uniquement** et la lecture automatique de `health`.
 
 Dans `/aide?lang=fr#library-ingestion`, parcourir les neuf chapitres au clavier. Vérifier le [sommaire sur ordinateur](library-guide-fr-desktop.png) et [sur mobile](library-guide-fr-mobile.png). Rechercher « importer un repertoire » sans accents et comparer les étapes sur [ordinateur](library-import-fr-desktop.png) et [mobile](library-import-fr-mobile.png). Ouvrir la simulation, puis recharger et passer en anglais. Le chapitre, l’étape et le rôle demeurent les mêmes. Vérifier l’image de la nouvelle langue et le retour à l’étape des doublons avec Précédent.
 
@@ -70,7 +70,9 @@ Contrôlez les étapes du sujet DITA, l’ordre des chapitres EPUB et le corps d
 
 Reprenez un brouillon contenant un tableau et une image. Une autre personne ne peut ni ouvrir le brouillon ni récupérer son image. Après publication, vérifiez le passage cité et le fichier Markdown.
 
-`/aide?lang=fr#article-publish` · `/docs/api?lang=fr#publish_article` · [Serveur](../../tests/test_articles.py) · [Navigateur](../../web/tests/articles.spec.ts)
+Dans [le brouillon](../../web/public/guide/article-publication-fr-desktop.png), remplacer 15 par 5 minutes et vérifier les valeurs soulignées [sur mobile](../../web/public/guide/article-publication-fr-mobile.png). Vérifier que la version publiée reste à 15 minutes tant que la nouvelle version n’est pas prête, y compris après un échec. Contrôler le refus côté lecteur et relecteur avec [le test de comparaison](../../tests/test_article_publication_diff.py).
+
+`/aide?lang=fr#article-publication` · `/docs/api?lang=fr#compare_publication` · `/aide?lang=fr#article-publish` · `/docs/api?lang=fr#publish_article` · [Serveur](../../tests/test_articles.py) · [Navigateur](../../web/tests/articles.spec.ts)
 
 ## 10. Changer de version
 

@@ -367,6 +367,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/publication-comparison": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Compare Publication */
+    get: operations["compare_publication_api_v1_organizations__org_id__article_drafts__draft_id__publication_comparison_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/publish": {
     parameters: {
       query?: never;
@@ -2921,6 +2938,15 @@ export interface components {
       /** Html */
       html: string;
     };
+    /** ComparedAttachment */
+    ComparedAttachment: {
+      /** Changed */
+      changed: boolean;
+      /** Downloadable */
+      downloadable: boolean;
+      /** Filename */
+      filename: string;
+    };
     /** ConfirmMove */
     ConfirmMove: {
       /** Confirmation */
@@ -4947,6 +4973,25 @@ export interface components {
       team_id?: string | null;
       /** Title */
       title: string;
+    };
+    /** PublicationComparison */
+    PublicationComparison: {
+      /** Draft */
+      draft: string;
+      /** Draft Attachments */
+      draft_attachments: components["schemas"]["ComparedAttachment"][];
+      /** Draft Changes */
+      draft_changes: components["schemas"]["DraftSpan"][];
+      /** Published */
+      published: string;
+      /** Published Attachments */
+      published_attachments: components["schemas"]["ComparedAttachment"][];
+      /** Published Changes */
+      published_changes: components["schemas"]["DraftSpan"][];
+      /** Revision */
+      revision: number;
+      /** Version */
+      version: number;
     };
     /** PublishedEdition */
     PublishedEdition: {
@@ -9569,6 +9614,130 @@ export interface operations {
         };
         content: {
           "text/markdown": Blob;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  compare_publication_api_v1_organizations__org_id__article_drafts__draft_id__publication_comparison_get: {
+    parameters: {
+      query: {
+        revision: number;
+      };
+      header?: never;
+      path: {
+        org_id: string;
+        draft_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationComparison"];
         };
       };
       /** @description Bad Request */

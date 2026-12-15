@@ -2165,6 +2165,20 @@ export const fr: Task[] = [
     fix: "Sans repère sur une ancienne publication, cherchez l’extrait à l’aide du sommaire. Si le rendu diffère, vérifiez le texte source affiché. Si la citation a expiré, reposez la question.",
   },
   {
+    id: "article-publication",
+    role: "contributor",
+    title: "Comparer un brouillon à la publication",
+    first:
+      "Dans Documents, choisissez Actions puis Modifier l’article. Remplacez 15 minutes par 5 minutes et attendez la mention Brouillon enregistré.",
+    second:
+      "Choisissez Comparer à la publication. Vérifiez le délai souligné dans la version publiée puis dans votre révision. Décochez Afficher uniquement les différences pour lire le texte complet.",
+    caption:
+      "Le lecteur voit encore 15 minutes. La révision privée de l’auteur indique 5 minutes.",
+    result:
+      "Les références des illustrations restent visibles dans le texte. Les pièces nouvelles ou retirées sont soulignées avec leur mode de lecture. Choisissez Retour au brouillon pour continuer.",
+    fix: "Si la commande est absente, vérifiez que l’article est déjà publié. Si la révision a changé dans un autre onglet, gardez votre saisie puis rechargez le brouillon avant de comparer.",
+  },
+  {
     id: "article-edit",
     role: "contributor",
     title: "Réviser un article publié",
@@ -4854,6 +4868,20 @@ export const en: Task[] = [
     result:
       "The citation opens a block in the version used for the answer. A cited cell is highlighted in its table. During an edit or after a failed indexing attempt, readers still see the previous published response time.",
     fix: "For an older release without anchors, use Contents to find the excerpt. If the rendering differs, check the source text shown. If the citation is no longer available, ask again.",
+  },
+  {
+    id: "article-publication",
+    role: "contributor",
+    title: "Compare a draft with the published article",
+    first:
+      "In Documents, choose Actions and Edit article. Change 15 minutes to 5 minutes and wait for Draft saved.",
+    second:
+      "Choose Compare with publication. Check the underlined time in the published version and in your revision. Clear Show changes only to read the full text.",
+    caption:
+      "Readers still see 15 minutes. The author’s private revision says 5 minutes.",
+    result:
+      "Illustration references remain visible in the text. Added or removed attachments are underlined alongside their reading mode. Choose Back to draft to continue.",
+    fix: "If the action is missing, check that the article is published. If another tab changed the revision, keep your edits and reload the draft before comparing.",
   },
   {
     id: "article-edit",

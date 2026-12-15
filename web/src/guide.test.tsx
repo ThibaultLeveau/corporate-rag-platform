@@ -91,18 +91,34 @@ test("each acceptance workflow refers to matching live guides and test files", (
     const rows = file.split(/^## \d+\. /m).slice(1);
     expect(rows).toHaveLength(12);
     return rows.map((row) => {
-      const help = row.match(/\/aide\?lang=(fr|en)#([a-z-]+)/);
-      const api = row.match(/\/docs\/api\?lang=(fr|en)#([a-z_]+)/);
-      expect(help?.[1]).toBe(lang);
-      expect(api?.[1]).toBe(lang);
-      expect(tasks.some((task) => task.id === help?.[2])).toBe(true);
-      expect(operations.some((op) => op.id === api?.[2])).toBe(true);
+      const help = [...row.matchAll(/\/aide\?lang=(fr|en)#([a-z-]+)/g)];
+      const api = [...row.matchAll(/\/docs\/api\?lang=(fr|en)#([a-z_]+)/g)];
+      expect(help.length).toBeGreaterThan(0);
+      expect(api.length).toBeGreaterThan(0);
+      for (const match of help) {
+        expect(match[1]).toBe(lang);
+        expect(tasks.some((task) => task.id === match[2])).toBe(true);
+      }
+      for (const match of api) {
+        expect(match[1]).toBe(lang);
+        expect(operations.some((op) => op.id === match[2])).toBe(true);
+      }
       const paths = [
         ...row.matchAll(/\(\.\.\/\.\.\/((?:web\/)?tests\/[a-z_.]+)\)/g),
       ].map((match) => match[1]);
-      expect(paths).toHaveLength(2);
+      expect(paths.some((path) => path?.startsWith("tests/"))).toBe(true);
+      expect(paths.some((path) => path?.startsWith("web/tests/"))).toBe(true);
+      if (api.some((match) => match[2] === "compare_publication")) {
+        expect(paths).toContain("tests/test_article_publication_diff.py");
+        expect(paths).toContain("tests/test_articles.py");
+        expect(paths).toContain("web/tests/articles.spec.ts");
+      }
       for (const path of paths) expect(existsSync("../" + path)).toBe(true);
-      return [help?.[2], api?.[2], ...paths];
+      return [
+        help.map((match) => match[2]),
+        api.map((match) => match[2]),
+        ...paths,
+      ];
     });
   }
   expect(links("en")).toEqual(links("fr"));
@@ -168,6 +184,7 @@ test("Both article walkthroughs cover conflict recovery, citation and revocation
     expect(topic?.links).toEqual(
       expect.arrayContaining([
         "compare_draft",
+        "compare_publication",
         "compare_versions",
         "publish_article",
         "get_citation",
@@ -201,7 +218,7 @@ test("Library and ingestion preserves every existing task, role and screenshot i
     "import-preview",
     "import-monitor",
     "scan-review",
-    "article-publish",
+    "article-publication",
     "sheet-row",
     "review-queue",
     "capture-policy",

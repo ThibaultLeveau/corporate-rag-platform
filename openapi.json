@@ -2207,6 +2207,30 @@
         "title": "Clipboard",
         "type": "object"
       },
+      "ComparedAttachment": {
+        "additionalProperties": false,
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "downloadable": {
+            "title": "Downloadable",
+            "type": "boolean"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filename",
+          "downloadable",
+          "changed"
+        ],
+        "title": "ComparedAttachment",
+        "type": "object"
+      },
       "ConfirmMove": {
         "additionalProperties": false,
         "properties": {
@@ -7540,6 +7564,69 @@
           "content"
         ],
         "title": "Publication",
+        "type": "object"
+      },
+      "PublicationComparison": {
+        "additionalProperties": false,
+        "properties": {
+          "draft": {
+            "title": "Draft",
+            "type": "string"
+          },
+          "draft_attachments": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedAttachment"
+            },
+            "title": "Draft Attachments",
+            "type": "array"
+          },
+          "draft_changes": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSpan"
+            },
+            "title": "Draft Changes",
+            "type": "array"
+          },
+          "published": {
+            "title": "Published",
+            "type": "string"
+          },
+          "published_attachments": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedAttachment"
+            },
+            "title": "Published Attachments",
+            "type": "array"
+          },
+          "published_changes": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSpan"
+            },
+            "title": "Published Changes",
+            "type": "array"
+          },
+          "revision": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "version",
+          "draft",
+          "published",
+          "draft_changes",
+          "published_changes",
+          "draft_attachments",
+          "published_attachments"
+        ],
+        "title": "PublicationComparison",
         "type": "object"
       },
       "PublishedEdition": {
@@ -15547,6 +15634,172 @@
           }
         ],
         "summary": "Export Markdown"
+      }
+    },
+    "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/publication-comparison": {
+      "get": {
+        "operationId": "compare_publication_api_v1_organizations__org_id__article_drafts__draft_id__publication_comparison_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Revision",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Compare Publication"
       }
     },
     "/api/v1/organizations/{org_id}/article-drafts/{draft_id}/publish": {

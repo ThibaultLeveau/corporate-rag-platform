@@ -1667,6 +1667,29 @@ def compare_draft(
     )
 
 
+@router.get(draft + "/publication-comparison")
+def compare_publication(
+    org_id: UUID,
+    draft_id: UUID,
+    revision: Annotated[int, Query(ge=1, le=2147483647)],
+    db: Db,
+    user: User,
+) -> draft_comparison.PublicationComparison:
+    identity.limit("compare-publication:" + str(user.id), 60)
+    snapshot = draft_comparison.before_publication(
+        db, visibility(db, org_id, user, lock=True), draft_id, revision
+    )
+    db.close()
+    result = draft_comparison.compare_publication(snapshot)
+    with Session(engine) as check, check.begin():
+        current = draft_comparison.before_publication(
+            check, visibility(check, org_id, user, lock=True), draft_id, revision
+        )
+        if current != snapshot:
+            raise Problem("draft_outdated", 409)
+        return result
+
+
 @router.post(draft + "/copies", status_code=201)
 def copy_draft(
     org_id: UUID,

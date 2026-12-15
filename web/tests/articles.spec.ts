@@ -22,7 +22,7 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
     await page.evaluate(() => document.fonts.ready);
     for (const node of await page
       .locator(
-        "html,dialog[open],.articleModes,.articleTools,.draftEditor,.draftResume",
+        "html,dialog[open],.articleModes,.articleTools,.draftEditor,.draftResume,.publicationSides section",
       )
       .all()) {
       expect(
@@ -396,6 +396,35 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   expect((await (await page.request.get(collection)).json()).total).toBe(1);
   await expect(body).toContainText(summary);
   await button(t.articleMarkdown).click();
+  await code.fill(updated.replace("15 minutes", "5 minutes"));
+  await expect(saved).toBeVisible();
+  const compare = button(t.comparePublication);
+  await compare.press("Enter");
+  const release = page.locator(".publicationSides section").first();
+  const revision = page.locator(".publicationSides section").last();
+  await expect(release.locator("mark")).toHaveText("15");
+  await expect(revision.locator("mark")).toHaveText("5");
+  await expect(
+    page.locator(".publicationSides img,.publicationSides a"),
+  ).toHaveCount(0);
+  const changes = page.getByRole("checkbox", { name: t.onlyChanges });
+  await expect(changes).toBeChecked();
+  await expect(release).not.toContainText("media/");
+  await expect(revision.locator(".comparedLines small")).toContainText(t.line);
+  await capture("article-publication");
+  await changes.press("Space");
+  await expect(release).toContainText("media/");
+  await expect(revision).toContainText("media/");
+  await expect(
+    page.locator(".publicationSides img,.publicationSides a"),
+  ).toHaveCount(0);
+  await release.focus();
+  await page.keyboard.press("Tab");
+  await expect(revision).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(compare).toBeFocused();
+  await expect(code).toHaveValue(updated.replace("15 minutes", "5 minutes"));
+  expect((await page.request.get(activeURL ?? "")).status()).toBe(200);
   await code.fill(updated.replace("15 minutes", "20 minutes"));
   await expect(saved).toBeVisible();
   await button(t.articlePublish).click();

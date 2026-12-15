@@ -162,6 +162,7 @@ export const interactions: Record<string, Interaction> = {
   close_article_review: action("reviews", "reviewClose"),
   save_draft: automatic("article", "draftSaved"),
   compare_draft: action("article", "compare"),
+  compare_publication: action("article", "comparePublication"),
   copy_draft: action("article", "draftCopy"),
   publish_article: action("article", "articlePublish"),
   read_article: action("documents", "articleOpen"),

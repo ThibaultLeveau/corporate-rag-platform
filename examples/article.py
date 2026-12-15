@@ -30,6 +30,15 @@ class Conflict(BaseModel):
     stored_changes: list[dict[str, int]]
 
 
+class Preview(BaseModel):
+    revision: int
+    version: int
+    draft: str
+    published: str
+    draft_changes: list[dict[str, int]]
+    published_changes: list[dict[str, int]]
+
+
 class Job(BaseModel):
     document_id: UUID
     number: int
@@ -206,6 +215,16 @@ def main() -> None:
         expect(site.reader.get(private), 404)
         change = edit(draft, draft.markdown.replace("15 minutes", "5 minutes"))
         saved = read(Draft, site.author.put(private, json=change))
+        preview = private + "/publication-comparison?revision="
+        expect(site.reader.get(preview + str(saved.revision)), 404)
+        expect(site.author.get(preview + str(draft.revision)), 409)
+        diff = read(Preview, site.author.get(preview + str(saved.revision)))
+        assert (diff.revision, diff.version) == (saved.revision, 1)
+        assert diff.draft == saved.markdown and diff.published == draft.markdown
+        (add,) = diff.draft_changes
+        (remove,) = diff.published_changes
+        assert diff.draft[add["start"] : add["end"]] == "5"
+        assert diff.published[remove["start"] : remove["end"]] == "15"
         assert verify(site, doc, 1, 15) == (old, heading)
         assert publish(site, saved, 2) == doc
         expect(site.author.put(private, json=change), 404)

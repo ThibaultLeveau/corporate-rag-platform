@@ -6977,6 +6977,50 @@
     "curl": "jq -nc '{title:\"Support\",revision:(env.REVISION|tonumber),markdown:env.ARTICLE_TEXT}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/comparison\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "compare_publication",
+    "operationId": "compare_publication_api_v1_organizations__org_id__article_drafts__draft_id__publication_comparison_get",
+    "role": "contributor",
+    "fr": "Comparer sa révision enregistrée à la publication active",
+    "en": "Compare your saved revision with the active publication",
+    "route": "GET /api/v1/organizations/{org_id}/article-drafts/{draft_id}/publication-comparison",
+    "status": "200",
+    "output": "PublicationComparison · draft, draft_attachments, draft_changes, published, published_attachments, published_changes, revision, version",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "draft_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "query",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/article-drafts/$DRAFT_ID/publication-comparison?revision=$REVISION\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
     "id": "copy_draft",
     "operationId": "copy_draft_api_v1_organizations__org_id__article_drafts__draft_id__copies_post",
     "role": "contributor",

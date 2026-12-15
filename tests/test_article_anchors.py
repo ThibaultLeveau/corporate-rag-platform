@@ -110,6 +110,18 @@ def test_article_cutover_and_exact_heading(operator: TestClient, language: str) 
     assert reader.get(path + "/versions/2/article").status_code == 404
     check(1, "15")
     assert reader.get(old).status_code == 200
+    recovered = (
+        author.post(path + "/draft", json={"expected_latest": 2})
+        .raise_for_status()
+        .json()
+    )
+    recovered_path = org + "/article-drafts/" + recovered["id"]
+    diff_url = recovered_path + "/publication-comparison?revision=1"
+    result = author.get(diff_url).raise_for_status().json()
+    assert result["draft"] == second and result["published"] == first
+    assert result["version"] == 1 and recovered["base_version"] == 2
+    assert reader.get(diff_url).status_code == 404
+    author.delete(recovered_path + "?revision=1").raise_for_status()
     author.post(path + "/retry", params={"expected_latest": 2}).raise_for_status()
     drain()
     assert reader.get(old).status_code == reader.get(v1).status_code == 404

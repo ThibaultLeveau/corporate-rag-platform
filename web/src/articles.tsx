@@ -39,7 +39,7 @@ import { message, useText } from "./i18n";
 import { Pager, scopeKey, scopeOf, ScopeSelect, useRefresh } from "./knowledge";
 import { Modal, Confirm, Feedback, Loading, type Close } from "./shared";
 import { MarkdownImport, MarkdownExport } from "./article-files";
-import { DraftComparison } from "./draft-comparison";
+import { DraftComparison, PublicationComparison } from "./draft-comparison";
 import "./articles.css";
 import { Attachments, AttachmentManager } from "./article-attachments";
 import { ReviewInvite, ReviewInbox } from "./article-reviews";
@@ -289,6 +289,7 @@ type Dialog =
   | "discard"
   | "exit"
   | "reload"
+  | "publication"
   | "compare";
 
 function DraftEditor({
@@ -626,6 +627,17 @@ function DraftEditor({
           <div className="row">
             <LockKeyhole size={15} />
             {address ?? t.draftPrivate}
+            {stored?.document_id && !stale && !conflict && (
+              <button
+                className="markdownAction"
+                type="button"
+                disabled={dirty || saving}
+                onClick={() => confirm("publication")}
+              >
+                <Columns2 />
+                {t.comparePublication}
+              </button>
+            )}
             {mode === "preview" && stored && !stale && (
               <button
                 className="markdownAction"
@@ -882,6 +894,13 @@ function DraftEditor({
               />
             }
             open={reload}
+            close={() => confirm(undefined)}
+          />
+        )}
+        {dialog === "publication" && stored && !stale && !conflict && (
+          <PublicationComparison
+            path={draftParams(org, stored).path}
+            revision={stored.revision}
             close={() => confirm(undefined)}
           />
         )}
