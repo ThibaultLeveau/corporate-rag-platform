@@ -708,6 +708,12 @@ Si une procédure donne plusieurs délais, demandez la priorité précise et com
 
 When a procedure lists multiple response times, ask for a specific priority and compare the answer with the corresponding entry in the citation. An ambiguous association can result in abstention. Check French and English cases in `tests/test_evidence.py`. Only new answers are affected.
 
+### Classement des cellules · Ranking cells
+
+Pour retrouver un montant, précisez le nom du produit, l’année et le libellé de la colonne. L’encadré de source conserve le texte du fichier. Consultez le [contrôle sur 42 colonnes](docs/validation/bilingual-cells-fr.md) et lancez `make check`. Aucune migration ni réindexation. Rejouez les questions témoins après changement de version.
+
+To find an amount, specify the product name, year and column heading. Source details preserve the original wording. See the [42-column checks](docs/validation/bilingual-cells-en.md) and run `make check`. No migration or reindexing is needed. Rerun saved checks after an upgrade.
+
 ### Corpus de recherche V1 · V1 retrieval corpus
 
 Après `make install`, sur un clone complet avec Docker, lancez `make measure-reference` puis, pour MiniLM quantifié sur CPU, `REFERENCE_PROFILE=minilm make measure-reference`. Chaque révision migre sa base jetable sur le port local 55484. Les [résultats par question](docs/validation/reference-search-fr.md) détaillent le Recall@5, les citations, les refus et les temps. La CI utilise la génération et les vecteurs de test sur la révision courante.
