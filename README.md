@@ -708,6 +708,12 @@ Si une procédure donne plusieurs délais, demandez la priorité précise et com
 
 When a procedure lists multiple response times, ask for a specific priority and compare the answer with the corresponding entry in the citation. An ambiguous association can result in abstention. Check French and English cases in `tests/test_evidence.py`. Only new answers are affected.
 
+### Vérification par format · Checking each format
+
+Après `make install`, libérez les ports 55484 et 18521. Sur une machine de test avec Docker et cgroup v2, lancez `make measure-formats` puis `REFERENCE_PROFILE=minilm make measure-formats`. Le [bilan par famille](docs/validation/format-evidence-fr.md) distingue les 71 extensions de documents, les archives et les articles. La CI exécute la vérification des extensions avec les vecteurs de test, les vrais lecteurs et Tesseract.
+
+After `make install`, free ports 55484 and 18521. On a test host with Docker and cgroup v2, run `make measure-formats` followed by `REFERENCE_PROFILE=minilm make measure-formats`. The [family report](docs/validation/format-evidence-en.md) distinguishes the 71 document suffixes, archives and articles. CI runs the extension checks with test vectors, real readers and Tesseract.
+
 ### Classement des cellules · Ranking cells
 
 Pour retrouver un montant, précisez le nom du produit, l’année et le libellé de la colonne. L’encadré de source conserve le texte du fichier. Consultez le [contrôle sur 42 colonnes](docs/validation/bilingual-cells-fr.md) et lancez `make check`. Aucune migration ni réindexation. Rejouez les questions témoins après changement de version.
