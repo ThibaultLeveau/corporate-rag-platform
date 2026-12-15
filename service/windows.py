@@ -121,15 +121,27 @@ def encode(
 def additional(
     db: Session, org: UUID, ids: list[UUID], inputs: list[list[str]], groups: Groups
 ) -> None:
+    store_parts(
+        db,
+        org,
+        ids,
+        [digest(parts) if len(parts) > 1 else b"" for parts in inputs],
+        groups,
+    )
+
+
+def store_parts(
+    db: Session, org: UUID, ids: list[UUID], hashes: list[bytes], groups: Groups
+) -> None:
     rows = [
         {
             "org": org,
             "id": key,
             "part": i,
             "vector": json.dumps(vector),
-            "hash": digest(parts),
+            "hash": checksum,
         }
-        for key, parts, vectors in zip(ids, inputs, groups, strict=True)
+        for key, checksum, vectors in zip(ids, hashes, groups, strict=True)
         for i, vector in enumerate(vectors)
         if i
     ]
