@@ -2448,6 +2448,20 @@ export const fr: Task[] = [
     fix: "Si le fichier manque, vérifiez l’état de publication et choisissez Tous les documents pour revenir à la vue d’ensemble. Une version en cours de traitement ne remplace la précédente qu’une fois prête.",
   },
   {
+    id: "library-pages",
+    role: "member",
+    title: "Sélectionner des documents sur plusieurs pages",
+    first:
+      "Dans Documents, cochez Escalade des incidents. Choisissez Suivant en bas de la liste et cochez Conditions de renouvellement. La case de l’en-tête sélectionne ou décoche la page affichée.",
+    second:
+      "Ouvrez Vérifier la sélection au-dessus de la liste. Comparez les titres, les chemins d’audience et les versions. Décochez les lignes à retirer puis choisissez Appliquer.",
+    caption:
+      "Deux documents cochés sur des pages différentes, dans les équipes API et Ventes",
+    result:
+      "La sélection conserve jusqu’à 50 documents. Interroger la sélection exige une publication par ligne. Pour modifier les étiquettes ou archiver, vous devez pouvoir modifier chaque document.",
+    fix: "Si la page ne tient plus dans la sélection, cochez les lignes une par une. En cas de coupure, choisissez Réessayer. Si un document n’est plus disponible, choisissez Tout décocher et refaites la sélection. Changer de filtre, de dossier ou de périmètre efface les choix.",
+  },
+  {
     id: "folder-scope",
     role: "member",
     title: "Interroger un dossier",
@@ -5201,6 +5215,20 @@ export const en: Task[] = [
     result:
       "The assistant shows the folder and the number of selected publications. List filters are separate from the restrictions on a question.",
     fix: "If a file is missing, check its publication status and choose All documents to return to all folders. A version being indexed replaces the previous one only when ready.",
+  },
+  {
+    id: "library-pages",
+    role: "member",
+    title: "Select documents across multiple pages",
+    first:
+      "In Documents, check Incident escalation. Choose Next at the bottom of the list and check Renewal terms. The header checkbox selects or clears the current page.",
+    second:
+      "Open Review selection above the list. Compare titles, audience paths and versions. Uncheck the rows to remove and choose Apply.",
+    caption:
+      "Two documents selected on different pages, in the API and Ventes teams",
+    result:
+      "The selection holds up to 50 documents. Ask about selection requires a publication for each row. To edit tags or archive the selection you need edit access to every document.",
+    fix: "If the entire page would exceed the limit, select individual rows. After a connection failure, choose Retry. If a document is unavailable, choose Uncheck all and start again. Changing a filter, folder or scope clears your choices.",
   },
   {
     id: "folder-scope",

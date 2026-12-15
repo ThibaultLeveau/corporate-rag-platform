@@ -6,7 +6,7 @@ import { useText } from "./i18n";
 import { Pager, scopeKey, scopeOf, useRefresh } from "./knowledge";
 import { Feedback, Loading, Modal, SearchBox, type Close } from "./shared";
 
-const maximum = 50;
+import { maximumSelection as maximum } from "./page-selection";
 const pageSize = 6;
 const endpoint = "/api/v1/organizations/{org_id}/documents";
 type Option = { key: string; label: string };

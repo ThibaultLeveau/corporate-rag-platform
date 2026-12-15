@@ -730,6 +730,12 @@ Pour vérifier la compatibilité des vecteurs de MiniLM, exécutez `bash scripts
 
 To check MiniLM vector compatibility, run `bash scripts/local-model.sh` and then `MODEL_DIR="$PWD/.local/minilm" .venv/bin/python -m tests.measure_vocabulary`. Compare both fingerprints on the same host. Sharing a vocabulary for inference and segmentation requires no reindexing.
 
+### Sélection entre pages · Selection across pages
+
+Dans Documents, cochez des lignes sur plusieurs pages puis ouvrez **Vérifier la sélection** avant l’action groupée. La limite est de 50 choix. Un changement de vue remet les choix à zéro. Le guide `/aide?lang=fr#library-pages` et le scénario [Playwright](web/tests/library-pages.spec.ts) montrent le retrait d’une ligne et la vérification des accès.
+
+In Documents, check rows across pages and open **Review selection** before a group action. The limit is 50 choices. Changing views clears the choices. See `/aide?lang=en#library-pages` and the [Playwright scenario](web/tests/library-pages.spec.ts) for removing one row and checking access.
+
 ### Vocabulaire local · Local vocabulary
 
 Sur un PDF étiqueté, vérifiez le numéro de page de la citation. Le classement peut privilégier le contenu suivant une brève couverture. Les [mesures de référence](docs/validation/tagged-search-fr.md) distinguent le comportement avec MiniLM de celui des modèles de test.

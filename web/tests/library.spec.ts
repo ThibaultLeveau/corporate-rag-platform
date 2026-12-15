@@ -199,6 +199,7 @@ test("Folder permissions, drag and keyboard moves, archive and assistant", async
   await button(t.applySelection).press("Enter");
   await pick("Procédure P1").check();
   await expect(page.locator(".selectedRow")).toHaveCount(1);
+  await expect(button(t.reviewPicks)).toBeEnabled();
   await screen("filter-library");
   if (!mobile) {
     await page.locator(".selectedRow").dragTo(treeButton("Opérations"));
