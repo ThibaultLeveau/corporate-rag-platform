@@ -189,6 +189,10 @@ class SelectionPage(s.Selection):
     limit: int = Field(default=25, ge=1, le=100)
 
 
+class PassagePage(SelectionPage):
+    limit: int = Field(default=20, ge=1, le=20)
+
+
 class QueuePage(SelectionPage):
     view: diagnostics.QueueFilter = "all"
     title: str = Field(default="", max_length=96)
@@ -1037,12 +1041,22 @@ def download(
     )
 
 
-@router.get(doc + "/passages")
+@router.get(doc + "/passages", dependencies=[Depends(unique_scope)])
 def preview_document(
-    org_id: UUID, document_id: UUID, db: Db, user: User, offset: Offset = 0
+    org_id: UUID,
+    document_id: UUID,
+    db: Db,
+    user: User,
+    filters: Annotated[PassagePage, Query()],
 ) -> list[s.Passage]:
+    """Read up to 20 published passages within the optional search selection."""
     return library.passages(
-        db, visibility(db, org_id, user, lock=True), document_id, offset
+        db,
+        visibility(db, org_id, user, lock=True),
+        document_id,
+        filters,
+        filters.offset,
+        filters.limit,
     )
 
 

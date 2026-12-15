@@ -40,6 +40,17 @@ ATTACHMENT = """(SELECT jsonb_build_object('id',a.id,'filename',a.filename,'down
     'position',p.attachment_position) FROM article_attachments a
     WHERE p.attachment_id IS NOT NULL AND (a.org_id,a.document_id,a.version,a.id)=
     (p.org_id,p.document_id,p.version,p.attachment_id) AND a.state='ready')"""
+PASSAGE_ORIGIN = (
+    """(SELECT jsonb_build_object('block_id',b.id,'attachment',"""
+    + ATTACHMENT
+    + """,
+         'article_block_id',CASE WHEN p.article_index IS NOT NULL AND d.article THEN
+            (SELECT v.article_layout->'blocks'->(p.article_index::integer)->>'id'
+             FROM versions v WHERE (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)) END,
+         'kind',b.kind,'method',b.method,'start',p.source_start,'end',p.source_end)
+        FROM source_blocks b WHERE (b.org_id,b.document_id,b.version,b.id)=
+        (p.org_id,p.document_id,p.version,p.block_id))"""
+)
 PASSAGE = (
     """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body,
     EXISTS(SELECT FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=(p.org_id,p.document_id,p.version)
@@ -48,15 +59,9 @@ PASSAGE = (
         (p.org_id,p.document_id,p.version)) AS preview_only,
     (SELECT pub.excluded_pages FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=
         (p.org_id,p.document_id,p.version)) AS excluded_pages,
-    (SELECT jsonb_build_object('block_id',b.id,'attachment',"""
-    + ATTACHMENT
-    + """,
-         'article_block_id',CASE WHEN p.article_index IS NOT NULL AND d.article THEN
-            (SELECT v.article_layout->'blocks'->(p.article_index::integer)->>'id'
-             FROM versions v WHERE (v.org_id,v.document_id,v.number)=(p.org_id,p.document_id,p.version)) END,
-         'kind',b.kind,'method',b.method,'start',p.source_start,'end',p.source_end)
-        FROM source_blocks b WHERE (b.org_id,b.document_id,b.version,b.id)=
-        (p.org_id,p.document_id,p.version,p.block_id)) AS origin"""
+    """
+    + PASSAGE_ORIGIN
+    + " AS origin"
 )
 ACTIVE_FROM = """ FROM documents d JOIN passages p ON
     (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)"""
@@ -411,17 +416,32 @@ def download(
 
 
 def passages(
-    db: Session, rights: Visibility, doc: UUID, offset: int
+    db: Session,
+    rights: Visibility,
+    doc: UUID,
+    selection: s.Selection,
+    offset: int,
+    limit: int,
 ) -> list[s.Passage]:
-    document(db, rights, doc)
+    params = {
+        **rights.filter(db, selection),
+        "doc": doc,
+        "offset": offset,
+        "limit": limit,
+    }
+    # Distinguish an exhausted page from a document outside the requested scope.
+    if not db.scalar(
+        text("SELECT 1 FROM documents d WHERE d.id=:doc AND " + VISIBLE), params
+    ):
+        raise Problem()
     rows = db.execute(
         text(
             "SELECT "
             + PASSAGE
             + ACTIVE
-            + " AND d.id=:doc ORDER BY p.position LIMIT 20 OFFSET :offset"
+            + " AND d.id=:doc ORDER BY p.position LIMIT :limit OFFSET :offset"
         ),
-        {**rights.filter(db, s.Scope()), "doc": doc, "offset": offset},
+        params,
     )
     return [s.Passage.model_validate(row) for row in rows.mappings()]
 

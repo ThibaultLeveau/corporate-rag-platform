@@ -754,6 +754,15 @@ class CheckInput(Search):
 CheckState = Literal["pending", "running", "hit", "miss", "changed", "failed"]
 
 
+class CheckReference(BaseModel):
+    """Location within the currently published version. No passage body or previous location."""
+
+    page: int | None
+    section: str | None
+    location: Location | None
+    origin: PassageOrigin | None
+
+
 class SearchCheck(Search):
     id: UUID
     document_id: UUID
@@ -761,6 +770,9 @@ class SearchCheck(Search):
     version: int
     passage_id: UUID | None
     position: int | None
+    reference: CheckReference | None = Field(
+        description="Published reference, null when the expected passage changed or moved. Use passage_id to open the current citation."
+    )
     state: CheckState
     rank: int | None = Field(ge=1, le=5)
     checked: datetime | None

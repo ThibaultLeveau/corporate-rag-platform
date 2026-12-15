@@ -7461,7 +7461,49 @@
         "required": true
       },
       {
+        "name": "branch_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "team_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "folder_id",
+        "source": "query",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "include_subfolders",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "recursive",
+        "source": "query",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "document_ids",
+        "source": "query",
+        "type": "uuid[] | null",
+        "required": false
+      },
+      {
         "name": "offset",
+        "source": "query",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "name": "limit",
         "source": "query",
         "type": "integer",
         "required": false
@@ -7480,7 +7522,7 @@
       "502",
       "503"
     ],
-    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/passages?offset=${PASSAGE_OFFSET:-0}\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/documents/$DOCUMENT_ID/passages?offset=${PASSAGE_OFFSET:-0}&limit=20${PASSAGE_FOLDER_ID:+&folder_id=$PASSAGE_FOLDER_ID&recursive=true}${PASSAGE_SELECTION:+&document_ids=$PASSAGE_SELECTION}\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
     "id": "download",
@@ -7614,7 +7656,7 @@
     "en": "Save a private test question for a published passage",
     "route": "POST /api/v1/organizations/{org_id}/search-checks",
     "status": "202",
-    "output": "SearchCheck · branch_id, checked, document_id, document_ids, folder_id, id, include_subfolders, passage_id, position, question, rank, state, team_id, title, version",
+    "output": "SearchCheck · branch_id, checked, document_id, document_ids, folder_id, id, include_subfolders, passage_id, position, question, rank, reference, state, team_id, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -7750,7 +7792,7 @@
     "en": "Read a personal search check and the rank of the expected passage",
     "route": "GET /api/v1/organizations/{org_id}/search-checks/{check_id}",
     "status": "200",
-    "output": "SearchCheck · branch_id, checked, document_id, document_ids, folder_id, id, include_subfolders, passage_id, position, question, rank, state, team_id, title, version",
+    "output": "SearchCheck · branch_id, checked, document_id, document_ids, folder_id, id, include_subfolders, passage_id, position, question, rank, reference, state, team_id, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -7788,7 +7830,7 @@
     "en": "Run a personal check again with the same scope",
     "route": "POST /api/v1/organizations/{org_id}/search-checks/{check_id}/runs",
     "status": "202",
-    "output": "SearchCheck · branch_id, checked, document_id, document_ids, folder_id, id, include_subfolders, passage_id, position, question, rank, state, team_id, title, version",
+    "output": "SearchCheck · branch_id, checked, document_id, document_ids, folder_id, id, include_subfolders, passage_id, position, question, rank, reference, state, team_id, title, version",
     "inputs": [
       {
         "name": "org_id",
