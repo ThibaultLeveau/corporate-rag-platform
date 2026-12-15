@@ -1302,6 +1302,20 @@ export const fr: Task[] = [
     fix: "Si le délai passe de 15 à 25 minutes, ouvrez la nouvelle publication. Vérifiez le délai de 25 minutes, choisissez cet extrait puis enregistrez la question à nouveau. L’ancienne référence reste à vérifier. En cas d’échec, vérifiez l’index avec le responsable et relancez.",
   },
   {
+    id: "probe-review",
+    role: "contributor",
+    title: "Contrôler un passage déplacé ou modifié",
+    first:
+      "Ouvrez la publication dans Documents puis Tester la recherche. Sous Mes questions témoins, repérez Référence à vérifier et choisissez Vérifier la référence.",
+    second:
+      "Dans Passage attendu, choisissez le nouvel extrait. Relisez le délai, la version et le périmètre. Si la consigne est correcte, choisissez Enregistrer et tester.",
+    caption:
+      "Pour REF-7421, la deuxième version indique 30 minutes. Le choix reste à confirmer.",
+    result:
+      "Un deuxième contrôle conserve votre question et son périmètre. Vérifiez le rang et ouvrez le passage. L’ancien contrôle reste sans rang tant que sa référence manque.",
+    fix: "Si le texte manque, annulez et vérifiez les passages publiés. Après une coupure, réessayez dans la même fenêtre. Si une nouvelle version paraît, sélectionnez à nouveau la source.",
+  },
+  {
     id: "probe-reindex",
     role: "owner",
     title: "Reconstruire l’index et vérifier ses sources",
@@ -4016,6 +4030,20 @@ export const en: Task[] = [
     result:
       "Ranks 1 to 5 mean the passage was found. For Outside the top 5, review extraction and wording. Deletion cancels future checks.",
     fix: "If the delay changes from 15 to 25 minutes, open the new publication. Check the 25-minute delay, select that passage and save the question again. The original reference still requires review. If the check failed, verify the index with the owner and retry.",
+  },
+  {
+    id: "probe-review",
+    role: "contributor",
+    title: "Check a moved or edited passage",
+    first:
+      "Open the publication in Documents and choose Test search. Under My test questions, find Review needed and choose Review reference.",
+    second:
+      "In Expected passage, select the new excerpt. Check the delay, version and scope. If the instruction is correct, choose Save and test.",
+    caption:
+      "Version 2 now specifies 30 minutes for REF-7421. The selection awaits confirmation.",
+    result:
+      "A second check keeps your question and its scope. Verify the rank and open the passage. The original check has no rank while its reference is missing.",
+    fix: "If the text is missing, cancel and inspect the published passages. After a connection failure, try again in the same dialog. If another version appears, select the source again.",
   },
   {
     id: "probe-reindex",

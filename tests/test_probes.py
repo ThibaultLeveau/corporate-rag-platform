@@ -12,6 +12,7 @@ from service.db import engine
 from service.errors import Problem
 from tests import fixtures
 from tests.test_access import add, create, organization
+from tests.test_articles import start, submit
 from tests.test_folders import folder
 from tests.test_knowledge import assign, configured, drain, file, publish
 
@@ -228,6 +229,133 @@ def test_checks_are_private_scoped_and_follow_publication(
         and owner.post(path + "/runs").status_code == 404
     )
     assert "Private witness" not in caplog.text and "15 minutes" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("fmt", "first", "moved"),
+    [
+        ("txt", b"Incident P1 15 minutes.", b"\nIncident P1 15 minutes."),
+        (
+            "md",
+            b"# Atlas\nIncident P1 15 minutes.",
+            b"Intro\n# Atlas\nIncident P1 15 minutes.",
+        ),
+        (
+            "txt",
+            b"Intro\n\nIncident P1 15 minutes.",
+            b"Incident P1 15 minutes.\n\nOther\n\nIncident P1 15 minutes.",
+        ),
+    ],
+)
+def test_moved_witness_requires_an_explicit_new_reference(
+    operator: TestClient, fmt: str, first: bytes, moved: bytes
+) -> None:
+    owner, org = organization(operator)
+    peer = add(owner, org)
+    assign(owner, org, peer, [], common=True)
+    doc = publish(owner, org, "Atlas", first, fmt)
+    drain()
+    url = org + "/documents/" + doc
+    checks = org + "/search-checks"
+
+    def passages() -> list[dict[str, object]]:
+        return [
+            row
+            for row in owner.get(url + "/passages").raise_for_status().json()
+            if "15 minutes" in row["body"]
+        ]
+
+    (original,) = passages()
+    data = {"question": "Incident P1", "document_ids": [doc]}
+    source = {"passage_id": original["id"], **data}
+    key = owner.post(checks, json=source).raise_for_status().json()["id"]
+    path = checks + "/" + key
+    assert probes.process()
+    assert owner.get(path).json()["rank"] == 1
+    owner.post(url + "/versions", json=file(moved, fmt)).raise_for_status()
+    drain()
+    candidates = passages()
+    assert (
+        all(
+            hit["body"] == original["body"]
+            and (hit["position"], hit["location"])
+            != (original["position"], original["location"])
+            for hit in candidates
+        )
+        and candidates
+    )
+    # A worker on the previous release could already have stored a positive rank.
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE search_checks SET rank=1,state='hit',checked=now() WHERE id=:key"
+            ),
+            {"key": key},
+        )
+    for _ in range(2):
+        result = owner.get(path).raise_for_status().json()
+        assert result["version"] == 2 and result["state"] == "changed"
+        assert result["rank"] is result["position"] is result["passage_id"] is None
+        assert owner.get(checks).json()["items"] == [result]
+        assert (
+            peer.get(path).status_code == peer.post(path + "/runs").status_code == 404
+        )
+        assert owner.post(checks, json=source).status_code == 404
+        owner.post(path + "/runs").raise_for_status()
+        with patch.object(embeddings, "encode") as outbound:
+            assert probes.process()
+            outbound.assert_not_called()
+    selected = candidates[-1]["id"]
+    saved = owner.post(checks, json={**data, "passage_id": selected}).raise_for_status()
+    assert saved.json()["id"] != key and probes.process()
+    assert owner.get(path).json()["state"] == "changed"
+    fresh = owner.get(checks + "/" + saved.json()["id"]).raise_for_status().json()
+    assert fresh["state"] == "hit" and fresh["passage_id"] == selected
+
+
+def test_recreated_article_block_is_not_the_saved_reference(
+    operator: TestClient,
+) -> None:
+    owner, org = organization(operator)
+    raw = "# Atlas\n\nIncident P1 15 minutes."
+    doc = submit(owner, start(owner, org), raw)
+    drain()
+    url = org + "/documents/" + doc
+    passage = owner.get(url + "/passages").raise_for_status().json()[-1]
+    checks = org + "/search-checks"
+    witness = (
+        owner.post(
+            checks, json={"question": "Incident P1", "passage_id": passage["id"]}
+        )
+        .raise_for_status()
+        .json()
+    )
+    path = checks + "/" + witness["id"]
+    assert probes.process()
+    assert owner.get(path).json()["rank"] == 1
+    # A section cites its heading. Delete it, save, then retype it verbatim.
+    draft = (
+        owner.post(url + "/draft", json={"expected_latest": 1})
+        .raise_for_status()
+        .json()
+    )
+    private = org + "/article-drafts/" + draft["id"]
+    owner.put(
+        private,
+        json={"title": "Support", "markdown": "Incident P1 15 minutes.", "revision": 1},
+    ).raise_for_status()
+    assert submit(owner, private, raw, revision=2) == doc
+    drain()
+    current = owner.get(url + "/passages").raise_for_status().json()[-1]
+    assert current["version"] == 2 and passage["version"] == 1
+    for field in ("body", "position", "location", "section", "page"):
+        assert current[field] == passage[field]
+    assert (
+        current["origin"]["article_block_id"] != passage["origin"]["article_block_id"]
+    )
+    assert probes.process()
+    state = owner.get(path).raise_for_status().json()
+    assert state["state"] == "changed" and state["rank"] is state["passage_id"] is None
 
 
 def test_revoked_checks_never_submit_or_store_a_rank(operator: TestClient) -> None:

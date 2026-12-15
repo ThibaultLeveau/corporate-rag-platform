@@ -15,34 +15,33 @@ from service.visibility import EDITABLE, VISIBLE, Visibility
 
 MAX_CHECKS = 50
 
-# Only the original passage FK is durable. Resolve the corresponding text in
-# the current publication. Never return the obsolete body, location or title.
+# One candidate at the original ordinal (unique in the published version).
+# Paragraph IDs survive moves, so require physical coordinates as well. A
+# completed result from an older worker must never expose an obsolete rank.
 SELECT = (
     """
- SELECT c.id,c.question,c.team_id,c.branch_id,c.folder_id,c.include_subfolders,c.state,c.rank,c.checked,
+ SELECT c.id,c.question,c.team_id,c.branch_id,c.folder_id,c.include_subfolders,
+   CASE WHEN matched.id IS NULL AND c.state IN ('hit','miss') THEN 'changed' ELSE c.state END AS state,
+   CASE WHEN matched.id IS NOT NULL THEN c.rank END AS rank,c.checked,
    d.id AS document_id,d.title,d.published AS version,matched.id AS passage_id,matched.position+1 AS position,
    c.selected_count,ARRAY(SELECT s.document_id FROM check_documents s
       WHERE (s.org_id,s.check_id)=(c.org_id,c.id) ORDER BY s.document_id) AS document_ids
  FROM search_checks c
  JOIN passages original ON (original.org_id,original.id)=(c.org_id,c.passage_id)
  JOIN documents d ON (d.org_id,d.id)=(c.org_id,original.document_id)
- LEFT JOIN LATERAL (
-    SELECT p.id,p.position FROM passages p
-     WHERE (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
-     AND p.body=original.body AND p.section IS NOT DISTINCT FROM original.section
-     AND p.location->>'kind' IS NOT DISTINCT FROM original.location->>'kind'
-     AND (original.location->'region' IS NULL OR
-        (p.location->'region' IS NOT NULL AND p.page=original.page))
-     AND p.location->>'address' IS NOT DISTINCT FROM original.location->>'address'
-     AND p.location->>'sheet' IS NOT DISTINCT FROM original.location->>'sheet'
-     AND p.location->>'table' IS NOT DISTINCT FROM original.location->>'table'
-     AND p.location->>'slide' IS NOT DISTINCT FROM original.location->>'slide'
-     AND p.location->>'block' IS NOT DISTINCT FROM original.location->>'block'
-     AND p.location->>'number' IS NOT DISTINCT FROM original.location->>'number'
-     AND p.attachment_id IS NOT DISTINCT FROM original.attachment_id
-     ORDER BY (p.location IS NOT DISTINCT FROM original.location) DESC,
-       (p.page IS NOT DISTINCT FROM original.page) DESC, abs(p.position-original.position),p.position LIMIT 1
- ) matched ON true
+ JOIN versions prior ON (prior.org_id,prior.document_id,prior.number)=(d.org_id,d.id,original.version)
+ JOIN versions live ON (live.org_id,live.document_id,live.number)=(d.org_id,d.id,d.published)
+ LEFT JOIN passages matched ON
+    (matched.org_id,matched.document_id,matched.version,matched.position)=(d.org_id,d.id,d.published,original.position)
+    AND live.format=prior.format AND matched.body=original.body
+    AND (matched.page,matched.section,matched.location,matched.block_id,matched.source_start,matched.source_end,
+         matched.attachment_id,matched.attachment_position,matched.article_index)
+        IS NOT DISTINCT FROM
+        (original.page,original.section,original.location,original.block_id,original.source_start,original.source_end,
+         original.attachment_id,original.attachment_position,original.article_index)
+    AND (original.article_index IS NULL OR
+         live.article_layout->'blocks'->(matched.article_index::integer)->>'id'
+         =prior.article_layout->'blocks'->(original.article_index::integer)->>'id')
  WHERE c.user_id=:user AND original.version>=d.first_visible AND d.published IS NOT NULL
  AND (CAST(:id AS uuid) IS NULL OR c.id=:id)
  AND (CAST(:doc AS uuid) IS NULL OR d.id=:doc)

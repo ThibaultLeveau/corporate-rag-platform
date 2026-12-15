@@ -94,6 +94,20 @@ dialog:has(> .dialogBody > .searchChecks) {
   display: grid;
   gap: 3px;
 }
+.checkDetails .link {
+  justify-self: start;
+}
+.reviewReference select {
+  font-size: 14px;
+}
+.reviewReference {
+  overflow-wrap: anywhere;
+}
+.reviewReference small,
+.reviewReference > p:not(.error) {
+  color: var(--muted);
+  font-size: 13px;
+}
 .checkTools.row {
   gap: 4px;
   flex-wrap: nowrap;

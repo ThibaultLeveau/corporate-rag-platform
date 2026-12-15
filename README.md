@@ -271,6 +271,10 @@ La migration 0011 conserve les liens de citation et ajoute les segments d’embe
 
 Migration 0011 preserves citation links and adds embedding windows and private test questions. Finish reindexing and back up the database and files before migrating. After the upgrade, use **Settings → Reindex documents** to process earlier publications too. MiniLM counts up to 128 tokens including special tokens. For each remote model, operators can tune the UTF-8 byte budget via `EMBEDDING_WINDOW_BYTES` on both services. Open a document and choose **Test search** to save a passage and question in the displayed scope. Publishing or rebuilding can incur further embedding charges. `make check` measures Recall@5, checks denials and restores a test question on fresh volumes.
 
+Une modification du texte ou du repère, même un décalage d’une ligne, demande de **Vérifier la référence**. Sélectionnez le passage publié puis **Enregistrer et tester**. Vérifiez les trois déplacements et la restauration à l’identique dans `tests/test_probes.py`. Mettre à jour API et worker ensemble. Le schéma reste inchangé.
+
+Changes to text or location, even a one-line shift, require **Review reference**. Select the published passage and choose **Save and test**. Check three moves and an exact restore in `tests/test_probes.py`. Upgrade API and worker together. The schema stays unchanged.
+
 ### Imports groupés / Bulk imports
 
 **0083.** Si une annulation reste sans réponse, recommencez dans la même fenêtre. `Idempotency-Key` protège l’ouverture et la finalisation du transfert, la décompression, la décision par ligne et l’annulation du lot. Vérifier `tests/test_import_actions.py` et le parcours `web/tests/imports.spec.ts`. À l’arrêt, sauvegarder base et fichiers ensemble avant `alembic upgrade head`. Après le premier reçu, restaurer cette paire et les images de 0082 pour revenir en arrière.

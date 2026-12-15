@@ -18,6 +18,7 @@ import {
   type Org,
 } from "./client";
 import {
+  Actions,
   Confirm,
   Feedback,
   Form,
@@ -68,6 +69,141 @@ export function CheckResult({ item }: { item: Check }) {
   );
 }
 
+function usePassages(
+  org: Org,
+  document: string,
+  version: number | null,
+  page: number,
+) {
+  const path = { org_id: org.id, document_id: document };
+  const passages = useLoad(
+    () =>
+      read(
+        api.GET(
+          "/api/v1/organizations/{org_id}/documents/{document_id}/passages",
+          { params: { path, query: { offset: page * 20 } } },
+        ),
+      ),
+    JSON.stringify([org.id, document, version, page]),
+  );
+  useRefresh(passages.reload);
+  return passages;
+}
+
+function PassageOptions({
+  items,
+  page,
+  excerpt = false,
+}: {
+  items: Model["Passage"][];
+  page: number;
+  excerpt?: boolean;
+}) {
+  const copy = useText();
+  return items.map((p, index) => (
+    <option value={index} key={p.id}>
+      {copy.t.passage} {copy.number(p.position ?? page * 20 + index + 1)} ·{" "}
+      {excerpt
+        ? p.body.slice(0, 52)
+        : (sourceLabel(p, copy) ?? p.body.slice(0, 52))}
+    </option>
+  ));
+}
+
+function ReviewReference({
+  org,
+  item,
+  scope,
+  close,
+  save,
+}: {
+  org: Org;
+  item: Check;
+  scope: string;
+  close: Close;
+  save: (body: Model["CheckInput"]) => Promise<void>;
+}) {
+  const { t, number } = useText();
+  const work = useWork();
+  const [page, move] = useState(0);
+  const [chosen, pick] = useState("");
+  const passages = usePassages(org, item.document_id, item.version, page);
+  const values = passages.value;
+  const index = values?.findIndex((p) => p.id === chosen) ?? -1;
+  const match = values?.[index];
+  const stale = values?.some((p) => p.version !== item.version);
+  function confirm() {
+    if (!match || stale || work.busy) return;
+    void work.run(() =>
+      save({
+        question: item.question,
+        passage_id: match.id,
+        team_id: item.team_id,
+        branch_id: item.branch_id,
+        folder_id: item.folder_id,
+        include_subfolders: item.include_subfolders,
+        document_ids: item.document_ids,
+      }),
+    );
+  }
+  return (
+    <Modal title={t.probeReview} close={close} busy={work.busy}>
+      <div className="checkEvidence reviewReference">
+        <div className="checkDetails">
+          <strong>{item.question}</strong>
+          <small>
+            {item.title} · v{number(item.version)} · {scope}
+          </small>
+        </div>
+        {!values ? (
+          <Loading state={passages} />
+        ) : stale ? (
+          <p className="error" role="alert">
+            {t.probeStale}
+          </p>
+        ) : (
+          <>
+            <label>
+              {t.expectedSource}
+              <select
+                value={index}
+                disabled={work.busy}
+                onChange={(event) => {
+                  pick(values[Number(event.target.value)]?.id ?? "");
+                  work.clear();
+                }}
+              >
+                <option value={-1} disabled>
+                  {t.probeChoose}
+                </option>
+                <PassageOptions page={page} items={values} excerpt />
+              </select>
+            </label>
+            {match && <Passage key={match.id} orgId={org.id} value={match} />}
+            <Pager
+              page={page}
+              more={values.length === 20}
+              move={(n) => {
+                if (work.busy) return;
+                work.clear();
+                pick("");
+                move(n);
+              }}
+            />
+          </>
+        )}
+        <p>{t.probeKeep}</p>
+        <Feedback work={work} />
+        <Form submit={confirm}>
+          <Actions close={close} busy={work.busy} disabled={!match || stale}>
+            {t.probeSave}
+          </Actions>
+        </Form>
+      </div>
+    </Modal>
+  );
+}
+
 export function SearchChecks({
   org,
   doc,
@@ -86,8 +222,8 @@ export function SearchChecks({
   const [page, move] = useState(initialPage);
   const [added, reveal] = useState<string>();
   const result = useRef<HTMLLIElement>(null);
-  const [position, select] = useState(0);
-  const [version] = useState(doc.published);
+  const [selection, select] = useState({ version: doc.published, index: 0 });
+  const position = selection.version === doc.published ? selection.index : -1;
   const [question, type] = useState("");
   const [focus, choose] = useState(initial);
   const [picker, showPicker] = useState(false);
@@ -97,17 +233,9 @@ export function SearchChecks({
   const folders = useFolders(org, focus.scope, true);
   const work = useWork();
   const submit = useRequestKey();
-  const path = { org_id: org.id, document_id: doc.id };
-  const passages = useLoad(
-    () =>
-      read(
-        api.GET(
-          "/api/v1/organizations/{org_id}/documents/{document_id}/passages",
-          { params: { path, query: { offset: page * 20 } } },
-        ),
-      ),
-    JSON.stringify([doc.id, doc.published, page]),
-  );
+  const [reviewId, review] = useState<string>();
+  const returnTo = useRef<string | null>(null);
+  const passages = usePassages(org, doc.id, doc.published, page);
   const history = useLoad(
     () =>
       read(
@@ -122,6 +250,16 @@ export function SearchChecks({
   );
   const items = history.value?.items;
   const active = items?.some(waiting);
+  const reviewing = items?.find(
+    (item) => item.id === reviewId && item.state === "changed",
+  );
+  useEffect(() => {
+    // Keep unsaved input in the parent and restore focus when leaving review.
+    if (!reviewing && returnTo.current) {
+      document.getElementById(returnTo.current)?.focus();
+      returnTo.current = null;
+    }
+  }, [reviewing]);
   useEffect(() => {
     if (added && result.current) {
       result.current.scrollIntoView({ block: "nearest" });
@@ -129,10 +267,8 @@ export function SearchChecks({
     }
   }, [added, items]);
   useRefresh(history.reload, active ? 1000 : 7000);
-  useRefresh(passages.reload);
   const match = passages.value?.[position];
-  const changed =
-    version !== doc.published || (!!match && match.version !== version);
+  const changed = passages.value?.some((p) => p.version !== doc.published);
   const excluded =
     focus.selected.length > 0 && !focus.selected.includes(doc.id);
   const restriction = {
@@ -163,8 +299,41 @@ export function SearchChecks({
       labels.push(t.selection + " (" + number(value.document_ids.length) + ")");
     return labels.join(" · ");
   }
+  async function saveCheck(body: Model["CheckInput"], slot: string) {
+    const saved = await submit(slot, body, (header) =>
+      read(
+        api.POST(endpoint, {
+          params: { ...params(org.id), header },
+          body,
+        }),
+      ),
+    );
+    reveal(saved.id);
+    work.clear();
+    work.setNotice("probeStored");
+    history.reload();
+  }
   const invalid =
     !match || changed || excluded || !question.trim() || !!passages.error;
+  if (reviewing) {
+    function back() {
+      returnTo.current = "verify-" + reviewId;
+      review(undefined);
+    }
+    return (
+      <ReviewReference
+        key={reviewing.id + "-" + reviewing.version}
+        org={org}
+        item={reviewing}
+        scope={describe(reviewing)}
+        close={back}
+        save={async (body) => {
+          await saveCheck(body, "review-" + reviewing.id);
+          back();
+        }}
+      />
+    );
+  }
   return (
     <Modal title={t.testSearch} close={close} busy={work.busy}>
       <div className="searchChecks">
@@ -190,18 +359,20 @@ export function SearchChecks({
                   <select
                     value={position}
                     onChange={(event) => {
-                      select(Number(event.target.value));
+                      select({
+                        version: doc.published,
+                        index: Number(event.target.value),
+                      });
                       work.clear();
                     }}
                     disabled={work.busy}
                   >
-                    {passages.value.map((p, index) => (
-                      <option value={index} key={p.id}>
-                        {t.passage}{" "}
-                        {number(p.position ?? page * 20 + index + 1)} ·{" "}
-                        {sourceLabel(p, copy) ?? p.body.slice(0, 52)}
+                    {position < 0 && (
+                      <option value={-1} disabled>
+                        {t.probeChoose}
                       </option>
-                    ))}
+                    )}
+                    <PassageOptions items={passages.value} page={page} />
                   </select>
                 </label>
                 {match && (
@@ -210,7 +381,10 @@ export function SearchChecks({
                 <Pager
                   page={page}
                   move={(n) => {
-                    select(0);
+                    select({
+                      version: doc.published,
+                      index: position < 0 ? -1 : 0,
+                    });
                     move(n);
                   }}
                   more={passages.value.length === 20}
@@ -248,18 +422,8 @@ export function SearchChecks({
                     passage_id: match.id,
                     question: question.trim(),
                   };
-                  const saved = await submit(org.id, body, (header) =>
-                    read(
-                      api.POST(endpoint, {
-                        params: { ...params(org.id), header },
-                        body,
-                      }),
-                    ),
-                  );
-                  reveal(saved.id);
+                  await saveCheck(body, org.id);
                   type("");
-                  work.setNotice("probeStored");
-                  history.reload();
                 })
               }
             >
@@ -306,7 +470,17 @@ export function SearchChecks({
                       {describe(item)} · v{number(item.version)}
                       {item.checked && " · " + date(item.checked)}
                     </small>
-                    {item.state === "changed" && <p>{t.probeChangeHint}</p>}
+                    {item.state === "changed" && (
+                      <button
+                        className="link"
+                        disabled={work.busy}
+                        aria-describedby={"check-" + item.id}
+                        id={"verify-" + item.id}
+                        onClick={() => review(item.id)}
+                      >
+                        {t.probeReview}
+                      </button>
+                    )}
                   </div>
                   <CheckResult item={item} />
                   <div className="row checkTools">
@@ -321,32 +495,34 @@ export function SearchChecks({
                         <BookOpen />
                       </button>
                     )}
-                    <button
-                      className="icon"
-                      title={t.probeRetry}
-                      aria-label={t.probeRetry}
-                      aria-describedby={"check-" + item.id}
-                      disabled={work.busy || waiting(item)}
-                      onClick={() =>
-                        void work.run(async () => {
-                          const path = { org_id: org.id, check_id: item.id };
-                          await submit(item.id, path, (header) =>
-                            read(
-                              api.POST(
-                                "/api/v1/organizations/{org_id}/search-checks/{check_id}/runs",
-                                {
-                                  params: { path, header },
-                                },
+                    {item.state !== "changed" && (
+                      <button
+                        className="icon"
+                        title={t.probeRetry}
+                        aria-label={t.probeRetry}
+                        aria-describedby={"check-" + item.id}
+                        disabled={work.busy || waiting(item)}
+                        onClick={() =>
+                          void work.run(async () => {
+                            const path = { org_id: org.id, check_id: item.id };
+                            await submit(item.id, path, (header) =>
+                              read(
+                                api.POST(
+                                  "/api/v1/organizations/{org_id}/search-checks/{check_id}/runs",
+                                  {
+                                    params: { path, header },
+                                  },
+                                ),
                               ),
-                            ),
-                          );
-                          history.reload();
-                          work.setNotice("probeRestarted");
-                        })
-                      }
-                    >
-                      <RefreshCw />
-                    </button>
+                            );
+                            history.reload();
+                            work.setNotice("probeRestarted");
+                          })
+                        }
+                      >
+                        <RefreshCw />
+                      </button>
+                    )}
                     <button
                       className="icon textDanger"
                       title={t.probeDelete}

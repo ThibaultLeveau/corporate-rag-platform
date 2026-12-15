@@ -611,7 +611,13 @@ export const fr = {
     "Le contrôle vérifie si le passage figure parmi les cinq premiers résultats.",
   probeHit: "Rang",
   probeMiss: "Hors des 5 premiers",
-  probeChanged: "Passage modifié",
+  probeChanged: "Référence à vérifier",
+  probeReview: "Vérifier la référence",
+  probeChoose: "Choisir un passage",
+  probeKeep:
+    "Ce nouveau contrôle garde la question et son périmètre. L’ancien reste dans la liste.",
+  probeStale:
+    "La publication a changé. Rouvrez la référence pour vérifier le nouveau passage.",
   probeFailed: "Échec du contrôle",
   probeRunning: "Contrôle en cours",
   probeRetry: "Relancer le contrôle",
@@ -621,7 +627,7 @@ export const fr = {
   probeRemoved: "Question supprimée",
   probeInspect: "Ouvrir le passage",
   probeChangeHint:
-    "Sélectionnez le passage de la nouvelle version et enregistrez une nouvelle question.",
+    "Rouvrez le contrôle pour choisir un passage de la nouvelle version.",
   probeInvalid:
     "La sélection exclut ce document. Modifiez le périmètre avant d’enregistrer.",
   check_limit:
@@ -1905,7 +1911,13 @@ export const en: typeof fr = {
   probeHelp: "The check looks for this passage in the first five results.",
   probeHit: "Rank",
   probeMiss: "Outside the top 5",
-  probeChanged: "Passage changed",
+  probeChanged: "Review needed",
+  probeReview: "Review reference",
+  probeChoose: "Choose a passage",
+  probeKeep:
+    "The new check keeps the question and its scope. The previous check stays in the list.",
+  probeStale:
+    "The publication has changed. Reopen the reference to check the new passage.",
   probeFailed: "Check failed",
   probeRunning: "Checking",
   probeRetry: "Rerun check",
@@ -1914,8 +1926,7 @@ export const en: typeof fr = {
   probeRestarted: "Check requested",
   probeRemoved: "Question deleted",
   probeInspect: "Open passage",
-  probeChangeHint:
-    "Choose a passage from the new version and save a new question.",
+  probeChangeHint: "Reopen the check to choose a passage from the new version.",
   probeInvalid:
     "This document is outside your selection. Change the scope before saving.",
   check_limit:
