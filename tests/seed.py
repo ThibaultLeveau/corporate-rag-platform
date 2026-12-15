@@ -69,6 +69,8 @@ def seed() -> None:
                 "mobile.guide",
                 "desktop.guide",
                 "mobile.library",
+                "desktop.pages",
+                "mobile.pages",
                 "desktop.library",
                 "mobile.formats",
                 "desktop.evidence",

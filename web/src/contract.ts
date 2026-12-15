@@ -12854,6 +12854,8 @@ export interface operations {
         recent?: boolean;
         offset?: number;
         limit?: number;
+        /** @description Repeat for up to 50 distinct items in the current library view, including pending items or editable archives. Mutually exclusive with document_ids. Any missing or filtered item returns 404 for the whole selection before pagination. This parameter does not grant access to chat or to group actions. */
+        batch_ids?: string[] | null;
       };
       header?: never;
       path: {

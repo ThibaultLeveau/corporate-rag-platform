@@ -130,6 +130,7 @@ export const paths = [
       "folders",
       "tags",
       "filter-library",
+      "library-pages",
       "folder-scope",
     ],
   },

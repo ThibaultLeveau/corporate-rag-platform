@@ -13,6 +13,7 @@ from http.client import parse_headers
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
+from unittest.mock import patch
 from uuid import UUID, uuid4
 
 
@@ -329,6 +330,8 @@ def exercise(folder: Path) -> None:
     assert run("update_archive", replay=True)["ok"]
     listing = run("list_documents")
     assert listing["total"] == 1 and listing["items"][0]["id"] == env["DOCUMENT_ID"]
+    with patch.dict(env, {"DOCUMENT_ID": str(uuid4())}):
+        assert run("list_documents", 404)["code"] == "not_found"
     access = run("document_access")
     assert access["write_via"] == "grant" and access["folder_path"] == ["Operations"]
     env.update(POLICY_REVISION=str(access["revision"]), DOCUMENT_LANGUAGE="fr")

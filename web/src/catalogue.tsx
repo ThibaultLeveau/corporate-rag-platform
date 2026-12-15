@@ -17,7 +17,7 @@ import { Feedback, Loading, Modal, type Close } from "./shared";
 import type { Option } from "./folders";
 import "./catalogue.css";
 
-type Query = NonNullable<
+export type Query = NonNullable<
   paths["/api/v1/organizations/{org_id}/documents"]["get"]["parameters"]["query"]
 >;
 type Facet =

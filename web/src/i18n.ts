@@ -684,6 +684,11 @@ export const fr = {
   folderSaved: "Dossier mis à jour",
   folderDeleted: "Dossier supprimé",
   selectPage: "Sélectionner la page",
+  reviewPicks: "Vérifier la sélection",
+  pageOverLimit:
+    "Cette page dépasse la limite de 50 documents. Cochez les lignes une par une ou retirez des documents de la sélection.",
+  batchUnavailable:
+    "Au moins un document a quitté cette vue. Décochez tout pour refaire la sélection.",
   pickFile: "Sélectionner",
   askFrom: "Interroger la sélection",
   askFolder: "Interroger ce dossier",
@@ -2007,6 +2012,11 @@ export const en: typeof fr = {
   folderSaved: "Folder updated",
   folderDeleted: "Folder deleted",
   selectPage: "Select page",
+  reviewPicks: "Review selection",
+  pageOverLimit:
+    "Adding this page would exceed the 50-document limit. Select individual rows or remove documents from your selection.",
+  batchUnavailable:
+    "At least one document is no longer in this view. Uncheck all to start a new selection.",
   pickFile: "Select",
   askFrom: "Ask about selection",
   askFolder: "Ask about this folder",

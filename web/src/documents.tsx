@@ -100,6 +100,8 @@ import { Review } from "./review";
 import { Maintenance, PolicyDialog } from "./maintenance";
 import { AccessPanel, Filters, type Criteria, type View } from "./catalogue";
 import { Comparison } from "./versions";
+import { maximumSelection, pageSelection } from "./page-selection";
+import { BatchReview, useLibraryBatch } from "./library-batch";
 import { VersionNote } from "./version-note";
 
 const ImportCenter = lazy(async () => ({
@@ -199,7 +201,7 @@ export function Documents({
   };
   const listing = useLoad(
     () => read(api.GET(site, { params: { path: { org_id: org.id }, query } })),
-    JSON.stringify(query),
+    JSON.stringify([org.id, query]),
   );
   const rows = listing.value?.items;
   const active = rows?.some(
@@ -209,10 +211,35 @@ export function Documents({
   );
   useRefresh(listing.reload, active ? 1200 : 6000);
   const doc = rows?.find((d) => d.id === dialog?.id);
-  const selection = rows?.filter((d) => picked.includes(d.id)) ?? [];
-  const valid = !!picked.length && selection.length === picked.length;
+  const batch = useLibraryBatch(org, query, picked);
+  const { docs: selection, valid } = batch;
+  const onPage = pageSelection(picked, rows?.map((d) => d.id) ?? []);
+  const focusPage = useRef(false);
+  const list = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!focusPage.current || !rows) return;
+    focusPage.current = false;
+    const control = list.current?.querySelector<HTMLInputElement>(
+      ".docName input:not(:disabled)",
+    );
+    (control ?? list.current)?.focus();
+  }, [rows]);
   const editable = valid && selection.every((d) => d.editable);
   const selectedAudiences = audiences({ docs: selection });
+  useEffect(() => {
+    if (!action || !picked.length) return;
+    const targets =
+      action.action === "tags"
+        ? action.docs
+        : "batch" in action
+          ? action.batch.docs
+          : undefined;
+    if (
+      targets?.some((doc) => picked.includes(doc.id)) &&
+      (batch.invalid || (valid && !editable))
+    )
+      file(undefined);
+  }, [batch.invalid, editable, valid, action, picked]);
   const close = () => open(undefined);
   const finish = () => {
     close();
@@ -482,7 +509,10 @@ export function Documents({
           <div className="docFilters">
             <SearchBox
               value={filter}
-              change={search}
+              change={(text) => {
+                search(text);
+                if (text.trim() !== title) pick([]);
+              }}
               label={t.catalogueSearch}
               maxLength={96}
             />
@@ -527,9 +557,7 @@ export function Documents({
           <Feedback work={work} />
           {!!picked.length && (
             <div className="selectionBar" role="group" aria-label={t.selection}>
-              <strong>
-                {t.selection} · {number(picked.length)}
-              </strong>
+              <BatchReview batch={batch} options={options} apply={pick} />
               <button
                 className="icon"
                 aria-label={t.clearSelection}
@@ -537,77 +565,100 @@ export function Documents({
               >
                 <X />
               </button>
-              {!valid && rows && <span role="alert">{t.invalidSelection}</span>}
-              {valid &&
-                !archived &&
-                selection.every((d) => d.published) &&
-                org.ready && (
-                  <button onClick={() => askLibrary(picked)}>
-                    <MessageSquare />
-                    {t.askFrom}
+              {onPage.exceeds && valid && (
+                <span className="pageLimit" role="status">
+                  {t.pageOverLimit}
+                </span>
+              )}
+              <div className="batchCommands">
+                {valid &&
+                  !archived &&
+                  selection.every((d) => d.published) &&
+                  org.ready && (
+                    <button onClick={() => askLibrary(picked)}>
+                      <MessageSquare />
+                      {t.askFrom}
+                    </button>
+                  )}
+                {editable && !archived && (
+                  <>
+                    <button
+                      onClick={() => file({ action: "tags", docs: selection })}
+                    >
+                      <Tags />
+                      {t.tags}
+                    </button>
+                    {selectedAudiences.size === 1 && (
+                      <button
+                        onClick={() =>
+                          file({ action: "move", batch: { docs: selection } })
+                        }
+                      >
+                        <FolderInput />
+                        {t.transfer}
+                      </button>
+                    )}
+                    {(selectedAudiences.size > 1 ||
+                      editors.some((o) => !selectedAudiences.has(o.key))) && (
+                      <button
+                        onClick={() =>
+                          file({
+                            action: "transfer",
+                            batch: { docs: selection },
+                          })
+                        }
+                      >
+                        <UsersRound />
+                        {t.changeAudience}
+                      </button>
+                    )}
+                  </>
+                )}
+                {editable && (
+                  <button
+                    onClick={() =>
+                      file({
+                        action: archived ? "release" : "archive",
+                        batch: { docs: selection },
+                      })
+                    }
+                  >
+                    <Archive />
+                    {archived ? t.archiveActions : t.archiveItems}
                   </button>
                 )}
-              {editable && !archived && (
-                <>
-                  <button
-                    onClick={() => file({ action: "tags", docs: selection })}
-                  >
-                    <Tags />
-                    {t.tags}
-                  </button>
-                  {selectedAudiences.size === 1 && (
-                    <button
-                      onClick={() =>
-                        file({ action: "move", batch: { docs: selection } })
-                      }
-                    >
-                      <FolderInput />
-                      {t.transfer}
-                    </button>
-                  )}
-                  {(selectedAudiences.size > 1 ||
-                    editors.some((o) => !selectedAudiences.has(o.key))) && (
-                    <button
-                      onClick={() =>
-                        file({ action: "transfer", batch: { docs: selection } })
-                      }
-                    >
-                      <UsersRound />
-                      {t.changeAudience}
-                    </button>
-                  )}
-                </>
-              )}
-              {editable && (
-                <button
-                  onClick={() =>
-                    file({
-                      action: archived ? "release" : "archive",
-                      batch: { docs: selection },
-                    })
-                  }
-                >
-                  <Archive />
-                  {archived ? t.archiveActions : t.archiveItems}
-                </button>
-              )}
+              </div>
             </div>
           )}
           {!rows ? (
             <Loading state={listing} />
           ) : (
-            <section className="box">
+            <section
+              className="box"
+              ref={list}
+              tabIndex={-1}
+              aria-label={t.documents}
+            >
               {rows.length ? (
                 <>
-                  <div className="docRow docHeading">
+                  <div
+                    className={
+                      "docRow docHeading" +
+                      (page || (listing.value?.total ?? 0) > 20
+                        ? " pageHeading"
+                        : "")
+                    }
+                  >
                     <label className="check">
                       <input
                         type="checkbox"
                         aria-label={t.selectPage}
-                        checked={valid && picked.length === rows.length}
-                        onChange={(e) =>
-                          pick(e.target.checked ? rows.map((d) => d.id) : [])
-                        }
+                        checked={onPage.checked}
+                        ref={(node) => {
+                          if (node) node.indeterminate = onPage.partial;
+                        }}
+                        disabled={onPage.exceeds || batch.invalid}
+                        onChange={() => pick(onPage.next)}
                       />
                       {t.title} · {number(listing.value?.total ?? 0)}
                     </label>
@@ -649,6 +700,10 @@ export function Documents({
                               type="checkbox"
                               aria-label={t.pickFile + " · " + d.title}
                               checked={checked}
+                              disabled={
+                                batch.invalid ||
+                                (!checked && picked.length >= maximumSelection)
+                              }
                               onChange={(e) =>
                                 pick(
                                   e.target.checked
@@ -777,7 +832,7 @@ export function Documents({
               <Pager
                 page={page}
                 move={(n) => {
-                  pick([]);
+                  focusPage.current = true;
                   move(n);
                 }}
                 more={(page + 1) * 20 < (listing.value?.total ?? 0)}

@@ -108,6 +108,8 @@ def test_reference_distinguishes_inputs_and_required_fields() -> None:
         props = spec["components"]["schemas"][output]["properties"]
         assert "recursive" not in props and "include_subfolders" in props
     assert types["list_documents", "limit"] == "integer"
+    assert types["list_documents", "batch_ids"] == "uuid[] | null"
+    assert {route for route, key in types if key == "batch_ids"} == {"list_documents"}
     assert types["create_import", "files"] == "Entry[]"
     assert types["add_import_items", "files"] == "Entry[]"
     assert types["add_import_items", "Idempotency-Key"] == "uuid"
