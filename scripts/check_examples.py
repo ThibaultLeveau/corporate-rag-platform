@@ -400,6 +400,9 @@ def exercise(folder: Path) -> None:
             assert run("list_search_checks")["items"][0] == check
             assert run("create_search_check", replay=True) == check
             assert check["state"] == "hit" and 1 <= check["rank"] <= 5
+            assert check["version"] == citation["version"]
+            assert check["passage_id"] == env["PASSAGE_ID"]
+            assert run("get_citation") == citation
             break
         time.sleep(0.25)
     else:
