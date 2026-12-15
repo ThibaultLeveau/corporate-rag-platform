@@ -3,7 +3,7 @@ set -euo pipefail
 suite="${1:-all}"
 if (( $# > 1 )); then echo "Expected one test suite" >&2; exit 2; fi
 case "$suite" in
-  all|core|formats|examples|browsers|incidents|reference-v1|reference-v2|example-transfer|example-article|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
+  all|core|formats|examples|browsers|incidents|reference-v1|reference-v2|example-transfer|example-article|measure-formats|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
   *) echo "Unknown test suite" >&2; exit 2 ;;
 esac
 export RECOVERY_PROJECT=fr-mobile
@@ -17,7 +17,7 @@ export EMBEDDING_MODELS='["fixture","alternate"]' EMBEDDING_MODEL=fixture EMBEDD
 export FILES_DIR=$(mktemp -d)
 export DB_PASSWORD=$(openssl rand -hex 32)
 export DB_PORT=55483 DB_HOST=127.0.0.1 APP_PORT=18417
-if [[ "$suite" == browsers || "$suite" == incidents || "$suite" == reference-* || "$suite" == example-* || "$suite" == measure-imports || "$suite" == measure-ocr ]]; then
+if [[ "$suite" == browsers || "$suite" == incidents || "$suite" == reference-* || "$suite" == example-* || "$suite" == measure-formats || "$suite" == measure-imports || "$suite" == measure-ocr ]]; then
   export DB_PORT=55484 APP_PORT=18521
 fi
 export BASE_URL="http://127.0.0.1:$APP_PORT"
@@ -43,8 +43,7 @@ if [[ "$suite" == measure-sheets || "$suite" == measure-presentations ]]; then
   exit 0
 fi
 stack up --wait db
-if [[ "$suite" == reference-* ]]; then
-  export MEASURE_REFERENCE=1
+if [[ "$suite" == reference-* || "$suite" == measure-formats ]]; then
   case "${REFERENCE_PROFILE:-fixture}" in
     fixture) ;;
     minilm)
@@ -54,6 +53,23 @@ if [[ "$suite" == reference-* ]]; then
       ;;
     *) echo "Choose fixture or minilm" >&2; exit 2 ;;
   esac
+fi
+if [[ "$suite" == measure-formats ]]; then
+  if [[ "${REFERENCE_PROFILE:-fixture}" == minilm ]]; then
+    compose_files+=(-f compose.local-model.yaml)
+  fi
+  alembic upgrade head
+  stack up --build --wait --wait-timeout 90
+  python -m tests.seed
+  python -m tests.measure_formats
+  for component in app worker db; do
+    echo "$component peak bytes"
+    stack exec -T "$component" cat /sys/fs/cgroup/memory.peak
+  done
+  exit 0
+fi
+if [[ "$suite" == reference-* ]]; then
+  export MEASURE_REFERENCE=1
   source_dir="$PWD"
   if [[ "$suite" == reference-v1 ]]; then
     # Export only the pinned release. No switch of the developer's branch.
@@ -160,6 +176,9 @@ if [[ "$suite" == incidents ]]; then
   curl --fail --silent --max-time 10 "$BASE_URL/api/v1/health"
   echo "Incident recovery verified on the disposable stack"
   exit 0
+fi
+if [[ "$suite" == all || "$suite" == formats ]]; then
+  python -m tests.measure_formats
 fi
 python -m tests.slide_seed
 if [[ "$suite" == all || "$suite" == examples ]]; then
