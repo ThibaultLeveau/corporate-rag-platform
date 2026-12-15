@@ -44,3 +44,28 @@ Mac Apple M5 Pro arm64, Python 3.12, base locale sous Docker, MiniLM multilingue
 | V2 MiniLM | 4,644 / 6,685 | 203,59 | 7,466 / 8,678 | 133,44 | 1099,1 |
 
 Des tests concurrents sur la même machine font varier les temps. Avant regroupement des lectures, la recherche hybride V2 demandait douze requêtes SQL. Elle en demande six pour ce corpus. La médiane de test est passée de 8,913 à 5,226 ms. L’hybride V2 évalue aussi les segments longs, les titres et les emplacements structurés. Le surcoût mémoire observé avec MiniLM et l’écart de latence restent à contrôler séparément. Ces huit textes ne permettent pas d’estimer la capacité d’une installation.
+
+## Vocabulaire MiniLM partagé
+
+Le découpage, le calcul des vecteurs et les compteurs lisent désormais le même vocabulaire dans chaque processus. Le [test de démarrage](../../tests/test_shared_tokenizer.py) lance simultanément trois découpages et trois encodages. Il comptait quatre lectures avant la correction et en compte une après. Il contrôle le remplissage et son masque, les jetons spéciaux, la fin du texte et le refus d’une entrée envoyée sans découpage au-delà de 128 jetons.
+
+Pour comparer les vecteurs, conserver le script de cette révision et l’exécuter successivement dans les deux copies du code, avec les mêmes poids locaux vérifiés. Les cinq textes sont synthétiques. Le test ne contacte ni base ni fournisseur.
+
+```sh
+bash scripts/local-model.sh
+export MODEL_DIR="$PWD/.local/minilm"
+.venv/bin/python - < tests/measure_vocabulary.py
+```
+
+Sur le même Mac, les dix fenêtres donnent des vecteurs de 384 dimensions. Empreintes SHA-256 identiques avant et après pour les fenêtres (`5618135b5b01f762e8b7d38515c36e29b755ef3925ec24e962c744e838a1aa9b`) et les vecteurs (`6b848e57c5ace38082d35d1cd8edec92c3abc182e33000e6430fd28503467609`). Le pic de cet essai isolé passe de 1 044,1 à 772,5 Mio. Comparer les empreintes sur la même architecture et la même version du moteur de calcul.
+
+Nouvelle exécution du protocole complet à huit publications, sur le même matériel et avec les mêmes budgets. L’ordre des paires à égalité varie. Les Recall@5 par question sont inchangés. Quatre citations exactes, quatre abstentions et neuf refus dans chaque série.
+
+| Révision et profil | Lexical médiane / p95 (ms) | Requêtes/s | Hybride médiane / p95 (ms) | Requêtes/s | Pic (Mio) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| V1 test | 4,906 / 7,638 | 186,01 | 4,638 / 5,692 | 208,92 | 228,4 |
+| V2 test | 5,147 / 7,033 | 186,06 | 5,665 / 8,328 | 162,41 | 216,2 |
+| V1 MiniLM | 6,844 / 10,435 | 137,11 | 6,931 / 9,501 | 139,23 | 836,8 |
+| V2 MiniLM | 4,604 / 8,322 | 200,79 | 6,795 / 7,176 | 146,54 | 828,1 |
+
+Avec le modèle réel, le pic rejoint celui de la V1. La médiane hybride reste proche de la V1 sur cette série. La série déterministe, qui n’utilise pas le vocabulaire local, garde un surcoût de classement. Ne pas extrapoler cet écart à des appels distants. La modification ne touche ni le profil de l’index ni les points de reprise.
