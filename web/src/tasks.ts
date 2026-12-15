@@ -44,7 +44,7 @@ export const fr: Task[] = [
       "Choisissez Branche · Ingénierie pour limiter la recherche à la procédure et aux incidents. Choisissez Équipe · API pour interroger seulement les publications de cette équipe.",
     caption: "Question limitée à l’équipe API de Léa",
     result:
-      "Un changement de périmètre ouvre une nouvelle conversation. Le périmètre reste visible sous votre question.",
+      "Un changement de périmètre ouvre une nouvelle conversation. Le périmètre reste visible sous votre question. Léa ne voit ni les procédures de Réseau ni celles d’une autre organisation nommée Atlas.",
     fix: "Si une équipe a été déplacée, actualisez Mes accès et vérifiez sa branche. Si vous avez quitté l’équipe, une délégation seule ne donne pas accès à ses documents.",
   },
   {
@@ -1299,7 +1299,7 @@ export const fr: Task[] = [
     caption: "Le passage attendu apparaît au premier rang pour REF-7421",
     result:
       "Un rang entre 1 et 5 indique que le passage a été retrouvé. Hors des 5 premiers invite à vérifier l’extraction et le vocabulaire. Une suppression annule les prochaines vérifications.",
-    fix: "Si le passage a changé, choisissez le nouvel extrait et enregistrez une nouvelle question. En cas d’échec, vérifiez l’index avec le responsable et relancez.",
+    fix: "Si le délai passe de 15 à 25 minutes, ouvrez la nouvelle publication. Vérifiez le délai de 25 minutes, choisissez cet extrait puis enregistrez la question à nouveau. L’ancienne référence reste à vérifier. En cas d’échec, vérifiez l’index avec le responsable et relancez.",
   },
   {
     id: "probe-reindex",
@@ -2775,7 +2775,7 @@ export const en: Task[] = [
       "Select Branch · Ingénierie for just the procedure and incidents. Select Team · API to query only this team’s publications.",
     caption: "Question restricted to Léa’s API team",
     result:
-      "Changing the scope starts a new conversation. The scope stays visible below your question.",
+      "Changing the scope starts a new conversation. The scope stays visible below your question. Léa cannot see procedures for Réseau or a separate organization also named Atlas.",
     fix: "If a team has moved, refresh My access and check its branch. If you have left the team, a grant alone cannot give you access to its documents.",
   },
   {
@@ -4015,7 +4015,7 @@ export const en: Task[] = [
     caption: "The expected passage ranks first for REF-7421",
     result:
       "Ranks 1 to 5 mean the passage was found. For Outside the top 5, review extraction and wording. Deletion cancels future checks.",
-    fix: "If the passage changed, choose a new excerpt and save a new question. If the check failed, verify the index with the owner and retry.",
+    fix: "If the delay changes from 15 to 25 minutes, open the new publication. Check the 25-minute delay, select that passage and save the question again. The original reference still requires review. If the check failed, verify the index with the owner and retry.",
   },
   {
     id: "probe-reindex",

@@ -662,6 +662,10 @@ Migration 0018 adds EPUB, XHTML, MSG and RTF. DITA topics accept common OASIS pu
 
 [Twelve acceptance checks](docs/validation/acceptance-en.md) connect each workflow with help, API, server and browser tests. Run `make install` and `make check` in a clone with history. The check reads JSON contracts at revision `dd68192247b986197e18221edb157b23ea82455b` using Git. Fetch history before running the check on a shallow clone. API 1.3 retains the paths and requests from version 1.2. `make check` generates a TypeScript client from the released contract and runs it against a TXT file, an XLSX workbook and a scan awaiting review. Current clients read `latest.details ?? latest` and request the source file with `?original=true`. Older clients get UTF-8 passages for formats added after V1. Never discard unknown restrictions to retry a question.
 
+Le [corpus Atlas](tests/test_atlas_matrix.py) de `make check` relie les six publications aux droits et au contexte envoyé au modèle. Contrôlez les ensembles A/B/C/E, B/C et C, puis la question témoin de 15 à 25 minutes. Les refus couvrent aussi un ZIP de deux entrées pour un plafond de un, un faux fichier texte et une citation inventée.
+
+The [Atlas corpus](tests/test_atlas_matrix.py) in `make check` ties six publications to access rights and the model context. Verify the A/B/C/E, B/C and C sets and the test question as the delay changes from 15 to 25 minutes. Denials also cover a two-entry ZIP with a one-file limit, a disguised text upload and a fabricated citation.
+
 ### Valeurs sur une même ligne · Values on the same line
 
 Si une procédure donne plusieurs délais, demandez la priorité précise et comparez la réponse à l’entrée correspondante dans la citation. Une association ambiguë peut conduire à une abstention. Contrôler les cas français et anglais dans `tests/test_evidence.py`. Seules les nouvelles réponses sont concernées.
