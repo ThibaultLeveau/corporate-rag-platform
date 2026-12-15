@@ -17,7 +17,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import generation, providers
+from service import generation, provider_budget, providers
 from service.errors import Problem
 from service.providers import Destination
 from service.schemas import EmbeddingOptions, Name
@@ -178,7 +178,10 @@ def remote(model: str, inputs: list[str]) -> Vectors:
     endpoint = os.getenv("EMBEDDING_ENDPOINT")
     if not key or not endpoint:
         raise Problem("embedding_missing", 503)
-    destination = Destination.model_validate({"endpoint": endpoint, "models": [model]})
+    destination = Destination.model_validate(
+        {"endpoint": endpoint, "models": [model], "protocol": "embeddings"}
+    )
+    provider_budget.charge_platform()
     return request_vectors(destination, key, model, inputs)
 
 
@@ -222,17 +225,20 @@ def encode(
     inputs: list[str],
     *,
     finish_read: bool = False,
+    lane: provider_budget.Lane = "interactive",
 ) -> Vectors:
     # Workers have a dedicated read session for this batch. The caller must
     # revalidate the claim after inference and before persisting its result.
     if space.provider is None:
         if finish_read:
             db.close()
-        return embed(space.model, inputs)
+        with provider_budget.platform(org, lane):
+            return embed(space.model, inputs)
     dest = providers.destination("embedding", space.provider, space.model)
     key = providers.open_key(db, org, "embedding", space.provider, dest)
     if finish_read:
         db.close()
+    provider_budget.consume(org, lane, shared=False)
     return validated(
         lambda: request_vectors(dest, key, space.model, inputs), len(inputs)
     )
@@ -257,7 +263,7 @@ def validated(
                 raise ValueError
         return result
     except Problem as exc:
-        if probe or exc.code == "embedding_missing":
+        if probe or exc.code in ("embedding_missing", "rate_limit"):
             raise
         raise Problem("embedding_failed", 502) from None
     except (

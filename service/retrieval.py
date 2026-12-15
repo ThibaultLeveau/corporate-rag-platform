@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from service import embeddings, identity, windows
 from service.errors import Problem
 from service.library import ACTIVE, ACTIVE_FROM, PASSAGE
-from service.schemas import Passage, Scope, Search
+from service.schemas import Passage, Scope, Search, SearchCheck
 from service.visibility import (
     AUDIENCE_AND_DOCUMENTS,
     FOLDER_SCOPE,
@@ -262,7 +262,12 @@ def search(
         # Interactive and scheduled requests use a dedicated read session.
         # Release it before I/O, then reauthorize before any candidate query.
         return embeddings.encode(
-            db, rights.org, model, inputs, finish_read=guard is not None
+            db,
+            rights.org,
+            model,
+            inputs,
+            finish_read=guard is not None,
+            lane="worker" if isinstance(query, SearchCheck) else "interactive",
         )
 
     vectors = (

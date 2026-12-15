@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import dispatch, embeddings, providers, windows
+from service import dispatch, embeddings, provider_budget, providers, windows
 from service import schemas as s
 from service.db import engine
 from service.errors import Problem
@@ -228,7 +228,9 @@ def batch(job: Job) -> None:
                 r.id for r in db.execute(text(REMAINING), job.model_dump())
             ]:
                 raise Problem("interrupted", 409)
-            return embeddings.encode(db, job.org, space, values, finish_read=True)
+            return embeddings.encode(
+                db, job.org, space, values, finish_read=True, lane="worker"
+            )
 
         vectors = windows.encode(inputs, encode)
     # Do not keep an organization lock during network I/O. Recheck the lease,
@@ -322,17 +324,21 @@ def process() -> bool:
         batch(job)
     except Exception as exc:  # noqa: BLE001 - never log provider responses or document text
         outcome = exc.code if isinstance(exc, Problem) else "interrupted"
-        retry = outcome in ("embedding_failed", "interrupted") and job.attempts < 3
+        retry = (
+            outcome in ("embedding_failed", "interrupted", "rate_limit")
+            and job.attempts < 3
+        )
         with engine.begin() as conn:
             changed = conn.scalar(
                 text("""UPDATE embedding_jobs SET state=:state,error=:error,
-                lease=NULL,available=now()+interval '5 seconds'
+                lease=NULL,available=clock_timestamp()+:delay*interval '1 second'
                 WHERE org_id=:org AND lease=:lease AND state='indexing'
                   AND available>clock_timestamp() RETURNING org_id"""),
                 {
                     **job.model_dump(),
                     "state": "pending" if retry else "failed",
                     "error": None if retry else outcome,
+                    "delay": provider_budget.WINDOW if outcome == "rate_limit" else 5,
                 },
             )
             if not changed:

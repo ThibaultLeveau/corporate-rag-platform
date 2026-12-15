@@ -42,6 +42,7 @@ ERRORS = frozenset(
         "checksum_mismatch",
         "content_expired",
         "embedding_failed",
+        "rate_limit",
         "embedding_missing",
         "encrypted",
         "file_limit",

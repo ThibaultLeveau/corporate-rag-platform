@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import directory, dispatch, library, retrieval
+from service import directory, dispatch, library, provider_budget, retrieval
 from service import schemas as s
 from service.db import engine
 from service.errors import Problem
@@ -253,16 +253,22 @@ def process() -> bool:
     except Exception as exc:  # noqa: BLE001 - do not expose questions or provider responses
         retry = job.attempts < 3 and (
             not isinstance(exc, Problem)
-            or exc.code in ("interrupted", "embedding_failed")
+            or exc.code in ("interrupted", "embedding_failed", "rate_limit")
         )
+        limited = isinstance(exc, Problem) and exc.code == "rate_limit"
         outcome = "pending" if retry else "failed"
         with engine.begin() as conn:
             changed = conn.scalar(
                 text("""UPDATE search_checks SET state=:state,lease=NULL,
-              checked=CASE WHEN :retry THEN NULL ELSE now() END,available=now()+interval '5 seconds'
+              checked=CASE WHEN :retry THEN NULL ELSE now() END,available=clock_timestamp()+:delay*interval '1 second'
               WHERE org_id=:org AND id=:id AND lease=:lease AND state='running'
                 AND available>clock_timestamp() RETURNING id"""),
-                {**job.model_dump(), "state": outcome, "retry": retry},
+                {
+                    **job.model_dump(),
+                    "state": outcome,
+                    "retry": retry,
+                    "delay": provider_budget.WINDOW if limited else 5,
+                },
             )
             if not changed:
                 outcome = "abandoned"

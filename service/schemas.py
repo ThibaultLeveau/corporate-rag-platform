@@ -435,6 +435,7 @@ RECOVERABLE = frozenset(
         "recognition_expired",
         "recognition_limit",
         "embedding_failed",
+        "rate_limit",
         "embedding_missing",
         "unavailable",
         "reindex_required",

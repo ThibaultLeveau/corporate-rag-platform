@@ -10,7 +10,15 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from service import embeddings, generation, index_changes, ingestion, originals, probes
+from service import (
+    embeddings,
+    generation,
+    index_changes,
+    ingestion,
+    originals,
+    probes,
+    provider_budget,
+)
 from service.db import engine
 from service.errors import Problem
 from tests import fixtures
@@ -450,8 +458,9 @@ def test_inflight_download_and_background_publication(operator: TestClient) -> N
         values: list[str],
         *,
         finish_read: bool = False,
+        lane: provider_budget.Lane = "interactive",
     ) -> embeddings.Vectors:
-        result = encode(db, org_id, model, values, finish_read=finish_read)
+        result = encode(db, org_id, model, values, finish_read=finish_read, lane=lane)
         elapse(doc)
         return result
 
