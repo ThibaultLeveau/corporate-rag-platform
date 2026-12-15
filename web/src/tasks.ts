@@ -842,7 +842,7 @@ export const fr: Task[] = [
     caption: "La cellule D12 de Tarifs 2026 donne 149 € HT pour l’offre Pro.",
     result:
       "L’extrait indique le prix enregistré, sa devise et la mention fiscale. Les formules ne sont jamais recalculées.",
-    fix: "Si la date ou l’unité manque, vérifiez l’original auprès du contributeur. Une valeur enregistrée peut être ancienne.",
+    fix: "Si le montant manque, ajoutez le nom de l’offre et l’année. Le mot tarif peut aussi retrouver une colonne Price. Vérifiez la ligne citée. Si la date ou l’unité manque, demandez l’original au contributeur. Le montant peut être ancien.",
   },
   {
     id: "sheet-row",
@@ -3617,7 +3617,7 @@ export const en: Task[] = [
     caption: "Cell D12 on Tarifs 2026 shows 149 € HT for the Pro plan.",
     result:
       "The excerpt includes the saved price, currency and tax label. Formulas are never recalculated.",
-    fix: "If the date or unit is missing, check the original with the contributor. Saved values can be out of date.",
+    fix: "If the amount is missing, add the plan name and year. The word price can also find a Tarif column. Check the cited row. If the date or unit is missing, ask the contributor for the original. The amount may be out of date.",
   },
   {
     id: "sheet-row",
