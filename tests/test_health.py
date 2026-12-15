@@ -41,7 +41,8 @@ def test_manual_sections(operator: TestClient) -> None:
     for lang in ("fr", "en"):
         page = operator.get("/docs/technique?lang=" + lang)
         assert page.status_code == 200 and "no-store" in page.headers["cache-control"]
+        assert '<nav id="contents"' in page.text
         assert "&lt;!--" not in page.text
-        assert re.findall(r'href="#([a-z-]+)"', page.text) == expected
+        assert re.findall(r'href="#([a-z-]+)"', page.text) == ["contents", *expected]
         assert re.findall(r'<h2 id="([a-z-]+)"', page.text) == expected
         assert page.text.count("<h2") == len(expected)

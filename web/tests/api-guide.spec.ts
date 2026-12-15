@@ -1,3 +1,4 @@
+import { showContents } from "./book-menu";
 import operations from "../src/reference.json" with { type: "json" };
 import { test, expect } from "@playwright/test";
 
@@ -22,6 +23,7 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
   await nav.locator('a[href="#guide-errors"]').click();
   await expect(article).toContainText("401 unauthorized");
   await expect(title).toBeFocused();
+  await showContents(page);
   await search.fill("no_parameter_with_this_name");
   await expect(nav.getByRole("link")).toHaveCount(0);
   await page
@@ -30,7 +32,7 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
     })
     .click();
   await expect(search).toBeFocused();
-  await expect(search).toHaveValue("");
+  await expect(page.locator("aside input")).toHaveValue("");
   await search.fill("document_ids /answers");
   await expect(nav.getByRole("link")).toHaveCount(1);
   await search.press("Tab");
@@ -39,7 +41,7 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
   await expect(title).toBeFocused();
   await expect(title).toBeInViewport();
   await expect(article).toHaveAttribute("id", "ask");
-  await expect(search).toHaveValue("");
+  await expect(page.locator("aside input")).toHaveValue("");
   const input = (name: string) =>
     article.locator('[data-field="' + name + '"]');
   await expect(input("question")).toContainText(
@@ -53,6 +55,7 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
   await expect(input("team_id")).toContainText(
     french ? "Facultatif" : "Optional",
   );
+  await showContents(page);
   const current = nav.locator("[aria-current=page]");
   await expect(current).toHaveAttribute("href", "#ask");
   expect(
@@ -77,6 +80,7 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
   await expect(input("question")).toContainText(
     french ? "Required" : "Obligatoire",
   );
+  await showContents(page);
   await search.fill("include_subfolders GET");
   await nav.locator('a[href="#list_documents"]').click();
   await expect(input("include_subfolders")).toContainText(
@@ -104,6 +108,7 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
+  await showContents(page);
   await search.fill("examples.transfer");
   const walkthrough = nav.locator('a[href="#guide-transfer-python"]');
   await expect(walkthrough).toBeVisible();
@@ -131,6 +136,7 @@ test("Find API inputs and denials, navigate with the keyboard and preserve the s
   await article.locator('a[href="#read_upload"]').press("Enter");
   await expect(article).toHaveAttribute("id", "read_upload");
   await expect(input("upload_id")).toBeVisible();
+  await showContents(page);
   await search.fill("examples.article");
   await search.press("Tab");
   await expect(nav.locator('a[href="#guide-article-python"]')).toBeFocused();
@@ -239,6 +245,7 @@ test("Map interface actions to the contract and recover filters after opening an
     french ? "Interface and API" : "Interface et API",
   );
   await expect(count).toContainText(String(operations.length));
+  await showContents(page);
   await page.locator("aside").getByRole("searchbox").fill(id);
   await expect(page.locator("aside nav a")).toHaveCount(1);
 });

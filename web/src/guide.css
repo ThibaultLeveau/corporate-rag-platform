@@ -24,17 +24,16 @@
   gap: 36px;
 }
 .book aside {
-  width: 274px;
+  width: 310px;
   flex: none;
-  display: grid;
-  gap: 16px;
   position: sticky;
   top: 24px;
 }
 .book aside nav {
   display: grid;
   gap: 3px;
-  max-height: calc(100dvh - 220px);
+  min-height: 0;
+  align-content: start;
   overflow: auto;
 }
 .book aside a {
@@ -59,6 +58,7 @@
 }
 .book article {
   flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   padding: clamp(20px, 4vw, 48px);
@@ -138,16 +138,36 @@
     display: block;
   }
   .book aside {
-    position: static;
+    top: 0;
+    z-index: 2;
     width: auto;
-    gap: 10px;
-    margin-bottom: 15px;
+    background: #f7f9fa;
+    padding-block: 8px;
+    margin-bottom: 8px;
   }
-  .book aside nav {
-    max-height: 128px;
+  .book .bookToggle {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    color: var(--accent);
+    min-height: 44px;
+  }
+  .bookToggle svg:last-child {
+    margin-left: auto;
+  }
+  .bookToggle[aria-expanded="false"] + #bookMenu {
+    display: none;
+  }
+  .book #bookMenu {
+    padding-block: 10px;
+    gap: 10px;
+    max-height: 65dvh;
+  }
+  .book article :is(a, button, input, select, h3) {
+    scroll-margin-top: 68px;
   }
   .book article {
-    scroll-margin-top: 12px;
+    scroll-margin-top: 68px;
     padding: 18px;
   }
   .book header nav {
@@ -159,14 +179,72 @@
     padding: 12px;
   }
 }
-.bookGroup {
-  display: block;
-  color: var(--ink);
+.bookToggle {
+  display: none;
+}
+#bookMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+}
+.bookHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
   font-size: 13px;
-  margin: 12px 9px 5px;
+}
+.bookHeading h2 {
+  color: #172734;
+}
+.book aside details {
+  border: 0;
+  padding: 0;
+}
+.book aside summary {
+  margin: 0;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 5px;
+  min-height: 42px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.book aside summary::-webkit-details-marker {
+  display: none;
+}
+.book aside summary svg {
+  flex: none;
+}
+.book aside details[open] summary svg,
+.bookToggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(90deg);
+}
+.book aside summary span {
+  margin-left: auto;
+  font-size: 12px;
+  background: #e8eef1;
+  color: var(--muted);
+  border-radius: 12px;
+  padding: 2px 8px;
+}
+.book aside summary:hover,
+.book aside details:has([aria-current]) summary {
+  color: var(--accent);
+}
+.book aside :focus-visible {
+  outline-offset: -3px;
 }
 .book aside nav a {
   display: block;
+}
+.book aside details a {
+  margin-left: 16px;
 }
 .bookEmpty,
 .guideSection {
@@ -421,9 +499,6 @@
 .librarySteps svg {
   flex-shrink: 0;
 }
-.book aside:has(.bookStart) nav {
-  max-height: calc(100dvh - 270px);
-}
 .book .librarySteps {
   padding: 0;
   list-style: none;
@@ -479,9 +554,6 @@
   font-size: 13px;
 }
 @media (max-width: 800px) {
-  .book aside:has(.bookStart) nav {
-    max-height: 128px;
-  }
   .librarySteps a {
     gap: 8px;
     padding: 12px 4px;

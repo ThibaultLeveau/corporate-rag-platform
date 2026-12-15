@@ -38,16 +38,26 @@ def render_manual(lang: str) -> HTMLResponse:
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <meta name="robots" content="noindex,nofollow"><title>Corporate RAG</title>
       <style>
-      body{{font:16px/1.65 system-ui;color:#172734;max-width:780px;margin:2rem auto;padding:0 20px;overflow-wrap:anywhere}}
+      body{{font:16px/1.65 system-ui;color:#172734;max-width:1160px;margin:2rem auto;padding:0 20px;overflow-wrap:anywhere}}
       header{{display:flex;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid #d5e0e0;padding-bottom:1rem}}
       a{{color:#03675d;text-underline-offset:3px}}a:focus-visible{{outline:3px solid #156bc4}}
       h1,h2{{line-height:1.25}}h2{{scroll-margin-top:1rem;margin-top:2rem}}
       nav,code,pre{{background:#edf5f5;border-radius:6px;white-space:pre-wrap}}
       nav,pre{{padding:16px}}ol{{margin:0;padding-left:1.5rem}}li+li{{margin-top:.4rem}}
+      .layout{{display:grid;grid-template-columns: minmax(260px,1fr) minmax(0,780px);gap:36px;margin-top:1rem}}
+      nav{{position:sticky;top:1rem;max-height:calc(100dvh - 4rem);overflow:auto;font-size:15px}}
+      nav a{{display:block;text-decoration:none}}nav a:hover{{text-decoration:underline}}
+      h2:target{{color:#03675d}}.jump{{display:none}}
+      @media(max-width:850px){{
+        .layout{{display:block}}nav{{position:static;max-height:none;scroll-margin-top:4rem}}
+        .jump{{display:block;position:sticky;top:0;background:white;padding:10px 0;font-weight:bold}}
+        h2{{scroll-margin-top:4rem}}
+      }}
       </style></head><body>
       <header><strong>Corporate RAG</strong><span><a lang="fr" href="?lang=fr">Français</a> · <a lang="en" href="?lang=en">English</a></span></header>
-      <main>{md.render(parts[0])}<nav aria-label="{label}"><strong>{label}</strong><ol>{"".join(links)}</ol></nav>
-      {"".join(chapters)}</main></body></html>""")
+      <a class="jump" href="#contents">{label} ↑</a>
+      <div class="layout"><nav id="contents" tabindex="-1" aria-label="{label}"><strong>{label}</strong><ol>{"".join(links)}</ol></nav>
+      <main>{md.render(parts[0])}{"".join(chapters)}</main></div></body></html>""")
 
 
 def failure(code: str, status: int) -> JSONResponse:

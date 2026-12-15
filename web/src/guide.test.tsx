@@ -294,7 +294,8 @@ test("Both article walkthroughs cover conflict recovery, citation and revocation
 });
 test("Library and ingestion preserves every existing task, role and screenshot in both languages", () => {
   const keys = (lang: "fr" | "en") =>
-    helpChapters(lang).map(({ id, role, ordinal, navigation }) => [
+    helpChapters(lang).map(({ id, role, ordinal, navigation, group }) => [
+      Boolean(group),
       id,
       role,
       ordinal,
