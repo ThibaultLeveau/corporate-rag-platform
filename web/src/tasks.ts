@@ -206,7 +206,7 @@ export const fr: Task[] = [
       "Règles de reconnaissance locale et de validation enregistrées pour Atlas",
     result:
       "La règle s’applique aux prochaines extractions de l’organisation. Dans Diagnostic, ouvrez Rapport par page. Automatique puis FR+EN indique qu’une lecture bilingue a été conservée. Le seuil par défaut est de 80 sur 100. Toutes les versions inclut les fichiers sans OCR.",
-    fix: "Si une indexation est en cours, attendez sa fin. Pour les gros scans, répartissez les pages entre plusieurs fichiers.",
+    fix: "Si une indexation est en cours, attendez sa fin. Si le moteur OCR est indisponible, faites vérifier les langues par le support. Après correction, choisissez Réessayer sur la version en échec puis vérifiez les pages. Répartissez les gros scans entre plusieurs fichiers.",
   },
   {
     id: "scan-adjusted",
@@ -2988,7 +2988,7 @@ export const en: Task[] = [
     caption: "Local recognition and review rules saved for Atlas",
     result:
       "The rule applies to future extractions for this organization. In Diagnostics, open Page report. Automatic followed by FR+EN indicates a retained bilingual reading. The default threshold is 80 out of 100. All versions includes files with no OCR.",
-    fix: "If indexing is in progress, wait for it to finish. Split large scans into smaller files.",
+    fix: "If indexing is in progress, wait for it to finish. If the OCR engine is unavailable, ask support to check the language packs. Once fixed, select Retry on the failed version and verify the pages. Split large scans into smaller files.",
   },
   {
     id: "scan-adjusted",
