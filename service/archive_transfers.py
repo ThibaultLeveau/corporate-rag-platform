@@ -1,11 +1,11 @@
-"""Expand a sealed archive into independent private transfers in a single transaction."""
+"""Prepare private archive entries without locks and activate the whole set atomically."""
 
 import hashlib
 import os
+import stat
 import struct
 import subprocess
 import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
@@ -135,29 +135,47 @@ def read_container(
             raise Problem("invalid_file", 422) from None
 
 
-def claim_keys(db: Session, count: int) -> list[UUID]:
+@dataclass(frozen=True)
+class Ready:
+    position: int
+    key: UUID
+    size: int
+    parts: list[bytes]
+
+
+def reserve_paths(count: int) -> list[UUID]:
     if not count:
         return []
     keys = [uuid4() for _ in range(count)]
-    # The cleanup obligation must survive a process crash between fsync and
-    # commit. The independent insert precedes every write. Our uncommitted
-    # DELETE locks the keys against the purge worker until ownership passes
-    # to upload_sessions. On rollback they remain queued for that worker.
+    # Commit cleanup obligations before creating any names. Briefly lock
+    # their rows while creating empty placeholders. A suspended writer can
+    # later reopen but must never recreate a file already removed by purge.
     with engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO file_purges(storage,available) VALUES (:key,now()+interval '10 seconds')"
+                "INSERT INTO file_purges(storage,available) VALUES (:key,clock_timestamp()+interval '1 minute')"
             ),
             [{"key": key} for key in keys],
         )
-    locked = set(
-        db.scalars(
-            text("DELETE FROM file_purges WHERE storage=ANY(:keys) RETURNING storage"),
-            {"keys": keys},
+    with engine.begin() as conn:
+        held = set(
+            conn.scalars(
+                text(
+                    "SELECT storage FROM file_purges WHERE storage=ANY(:keys) FOR UPDATE"
+                ),
+                {"keys": keys},
+            )
         )
-    )
-    if locked != set(keys):
-        raise Problem("unavailable", 503)
+        if held != set(keys):
+            raise Problem("unavailable", 503)
+        for key in keys:
+            os.close(
+                os.open(
+                    library.FILES / str(key),
+                    os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                    0o600,
+                )
+            )
     return keys
 
 
@@ -168,8 +186,11 @@ def store_member(source: BinaryIO, member: Extracted, key: UUID) -> list[bytes]:
     digest = hashlib.sha256()
     parts = []
     with os.fdopen(
-        os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
+        os.open(path, os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "wb"
     ) as target:
+        info = os.fstat(target.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size:
+            raise Problem("integrity_failed", 503)
         while remaining:
             chunk = source.read(min(remaining, uploads.PART_SIZE))
             if not chunk:
@@ -185,14 +206,102 @@ def store_member(source: BinaryIO, member: Extracted, key: UUID) -> list[bytes]:
     return parts
 
 
+@dataclass(frozen=True)
+class Source:
+    batch: manifest.BatchDetails
+    raw: originals.Stored
+    kind: str
+    depth: int
+    limits: quotas.ImportLimits
+
+
+def source(
+    db: Session, rights: Visibility, batch_id: UUID
+) -> Source | manifest.BatchDetails:
+    batch = import_views.details(db, rights, batch_id)
+    if not batch.archive_format:
+        raise Problem("conflict", 409)
+    if batch.expanded or batch.failed:
+        return batch
+    if batch.remaining != 1 or batch.items[0].state != "staged":
+        raise Problem("upload_incomplete", 409)
+    depth = len(folders.destination(db, rights, batch, batch.folder_id))
+    limits = quotas.limits(db, rights.org)
+    raw = uploads.sealed(db, rights, batch.items[0])
+    if raw.size > limits.file_mib * quotas.MIB:
+        raise Problem("file_limit", 413)
+    if raw.size > limits.batch_mib * quotas.MIB:
+        raise Problem("import_limit", 413)
+    return Source(batch, raw, batch.archive_format, depth, limits)
+
+
+@dataclass(frozen=True)
+class Contents:
+    rows: list[dict[str, object]]
+    files: list[tuple[int, Extracted]]
+
+    def check_space(self, db: Session, org: UUID, raw: originals.Stored) -> None:
+        quotas.reserve(
+            db, org, [item.entry.size for _, item in self.files], transfer=raw.key
+        )
+
+    def store(self, stream: BinaryIO) -> list[Ready]:
+        keys = reserve_paths(len(self.files))
+        stored = [
+            Ready(position, key, item.entry.size, store_member(stream, item, key))
+            for key, (position, item) in zip(keys, self.files, strict=True)
+        ]
+        if stored:
+            originals.sync_directory(library.FILES)
+            # Authenticate the durable bytes as well as the anonymous
+            # input stream before advertising a verified transfer.
+            for file, (_, item) in zip(stored, self.files, strict=True):
+                originals.Stored(
+                    library.FILES / str(file.key),
+                    file.size,
+                    bytes.fromhex(item.entry.sha256),
+                ).check()
+        return stored
+
+
+def decode(plan: Source, stream: BinaryIO) -> Contents:
+    members = read_container(
+        plan.raw, stream, plan.kind, plan.limits, plan.batch.items[0].path
+    )
+    rows = manifest.prepare(
+        [manifest.Member(m.entry, None) for m in members], plan.depth, plan.limits
+    )
+    files = []
+    for position, (row, member) in enumerate(zip(rows, members, strict=True), start=1):
+        if row["state"] == "waiting":
+            if member.error:
+                row.update(state="rejected", error=member.error)
+            else:
+                files.append((position, member))
+    return Contents(rows, files)
+
+
 def install(
     db: Session,
     rights: Visibility,
-    batch: UUID,
-    stream: BinaryIO,
-    members: list[Extracted],
-    rows: list[dict[str, object]],
+    plan: Source,
+    contents: Contents,
+    stored: list[Ready],
 ) -> None:
+    contents.check_space(db, rights.org, plan.raw)
+    keys = [file.key for file in stored]
+    if keys:
+        claimed = set(
+            db.scalars(
+                text("""DELETE FROM file_purges
+           WHERE storage=ANY(:keys) AND available>clock_timestamp() RETURNING storage"""),
+                {"keys": keys},
+            )
+        )
+        if claimed != set(keys):
+            raise Problem("unavailable", 503)
+    batch = plan.batch.id
+    rows = contents.rows
     params = {"org": rights.org, "batch": batch}
     db.execute(
         text(
@@ -206,31 +315,22 @@ def install(
         {**params, "count": len(rows)},
     )
     imports.add_rows(db, rights, batch, rows)
-    usable = [
-        (row["position"], member)
-        for row, member in zip(rows, members, strict=True)
-        if row["state"] == "waiting"
-    ]
-    keys = claim_keys(db, len(usable))
     sessions = []
     parts = []
-    for key, (position, member) in zip(keys, usable, strict=True):
+    for file in stored:
         ident = uuid4()
-        sessions.append({**params, "id": ident, "pos": position, "key": key})
-        for i, digest in enumerate(store_member(stream, member, key)):
+        sessions.append({**params, "id": ident, "pos": file.position, "key": file.key})
+        for i, digest in enumerate(file.parts):
             parts.append(
                 {
                     "org": rights.org,
                     "id": ident,
                     "part": i + 1,
-                    "size": min(
-                        uploads.PART_SIZE, member.entry.size - i * uploads.PART_SIZE
-                    ),
+                    "size": min(uploads.PART_SIZE, file.size - i * uploads.PART_SIZE),
                     "digest": digest,
                 }
             )
     if sessions:
-        originals.sync_directory(library.FILES)
         db.execute(
             text("""INSERT INTO upload_sessions(org_id,id,batch_id,position,storage,verified)
                   VALUES (:org,:id,:batch,:pos,:key,true)"""),
@@ -243,54 +343,11 @@ def install(
         )
 
 
-def expand(db: Session, rights: Visibility, batch_id: UUID) -> manifest.BatchDetails:
-    batch = import_views.details(db, rights, batch_id)
-    if not batch.archive_format:
-        raise Problem("conflict", 409)
-    if batch.expanded or batch.failed:
-        return batch
-    if batch.remaining != 1 or batch.items[0].state != "staged":
-        raise Problem("upload_incomplete", 409)
-    depth = len(folders.destination(db, rights, batch, batch.folder_id))
-    limits = quotas.limits(db, rights.org)
-    raw = uploads.take(db, rights, batch.items[0])
-    if raw.size > limits.file_mib * quotas.MIB:
-        raise Problem("file_limit", 413)
-    if raw.size > limits.batch_mib * quotas.MIB:
-        raise Problem("import_limit", 413)
-    if not manifest.UNPACKERS.acquire(blocking=False):
-        raise Problem("rate_limit", 429)
-    try:
-        with tempfile.TemporaryFile() as output:
-            try:
-                members = read_container(
-                    raw, output, batch.archive_format, limits, batch.items[0].path
-                )
-                rows = manifest.prepare(
-                    [manifest.Member(m.entry, None) for m in members], depth, limits
-                )
-            except Problem as exc:
-                if exc.status != 422:
-                    raise
-                # Immutable invalid container. Mark only its original row,
-                # release the private file and preserve an actionable report.
-                db.execute(
-                    text("""UPDATE import_items SET state='rejected',error=:error
-                    WHERE org_id=:org AND batch_id=:batch AND position=1"""),
-                    {"org": rights.org, "batch": batch_id, "error": exc.code},
-                )
-                return import_views.details(db, rights, batch_id)
-            sizes = []
-            for row, member in zip(rows, members, strict=True):
-                if row["state"] == "waiting":
-                    if member.error:
-                        row.update(state="rejected", error=member.error)
-                    else:
-                        sizes.append(member.entry.size)
-            quotas.reserve(db, rights.org, sizes, transfer=raw.key)
-            install(db, rights, batch_id, output, members, rows)
-            return import_views.details(db, rights, batch_id)
-    except OSError:
-        raise Problem("unavailable", 503) from None
-    finally:
-        manifest.UNPACKERS.release()
+def reject(db: Session, rights: Visibility, batch: UUID, error: Problem) -> None:
+    if error.status != 422:
+        raise error
+    db.execute(
+        text("""UPDATE import_items SET state='rejected',error=:error
+             WHERE org_id=:org AND batch_id=:batch AND position=1"""),
+        {"org": rights.org, "batch": batch, "error": error.code},
+    )

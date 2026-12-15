@@ -441,9 +441,7 @@ def expand_archive(
     org_id: UUID, batch_id: UUID, db: Db, user: User, key: ImportKey = None
 ) -> manifest.BatchDetails:
     identity.limit("expand:" + str(user.id), 12)
-    return import_actions.expand(
-        db, visibility(db, org_id, user, lock=True), batch_id, key
-    )
+    return import_actions.expand(db, user, org_id, batch_id, key)
 
 
 @router.post(batches + "/zip", status_code=201)
@@ -456,10 +454,19 @@ def import_zip(
 ) -> manifest.BatchDetails:
     identity.limit("unpack:" + str(user.id), 6)
     folders.destination(db, visibility(db, org_id, user), data, data.folder_id)
-    members = manifest.unpack(data)
-    return imports.prepare(
-        db, visibility(db, org_id, user, lock=True), data, members, key=key
-    )
+    db.close()
+    try:
+        members = manifest.unpack(data)
+    except Problem:
+        with Session(engine) as check, check.begin():
+            folders.destination(
+                check, visibility(check, org_id, user, lock=True), data, data.folder_id
+            )
+        raise
+    with Session(engine) as write, write.begin():
+        return imports.prepare(
+            write, visibility(write, org_id, user, lock=True), data, members, key=key
+        )
 
 
 @router.get(batch)

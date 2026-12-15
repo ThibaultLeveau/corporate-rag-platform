@@ -1382,7 +1382,9 @@ def exercise(folder: Path) -> None:
     )
     assert run("cancel_import")["skipped"] == 1
     assert run("cancel_import", replay=True)["skipped"] == 1
+    assert run("expand_archive", replay=True)["skipped"] == 1
     run("forget_import")
+    run("expand_archive", 404, replay=True)
     env.pop("UPLOAD_ID")
     reserved = run("import_zip")
     env["BATCH_ID"] = reserved["id"]

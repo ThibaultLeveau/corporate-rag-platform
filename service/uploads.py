@@ -273,7 +273,7 @@ def abandon(db: Session, rights: Visibility, ident: UUID) -> None:
     )
 
 
-def take(
+def sealed(
     db: Session, rights: Visibility, item: manifest.ImportItem
 ) -> originals.Stored:
     if not item.upload_id:
@@ -281,7 +281,13 @@ def take(
     slot = load(db, rights, item.upload_id)
     if not slot.verified:
         raise Problem("upload_incomplete", 409)
-    raw = originals.Stored(slot.file, slot.size, slot.digest)
+    return originals.Stored(slot.file, slot.size, slot.digest)
+
+
+def take(
+    db: Session, rights: Visibility, item: manifest.ImportItem
+) -> originals.Stored:
+    raw = sealed(db, rights, item)
     raw.check()
     # The waiting-to-sent transition releases the reservation only after
     # the version has taken ownership. Failure rolls back both operations.

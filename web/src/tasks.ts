@@ -1409,7 +1409,7 @@ export const fr: Task[] = [
       "Support.zip est prêt pour le transfert. Le lot conserve l’option Aperçu seul.",
     result:
       "Vérifiez chaque chemin, les fichiers écartés et les conflits. Choisissez les actions puis Simuler et Confirmer l’import. Vous pouvez aussi annuler les fichiers restants.",
-    fix: "Après une interruption, rouvrez le lot sous le même compte dans les 24 heures. Retirez liens, chiffrement et chemins ambigus avant de préparer une nouvelle archive. Un ZIP inclus dans un autre reste refusé.",
+    fix: "Après une interruption, rouvrez le lot sous le même compte dans les 24 heures. Une annulation interrompt aussi l’ouverture en cours. Si l’accès a changé, vérifiez vos droits avant de reprendre. Retirez liens, chiffrement et chemins ambigus avant de préparer une nouvelle archive. Un ZIP inclus dans un autre reste refusé.",
   },
   {
     id: "archive-paths",
@@ -4123,7 +4123,7 @@ export const en: Task[] = [
       "Support.zip is ready for transfer. The batch retains the Preview only setting.",
     result:
       "Check each path, skipped file and conflict. Choose actions, then Preview and Confirm import. You can also cancel the remaining files.",
-    fix: "After an interruption, reopen the batch with the same account within 24 hours. Remove links, encryption and ambiguous paths before preparing a new archive. A ZIP inside another archive remains rejected.",
+    fix: "After an interruption, reopen the batch with the same account within 24 hours. Cancellation also stops a pending expansion. If access changed, check your permissions before retrying. Remove links, encryption and ambiguous paths before preparing a new archive. A ZIP inside another archive remains rejected.",
   },
   {
     id: "archive-paths",
