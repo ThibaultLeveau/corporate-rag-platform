@@ -1616,7 +1616,7 @@ export const fr: Task[] = [
       "Seize entrées sur vingt sont disponibles pour une reprise de la même version",
     result:
       "Après succès, Repris sans nouvel envoi indique les entrées récupérées et Calculés à cette tentative celles qui ont nécessité un nouveau calcul. Texte traité couvre seulement les calculs confirmés de cette tentative.",
-    fix: "Si les résultats ont expiré ou si le profil a changé, la relance refait les calculs concernés. Le nombre de tokens est affiché uniquement si la mesure exacte est disponible.",
+    fix: "Si le message indique trop de tentatives, attendez une minute avant de choisir Réessayer. Les questions restent possibles pendant l’import. Une relance recalcule les résultats expirés ou incompatibles. Le nombre de tokens est affiché uniquement si la mesure exacte est disponible.",
   },
   {
     id: "diagnostic-retry",
@@ -4382,7 +4382,7 @@ export const en: Task[] = [
     caption: "Sixteen of twenty inputs available to resume the same version",
     result:
       "After success, Resumed without resending shows recovered inputs and Computed in this attempt counts new calculations. Text processed covers only confirmed calculations in this attempt.",
-    fix: "If results expired or the profile changed, a retry recomputes affected inputs. Token counts appear only when exact measurements are available.",
+    fix: "If you see Too many attempts, wait one minute before selecting Retry. You can still ask questions during an import. A retry recomputes expired or incompatible results. Token counts appear only when exact measurements are available.",
   },
   {
     id: "diagnostic-retry",
