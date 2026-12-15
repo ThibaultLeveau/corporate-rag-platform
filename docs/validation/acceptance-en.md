@@ -28,7 +28,9 @@ In Global, choose Organization-wide publications only. Ask about Accueil Atlas a
 
 Select a team, a folder including descendants and a tagged document. Only the 15-minute response time reaches the model. Adding a sibling team's document blocks the whole request before vector computation.
 
-`/aide?lang=en#filter-library` · `/docs/api?lang=en#search` · [Server](../../tests/test_acceptance.py) · [Browser](../../web/tests/library.spec.ts)
+In the synthetic [Atlas matrix](../../tests/test_atlas_matrix.py), Léa belongs to API under Ingénierie → Plateforme and to Ventes under Commerce. In both languages, lexical and hybrid search return A/B/C/E for Global, B/C for Ingénierie and C for API. Both find every expected source in the top five. D belongs to Réseau and F to a different company called Atlas. Check for zero leaks in results, model context, totals, tags, previews and duplicate hints. Removing API access must hide all three dependent threads.
+
+`/aide?lang=en#scope` · `/aide?lang=en#filter-library` · `/docs/api?lang=en#search` · [Server](../../tests/test_acceptance.py) · [Browser](../../web/tests/library.spec.ts)
 
 ## 3. Check a move
 
@@ -45,6 +47,8 @@ Interrupt a transfer, resend the same manifest and resume the batch. Check versi
 ## 5. Isolate a failure
 
 Open a failed item's diagnostics. Check the stage, cause and version number. Retry only the affected file. A user without contribution rights cannot read diagnostics.
+
+The [safety check](../../tests/test_atlas_matrix.py) limits the batch to one file before submitting a two-entry ZIP. Expect 413 without expansion, then 422 for a disguised TXT upload. For HTML, the local monitor receives zero connections. The document instruction stays in the data, the deterministic model cites the actual passage and a fabricated reference leads to abstention.
 
 `/aide?lang=en#diagnostic-retry` · `/docs/api?lang=en#version_diagnostic` · [Server](../../tests/test_diagnostics.py) · [Browser](../../web/tests/imports.spec.ts)
 
@@ -84,7 +88,9 @@ Replace a document, compare passages and restore a ready version. Readers can us
 
 Save the expected passage and switch indexes. Check its rank in the top five. When the passage changes, the changed state flags it for review. Another author cannot see the question.
 
-`/aide?lang=en#probe-result` · `/docs/api?lang=en#list_search_checks` · [Server](../../tests/test_probes.py) · [Browser](../../web/tests/probes.spec.ts)
+In the [Atlas scenario](../../tests/test_atlas_matrix.py), verify the 15-minute passage at rank 1. Replacing it with 25 minutes sets the check to changed, still with no rank after a rerun. The manually verified new reference ranks first. Only the new instruction reaches the model context. Test embeddings cover retrieval and denials. Deterministic generation checks the contract and citations.
+
+`/docs/api?lang=en#get_search_check` · `/aide?lang=en#probe-result` · `/docs/api?lang=en#list_search_checks` · [Server](../../tests/test_probes.py) · [Browser](../../web/tests/probes.spec.ts)
 
 ## 12. Withdraw and renew a publication
 

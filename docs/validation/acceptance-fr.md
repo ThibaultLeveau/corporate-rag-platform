@@ -28,7 +28,9 @@ Dans Global, choisissez Publications communes uniquement. Interrogez Accueil Atl
 
 Choisissez une équipe, un dossier avec ses sous-dossiers et un document étiqueté. Seul le délai de 15 minutes arrive au modèle. L’ajout d’un document d’une équipe sœur bloque toute la requête avant le calcul des vecteurs.
 
-`/aide?lang=fr#filter-library` · `/docs/api?lang=fr#search` · [Serveur](../../tests/test_acceptance.py) · [Navigateur](../../web/tests/library.spec.ts)
+Avec la [matrice Atlas](../../tests/test_atlas_matrix.py) sur données fictives, Léa appartient à API sous Ingénierie → Plateforme et à Ventes sous Commerce. Dans les deux langues, la recherche lexicale puis hybride retrouve A/B/C/E en Global, B/C en Ingénierie et C en API. Les deux appels retrouvent toutes les sources attendues dans les cinq premiers résultats. D appartient à Réseau et F à une autre entreprise Atlas. Vérifier zéro fuite dans les résultats, le contexte du modèle, les totaux, les étiquettes, les aperçus et les suggestions de doublon. Le retrait d’API doit masquer les trois fils dépendants.
+
+`/aide?lang=fr#scope` · `/aide?lang=fr#filter-library` · `/docs/api?lang=fr#search` · [Serveur](../../tests/test_acceptance.py) · [Navigateur](../../web/tests/library.spec.ts)
 
 ## 3. Vérifier un déplacement
 
@@ -45,6 +47,8 @@ Interrompez un transfert, renvoyez le même manifeste et reprenez le lot. Vérif
 ## 5. Isoler un échec
 
 Dans le suivi, ouvrez le diagnostic d’un échec. Contrôlez l’étape, la cause et le numéro de version. Relancez uniquement le fichier concerné. Sans droit de contribution, le diagnostic reste inaccessible.
+
+Le [contrôle de sécurité](../../tests/test_atlas_matrix.py) limite le lot à un fichier avant de présenter un ZIP de deux entrées. Attendre 413 sans expansion, puis 422 pour un faux TXT. Pour le HTML, le témoin local ne reçoit aucune connexion. L’instruction du document reste dans les données, le modèle déterministe cite le vrai passage et une référence inventée entraîne une abstention.
 
 `/aide?lang=fr#diagnostic-retry` · `/docs/api?lang=fr#version_diagnostic` · [Serveur](../../tests/test_diagnostics.py) · [Navigateur](../../web/tests/imports.spec.ts)
 
@@ -84,7 +88,9 @@ Remplacez un document, comparez les passages et restaurez une version prête. Le
 
 Enregistrez le passage attendu et changez d’index. Contrôlez le rang dans les cinq premiers résultats. Après modification du passage, l’état changed signale qu’il faut revoir la référence. Un autre auteur ne voit pas la question.
 
-`/aide?lang=fr#probe-result` · `/docs/api?lang=fr#list_search_checks` · [Serveur](../../tests/test_probes.py) · [Navigateur](../../web/tests/probes.spec.ts)
+Dans la [recette Atlas](../../tests/test_atlas_matrix.py), vérifier le passage à 15 minutes au rang 1. Après remplacement par 25 minutes, le contrôle passe à changed et reste sans rang après relance. La nouvelle référence vérifiée manuellement obtient le rang 1. Seule la nouvelle consigne entre dans le contexte du modèle. La recherche et les refus se vérifient avec les embeddings de test. La génération déterministe contrôle le contrat et les citations.
+
+`/docs/api?lang=fr#get_search_check` · `/aide?lang=fr#probe-result` · `/docs/api?lang=fr#list_search_checks` · [Serveur](../../tests/test_probes.py) · [Navigateur](../../web/tests/probes.spec.ts)
 
 ## 12. Retirer puis rétablir une publication
 
