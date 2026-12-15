@@ -27,7 +27,7 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
     ).toBe(true);
     for (const node of await page
       .locator(
-        ".batchRows,.batchSummary,.transferNote,.entryActions,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows,.importPlan,.planItems,.planCounts,.batchSelection,.batchResult",
+        ".batchRows,.batchSummary,.transferNote,.entryActions,.batchToolbar,.batchDrop,.storagePolicy,.monitorViews,.monitorFilter,.monitorLine,.versionReport,.reportControls,.reportSummary,.reportRows,.importPlan,.planItems,.planCounts,.formatSummary,.attemptMetrics,.formatBreakdown,.batchSelection,.batchResult",
       )
       .all())
       expect(await node.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
@@ -589,11 +589,28 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   await expect(views).toContainText(t.ready);
   await expect(button(t.importCenter)).toBeFocused();
   await capture("ingestion");
+  await button(t.metricFormats).press("Enter");
+  const metrics = page.getByRole("dialog", { name: t.metricFormats });
+  const txt = metrics.locator("summary").filter({ hasText: "TXT" });
+  await expect(metrics).toContainText(t.metricMatched + " · 5");
+  await expect(metrics.locator("summary")).toHaveCount(5);
+  await txt.press("Enter");
+  const peak = metrics.locator("details[open]").getByText(t.metricMemory);
+  await expect(peak).toBeVisible();
+  await expect(peak).toBeInViewport({ ratio: 1 });
+  await capture("ingestion-metrics");
+  await page.keyboard.press("Escape");
+  await expect(button(t.metricFormats)).toBeFocused();
   const failure = jobs.filter({ hasText: "Consigne" });
   await views
     .getByRole("button", { name: new RegExp(t.failed) })
     .press("Enter");
   await expect(jobs).toHaveCount(2);
+  await button(t.metricFormats).press("Enter");
+  await expect(metrics.locator("summary")).toHaveCount(2);
+  await expect(metrics.locator(".metricFailure")).toHaveText(["1", "1"]);
+  await expect(txt).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await jobs.filter({ hasText: "Notice" }).press("Enter");
   await expect(page.getByRole("dialog")).toContainText(t.invalid_file);
   await expect(button(t.retry)).toHaveCount(0);
@@ -608,6 +625,15 @@ test("Resume a folder after a lost response and resolve ZIP conflicts in the imp
   );
   const source = org + "/documents/" + target.id + "/versions/1/diagnostic";
   expect((await request.get(source)).status()).toBe(404);
+  await button(t.metricRun).press("Enter");
+  const run = page.getByRole("dialog", { name: t.metricRun, exact: true });
+  const diagnostic = await (await page.request.get(source)).json();
+  expect(diagnostic.processing_id).toMatch(/^[a-f0-9-]{36}$/);
+  await expect(run.locator("code")).toHaveText(diagnostic.processing_id);
+  await expect(run.getByText(t.metricMemory)).toBeInViewport({ ratio: 1 });
+  await capture("ingestion-attempt");
+  await page.keyboard.press("Escape");
+  await expect(button(t.metricRun)).toBeFocused();
   await button(t.retry).focus();
   await capture("diagnostic-retry");
   await ocr(true);
