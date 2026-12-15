@@ -8,7 +8,7 @@ from pydantic import BaseModel, TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import articles, directory, parsers, quotas, review, uploads
+from service import articles, directory, dispatch, parsers, quotas, review, uploads
 from service.blocks import Chunk, Region
 from service.db import engine
 from service.errors import Problem
@@ -28,16 +28,20 @@ class Job(BaseModel):
 
 def claim() -> Job | None:
     with engine.begin() as conn:
+        turn = dispatch.reserve(conn, "attachment")
+        if not turn:
+            return None
         row = (
             conn.execute(
                 text("""WITH candidate AS (
             SELECT org_id,draft_id,id FROM article_attachments
-            WHERE state IN ('pending','checking') AND available<=clock_timestamp()
+            WHERE org_id=:org AND state IN ('pending','checking') AND available<=clock_timestamp()
             ORDER BY available,org_id,id LIMIT 1 FOR UPDATE SKIP LOCKED)
             UPDATE article_attachments a SET state='checking',lease=gen_random_uuid(),
               attempts=least(4,attempts+1),available=clock_timestamp()+interval '100 seconds'
             FROM candidate c WHERE (a.org_id,a.draft_id,a.id)=(c.org_id,c.draft_id,c.id)
-            RETURNING a.org_id AS org,a.draft_id AS draft,a.id,a.lease,a.attempts""")
+            RETURNING a.org_id AS org,a.draft_id AS draft,a.id,a.lease,a.attempts"""),
+                {"org": turn.org},
             )
             .mappings()
             .one_or_none()

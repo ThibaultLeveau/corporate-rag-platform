@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 from typing import Any
 from uuid import UUID
 
@@ -124,8 +125,17 @@ def checked_platform(model: str | None) -> Space:
     return Space(None, model)
 
 
-@lru_cache(maxsize=1)
+_load_lock = Lock()
+
+
 def local_encoder() -> Callable[[list[str]], Vectors]:
+    # lru_cache alone may run concurrent cold starts of the same ONNX model.
+    with _load_lock:
+        return _load_encoder()
+
+
+@lru_cache(maxsize=1)
+def _load_encoder() -> Callable[[list[str]], Vectors]:
     import numpy as np
     import onnxruntime as rt  # type: ignore[import-untyped]
     from tokenizers import Tokenizer

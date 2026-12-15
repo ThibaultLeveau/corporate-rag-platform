@@ -1561,7 +1561,7 @@ export const fr: Task[] = [
     caption:
       "Versions récentes accessibles et filtres d’état dans le centre d’import",
     result:
-      "Les compteurs portent sur la dernière version de chaque contenu que vous pouvez modifier. Les lots personnels restent privés.",
+      "Les compteurs portent sur la dernière version de chaque contenu que vous pouvez modifier. Les lots personnels restent privés. Un petit fichier TXT ou Markdown peut devenir disponible pendant la lecture d’un scan.",
     fix: "Si l’attente se prolonge après actualisation, communiquez le numéro de version et l’étape à votre administrateur.",
   },
   {
@@ -4328,7 +4328,7 @@ export const en: Task[] = [
     caption:
       "Latest accessible versions and status filters in the import center",
     result:
-      "The counts cover the latest version of each item you can edit. Personal batches remain private.",
+      "The counts cover the latest version of each item you can edit. Personal batches remain private. A small TXT or Markdown file can become available while a scan is being read.",
     fix: "If the delay persists after refreshing, tell your administrator the version number and processing step.",
   },
   {
