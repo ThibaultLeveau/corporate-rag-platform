@@ -177,6 +177,10 @@ make install
 make check
 ```
 
+**Reconstruction de l’index de plateforme.** Avant l’opération, vider les files, bloquer les écritures, sauvegarder les volumes ensemble et arrêter API et workers. Garder les anciennes et nouvelles configurations. La commande de maintenance prépare les vecteurs hors transaction dans deux fichiers temporaires anonymes, 4 Gio cumulés au maximum, sans texte source. Un changement concurrent, un échec fournisseur ou un stockage insuffisant annule la bascule. Vérifier `tests/test_offline_index.py` sur la pile de test. Contrôler le modèle actif avant redémarrage et rejouer les questions témoins. Aucun changement de schéma.
+
+**Platform index rebuild.** First drain the queues, block writes, back up both volumes together and stop the API and workers. Retain the old and new configurations. The maintenance command prepares vectors outside a transaction in two anonymous temporary files with a combined 4 GiB ceiling and no source text. Concurrent changes, provider errors or insufficient storage cancel the cutover. Run `tests/test_offline_index.py` on the test stack. Check the active model before restarting and rerun saved checks. No schema change.
+
 Pour vérifier la reprise après une reconstruction globale, utilisez exclusivement la base jetable de `scripts/test.sh`. Laissez le worker arrêté. À l’étape `pytest -q`, le cas court suivant reproduit un contrôle antérieur devenu inaccessible, une reconstruction et deux recherches après renommage. Le test exige qu’aucun contrôle relancé ne reste en attente avant la recherche suivante.
 
 Use only the disposable database from `scripts/test.sh` to check recovery after rebuilding the global index. Leave the worker stopped. At the `pytest -q` step, the following subset covers a prior inaccessible check, a rebuild and two searches after renaming. The test requires all requeued checks to finish before the next search.

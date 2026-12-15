@@ -462,24 +462,16 @@ def test_file_validation_and_docx(operator: TestClient) -> None:
             ]
 
 
-def test_reindex_is_atomic(operator: TestClient) -> None:
-    from sqlalchemy.orm import Session
+def test_reindex_is_atomic(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from service import probes, reindex, windows
 
-    from service import probes, reindex
-
-    def wait_for_maintenance(db: Session) -> None:
-        # Keep autovacuum from racing the offline command's NOWAIT during
-        # this test. Production still requires the worker and API to stop.
-        db.execute(text("SET LOCAL lock_timeout='5s'"))
-        db.execute(
-            text(
-                "LOCK TABLE documents,versions,passages,passage_parts,search_checks "
-                "IN SHARE UPDATE EXCLUSIVE MODE"
-            )
-        )
+    monkeypatch.setenv("EMBEDDING_WINDOW_BYTES", '{"alternate":256}')
 
     owner, path = organization(operator)
-    document = publish(owner, path, "Sample", b"Le contrat")
+    body = "Le contrat " + "service " * 56 + "ZT8429"
+    document = publish(owner, path, "Sample", body.encode())
     drain()
     checks = path + "/search-checks"
     passage = (
@@ -494,28 +486,38 @@ def test_reindex_is_atomic(operator: TestClient) -> None:
     assert owner.get(checks).json()["items"][0]["rank"] == 1
     with (
         pytest.raises(Problem, match="^embedding_failed$"),
-        Session(engine) as db,
-        db.begin(),
         patch.object(embeddings, "embed", side_effect=Problem("embedding_failed", 502)),
     ):
-        wait_for_maintenance(db)
-        reindex.rebuild(db, "alternate")
+        reindex.rebuild("alternate")
     assert owner.get(checks).json()["items"][0]["rank"] == 1
     assert operator.get("/api/v1/embeddings").json()["model"] == "fixture"
-    with (
-        Session(engine) as db,
-        db.begin(),
-        patch.object(
-            embeddings, "remote", lambda model, values: [[1.0, 2.0] for _ in values]
-        ),
+    with patch.object(
+        embeddings, "remote", lambda model, values: [[1.0, 2.0] for _ in values]
     ):
-        wait_for_maintenance(db)
-        assert reindex.rebuild(db, "alternate") > 0
+        assert reindex.rebuild("alternate") > 0
     assert owner.get(checks).json()["items"][0]["state"] == "pending"
     assert operator.get("/api/v1/embeddings").json()["model"] == "alternate"
-    with Session(engine) as db, db.begin():
-        wait_for_maintenance(db)
-        assert reindex.rebuild(db, "fixture") > 0
+    parts = windows.split(embeddings.Space(None, "alternate"), body)
+    assert len(parts) > 1 and parts[-1].endswith("ZT8429")
+    with engine.connect() as conn:
+        stored = conn.execute(
+            text(
+                "SELECT part,input_hash FROM passage_parts WHERE passage_id=:id ORDER BY part"
+            ),
+            {"id": passage},
+        ).all()
+    assert [(row.part, row.input_hash) for row in stored] == [
+        (i, windows.digest(parts)) for i in range(1, len(parts))
+    ]
+    assert reindex.rebuild("fixture") > 0
+    assert (
+        owner.get(path + "/documents/" + document + "/passages").json()[0]["id"]
+        == passage
+    )
+    with engine.connect() as db:
+        assert not db.scalar(
+            text("SELECT 1 FROM passage_parts WHERE passage_id=:id"), {"id": passage}
+        )
         # Global rebuilds also invalidate checks left by other tenants.
         # Finish exactly the resulting work before another test claims it.
         count = db.execute(
