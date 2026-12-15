@@ -96,4 +96,8 @@ Dans la [recette Atlas](../../tests/test_atlas_matrix.py), vérifier le passage 
 
 Faites expirer le document du scénario 2. Vérifiez les listes, totaux, conversations et téléchargements en session ouverte. Renouvelez explicitement puis retirez le membre de l’équipe. L’accès disparaît de nouveau. Après suppression, contrôlez la purge des deux versions.
 
+Avec une publication active, testez successivement l’enregistrement des dates, la confirmation par le référent, le retrait immédiat et le renouvellement. Dans [le scénario isolé](../../web/tests/maintenance.spec.ts), interrompez chaque réponse après le succès HTTP 200 du serveur. Revenez dans l’onglet. Contrôlez le message de coupure et les dates saisies. La fiche doit avoir avancé d’une seule révision et le navigateur ne doit rien renvoyer seul. Appuyez sur Entrée pour reprendre la même action. Vérifiez le second succès avec les mêmes champs et la même clé, sans nouvelle révision. Entre deux lectures, modifiez la date depuis une autre session. Actualisez la fiche avant toute nouvelle décision.
+
+`/aide?lang=fr#renew-recovery` · `/docs/api?lang=fr#confirm_review` · `/docs/api?lang=fr#expire_document` · [Décisions concurrentes](../../tests/test_maintenance_requests.py)
+
 `/aide?lang=fr#review-renew` · `/docs/api?lang=fr#schedule_maintenance` · [Serveur](../../tests/test_acceptance.py) · [Navigateur](../../web/tests/maintenance.spec.ts)

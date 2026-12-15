@@ -513,7 +513,8 @@ def test_reindex_ignores_expired_and_renewal_rebuilds_stale_profile(
         )
     change = {"provider": None, "model": None, "reindex": True}
     assert owner.put(org + "/embeddings", json=change).is_success
-    with patch.object(embeddings, "remote", wraps=fixtures.vectors) as call:
+    # The same exclusion applies to a local encoder and a remote provider.
+    with patch.object(embeddings, "embed", wraps=embeddings.embed) as call:
         assert index_changes.process() and index_changes.process()
     assert call.call_count == 1 and call.call_args.args[-1] == ["CURRENT EDITION"]
     with engine.connect() as db:

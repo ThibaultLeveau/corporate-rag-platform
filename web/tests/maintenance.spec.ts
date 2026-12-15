@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator, type Request } from "@playwright/test";
 import { en, fr } from "../src/i18n";
 
 test("Steward assignment, version review, expiry in an open session and explicit renewal", async ({
@@ -105,44 +105,83 @@ test("Steward assignment, version review, expiry in an open session and explicit
   await expect(page.getByRole("alert")).toContainText(t.invalid_deadline);
   await label(t.policyEnd).fill("2035-09-01T14:00");
   await expect(label(t.policyReview)).toHaveValue(/^2026-03-01T10:00/);
-  const schedules: string[] = [];
-  const renewals: string[] = [];
-  const withdrawals: string[] = [];
-  const loseFirst = async (
+  const decisionKeys = new Set<string>();
+  const recover = async (
     target: string,
-    method: string,
-    attempts: string[],
+    method: "PUT" | "POST",
+    submit: Locator,
+    success: string,
+    checkPending?: () => Promise<void>,
   ) => {
-    await page.route("**" + target, async (route) => {
-      if (route.request().method() !== method) return route.continue();
-      attempts.push(route.request().headers()["idempotency-key"] ?? "");
-      if (attempts.length > 1) return route.continue();
-      expect((await route.fetch()).status()).toBe(200);
-      await route.abort("connectionreset");
+    const routePath = "**" + target;
+    let attempts = 0;
+    let accepted = false;
+    let key = "";
+    let payload: string | null = null;
+    const matches = (r: Request) =>
+      r.method() === method && r.url().endsWith(target);
+    const before = await page.request.get(policy);
+    expect(before.status()).toBe(200);
+    const revision: unknown = (await before.json()).revision;
+    if (typeof revision !== "number") throw Error("Missing policy revision");
+    await page.route(routePath, async (route) => {
+      const request = route.request();
+      if (!matches(request)) return route.continue();
+      attempts++;
+      const token = request.headers()["idempotency-key"] ?? "";
+      if (attempts > 1) {
+        expect(attempts).toBe(2);
+        expect(token === key && request.postData() === payload).toBe(true);
+        return route.continue();
+      }
+      key = token;
+      expect(/^[a-f0-9-]{36}$/.test(key)).toBe(true);
+      payload = request.postData();
+      expect(request.postDataJSON().revision).toBe(revision);
+      const response = await route.fetch();
+      expect(response.status()).toBe(200);
+      accepted = true;
+      await route.abort("failed");
     });
-  };
-  const refreshed = async () => {
+
+    await submit.focus();
+    await expect(submit).toBeFocused();
+    const [lost] = await Promise.all([
+      page.waitForEvent("requestfailed", matches),
+      submit.press("Enter"),
+    ]);
+    expect(lost.failure()).toBeTruthy();
+    expect(accepted).toBe(true);
     await expect(page.getByText(t.deliveryUnknown)).toBeVisible();
     const update = page.waitForResponse(
       (r) => r.url().endsWith(policy) && r.request().method() === "GET",
     );
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-    expect((await update).status()).toBe(200);
+    const refreshed = await update;
+    expect(refreshed.status()).toBe(200);
+    expect((await refreshed.json()).revision).toBe(revision + 1);
     await expect(page.getByText(t.deliveryUnknown)).toBeVisible();
+    await checkPending?.();
+    expect(attempts).toBe(1);
+
+    const [replay] = await Promise.all([
+      page.waitForResponse((response) => matches(response.request())),
+      submit.press("Enter"),
+    ]);
+    expect(replay.status()).toBe(200);
+    await expect(page.getByText(success)).toBeVisible();
+    expect(attempts).toBe(2);
+    const after = await page.request.get(policy);
+    expect(after.status()).toBe(200);
+    expect((await after.json()).revision).toBe(revision + 1);
+    decisionKeys.add(key);
+    await page.unroute(routePath);
   };
-  const sameKey = (attempts: string[]) => {
-    expect(attempts[0]).toMatch(/^[a-f0-9-]{36}$/);
-    expect(attempts).toEqual([attempts[0], attempts[0]]);
-  };
-  await loseFirst(policy, "PUT", schedules);
-  await button(t.save).press("Enter");
-  await refreshed();
-  await expect(label(t.policyEnd)).toHaveValue(/^2035-09-01T14:00/);
-  await expect(label(t.policyEnd)).toBeDisabled();
-  await button(t.save).press("Enter");
-  await expect(page.getByText(t.policySaved)).toBeVisible();
-  sameKey(schedules);
-  await page.unroute("**" + policy);
+
+  await recover(policy, "PUT", button(t.save), t.policySaved, async () => {
+    await expect(label(t.policyEnd)).toHaveValue(/^2035-09-01T14:00/);
+    await expect(label(t.policyEnd)).toBeDisabled();
+  });
   await button(t.more + " · " + titles[0]).click();
   await button(t.policy).click();
   await expect(button(t.policySteward)).toContainText("Camille Durand");
@@ -167,24 +206,28 @@ test("Steward assignment, version review, expiry in an open session and explicit
     .fill("2032-03-01T09:00");
   await confirm(t.policyConfirm).focus();
   await capture("review-confirm");
-  const confirmations: string[] = [];
-  await loseFirst(policy + "/confirm", "POST", confirmations);
-  await page.keyboard.press("Enter");
-  await refreshed();
-  await confirm(t.policyConfirm).press("Enter");
-  await expect(page.getByText(t.policyReviewed)).toBeVisible();
-  sameKey(confirmations);
+  await recover(
+    policy + "/confirm",
+    "POST",
+    confirm(t.policyConfirm),
+    t.policyReviewed,
+    async () => {
+      const next = modal.getByLabel(t.policyReview, { exact: true });
+      await expect(next).toHaveValue(/^2032-03-01T09:00/);
+      await expect(next).toBeDisabled();
+    },
+  );
   await expect(row).toContainText(t.policyCurrent);
   await row.click();
   await button(t.policyNow).click();
   await confirm(t.policyNow).focus();
   await capture("review-expire");
-  await loseFirst(policy + "/expire", "POST", withdrawals);
-  await page.keyboard.press("Enter");
-  await refreshed();
-  await confirm(t.policyNow).press("Enter");
-  await expect(page.getByText(t.policyRetired)).toBeVisible();
-  sameKey(withdrawals);
+  await recover(
+    policy + "/expire",
+    "POST",
+    confirm(t.policyNow),
+    t.policyRetired,
+  );
   await expect(row).toContainText(t.policyOver);
   expect((await request.get(source)).status()).toBe(404);
   expect((await request.get(path)).status()).toBe(404);
@@ -202,18 +245,20 @@ test("Steward assignment, version review, expiry in an open session and explicit
   await button(t.policyRestore).click();
   await confirm(t.policyRestore).focus();
   await capture("review-renew");
-  await loseFirst(policy, "PUT", renewals);
-  await page.keyboard.press("Enter");
-  await refreshed();
-  await expect(row).toHaveCount(0);
-  await confirm(t.policyRestore).focus();
-  await capture("renew-recovery");
-  await page.keyboard.press("Enter");
-  await expect(page.getByText(t.policyRestored)).toBeVisible();
-  sameKey(renewals);
-  expect(
-    new Set([renewals[0], withdrawals[0], confirmations[0], schedules[0]]).size,
-  ).toBe(4);
+  await recover(
+    policy,
+    "PUT",
+    confirm(t.policyRestore),
+    t.policyRestored,
+    async () => {
+      await expect(row).toHaveCount(0);
+      await expect(label(t.policyEnd)).toHaveValue(/^2036-12-01T09:00/);
+      await expect(label(t.policyEnd)).toBeDisabled();
+      await confirm(t.policyRestore).focus();
+      await capture("renew-recovery");
+    },
+  );
+  expect(decisionKeys.size).toBe(4);
   await expect(page.getByText(t.policyEmpty)).toBeVisible();
   expect((await request.get(source)).status()).toBe(200);
   await label(t.policyFilter).selectOption("all");

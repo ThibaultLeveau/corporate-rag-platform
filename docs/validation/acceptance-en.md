@@ -96,4 +96,8 @@ In the [Atlas scenario](../../tests/test_atlas_matrix.py), verify the 15-minute 
 
 Expire the document from scenario 2. Check lists, counts, conversations and downloads in an open session. Explicitly renew it and then remove the member from the team. Access disappears again. After deletion verify that both versions were purged.
 
+Start with an active publication. Save its dates, confirm the review as the steward, expire it immediately and renew it. In the [isolated scenario](../../web/tests/maintenance.spec.ts), interrupt each response after the server returns HTTP 200. Switch back to the tab. Check the connection warning and the dates you entered. The revision should have advanced once and the browser should have sent no automatic retry. Press Enter to repeat the action. Verify a second success with the same fields and key and no further revision. Between reads, change the date in another session. Reload the details before making a new decision.
+
+`/aide?lang=en#renew-recovery` · `/docs/api?lang=en#confirm_review` · `/docs/api?lang=en#expire_document` · [Concurrent decisions](../../tests/test_maintenance_requests.py)
+
 `/aide?lang=en#review-renew` · `/docs/api?lang=en#schedule_maintenance` · [Server](../../tests/test_acceptance.py) · [Browser](../../web/tests/maintenance.spec.ts)
