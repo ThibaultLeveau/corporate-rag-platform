@@ -137,15 +137,28 @@ def amounts(text: str) -> Iterator[Amount]:
         yield Amount(value.replace("−", "-"), unit, start, end)
 
 
+# Mirror the alphabetic symbol form stored by technical_ids. A suffix
+# such as _AUX is part of the name even if the request omitted it.
+SYMBOL = re.compile(r"[a-z]+(?:_[a-z]+)+", re.ASCII | re.IGNORECASE)
+
+
+def symbol(value: str) -> bool:
+    return len(value) >= 4 and SYMBOL.fullmatch(value) is not None
+
+
 def identifiers(text: str) -> set[str]:
     return {
         match[0].casefold()
         for match in TOKENS.finditer(text)
-        if match["label"] is not None and any(char.isdigit() for char in match[0])
+        if match["label"] is not None
+        and (symbol(match[0]) or any(char.isdigit() for char in match[0]))
     }
 
 
 def family(label: str) -> str:
+    if symbol(label):
+        # A value on another symbol's line cannot support this one.
+        return "_"
     return re.sub(r"\d+", "#", label)
 
 
@@ -173,7 +186,9 @@ def entries(body: str) -> Iterator[tuple[int, int]]:
         # A PDF may discard even the column separators between "P1: 15 min"
         # and "P2: 30 min". Require an explicit label before splitting there.
         for token in TOKENS.finditer(body, start, end):
-            if not token["label"] or not any(c.isdigit() for c in token[0]):
+            if not token["label"] or not (
+                symbol(token[0]) or any(c.isdigit() for c in token[0])
+            ):
                 continue
             if body[token.end() : end].lstrip().startswith((":", "=")):
                 before = body[start : token.start()]
@@ -207,7 +222,7 @@ def required_labels(
         if (
             len(peers) > 1
             or not wanted.issubset(references)
-            or any(len(code) < 4 for code in wanted)
+            or any(len(code) < 4 or symbol(code) for code in wanted)
         ):
             labels.update(stated or wanted)
     if not labels and ambiguous(present):
@@ -244,6 +259,16 @@ def supported(
             continue
         direct = identifiers(entry)
         local = direct or heading
+        # A requested symbol heading may qualify a row such as "P1: 15 min".
+        # Never bind it to a row naming a different symbol.
+        if (
+            direct
+            and len(heading) == 1
+            and heading <= labels
+            and all(symbol(key) and key in references for key in heading)
+            and not any(symbol(key) for key in direct)
+        ):
+            local = direct | heading
         # Only the immediately preceding short, value-free heading may
         # supply a missing row label. Two competing labels are ambiguous.
         heading = direct if len(entry) <= 96 and not any(amounts(entry)) else set()

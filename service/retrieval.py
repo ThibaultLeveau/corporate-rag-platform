@@ -420,7 +420,9 @@ def requested_references(db: Session, question: str) -> list[str]:
         return [code]
     # Embedded short words and number-first terms such as 24h and 2026Q1
     # are still ranking hints in natural language questions.
-    if not any(ch.isdigit() for ch in question) or not re.search(r"[-_/]", question):
+    if "_" not in question and (
+        not any(ch.isdigit() for ch in question) or not re.search(r"[-/]", question)
+    ):
         return []
     return list(
         db.scalars(

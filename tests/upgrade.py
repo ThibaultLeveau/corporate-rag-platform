@@ -81,6 +81,58 @@ def check_reader_upgrade(
     command.upgrade(config, revision)
 
 
+def check_symbol_upgrade(config: Config) -> None:
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    with engine.begin() as conn:
+        original = conn.execute(
+            text("""SELECT d.id AS doc,p.id AS passage,d.title,p.section,p.embedding::text AS vector
+                FROM documents d JOIN passages p ON (p.org_id,p.document_id)=(d.org_id,d.id)
+                LIMIT 1""")
+        ).one()
+        params = {"doc": original.doc, "passage": original.passage}
+        conn.execute(
+            text("UPDATE documents SET title='Atlas VDD_IO' WHERE id=:doc"), params
+        )
+        conn.execute(
+            text("UPDATE passages SET section='PDK_3.4 - DATA_BUS' WHERE id=:passage"),
+            params,
+        )
+    query = text("""SELECT 'vdd_io'=ANY(d.title_ids) AS title_match,
+                'data_bus'=ANY(p.identifiers) AS section_match,
+                'pdk_3.4'=ANY(p.identifiers) AS numeric_match, p.embedding::text AS vector
+            FROM documents d JOIN passages p ON (p.org_id,p.document_id)=(d.org_id,d.id)
+            WHERE d.id=:doc AND p.id=:passage""")
+    with engine.connect() as conn:
+        assert conn.execute(query, params).one() == (
+            False,
+            False,
+            True,
+            original.vector,
+        )
+    command.upgrade(config, "0091")
+    with engine.connect() as conn:
+        assert conn.execute(query, params).one() == (True, True, True, original.vector)
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 200
+    command.downgrade(config, "0090")
+    with engine.begin() as conn:
+        assert conn.execute(query, params).one() == (
+            False,
+            False,
+            True,
+            original.vector,
+        )
+        conn.execute(
+            text("UPDATE documents SET title=:title WHERE id=:doc"),
+            {**params, "title": original.title},
+        )
+        conn.execute(
+            text("UPDATE passages SET section=:section WHERE id=:passage"),
+            {**params, "section": original.section},
+        )
+
+
 def check_import_bounds(config: Config, org: UUID, user: UUID) -> None:
     command.upgrade(config, "0089")
     params = {"org": org, "user": user, "batch": uuid4()}
@@ -98,6 +150,7 @@ def check_import_bounds(config: Config, org: UUID, user: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0090")
+    check_symbol_upgrade(config)
     with engine.connect() as conn:
         assert conn.scalar(
             text(
