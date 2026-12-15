@@ -83,6 +83,14 @@ test("Paste an image first, retry a lost response and publish only a described i
     await button(t.documents).click();
     if (mobile) await button(t.browseFolders).click();
   }
+  expect(
+    (
+      await request.put(org + "/import-limits", {
+        data: { file_mib: 1 },
+        headers: { "X-CSRF-Token": owner.csrf },
+      })
+    ).ok(),
+  ).toBe(true);
   await page.goto("/");
   await label(t.email).fill("lea@" + domain);
   await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
@@ -96,6 +104,9 @@ test("Paste an image first, retry a lost response and publish only a described i
   const insert = button(t.articleInsert);
   await paste();
   await expect(description).toBeFocused();
+  await expect(page.locator("#article-image-limit")).toContainText(
+    "1 " + t.mib,
+  );
   await expect(insert).toBeDisabled();
   await description.fill("   ");
   await expect(insert).toBeDisabled();
@@ -103,14 +114,37 @@ test("Paste an image first, retry a lost response and publish only a described i
   await expect(body).toBeFocused();
   await expect(body).toHaveText("");
   expect((await (await page.request.get(drafts)).json()).total).toBe(0);
-  await paste();
-  await description.fill("]");
+  let release!: () => void;
+  const waiting = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route(
+    org + "/ingestion/capabilities",
+    async (route) => {
+      await waiting;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await paste();
+    await description.fill("]");
+    await expect(page.locator("#article-image-limit")).toHaveText(t.loading);
+    await expect(insert).toBeDisabled();
+    await description.press("Enter");
+    await expect(description).toHaveValue("]");
+    expect((await (await page.request.get(drafts)).json()).total).toBe(0);
+  } finally {
+    release();
+  }
+  await expect(insert).toBeEnabled();
   await insert.press("Enter");
   await expect(dialog.getByRole("alert")).toHaveText(t.articleImageInvalid);
   expect((await (await page.request.get(drafts)).json()).total).toBe(0);
   await page.keyboard.press("Escape");
   await paste();
   await description.fill(alt);
+  await expect(insert).toBeEnabled();
   await insert.focus();
   await expect(insert).toBeInViewport({ ratio: 1 });
   expect(
@@ -125,7 +159,18 @@ test("Paste an image first, retry a lost response and publish only a described i
   await page.route(
     "**/article-drafts/*/images",
     async (route) => {
-      imageKey = route.request().headers()["idempotency-key"] ?? "";
+      const request = route.request();
+      expect(request.headers()["content-type"]).toMatch(
+        /^multipart\/form-data; boundary=/,
+      );
+      expect(request.url()).not.toContain("?");
+      const binary = request.postDataBuffer();
+      expect(binary?.includes('name="content"; filename="blob"')).toBe(true);
+      expect(
+        binary?.includes(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
+      ).toBe(true);
+      expect(binary?.includes(alt)).toBe(true);
+      imageKey = request.headers()["idempotency-key"] ?? "";
       const response = await route.fetch();
       expect(response.status()).toBe(201);
       await route.abort();

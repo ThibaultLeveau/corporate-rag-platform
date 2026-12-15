@@ -34,7 +34,8 @@ import {
 } from "lucide-react";
 import { useText } from "./i18n";
 import { ArticleContents, type Layout } from "./article-contents";
-import { Actions, Modal, Feedback } from "./shared";
+import { useEditorLimit } from "./editor-form";
+import { Actions, Modal, Feedback, Loading } from "./shared";
 import { useWork, useRequestKey, Failure, type Model } from "./client";
 import { ArticleTarget } from "./article-target";
 import {
@@ -281,20 +282,26 @@ function Tools({
   clear: () => void;
   saving?: boolean;
 }) {
-  const { t, fileSize } = useText();
+  const { t, fileSize, number } = useText();
   const [description, describe] = useState("");
   const altField = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (picture) altField.current?.focus();
   }, [picture]);
-  const [fileName, chooseFile] = useState("");
+  const [selected, chooseFile] = useState<File>();
   const [picked, show] = useState<"image" | "link" | "internal">();
   const tool = picture ? "image" : picked;
+  const limit = useEditorLimit(
+    orgId,
+    2,
+    picture?.file ?? selected,
+    tool === "image",
+  );
   const work = useWork();
   const recover = useRequestKey();
   const close = () => {
     show(undefined);
-    chooseFile("");
+    chooseFile(undefined);
     clear();
     describe("");
     work.clear();
@@ -464,6 +471,7 @@ function Tools({
                 ))}
               </div>
             )}
+          {tool === "image" && limit.error && <Loading state={limit} />}
           {tool === "internal" ? (
             <ReferencePicker
               orgId={orgId}
@@ -498,6 +506,7 @@ function Tools({
                         .run();
                     }
                   } else {
+                    if (!limit.allowed || saving) return;
                     await insertImage(e, imageTarget, data, recover, picture);
                   }
                   close();
@@ -531,11 +540,12 @@ function Tools({
                   ) : (
                     <label>
                       <span className="articlePick">
-                        <ImagePlus size={16} /> {fileName || t.articlePicture}
+                        <ImagePlus size={16} />{" "}
+                        {selected?.name || t.articlePicture}
                         <input
                           type="file"
                           onChange={(event) =>
-                            chooseFile(event.target.files?.[0]?.name ?? "")
+                            chooseFile(event.target.files?.[0])
                           }
                           name="image"
                           aria-label={t.articlePicture}
@@ -544,10 +554,20 @@ function Tools({
                           accept=".png,.jpeg,.jpg,.webp"
                         />
                       </span>
-                      <small id="article-image-limit">
-                        {t.articleImageHelp}
-                      </small>
                     </label>
+                  )}
+                  <small id="article-image-limit">
+                    {limit.value
+                      ? t.articleImageHelp.replace(
+                          "{size}",
+                          number(limit.value),
+                        )
+                      : !limit.error && t.loading}
+                  </small>
+                  {limit.oversized && (
+                    <p className="error" role="alert">
+                      {t.file_limit}
+                    </p>
                   )}
                   <label>
                     {t.articleAlt}
@@ -570,7 +590,11 @@ function Tools({
                         }
                       }}
                       aria-label={t.articleAlt}
-                      aria-describedby="article-alt-help"
+                      aria-describedby={
+                        picture
+                          ? "article-image-limit article-alt-help"
+                          : "article-alt-help"
+                      }
                       required
                       maxLength={160}
                     />
@@ -584,7 +608,7 @@ function Tools({
                 close={close}
                 disabled={
                   tool === "image" &&
-                  (!description.trim() || (!picture && !fileName) || saving)
+                  (!description.trim() || !limit.allowed || saving)
                 }
               >
                 {t.articleInsert}

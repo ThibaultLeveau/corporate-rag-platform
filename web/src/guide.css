@@ -203,6 +203,12 @@
   text-align: left;
   table-layout: fixed;
 }
+.guideInputs caption {
+  padding: 0 0 12px;
+  color: var(--muted);
+  text-align: left;
+  line-height: 1.5;
+}
 .guideInputs td,
 .guideInputs th {
   border-bottom: 1px solid var(--line);

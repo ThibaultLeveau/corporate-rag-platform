@@ -1,8 +1,9 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Download, FileText } from "lucide-react";
 import { api, read, useWork, Failure, type Model, type Org } from "./client";
-import { payload, maximumSize } from "./import-files";
-import { Actions, Feedback, Form, Modal, type Close } from "./shared";
+import { checksum, maximumSize } from "./import-files";
+import { editorForm, useEditorLimit } from "./editor-form";
+import { Actions, Feedback, Form, Loading, Modal, type Close } from "./shared";
 import { useText } from "./i18n";
 
 export function MarkdownImport({
@@ -21,8 +22,9 @@ export function MarkdownImport({
   open: (draft: Model["ArticleDraft"]) => void;
   close: Close;
 }) {
-  const { t } = useText();
+  const { t, number } = useText();
   const [file, select] = useState<File>();
+  const limit = useEditorLimit(org.id, 8, file);
   const [title, rename] = useState("");
   const key = useRef<string | undefined>(undefined);
   const work = useWork();
@@ -49,27 +51,30 @@ export function MarkdownImport({
     }
   }
   async function submit() {
-    if (!file || !title.trim()) return;
+    if (!file || !limit.allowed || !title.trim()) return;
     key.current ??= crypto.randomUUID();
-    const body: Model["MarkdownUpload"] = {
-      ...destination,
-      title: title.trim(),
-      format: "md",
-      ...(await payload(file)),
-    };
+    const sha256 = await checksum(await file.arrayBuffer());
     const result = await read(
       api.POST("/api/v1/organizations/{org_id}/article-drafts/markdown", {
         params: {
           path: { org_id: org.id },
           header: { "Idempotency-Key": key.current },
         },
-        body,
+        body: {
+          ...destination,
+          title: title.trim(),
+          format: "md",
+          content: file,
+          sha256,
+        },
+        bodySerializer: editorForm,
       }),
     );
     open(result);
   }
   return (
     <Modal title={t.markdownImport} close={close} busy={work.busy}>
+      {limit.error && <Loading state={limit} />}
       <Form submit={() => void work.run(submit)}>
         <p className="draftAddress">{address}</p>
         <label>
@@ -86,7 +91,11 @@ export function MarkdownImport({
               onChange={(event) => choose(event.target.files?.[0])}
             />
           </span>
-          <small id="markdown-help">{t.markdownHelp}</small>
+          <small id="markdown-help">
+            {limit.value
+              ? t.markdownHelp.replace("{size}", number(limit.value))
+              : !limit.error && t.loading}
+          </small>
         </label>
         <label>
           {t.draftTitle}
@@ -102,11 +111,16 @@ export function MarkdownImport({
             }}
           />
         </label>
+        {limit.oversized && (
+          <p className="error" role="alert">
+            {t.file_limit}
+          </p>
+        )}
         <Feedback work={work} />
         <Actions
           close={close}
           busy={work.busy}
-          disabled={!file || !title.trim()}
+          disabled={!limit.allowed || !title.trim()}
         >
           {t.markdownStart}
         </Actions>

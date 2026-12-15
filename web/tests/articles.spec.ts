@@ -211,6 +211,7 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
     .locator('input[type="file"]')
     .setInputFiles(process.env.FILES_DIR + "/notice.png");
   await label(t.articleAlt).fill(alt);
+  await expect(button(t.articleInsert)).toBeEnabled();
   await button(t.articleInsert).focus();
   await capture("article-image");
   await page.keyboard.press("Enter");
@@ -227,9 +228,11 @@ test("Private writing, autosave recovery, rich Markdown and an authorized articl
   const imageURL = await image.getAttribute("src");
   expect(imageURL).toContain("/article-drafts/");
   expect((await request.get(imageURL ?? "")).status()).toBe(404);
-  const listing = await (
-    await page.request.get(org + "/article-drafts")
-  ).json();
+  // The earlier editor checks can outlive an idle HTTP connection.
+  // Retry only this read on a reset, never the upload or an HTTP error.
+  const listResponse = await page.request.get(collection, { maxRetries: 1 });
+  expect(listResponse.status()).toBe(200);
+  const listing = await listResponse.json();
   const url = org + "/article-drafts/" + listing.items[0].id;
   expect((await request.get(url)).status()).toBe(404);
   await button(t.articleMarkdown).click();

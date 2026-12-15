@@ -54,6 +54,18 @@ test("Recover one private Markdown import after a lost response and export the e
     })
   ).json();
   const drafts = "/api/v1/organizations/" + owner.selected + "/article-drafts";
+  const limits = "/api/v1/organizations/" + owner.selected + "/import-limits";
+  const setLimit = async (mib: number) => {
+    expect(
+      (
+        await request.put(limits, {
+          data: { file_mib: mib },
+          headers: { "X-CSRF-Token": owner.csrf },
+        })
+      ).ok(),
+    ).toBe(true);
+  };
+  await setLimit(1);
   await page.goto("/");
   await label(t.email).fill("lea@" + domain);
   await label(t.password).fill(process.env.TEST_PASSWORD ?? "");
@@ -66,9 +78,21 @@ test("Recover one private Markdown import after a lost response and export the e
   await label(t.audience).selectOption({ label: t.team + " · API" });
   await button(t.markdownImport).press("Enter");
   await expect(file).toBeFocused();
+  await expect(page.locator("#markdown-help")).toContainText("1 " + t.mib);
+  let submissions = 0;
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/article-drafts/markdown"))
+      submissions++;
+  });
+  await upload("a".repeat(1024 ** 2 + 1));
+  await expect(dialog.getByRole("alert")).toHaveText(t.file_limit);
+  await expect(button(t.markdownStart)).toBeDisabled();
+  expect(submissions).toBe(0);
+  await setLimit(8);
   await page.keyboard.press("Escape");
   await expect(button(t.markdownImport)).toBeFocused();
   await button(t.markdownImport).press("Enter");
+  await expect(page.locator("#markdown-help")).toContainText("8 " + t.mib);
   await upload("![Image](https://invalid.example/photo.png)");
   await button(t.markdownStart).press("Enter");
   await expect(dialog.getByRole("alert")).toHaveText(t.unsafe_article);
@@ -80,7 +104,16 @@ test("Recover one private Markdown import after a lost response and export the e
   await capture("article-import");
   let previous = "";
   await page.route(drafts + "/markdown", async (route) => {
-    const key = route.request().headers()["idempotency-key"];
+    const request = route.request();
+    expect(request.headers()["content-type"]).toMatch(
+      /^multipart\/form-data; boundary=/,
+    );
+    expect(request.url()).not.toContain("?");
+    const binary = request.postDataBuffer();
+    expect(binary?.includes('name="content"; filename="blob"')).toBe(true);
+    expect(binary?.includes(title + ".md")).toBe(false);
+    expect(binary?.includes(text)).toBe(true);
+    const key = request.headers()["idempotency-key"];
     if (!key) throw new Error("Missing operation key");
     if (!previous) {
       previous = key;

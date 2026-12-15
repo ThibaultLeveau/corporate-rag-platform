@@ -135,6 +135,30 @@ for (let start = 0; start < operations.length; start += groupSize) {
           }
         }
       } else await expect(tracking).toHaveCount(0);
+      if (op.id === "upload_illustration" || op.id === "import_markdown") {
+        const inputs = page.locator("article .guideInputs");
+        await expect(inputs.locator("caption")).toContainText(
+          "multipart/form-data",
+        );
+        await expect(inputs.locator('[data-field="content"]')).toHaveCount(2);
+        await expect(
+          inputs.locator('[data-field="content"]').first(),
+        ).toContainText("binary");
+        await expect(
+          inputs.locator('[data-field="content"]').last(),
+        ).toContainText("byte");
+        if (process.env.CAPTURE_GUIDES && op.id === "upload_illustration") {
+          await page.evaluate(() => document.fonts.ready);
+          await page
+            .locator("article #parameters")
+            .evaluate((el) => el.scrollIntoView({ block: "start" }));
+          await page.screenshot({
+            path:
+              "../docs/validation/editor-form-" + info.project.name + ".png",
+            animations: "disabled",
+          });
+        }
+      }
       await expect(page.locator("article [data-field]")).toHaveCount(
         op.inputs.length,
       );
