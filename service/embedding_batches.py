@@ -132,7 +132,14 @@ class BatchRun:
         )
         self.progress.completed += len(batch)
         self.progress.input_bytes += sum(len(s.encode()) for s in batch)
-        if self.progress.tokens is not None:
+        if self.space.provider is not None or self.space.model != embeddings.LOCAL:
+            if not isinstance(vectors, embeddings.ReportedVectors):
+                self.progress.tokens = None
+            elif self.progress.completed == len(batch):
+                self.progress.tokens = vectors.tokens
+            elif self.progress.tokens is not None:
+                self.progress.tokens += vectors.tokens
+        elif self.progress.tokens is not None:
             self.progress.tokens += sum(
                 len(windows.tokenizer().encode(s).ids) for s in batch
             )

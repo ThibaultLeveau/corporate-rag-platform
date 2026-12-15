@@ -84,6 +84,23 @@ def check_reader_upgrade(
 def check_archive_actions(config: Config, org: UUID, user: UUID) -> None:
     command.upgrade(config, "0086")
     command.upgrade(config, "0087")
+    command.upgrade(config, "0088")
+    with engine.begin() as conn:
+        assert conn.scalar(
+            text("""SELECT bool_and(
+            processing_id IS NULL AND wait_ms IS NULL AND peak_rss_bytes IS NULL
+        ) FROM versions""")
+        )
+    for assignment in (
+        "peak_rss_bytes=0",
+        "wait_ms=1",
+        "wait_ms=-1,processing_id=gen_random_uuid()",
+    ):
+        with pytest.raises(DBAPIError), engine.begin() as conn:
+            conn.execute(text("UPDATE versions SET " + assignment))
+    command.downgrade(config, "0087")
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT count(*) FROM versions"))
     request = {"org": org, "user": user, "key": uuid4()}
     with engine.begin() as conn:
         conn.execute(

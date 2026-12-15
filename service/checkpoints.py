@@ -18,6 +18,7 @@ class Job(BaseModel):
     doc: UUID
     number: int
     lease: UUID
+    processing_id: UUID
     format: str
     storage: UUID
     author: UUID

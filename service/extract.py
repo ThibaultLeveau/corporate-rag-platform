@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import os
 import resource
 import sys
 from collections.abc import Iterator
@@ -37,6 +38,20 @@ from service.scans import (
     read_frame,
 )
 from service.segments import Row, bounded, cells
+
+
+def peak_rss_bytes() -> int:
+    child = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    if sys.platform == "darwin":
+        return max(child, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    if sys.platform == "linux":
+        # getrusage(SELF) may include the worker's resident set between
+        # fork and exec. VmHWM belongs to this process image alone.
+        with Path("/proc/self/status").open("rb") as status:
+            for line in status:
+                if line.startswith(b"VmHWM:"):
+                    return max(int(line.split()[1]), child) * 1024
+    return 0
 
 
 def delimited(text: str, fmt: str) -> Iterator[Row]:
@@ -410,3 +425,11 @@ if __name__ == "__main__":
                 else "invalid_file"
             )
         )
+    finally:
+        if os.environ.get("REPORT_RSS") == "1":
+            try:
+                size = peak_rss_bytes()
+            except (OSError, ValueError, IndexError):
+                size = 0
+            sys.stdout.flush()
+            sys.stdout.buffer.write(b"\x1e" + str(size).encode("ascii"))

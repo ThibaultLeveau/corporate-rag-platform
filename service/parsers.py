@@ -3,6 +3,9 @@
 import json
 import subprocess
 import sys
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 from pydantic import TypeAdapter
@@ -10,6 +13,27 @@ from pydantic import TypeAdapter
 from service import originals
 from service.blocks import MAIL_FORMATS, PAGED_FORMATS, WORD_IMAGES, CaptureSettings
 from service.errors import Problem
+
+_observer: ContextVar[Callable[[int], None] | None] = ContextVar(
+    "parser_peak", default=None
+)
+
+
+@contextmanager
+def observe_peak(receive: Callable[[int], None]) -> Iterator[None]:
+    high = 0
+
+    def update(size: int) -> None:
+        nonlocal high
+        if size > high:
+            receive(size)
+            high = size
+
+    token = _observer.set(update)
+    try:
+        yield
+    finally:
+        _observer.reset(token)
 
 
 def run[T](
@@ -23,6 +47,10 @@ def run[T](
     timed_ocr = (
         fmt in PAGED_FORMATS and (fmt not in WORD_IMAGES or policy.enabled)
     ) or (fmt in MAIL_FORMATS and policy.enabled)
+    observer = _observer.get()
+    env = {"PYTHONDONTWRITEBYTECODE": "1"}
+    if observer:
+        env["REPORT_RSS"] = "1"
     try:
         with originals.input_stream(raw) as stream:
             proc = subprocess.run(
@@ -38,11 +66,20 @@ def run[T](
                 input=raw if isinstance(raw, bytes) else None,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
-                env={"PYTHONDONTWRITEBYTECODE": "1"},
+                env=env,
                 timeout=55 if timed_ocr else 12,
                 check=True,
             )
-        result = json.loads(proc.stdout)
+        output = proc.stdout
+        if observer:
+            # JSON cannot contain a literal ASCII record separator. Never
+            # capture parser stderr or an inherited worker-wide high water mark.
+            body, separator, metric = output.rpartition(b"\x1e")
+            if separator:
+                output = body
+                if 0 < len(metric) <= 13 and metric.isdigit():
+                    observer(int(metric))
+        result = json.loads(output)
         if isinstance(result, str):
             raise Problem(result, 422)
         return result_type.validate_python(result, strict=True)

@@ -2987,6 +2987,18 @@
             "title": "Number",
             "type": "integer"
           },
+          "peak_rss_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum observed parser or OCR process RSS for this version.",
+            "title": "Peak Rss Bytes"
+          },
           "phase": {
             "anyOf": [
               {
@@ -3003,6 +3015,19 @@
               }
             ],
             "title": "Phase"
+          },
+          "processing_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last attempt's log identifier. Confers no access.",
+            "title": "Processing Id"
           },
           "published": {
             "anyOf": [
@@ -3092,6 +3117,18 @@
             "title": "Title",
             "type": "string"
           },
+          "wait_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Time from eligibility to the most recent claim, excluding backoff.",
+            "title": "Wait Ms"
+          },
           "window_count": {
             "anyOf": [
               {
@@ -3127,6 +3164,9 @@
           "format",
           "error",
           "runs",
+          "processing_id",
+          "wait_ms",
+          "peak_rss_bytes",
           "timings_ms",
           "quality",
           "window_count",
@@ -4295,6 +4335,215 @@
           "value"
         ],
         "title": "FormField",
+        "type": "object"
+      },
+      "FormatMetrics": {
+        "description": "Latest matching versions before pagination. Unknown measurements stay null.",
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "svg",
+                  "drawio",
+                  "vsdx",
+                  "pdf",
+                  "docx",
+                  "doc",
+                  "pages",
+                  "xlsx",
+                  "xlsb",
+                  "numbers",
+                  "xls",
+                  "pptx",
+                  "ppt",
+                  "key",
+                  "odt",
+                  "ods",
+                  "odp",
+                  "md",
+                  "txt",
+                  "csv",
+                  "tsv",
+                  "html",
+                  "htm",
+                  "eml",
+                  "msg",
+                  "mbox",
+                  "epub",
+                  "xhtml",
+                  "rtf",
+                  "xml",
+                  "dita",
+                  "ditamap",
+                  "json",
+                  "jsonl",
+                  "yaml",
+                  "yml",
+                  "toml",
+                  "ini",
+                  "log",
+                  "py",
+                  "js",
+                  "ts",
+                  "tsx",
+                  "jsx",
+                  "sql",
+                  "java",
+                  "sh",
+                  "css",
+                  "go",
+                  "rs",
+                  "c",
+                  "cpp",
+                  "h",
+                  "cs",
+                  "php",
+                  "rb",
+                  "tex",
+                  "latex",
+                  "rst",
+                  "adoc",
+                  "asciidoc",
+                  "png",
+                  "jpg",
+                  "jpeg",
+                  "webp",
+                  "tif",
+                  "tiff",
+                  "bmp",
+                  "gif",
+                  "heic",
+                  "heif"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "article",
+                "type": "string"
+              }
+            ],
+            "title": "Format"
+          },
+          "input_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Bytes"
+          },
+          "measured_waits": {
+            "title": "Measured Waits",
+            "type": "integer"
+          },
+          "passages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passages"
+          },
+          "peak_rss_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Largest observed single reader or OCR child peak.",
+            "title": "Peak Rss Bytes"
+          },
+          "processing_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Recorded stage durations, excluding human review.",
+            "title": "Processing Ms"
+          },
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs"
+          },
+          "source_bytes": {
+            "title": "Source Bytes",
+            "type": "integer"
+          },
+          "token_gaps": {
+            "description": "Versions with sent inputs lacking a complete token count.",
+            "title": "Token Gaps",
+            "type": "integer"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Input tokens of completed new embedding batches. Null if incomplete.",
+            "title": "Tokens"
+          },
+          "versions": {
+            "title": "Versions",
+            "type": "integer"
+          },
+          "wait_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sum of known last-claim delays since eligibility.",
+            "title": "Wait Ms"
+          }
+        },
+        "required": [
+          "format",
+          "versions",
+          "failed",
+          "source_bytes",
+          "runs",
+          "measured_waits",
+          "wait_ms",
+          "processing_ms",
+          "peak_rss_bytes",
+          "passages",
+          "input_bytes",
+          "tokens",
+          "token_gaps"
+        ],
+        "title": "FormatMetrics",
         "type": "object"
       },
       "FormatRule": {
@@ -7931,6 +8180,13 @@
       },
       "Queue": {
         "properties": {
+          "by_format": {
+            "items": {
+              "$ref": "#/components/schemas/FormatMetrics"
+            },
+            "title": "By Format",
+            "type": "array"
+          },
           "delayed": {
             "title": "Delayed",
             "type": "integer"
@@ -7964,6 +8220,7 @@
           }
         },
         "required": [
+          "by_format",
           "total",
           "processing",
           "review",
