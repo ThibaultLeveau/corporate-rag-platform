@@ -84,6 +84,14 @@ def check_reader_upgrade(
 def check_archive_actions(config: Config, org: UUID, user: UUID) -> None:
     command.upgrade(config, "0086")
     command.upgrade(config, "0087")
+    inventory = text("""SELECT d.org_id,d.id,d.published,d.latest,v.number,
+      v.storage,v.sha256,v.profile,v.state,p.id AS passage,p.position
+      FROM documents d JOIN versions v ON (d.org_id,d.id)=(v.org_id,v.document_id)
+      LEFT JOIN passages p ON (p.org_id,p.document_id,p.version)=(v.org_id,v.document_id,v.number)
+      ORDER BY d.org_id,d.id,v.number,p.position,p.id""")
+    with engine.connect() as conn:
+        before = conn.execute(inventory).all()
+        assert before
     command.upgrade(config, "0088")
     with engine.begin() as conn:
         assert conn.scalar(
@@ -100,7 +108,8 @@ def check_archive_actions(config: Config, org: UUID, user: UUID) -> None:
             conn.execute(text("UPDATE versions SET " + assignment))
     command.downgrade(config, "0087")
     with engine.connect() as conn:
-        assert conn.scalar(text("SELECT count(*) FROM versions"))
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0087"
+        assert conn.execute(inventory).all() == before
     request = {"org": org, "user": user, "key": uuid4()}
     with engine.begin() as conn:
         conn.execute(
@@ -2093,8 +2102,22 @@ def upgrade_originals(org: UUID) -> None:
     print("0004 originals, queued bytes, superseded jobs and rollback verified.")
 
 
+def verify_target() -> None:
+    assert os.environ["DB_HOST"] == "127.0.0.1"
+    if os.environ["DB_PORT"] == "55484":
+        assert os.environ["BASE_URL"] == "http://127.0.0.1:18521"
+        assert os.environ["ENVIRONMENT"] == "local"
+        with engine.connect() as conn:
+            identifier = conn.scalar(
+                text("SELECT system_identifier FROM pg_control_system()")
+            )
+            assert identifier and str(identifier) == os.environ["INCIDENT_DB_SYSTEM_ID"]
+        return
+    assert os.environ["DB_PORT"] == "55483"
+
+
 def upgrade() -> None:
-    assert os.environ["DB_HOST"] == "127.0.0.1" and os.environ["DB_PORT"] == "55483"
+    verify_target()
     org = uuid4()
     key = secrets.token_urlsafe(24)
     nonce = secrets.token_bytes(12)
