@@ -856,6 +856,14 @@ Sur un hôte Linux isolé avec Docker Compose, Make et OpenSSL, suivre le README
 
 `make up` construit l’image, attend PostgreSQL, applique Alembic et vérifie /api/v1/health. 0001 active vector, 0002 crée les comptes et les accès, 0003 installe la bibliothèque, l’index et les conversations, 0004 ajoute les connexions et la réindexation par organisation. Le retour à 0003 est bloqué si une connexion supplémentaire, une sélection dédiée ou un travail existe. Sur une installation existante, sauvegarder avant cette migration additive et vérifier que les deux services utilisent la même révision. Vérifier `docker compose exec app alembic current`. En cas de retour arrière sur une base peuplée, restaurer la sauvegarde et l’image précédente dans un projet distinct. Sur la base jetable uniquement, `alembic downgrade 0001` détruit toutes les données d’administration. `alembic downgrade base` retire aussi vector sans cascade.
 
+**Démonstration Boucle d’Ouest.** Depuis la racine du dépôt, sur la configuration Compose de l’instance, montez demo en lecture seule avec la commande ci-dessous. Remplacez ORG_ID par l’UUID d’une organisation dédiée dont le responsable actif est seul membre. Saisissez son adresse au terminal. La simulation annule la transaction. Sur une structure existante, sauvegardez d’abord la base et les fichiers ensemble. Pour remplacer les documents et l’arbre initiaux, ajoutez --replace-initial à la simulation. Vérifiez le décompte puis ajoutez --apply pour valider. Les traitements utilisent les embeddings configurés, potentiellement facturés.
+
+Après la première installation, rejouez avec --apply seul. Attendez 94 publications prêtes. Au bout de vingt minutes ou en cas d’échec, contrôlez les diagnostics des versions avant de relancer. Une édition divergente bloque le rejeu. Pour revenir à l’état antérieur, suivez la restauration de la paire sauvegardée sur une instance isolée.
+
+```sh
+docker compose run --rm --no-deps -v "$PWD/demo:/app/demo:ro" app python -m demo.import_corpus --org "$ORG_ID"
+```
+
 <!-- backup -->
 ## Sauvegarde et restauration
 
