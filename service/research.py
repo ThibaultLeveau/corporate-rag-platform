@@ -202,18 +202,7 @@ class Investigator:
                         "question": mission.question,
                         "expected": mission.expected,
                         "prerequisites": prerequisites,
-                        "passages": [
-                            {
-                                "source": i,
-                                "text": part.body,
-                                "references": part.matches,
-                                "section": part.source.section,
-                                "public": part.source.public.model_dump()
-                                if part.source.public
-                                else None,
-                            }
-                            for i, part in enumerate(extracts, 1)
-                        ],
+                        "passages": evidence.passages(extracts),
                     },
                     assistant.Response,
                     900,

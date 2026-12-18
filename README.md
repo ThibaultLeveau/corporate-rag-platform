@@ -70,12 +70,12 @@ In **Assistant**, Auto chooses a mode with a small model from the approved provi
 
 | Cas / Case | Mode | Couverture / Coverage | Citations | ms | USD |
 | --- | --- | --- | --- | ---: | ---: |
-| Direct | Fast | 1/1 | 1/1 | 32.2 | 0.000283 |
-| Direct | Deep Think | 1/1 | 1/1 | 132.7 | 0.000686 |
-| Comparaison / Comparison | Fast | 0/2 | — | 41.2 | 0.000346 |
-| Comparaison / Comparison | Deep Think | 2/2 | 2/2 | 167.8 | 0.000974 |
-| Sans preuve / No evidence | Fast | Abstention | — | 39.9 | <0.000001 |
-| Sans preuve / No evidence | Deep Think | Abstention | — | 180.5 | 0.000714 |
+| Direct | Fast | 1/1 | 1/1 | 30.8 | 0.000283 |
+| Direct | Deep Think | 1/1 | 1/1 | 125.7 | 0.000858 |
+| Comparaison / Comparison | Fast | 0/2 | — | 30.4 | 0.000346 |
+| Comparaison / Comparison | Deep Think | 2/2 | 2/2 | 160.7 | 0.001216 |
+| Sans preuve / No evidence | Fast | Abstention | — | 22.3 | <0.000001 |
+| Sans preuve / No evidence | Deep Think | Abstention | — | 187.0 | 0.000860 |
 
 `tests/test_reference_search.py` · Avant et après 0092 / Before and after 0092 · Recall@5 lexical 83.3 %, hybride / hybrid 100 %, 4 citations, 9 refus / denials, 4 abstentions.
 

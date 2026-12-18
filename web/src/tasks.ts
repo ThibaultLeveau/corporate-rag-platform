@@ -85,7 +85,7 @@ export const fr: Task[] = [
     caption:
       "Deux agents vérifient les délais P1 et P2 dans le périmètre choisi.",
     result:
-      "La ligne se met à jour et revient repliée après rechargement. Ouvrez [1] pour vérifier le délai P1. Une recommandation publique renvoie au site de l’éditeur. Les règles internes priment.",
+      "La ligne se met à jour et revient repliée après rechargement. Ouvrez [1] pour vérifier le délai P1. Pour chaque délai cité, vérifiez la publication et sa version. Une recommandation publique renvoie au site de l’éditeur. Les règles internes priment.",
     fix: "Si le journal indique une reprise, laissez la recherche continuer sans renvoyer la question. Si un délai reste à vérifier, précisez la procédure ou la version recherchée. Une source publique indisponible est signalée. Si Auto ne peut pas choisir, le chat utilise Fast.",
   },
   {
@@ -2897,7 +2897,7 @@ export const en: Task[] = [
       "Click the Deep Think line or press Enter. Review the plan, each agent’s attempts and sources. Cancel research stops an ongoing search.",
     caption: "Two agents check P1 and P2 response times in the selected scope.",
     result:
-      "The line updates in place and returns collapsed on reload. Open [1] to check the P1 response time. Public guidance links to the publisher. Internal rules take precedence.",
+      "The line updates in place and returns collapsed on reload. Open [1] to check the P1 response time. Check the publication and version for each cited response time. Public guidance links to the publisher. Internal rules take precedence.",
     fix: "If the log shows a retry, let the search continue without resending the question. If a response time remains open, specify the policy or edition. Unavailable public sources are flagged. If Auto cannot decide, the chat uses Fast.",
   },
   {

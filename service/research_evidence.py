@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from uuid import UUID
 
 from service import assistant, evidence
 from service import schemas as s
@@ -13,6 +14,37 @@ class Extract:
     source: s.ResearchSource
     body: str
     matches: tuple[str, ...] = ()
+
+
+def provenance(source: s.ResearchSource, numbers: dict[UUID, int]) -> dict[str, object]:
+    # Number publications within this call only. Neither mutable titles nor
+    # database keys are evidence. The server resolves the actual links.
+    if source.public:
+        return {"public": source.public.model_dump()}
+    assert source.document_id and source.version
+    return {
+        "public": None,
+        "internal": {
+            "document": numbers.setdefault(source.document_id, len(numbers) + 1),
+            "version": source.version,
+            "page": source.page,
+            "section": source.section,
+            "position": source.position,
+        },
+    }
+
+
+def passages(extracts: list[Extract]) -> list[dict[str, object]]:
+    numbers: dict[UUID, int] = {}
+    return [
+        {
+            "source": i,
+            "text": part.body,
+            "references": part.matches,
+            **provenance(part.source, numbers),
+        }
+        for i, part in enumerate(extracts, 1)
+    ]
 
 
 def excerpt(body: str, query: str, size: int) -> str:
@@ -70,6 +102,7 @@ def merge(state: Checkpoint, items: list[Finding]) -> None:
 
 
 def review_input(state: Checkpoint, question: str) -> dict[str, object]:
+    numbers: dict[UUID, int] = {}
     return {
         "question": question,
         "missions": [
@@ -88,7 +121,7 @@ def review_input(state: Checkpoint, question: str) -> dict[str, object]:
                 "claim": f.text,
                 "quote": f.quote,
                 "context": f.context,
-                "public": f.source.public.model_dump() if f.source.public else None,
+                **provenance(f.source, numbers),
             }
             for i, f in enumerate(state.findings, 1)
         ],
