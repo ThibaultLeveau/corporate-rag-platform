@@ -1,9 +1,11 @@
 import asyncio
+from time import monotonic
 from unittest.mock import patch
 
 import httpx2
 import pytest
 
+from service import generation
 from service.errors import Problem
 from service.generation import Destination, list_models, probe
 
@@ -86,3 +88,57 @@ def test_listing(status: int, content: bytes, expected: str) -> None:
             assert failure.value.code == expected
         else:
             assert asyncio.run(list_models(dest, "private")) == []
+
+
+def test_slow_research_generation() -> None:
+    # Model the transport's read timeout without sleeping for 14s in CI.
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        timeout = request.extensions["timeout"]
+        assert timeout["connect"] == timeout["write"] == 8
+        if timeout["read"] < 14:
+            raise httpx2.ReadTimeout("slow model")
+        assert timeout["read"] <= 25
+        return httpx2.Response(200, json={"ok": True})
+
+    original = httpx2.AsyncClient
+    with patch(
+        "service.generation.httpx2.AsyncClient",
+        lambda **kw: original(transport=httpx2.MockTransport(respond), **kw),
+    ):
+        with pytest.raises(Problem):
+            asyncio.run(generation.request_provider(dest, "fake", {"messages": []}))
+        token = generation.deadline.set(monotonic() + 90)
+        try:
+            with pytest.raises(Problem):
+                asyncio.run(generation.request_provider(dest, "fake", {"input": []}))
+            assert asyncio.run(
+                generation.request_provider(dest, "fake", {"messages": []})
+            ) == {"ok": True}
+        finally:
+            generation.deadline.reset(token)
+
+
+def test_research_generation_deadline() -> None:
+    sent = []
+
+    async def stalled(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request.method)
+        await asyncio.sleep(1)
+        return httpx2.Response(200, json={"ok": True})
+
+    original = httpx2.AsyncClient
+    with patch(
+        "service.generation.httpx2.AsyncClient",
+        lambda **kw: original(transport=httpx2.MockTransport(stalled), **kw),
+    ):
+        for seconds in (-1, 0.1):
+            token = generation.deadline.set(monotonic() + seconds)
+            try:
+                with pytest.raises(Problem) as failure:
+                    asyncio.run(
+                        generation.request_provider(dest, "fake", {"messages": []})
+                    )
+                assert failure.value.code == "provider_failed"
+            finally:
+                generation.deadline.reset(token)
+    assert sent == ["POST"]
