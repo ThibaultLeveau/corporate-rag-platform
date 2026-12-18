@@ -1945,6 +1945,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/research/{run_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Research */
+    get: operations["get_research_api_v1_organizations__org_id__research__run_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/research/{run_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel Research */
+    post: operations["cancel_research_api_v1_organizations__org_id__research__run_id__cancel_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/search": {
     parameters: {
       query?: never;
@@ -2455,6 +2489,13 @@ export interface components {
        * @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied.
        */
       include_subfolders?: boolean;
+      /**
+       * Mode
+       * @description Auto routes direct questions to Fast. Deep Think returns HTTP 202 and a private tracking URL.
+       * @default fast
+       * @enum {string}
+       */
+      mode: "fast" | "deep_think" | "auto";
       /** Question */
       question: string;
       /**
@@ -2531,6 +2572,20 @@ export interface components {
       position: number;
       /** Section */
       section: string | null;
+    };
+    /** Attempt */
+    Attempt: {
+      /** Error */
+      error?: string | null;
+      /** Query */
+      query: string;
+      /** Sources */
+      sources?: components["schemas"]["ResearchSource"][];
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "searching" | "reading" | "done" | "error" | "stopped";
     };
     /** AvailableModels */
     AvailableModels: {
@@ -2894,6 +2949,16 @@ export interface components {
       page: number | null;
       /** Section */
       section: string | null;
+    };
+    /** CheckedClaim */
+    CheckedClaim: {
+      /** Action */
+      action: number;
+      /** Quote */
+      quote: string;
+      source: components["schemas"]["ResearchSource"];
+      /** Text */
+      text: string;
     };
     /** Choice */
     Choice: {
@@ -3362,6 +3427,13 @@ export interface components {
       members: components["schemas"]["Member"][];
       /** Teams */
       teams: components["schemas"]["NodeInfo"][];
+    };
+    /** Disagreement */
+    Disagreement: {
+      /** Left */
+      left: number;
+      /** Right */
+      right: number;
     };
     /** DitaAnchor */
     DitaAnchor: {
@@ -4631,6 +4703,24 @@ export interface components {
        */
       role: "owner" | "admin" | "member";
     };
+    /** Mission */
+    Mission: {
+      /** Depends On */
+      depends_on: number[];
+      /** Expected */
+      expected: string;
+      /**
+       * Priority
+       * @enum {string}
+       */
+      priority: "essential" | "secondary";
+      /** Query */
+      query: string;
+      /** Question */
+      question: string;
+      /** Sources */
+      sources: string;
+    };
     /** ModelSelection */
     ModelSelection: {
       /** Model */
@@ -5067,6 +5157,19 @@ export interface components {
     ProviderName: {
       /** Provider */
       provider: string;
+    };
+    /** PublicSource */
+    PublicSource: {
+      /** Checked */
+      checked: string;
+      /** Edition */
+      edition: string;
+      /** Modified */
+      modified: string | null;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
     };
     /** Publication */
     Publication: {
@@ -5623,6 +5726,143 @@ export interface components {
         | "repetition"
         | "cell_issues"
       )[];
+    };
+    /** ResearchAction */
+    ResearchAction: {
+      /** Attempts */
+      attempts?: components["schemas"]["Attempt"][];
+      /**
+       * Covered
+       * @default false
+       */
+      covered: boolean;
+      mission: components["schemas"]["Mission"];
+      /** Public Topic */
+      public_topic?: string | null;
+    };
+    /** ResearchJournal */
+    ResearchJournal: {
+      /** Actions */
+      actions?: components["schemas"]["ResearchAction"][];
+      /**
+       * Active
+       * @default 0
+       */
+      active: number;
+      /** Assumption */
+      assumption?: string | null;
+      /**
+       * Calls
+       * @default 0
+       */
+      calls: number;
+      /** Clarification */
+      clarification?: string | null;
+      /** Conflicts */
+      conflicts?: components["schemas"]["Disagreement"][];
+      /** Findings */
+      findings?: components["schemas"]["CheckedClaim"][];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Issues */
+      issues?: string[];
+      /**
+       * Passes
+       * @default 0
+       */
+      passes: number;
+      /**
+       * Phase
+       * @default queued
+       * @enum {string}
+       */
+      phase:
+        | "queued"
+        | "planning"
+        | "searching"
+        | "checking"
+        | "retrying"
+        | "completed"
+        | "partial"
+        | "clarification"
+        | "cancelled"
+        | "failed";
+      /**
+       * Reserved Tokens
+       * @default 0
+       */
+      reserved_tokens: number;
+      /**
+       * Retries
+       * @default 0
+       */
+      retries: number;
+    };
+    /**
+     * ResearchRequest
+     * @description Normalized request without the input-only recursive alias.
+     */
+    ResearchRequest: {
+      /** Branch Id */
+      branch_id?: string | null;
+      /** Conversation Id */
+      conversation_id?: string | null;
+      /**
+       * Document Ids
+       * @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.
+       */
+      document_ids?: string[] | null;
+      /** Folder Id */
+      folder_id?: string | null;
+      /**
+       * Include Subfolders
+       * @description Include the selected folder's descendants. Defaults to false when neither spelling is supplied.
+       */
+      include_subfolders?: boolean;
+      /**
+       * Mode
+       * @description Auto routes direct questions to Fast. Deep Think returns HTTP 202 and a private tracking URL.
+       * @default fast
+       * @enum {string}
+       */
+      mode: "fast" | "deep_think" | "auto";
+      /** Question */
+      question: string;
+      /** Team Id */
+      team_id?: string | null;
+    };
+    /** ResearchRun */
+    ResearchRun: {
+      journal: components["schemas"]["ResearchJournal"];
+      /**
+       * Mode
+       * @default deep_think
+       * @constant
+       */
+      mode: "deep_think";
+      request: components["schemas"]["ResearchRequest"];
+      result?: components["schemas"]["Transcript"] | null;
+    };
+    /** ResearchSource */
+    ResearchSource: {
+      /** Document Id */
+      document_id?: string | null;
+      /** Page */
+      page?: number | null;
+      /** Passage Id */
+      passage_id?: string | null;
+      /** Position */
+      position?: number | null;
+      public?: components["schemas"]["PublicSource"] | null;
+      /** Section */
+      section?: string | null;
+      /** Title */
+      title: string;
+      /** Version */
+      version?: number | null;
     };
     /** ResourceBatch */
     ResourceBatch: {
@@ -6219,10 +6459,25 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /**
+       * Mode
+       * @default fast
+       * @enum {string}
+       */
+      mode: "fast" | "deep_think";
       /** Partial Sources */
       partial_sources?: components["schemas"]["PartialSource"][];
+      /** Public Sources */
+      public_sources?: components["schemas"]["PublicSource"][];
       /** Question */
       question: string;
+      /**
+       * Requested Mode
+       * @default fast
+       * @enum {string}
+       */
+      requested_mode: "fast" | "deep_think" | "auto";
+      research?: components["schemas"]["ResearchJournal"] | null;
     };
     /** UncertainValue */
     UncertainValue: {
@@ -7541,6 +7796,19 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Transcript"];
+        };
+      };
+      /** @description Accepted */
+      202: {
+        headers: {
+          /** @description Poll until completed, partial, clarification, cancelled or failed. Only the requesting member can read the run. */
+          Location?: string;
+          /** @description Seconds to wait before polling Location. */
+          "Retry-After"?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResearchRun"];
         };
       };
       /** @description Bad Request */
@@ -24302,6 +24570,250 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Done"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  get_research_api_v1_organizations__org_id__research__run_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResearchRun"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  cancel_research_api_v1_organizations__org_id__research__run_id__cancel_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResearchRun"];
         };
       };
       /** @description Bad Request */

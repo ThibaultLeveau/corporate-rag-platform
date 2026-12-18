@@ -643,3 +643,106 @@ button.fileButton:hover {
   opacity: 0;
   cursor: pointer;
 }
+
+.chatHeader .answerMode {
+  width: auto;
+  color: var(--accent);
+  background: #f4faf8;
+  min-height: 38px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-weight: 600;
+  padding-inline: 8px;
+}
+.exchange,
+.reply,
+.research,
+.researchLog {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.research {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.research button.researchLine,
+.research button.researchSource {
+  text-align: left;
+  justify-content: flex-start;
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--muted);
+  white-space: normal;
+}
+.research button.researchSource {
+  color: var(--accent);
+  max-width: 100%;
+  display: block;
+  text-decoration: underline;
+}
+.research button:focus-visible {
+  outline-offset: -2px;
+}
+.researchLine[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.researchLine svg {
+  flex-shrink: 0;
+}
+.researchLine:hover span {
+  color: var(--accent);
+}
+.researchLog {
+  padding: 8px 14px;
+  border-left: 2px solid var(--line);
+  margin: 0 0 16px 8px;
+  line-height: 1.55;
+}
+.researchLog section {
+  margin-top: 12px;
+}
+.researchLog strong {
+  color: #223b44;
+}
+.researchLog .attempt {
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: #f6f9fa;
+  border-radius: 8px;
+}
+.researchLog a,
+.answer a {
+  text-decoration: underline;
+  color: var(--accent);
+}
+@media (max-width: 600px) {
+  .scopeControls {
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) max-content 40px;
+  }
+  .chatHeader .answerMode {
+    max-width: 108px;
+    padding-inline: 4px;
+  }
+  .scopeControls .scopeSelect {
+    width: 100%;
+  }
+  .researchLog {
+    padding: 6px 8px;
+    margin-left: 4px;
+  }
+}
+
+@media (max-width: 370px) {
+  .chatHeader {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: max-content;
+  }
+}

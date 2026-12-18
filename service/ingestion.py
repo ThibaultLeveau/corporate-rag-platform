@@ -37,6 +37,7 @@ from service import (
     provenance,
     provider_budget,
     recognition,
+    research,
     review,
     scanned_tables,
     windows,
@@ -979,7 +980,7 @@ def run(*, stop: Event | None = None, heartbeat: Path = Path("/tmp/heartbeat")) 
     small: tuple[Callable[[], bool], ...] = (
         partial(process, attachments=False, short=True),
     )
-    lanes = (normal, normal, small)
+    lanes = (normal, normal, small, (research.process,))
     progress = [time.time()] * len(lanes)
     with ThreadPoolExecutor(max_workers=len(lanes)) as workers:
         try:

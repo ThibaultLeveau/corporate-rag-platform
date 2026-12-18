@@ -52,6 +52,33 @@ En cas de changement pendant **Tester la connexion** ou **Actualiser**, choisir 
 
 If settings change during **Test connection** or **Refresh**, choose **Reload settings** and verify the model before another call. The server discards a stale result with `409 provider_changed`. Test with synthetic data using `tests/test_provider_checks.py`. The schema is unchanged.
 
+### Auto, Fast et Deep Think
+
+Dans **Assistant**, Auto choisit le mode avec un petit modèle du fournisseur autorisé. Fast garde la recherche interne. Deep Think planifie, recoupe les sources et vérifie les citations en arrière-plan. Ouvrez la ligne Deep Think pour suivre ou annuler une recherche. Les exemples de [la référence API](http://127.0.0.1:8417/docs/api?lang=fr) acceptent `ANSWER_MODE=deep_think` et `RUN_ID`. Sans `mode`, POST answers utilise Fast (200). Deep Think donne une URL de suivi (202). Les recommandations publiques viennent uniquement des pages du catalogue serveur. Aucun texte libre ne part sur le web.
+
+In **Assistant**, Auto chooses a mode with a small model from the approved provider. Fast keeps internal retrieval. Deep Think plans, cross-checks sources and verifies citations in the background. Expand the Deep Think line to track or cancel research. [API guide](http://127.0.0.1:8417/docs/api?lang=en) examples accept `ANSWER_MODE=deep_think` and `RUN_ID`. Without `mode`, POST answers uses Fast (200). Deep Think returns a tracking URL (202). Public guidance comes exclusively from pages in the server catalog. Web requests contain no free text.
+
+**0092** · Arrêtez les deux services d’écriture, sauvegardez base et fichiers ensemble, puis mettez à niveau API et worker ensemble. Avant utilisation, retour par `alembic downgrade 0091`. Après utilisation, restaurez la sauvegarde et les images compatibles. Le worker reçoit les mêmes paramètres de génération que l’API. `RESEARCH_LIMITS` borne les appels, les jetons, les secondes, les reprises et la concurrence. Voir [.env.example](.env.example). Les tests `tests/test_research.py` et `web/tests/assistant.spec.ts` font partie de `make check`.
+
+**0092** · Stop both writers, back up database and files together, then upgrade the API and worker together. Use `alembic downgrade 0091` before first use. After use restore the paired backup and compatible images. The worker receives the same generation configuration as the API. `RESEARCH_LIMITS` limits calls, tokens, seconds, retries and concurrency. See [.env.example](.env.example). `make check` includes `tests/test_research.py` and `web/tests/assistant.spec.ts`.
+
+#### Mesure isolée / Isolated measurement
+
+`tests/test_research.py::test_compare_modes`, PostgreSQL 17 avec pgvector, modèles déterministes, un essai par cas avec restitution par l’API, sans attente de file ni délai artificiel. Couverture des documents attendus et nombre de citations correctes sur les citations produites. Le coût indicatif suppose quatre octets par jeton et des tarifs fictifs de 0,50 / 2 / 0,02 USD par million de jetons d’entrée, de sortie et d’embeddings. Le tiret indique qu’aucune preuve n’a été citée. Ces résultats ne prédisent ni la qualité ni le coût d’un fournisseur réel.
+
+`tests/test_research.py::test_compare_modes`, PostgreSQL 17 with pgvector, deterministic models, one trial per case through API delivery, excluding queue wait and artificial delays. Coverage counts expected documents and citation accuracy counts correct citations among those returned. Estimates assume four bytes per token and fictitious rates of 0.50 / 2 / 0.02 USD per million input, output and embedding tokens. A dash means no citation. These results do not predict real provider quality or cost.
+
+| Cas / Case | Mode | Couverture / Coverage | Citations | ms | USD |
+| --- | --- | --- | --- | ---: | ---: |
+| Direct | Fast | 1/1 | 1/1 | 32.2 | 0.000283 |
+| Direct | Deep Think | 1/1 | 1/1 | 132.7 | 0.000686 |
+| Comparaison / Comparison | Fast | 0/2 | — | 41.2 | 0.000346 |
+| Comparaison / Comparison | Deep Think | 2/2 | 2/2 | 167.8 | 0.000974 |
+| Sans preuve / No evidence | Fast | Abstention | — | 39.9 | <0.000001 |
+| Sans preuve / No evidence | Deep Think | Abstention | — | 180.5 | 0.000714 |
+
+`tests/test_reference_search.py` · Avant et après 0092 / Before and after 0092 · Recall@5 lexical 83.3 %, hybride / hybrid 100 %, 4 citations, 9 refus / denials, 4 abstentions.
+
 ### Indexation et première réponse / Indexing and first answer
 
 **0085.** Après une coupure, renvoyer la même question dans la même fenêtre. Avec `Idempotency-Key`, une réponse enregistrée reste récupérable sans nouvelle génération si ses sources restent lisibles. Le chat, la recherche et les questions témoins libèrent PostgreSQL pendant les appels aux modèles. Après un arrêt brutal, la réservation expire sous deux minutes. Vérifier `tests/test_answer_requests.py` et `web/tests/assistant.spec.ts`. À l’arrêt, sauvegarder base et fichiers ensemble avant `alembic upgrade head`. Après le premier reçu, restaurer cette paire et les images de 0084 pour revenir en arrière.

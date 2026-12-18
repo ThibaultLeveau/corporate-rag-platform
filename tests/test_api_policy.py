@@ -40,7 +40,10 @@ def verify_policy(spec: dict[str, Any], entries: list[dict[str, Any]]) -> None:
             assert {"Location", "Retry-After"} <= operation["responses"]["202"][
                 "headers"
             ].keys(), route
-            assert row["status"] == "202" and ' -D "$OUT.headers"' in row["curl"], route
+            assert (
+                row["status"] == ("200" if row["id"] == "ask" else "202")
+                and ' -D "$OUT.headers"' in row["curl"]
+            ), route
         if route in PUBLIC:
             assert not operation.get("security"), route
             continue

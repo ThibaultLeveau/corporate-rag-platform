@@ -784,7 +784,14 @@ class CheckPage(BaseModel):
     total: int
 
 
+AnswerMode = Literal["fast", "deep_think", "auto"]
+
+
 class Ask(Search):
+    mode: AnswerMode = Field(
+        default="fast",
+        description="Auto routes direct questions to Fast. Deep Think returns HTTP 202 and a private tracking URL.",
+    )
     conversation_id: UUID | None = None
 
 
@@ -800,7 +807,99 @@ class PartialSource(BaseModel):
     excluded_pages: ExcludedPages
 
 
+class PublicSource(BaseModel):
+    title: str
+    url: str
+    checked: str
+    modified: str | None
+    edition: str
+
+
+class ResearchSource(BaseModel):
+    passage_id: UUID | None = None
+    document_id: UUID | None = None
+    title: str
+    version: int | None = None
+    page: int | None = None
+    section: str | None = None
+    position: int | None = None
+    public: PublicSource | None = None
+
+
+class Attempt(BaseModel):
+    query: str
+    state: Literal["searching", "reading", "done", "error", "stopped"]
+    sources: list[ResearchSource] = Field(default_factory=list)
+    error: str | None = None
+
+
+StrictIndex = Annotated[int, Field(strict=True, ge=1)]
+
+
+class Mission(Payload):
+    question: Question
+    priority: Literal["essential", "secondary"]
+    depends_on: list[StrictIndex] = Field(max_length=5)
+    sources: Question
+    expected: Question
+    query: Question
+
+
+class ResearchAction(BaseModel):
+    mission: Mission
+    public_topic: str | None = None
+    attempts: list[Attempt] = Field(default_factory=list)
+    covered: bool = False
+
+
+class CheckedClaim(BaseModel):
+    action: int
+    source: ResearchSource
+    text: str
+    quote: str
+
+
+class Disagreement(BaseModel):
+    left: int
+    right: int
+
+
+class ResearchJournal(BaseModel):
+    id: UUID
+    phase: Literal[
+        "queued",
+        "planning",
+        "searching",
+        "checking",
+        "retrying",
+        "completed",
+        "partial",
+        "clarification",
+        "cancelled",
+        "failed",
+    ] = "queued"
+    active: int = 0
+    actions: list[ResearchAction] = Field(default_factory=list)
+    assumption: str | None = None
+    clarification: str | None = None
+    issues: list[str] = Field(default_factory=list)
+    findings: list[CheckedClaim] = Field(default_factory=list)
+    conflicts: list[Disagreement] = Field(default_factory=list)
+    calls: int = 0
+    reserved_tokens: int = 0
+    passes: int = 0
+    retries: int = 0
+
+
 class Turn(BaseModel):
+    mode: Literal["fast", "deep_think"] = "fast"
+    requested_mode: AnswerMode = "fast"
+    research: ResearchJournal | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    public_sources: list[PublicSource] = Field(
+        default_factory=list, exclude_if=lambda v: not v
+    )
     partial_sources: list[PartialSource] = Field(
         default_factory=list, exclude_if=lambda value: not value
     )
@@ -830,6 +929,17 @@ class Conversation(Selection):
 
 class Transcript(Conversation):
     turns: list[Turn]
+
+
+class ResearchRequest(Ask):
+    """Normalized request without the input-only recursive alias."""
+
+
+class ResearchRun(BaseModel):
+    mode: Literal["deep_think"] = "deep_think"
+    request: ResearchRequest
+    journal: ResearchJournal
+    result: Transcript | None = None
 
 
 class ReviewPassage(BaseModel):

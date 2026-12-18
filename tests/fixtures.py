@@ -1,5 +1,6 @@
 """Only bind-mounted in the disposable Compose project. No test switch in the product."""
 
+import asyncio
 import json
 import re
 from typing import Any
@@ -43,6 +44,91 @@ def vectors(model: str, inputs: list[str]) -> list[list[float]]:
     ]
 
 
+async def research_response(
+    system: str, prompt: dict[str, Any]
+) -> dict[str, Any] | None:
+    from service import research_plan as contract
+
+    question = prompt["question"]
+    english = prompt.get("language") == "English"
+    if system == contract.ROUTE:
+        complex_request = re.search(
+            r"compar|diagnos|recoup|cross.check|best practices|bonnes pratiques",
+            question,
+            re.IGNORECASE,
+        )
+        return {"mode": "deep_think" if complex_request else "fast"}
+    if system == contract.PLAN:
+        if question == "Which one?":
+            return {"clarification": "Which policy do you mean?", "missions": []}
+        missions: list[dict[str, Any]] = []
+        for code in ["P1", "P2"] if "P2" in question else ["P1"]:
+            missions.append(
+                {
+                    "question": (
+                        "Response time for " if english else "Délai de réponse pour "
+                    )
+                    + code,
+                    "priority": "essential",
+                    "depends_on": [],
+                    "sources": "Support",
+                    "expected": "Minutes",
+                    "query": code,
+                }
+            )
+        if "dependent" in question:
+            missions[-1]["depends_on"] = [1]
+        return {"missions": missions, "assumption": None}
+    if system == contract.EXTRACT:
+        if "P2" in question and __name__ == "__main__":
+            await asyncio.sleep(0.9)
+        code = "P2" if "P2" in question else "P1"
+        claims = []
+        for source in prompt["passages"]:
+            match = re.search(code + r"[^.\n]{0,40}?([0-9]+ minutes)", source["text"])
+            if match:
+                claims.append(
+                    {
+                        "source": source["source"],
+                        "text": code
+                        + (" response time is " if english else " · délai de ")
+                        + match[1]
+                        + ".",
+                        "quote": match[0],
+                    }
+                )
+        return {"claims": claims}
+    if system == contract.CHECK:
+        findings = prompt["findings"]
+        supported = [f["number"] for f in findings if "invented" not in f["claim"]]
+        covered = [f["action"] for f in findings if f["number"] in supported]
+        conflicts = [
+            [a["number"], b["number"]]
+            for a in findings
+            for b in findings
+            if a["number"] < b["number"]
+            and a["action"] == b["action"]
+            and a["claim"] != b["claim"]
+        ]
+        refine = [
+            {
+                "action": m["action"],
+                "query": "Escalation P2" if english else "Escalade P2",
+            }
+            for m in prompt["missions"]
+            if m["action"] not in covered
+        ]
+        if "P2" in question and __name__ == "__main__":
+            await asyncio.sleep(0.35)
+        return {
+            "supported": supported,
+            "covered": covered,
+            "conflicts": conflicts,
+            "refine": refine,
+        }
+    return None
+
+
 async def reply(
     dest: generation.Destination,
     key: str,
@@ -67,7 +153,10 @@ async def reply(
         prompt = json.loads(messages[1]["content"])
         english = "in English" in messages[0]["content"]
         claims = []
-        if re.search(r"tarif|price", prompt["question"], re.IGNORECASE):
+        special = await research_response(messages[0]["content"], prompt)
+        if special is not None:
+            content = json.dumps(special)
+        elif re.search(r"tarif|price", prompt["question"], re.IGNORECASE):
             # Select stored amounts only when the requested sheet year and
             # product label are in the same piece of evidence.
             years = set(re.findall(r"\b\d{4}\b", prompt["question"]))
@@ -131,7 +220,8 @@ async def reply(
                             "quote": match[0],
                         }
                     )
-        content = json.dumps({"claims": claims})
+        if special is None:
+            content = json.dumps({"claims": claims})
     if dest.protocol == "messages":
         return {"content": [{"type": "text", "text": content}]}
     return {"choices": [{"message": {"content": content}}]}

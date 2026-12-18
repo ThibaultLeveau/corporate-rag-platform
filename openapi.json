@@ -819,6 +819,17 @@
             "title": "Include Subfolders",
             "type": "boolean"
           },
+          "mode": {
+            "default": "fast",
+            "description": "Auto routes direct questions to Fast. Deep Think returns HTTP 202 and a private tracking URL.",
+            "enum": [
+              "fast",
+              "deep_think",
+              "auto"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
           "question": {
             "maxLength": 1500,
             "minLength": 1,
@@ -1042,6 +1053,49 @@
           "location"
         ],
         "title": "AttachmentText",
+        "type": "object"
+      },
+      "Attempt": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/ResearchSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "searching",
+              "reading",
+              "done",
+              "error",
+              "stopped"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "state"
+        ],
+        "title": "Attempt",
         "type": "object"
       },
       "AvailableModels": {
@@ -2035,6 +2089,33 @@
           "origin"
         ],
         "title": "CheckReference",
+        "type": "object"
+      },
+      "CheckedClaim": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "integer"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ResearchSource"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "source",
+          "text",
+          "quote"
+        ],
+        "title": "CheckedClaim",
         "type": "object"
       },
       "Choice": {
@@ -3313,6 +3394,24 @@
           "invitations"
         ],
         "title": "Directory",
+        "type": "object"
+      },
+      "Disagreement": {
+        "properties": {
+          "left": {
+            "title": "Left",
+            "type": "integer"
+          },
+          "right": {
+            "title": "Right",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "left",
+          "right"
+        ],
+        "title": "Disagreement",
         "type": "object"
       },
       "DitaAnchor": {
@@ -6501,6 +6600,66 @@
         "title": "Membership",
         "type": "object"
       },
+      "Mission": {
+        "additionalProperties": false,
+        "properties": {
+          "depends_on": {
+            "items": {
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 5,
+            "title": "Depends On",
+            "type": "array"
+          },
+          "expected": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Expected",
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "essential",
+              "secondary"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Query",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Question",
+            "type": "string"
+          },
+          "sources": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Sources",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "priority",
+          "depends_on",
+          "sources",
+          "expected",
+          "query"
+        ],
+        "title": "Mission",
+        "type": "object"
+      },
       "ModelSelection": {
         "additionalProperties": false,
         "properties": {
@@ -7840,6 +7999,46 @@
         "title": "ProviderName",
         "type": "object"
       },
+      "PublicSource": {
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "string"
+          },
+          "edition": {
+            "title": "Edition",
+            "type": "string"
+          },
+          "modified": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modified"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "checked",
+          "modified",
+          "edition"
+        ],
+        "title": "PublicSource",
+        "type": "object"
+      },
       "Publication": {
         "additionalProperties": false,
         "properties": {
@@ -9100,6 +9299,370 @@
           "error"
         ],
         "title": "ReportItem",
+        "type": "object"
+      },
+      "ResearchAction": {
+        "properties": {
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            },
+            "title": "Attempts",
+            "type": "array"
+          },
+          "covered": {
+            "default": false,
+            "title": "Covered",
+            "type": "boolean"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/Mission"
+          },
+          "public_topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Topic"
+          }
+        },
+        "required": [
+          "mission"
+        ],
+        "title": "ResearchAction",
+        "type": "object"
+      },
+      "ResearchJournal": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ResearchAction"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "active": {
+            "default": 0,
+            "title": "Active",
+            "type": "integer"
+          },
+          "assumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assumption"
+          },
+          "calls": {
+            "default": 0,
+            "title": "Calls",
+            "type": "integer"
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/Disagreement"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/CheckedClaim"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "passes": {
+            "default": 0,
+            "title": "Passes",
+            "type": "integer"
+          },
+          "phase": {
+            "default": "queued",
+            "enum": [
+              "queued",
+              "planning",
+              "searching",
+              "checking",
+              "retrying",
+              "completed",
+              "partial",
+              "clarification",
+              "cancelled",
+              "failed"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "reserved_tokens": {
+            "default": 0,
+            "title": "Reserved Tokens",
+            "type": "integer"
+          },
+          "retries": {
+            "default": 0,
+            "title": "Retries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ResearchJournal",
+        "type": "object"
+      },
+      "ResearchRequest": {
+        "additionalProperties": false,
+        "description": "Normalized request without the input-only recursive alias.",
+        "properties": {
+          "branch_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Id"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "document_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection.",
+            "title": "Document Ids"
+          },
+          "folder_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder Id"
+          },
+          "include_subfolders": {
+            "description": "Include the selected folder's descendants. Defaults to false when neither spelling is supplied.",
+            "title": "Include Subfolders",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "fast",
+            "description": "Auto routes direct questions to Fast. Deep Think returns HTTP 202 and a private tracking URL.",
+            "enum": [
+              "fast",
+              "deep_think",
+              "auto"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Question",
+            "type": "string"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "ResearchRequest",
+        "type": "object"
+      },
+      "ResearchRun": {
+        "properties": {
+          "journal": {
+            "$ref": "#/components/schemas/ResearchJournal"
+          },
+          "mode": {
+            "const": "deep_think",
+            "default": "deep_think",
+            "title": "Mode",
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/ResearchRequest"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Transcript"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "request",
+          "journal"
+        ],
+        "title": "ResearchRun",
+        "type": "object"
+      },
+      "ResearchSource": {
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "passage_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage Id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "public": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ResearchSource",
         "type": "object"
       },
       "ResourceBatch": {
@@ -10838,6 +11401,15 @@
             "title": "Id",
             "type": "string"
           },
+          "mode": {
+            "default": "fast",
+            "enum": [
+              "fast",
+              "deep_think"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
           "partial_sources": {
             "items": {
               "$ref": "#/components/schemas/PartialSource"
@@ -10845,9 +11417,36 @@
             "title": "Partial Sources",
             "type": "array"
           },
+          "public_sources": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSource"
+            },
+            "title": "Public Sources",
+            "type": "array"
+          },
           "question": {
             "title": "Question",
             "type": "string"
+          },
+          "requested_mode": {
+            "default": "fast",
+            "enum": [
+              "fast",
+              "deep_think",
+              "auto"
+            ],
+            "title": "Requested Mode",
+            "type": "string"
+          },
+          "research": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -12747,6 +13346,33 @@
               }
             },
             "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchRun"
+                }
+              }
+            },
+            "description": "Accepted",
+            "headers": {
+              "Location": {
+                "description": "Poll until completed, partial, clarification, cancelled or failed. Only the requesting member can read the run.",
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before polling Location.",
+                "schema": {
+                  "example": 2,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -38766,6 +39392,316 @@
           }
         ],
         "summary": "Test Provider"
+      }
+    },
+    "/api/v1/organizations/{org_id}/research/{run_id}": {
+      "get": {
+        "operationId": "get_research_api_v1_organizations__org_id__research__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Get Research"
+      }
+    },
+    "/api/v1/organizations/{org_id}/research/{run_id}/cancel": {
+      "post": {
+        "operationId": "cancel_research_api_v1_organizations__org_id__research__run_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "424": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Failed Dependency"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Cancel Research"
       }
     },
     "/api/v1/organizations/{org_id}/search": {

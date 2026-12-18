@@ -1,0 +1,521 @@
+"""Exercise real ranking, session checks and asynchronous checkpoints on disposable pgvector."""
+
+import asyncio
+import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, Event
+from time import perf_counter
+from typing import Any
+from unittest.mock import patch
+
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from service import (
+    embeddings,
+    generation,
+    research,
+    research_plan,
+    research_store,
+    research_web,
+    retrieval,
+)
+from service.db import engine
+from service.errors import Problem
+from tests import fixtures
+from tests.test_access import add, create, organization
+from tests.test_document_requests import key
+from tests.test_knowledge import QUESTION, assign, configured, drain, publish
+
+
+@pytest.fixture(autouse=True)
+def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+    monkeypatch.setenv("RESEARCH_LIMITS", '{"web":false}')
+
+
+def setup(operator: TestClient) -> tuple[TestClient, str]:
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    return owner, org
+
+
+def start(owner: TestClient, org: str, question: str = QUESTION, **scope: str) -> str:
+    response = owner.post(
+        org + "/answers",
+        json={"mode": "deep_think", "question": question, **scope},
+        headers=key(),
+    )
+    assert response.status_code == 202, response.text
+    assert response.headers["Retry-After"] == "2"
+    assert response.json()["mode"] == "deep_think"
+    return response.headers["Location"]
+
+
+def run(owner: TestClient, url: str) -> dict[str, Any]:
+    assert research.process()
+    data = owner.get(url).raise_for_status().json()
+    assert data["journal"]["phase"] in ("partial", "completed", "clarification"), data[
+        "journal"
+    ]
+    assert data["journal"]["active"] == 0
+    return dict(data)
+
+
+def test_modes_and_replay(operator: TestClient) -> None:
+    owner, org = setup(operator)
+    publish(owner, org, "Policy", b"Support P1 : 15 minutes.")
+    drain()
+    url = org + "/answers"
+    body = {"question": QUESTION}
+    with patch.object(research_plan, "route", wraps=research_plan.route) as route:
+        for mode in ({}, {"mode": "fast"}):
+            turn = (
+                owner.post(url, json={**body, **mode})
+                .raise_for_status()
+                .json()["turns"][0]
+            )
+            assert turn["mode"] == "fast" and turn["citations"]
+        location = start(owner, org)
+        route.assert_not_called()
+        assert run(owner, location)["result"]["turns"][0]["mode"] == "deep_think"
+        assert (
+            owner.post(url, json={**body, "mode": "auto"}).json()["turns"][0]["mode"]
+            == "fast"
+        )
+        assert route.call_count == 1
+    assert owner.post(url, json={**body, "mode": "no"}).status_code == 422
+    headers = key()
+    request = {"question": "Compare P1 and P2", "mode": "auto"}
+    with patch.object(generation, "request_provider", wraps=fixtures.reply) as provider:
+        first = owner.post(url, json=request, headers=headers)
+        assert first.status_code == 202
+        assert provider.call_args.args[2]["model"] == "alpha-mini"
+        assert owner.post(url, json=request, headers=headers).json() == first.json()
+        assert (
+            owner.post(
+                url, json={**request, "mode": "fast"}, headers=headers
+            ).status_code
+            == 409
+        )
+        assert provider.call_count == 1
+    completed = run(owner, first.headers["Location"])
+    assert completed["journal"]["passes"] == 2
+    assert [len(a["attempts"]) for a in completed["journal"]["actions"]] == [1, 2]
+    assert owner.post(url, json=request, headers=headers).json() == completed
+    for bad in (Problem("provider_failed", 502), '{"mode":"deep_think","extra":true}'):
+        with patch.object(generation, "complete", side_effect=[bad, '{"claims":[]}']):
+            assert (
+                owner.post(url, json={**body, "mode": "auto"}).json()["turns"][0][
+                    "mode"
+                ]
+                == "fast"
+            )
+
+
+def test_parallel_and_cancel(operator: TestClient) -> None:
+    owner, org = setup(operator)
+    publish(owner, org, "Policy", b"Support P1 : 15 minutes.")
+    drain()
+    url = start(owner, org, "Compare P1 and P2")
+    other = add(owner, org)
+    assert other.get(url).status_code == other.post(url + "/cancel").status_code == 404
+    ready = Barrier(3, timeout=10)
+    release = Event()
+    original = retrieval.interactive
+
+    def pause(*args: Any, **kwargs: Any) -> Any:
+        ready.wait()
+        assert release.wait(10)
+        return original(*args, **kwargs)
+
+    with (
+        patch.object(retrieval, "interactive", side_effect=pause),
+        ThreadPoolExecutor(1) as pool,
+    ):
+        future = pool.submit(research.process)
+        ready.wait()
+        assert owner.get(url).json()["journal"]["active"] == 2
+        assert not research.process()
+        assert owner.post(url + "/cancel").json()["journal"]["phase"] == "cancelled"
+        release.set()
+        assert future.result()
+    assert owner.get(url).json()["result"] is None
+    assert not owner.get(org + "/conversations").json()
+
+
+def test_recover_dependency_and_redact(operator: TestClient) -> None:
+    owner, org = setup(operator)
+    doc = publish(owner, org, "Policy", b"Support P1 : 15 minutes.")
+    publish(owner, org, "Another", b"P2 : 30 minutes.")
+    drain()
+    url = start(owner, org, "Compare P1 and P2 dependent")
+    original = retrieval.interactive
+    queries = []
+
+    def interrupt(*args: Any, **kwargs: Any) -> Any:
+        queries.append(args[3].question)
+        if len(queries) == 2:
+            raise Problem("embedding_failed", 502)
+        return original(*args, **kwargs)
+
+    with patch.object(retrieval, "interactive", side_effect=interrupt):
+        assert research.process()
+        assert owner.get(url).json()["journal"]["phase"] == "retrying"
+        assert "15 minutes" in queries[1]
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE research_runs SET available=now() WHERE id=:id"),
+                {"id": url.split("/")[-1]},
+            )
+        data = run(owner, url)
+    assert queries.count("P1") == 1 and len(queries) == 3
+    assert len(data["result"]["turns"][0]["citations"]) == 2
+    assert data["journal"]["actions"][1]["attempts"][0]["error"] == "embedding_failed"
+    follow = start(owner, org, "Which one?", conversation_id=data["result"]["id"])
+    assert run(owner, follow)["journal"]["phase"] == "clarification"
+    owner.delete(org + "/documents/" + doc).raise_for_status()
+    assert owner.get(url).status_code == owner.get(follow).status_code == 404
+
+
+def test_revoke_during_review(operator: TestClient) -> None:
+    owner, org = setup(operator)
+    team = create(owner, org, "teams", "Blue", create(owner, org, "branches", "Branch"))
+    member = add(owner, org)
+    assign(owner, org, member, [team])
+    publish(member, org, "Support", b"Support P1 : 15 minutes.", team_id=team)
+    drain()
+    url = start(member, org, team_id=team)
+    original = generation.complete
+
+    def revoke(*args: Any, **kwargs: Any) -> str:
+        raw = original(*args, **kwargs)
+        if args[2] == research_plan.CHECK:
+            assign(owner, org, member, [])
+        return raw
+
+    with patch.object(generation, "complete", side_effect=revoke):
+        assert research.process()
+    assert member.get(url).status_code == 404
+    assert not member.get(org + "/conversations").json()
+
+
+def test_contradictions_and_budget(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org = setup(operator)
+    for value in (15, 30):
+        publish(owner, org, str(value), f"P1 : {value} minutes.".encode())
+    drain()
+    data = run(owner, start(owner, org))
+    assert data["journal"]["conflicts"]
+    turn = data["result"]["turns"][0]
+    assert "Divergence" in turn["answer"] and len(turn["citations"]) == 2
+    monkeypatch.setenv("RESEARCH_LIMITS", '{"calls":6}')
+    partial = run(owner, start(owner, org, "Compare P1 and P2"))
+    assert "budget" in partial["journal"]["issues"] and partial["journal"]["calls"] == 6
+    assert "15 minutes" in partial["result"]["turns"][0]["answer"]
+    monkeypatch.setenv("RESEARCH_LIMITS", '{"tokens":10}')
+    partial = run(owner, start(owner, org))
+    assert (
+        not partial["journal"]["calls"] and partial["result"]["turns"][0]["abstained"]
+    )
+
+
+def test_public_boundary(operator: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    owner, org = setup(operator)
+    publish(owner, org, "Policy", b"Support P1 : 15 minutes.")
+    drain()
+    monkeypatch.setenv("RESEARCH_LIMITS", "{}")
+    for topic in (
+        "Acme",
+        "OpenAI prompt engineering?tenant=Acme",
+        "https://developers.openai.com",
+        "OpenAI prompt engineering\n",
+    ):
+        with pytest.raises(Problem):
+            asyncio.run(research_web.fetch(topic, 1))
+    with patch.object(
+        research_web, "fetch", side_effect=Problem("web_unavailable", 503)
+    ) as web:
+        data = run(owner, start(owner, org, "Best practices OpenAI P1 Acme"))
+        assert web.await_count >= 1
+        assert all(
+            args.args[0] in research_web.PAGES and "Acme" not in repr(args)
+            for args in web.await_args_list
+        )
+    assert "web_unavailable" in data["journal"]["issues"]
+    assert data["result"]["turns"][0]["citations"]
+
+
+def test_expired_lease(operator: TestClient) -> None:
+    owner, org = setup(operator)
+    url = start(owner, org)
+    stale = research_store.claim()
+    assert stale is not None
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE research_runs SET available=now() WHERE id=:id"),
+            stale.params(),
+        )
+    data = run(owner, url)
+    assert data["journal"]["retries"] == 1
+    with pytest.raises(Problem):
+        research.Investigator(stale).execute()
+
+
+def test_public_evidence_and_untrusted_claims(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org = setup(operator)
+    monkeypatch.setenv("RESEARCH_LIMITS", "{}")
+    publish(owner, org, "Private ACME", b"Support P1 : 15 minutes.")
+    drain()
+    client = httpx2.AsyncClient
+    target = "OpenAI prompt engineering"
+    url = research_web.destination(target)
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        assert (
+            request.method == "GET" and str(request.url) == url and not request.content
+        )
+        assert (
+            "authorization" not in request.headers and "cookie" not in request.headers
+        )
+        assert "ACME" not in str(request.headers)
+        return httpx2.Response(
+            200,
+            headers={
+                "content-type": "text/markdown",
+                "last-modified": "Sun, 01 Mar 2026 10:00:00 GMT",
+            },
+            text="For OpenAI prompts provide clear instructions.",
+        )
+
+    original = generation.complete
+
+    def answer(*args: Any, **kwargs: Any) -> str:
+        prompt = json.loads(args[3])
+        if args[2] == research_plan.PLAN:
+            plan = json.loads(original(*args, **kwargs))
+            return json.dumps(
+                {**plan, "best_practices": True, "public_topics": [target, "ACME"]}
+            )
+        if args[2] == research_plan.EXTRACT:
+            if prompt["question"] == target:
+                assert "ACME" not in args[3] and "P1" not in args[3]
+                return json.dumps(
+                    {
+                        "claims": [
+                            {
+                                "text": "Use clear instructions for OpenAI prompts.",
+                                "source": 1,
+                                "quote": "provide clear instructions",
+                            }
+                        ]
+                    }
+                )
+            return json.dumps(
+                {
+                    "claims": [
+                        {"text": "invented rule", "source": 1, "quote": "Support"},
+                        {
+                            "text": "P1 : 20 minutes.",
+                            "source": 1,
+                            "quote": "15 minutes",
+                        },
+                        {"text": "No such source", "source": 99, "quote": "Support"},
+                        {
+                            "text": "P1 : 15 minutes.",
+                            "source": 1,
+                            "quote": "P1 : 15 minutes",
+                        },
+                    ]
+                }
+            )
+        if args[2] == research_plan.CHECK:
+            assert len(prompt["findings"]) == 3
+        return original(*args, **kwargs)
+
+    with (
+        patch.object(
+            httpx2,
+            "AsyncClient",
+            lambda **kw: client(transport=httpx2.MockTransport(handle), **kw),
+        ),
+        patch.object(generation, "complete", side_effect=answer),
+    ):
+        data = run(owner, start(owner, org, "Best practices ACME P1"))
+    turn = data["result"]["turns"][0]
+    assert len(turn["citations"]) == len(turn["public_sources"]) == 1
+    assert {f["quote"] for f in data["journal"]["findings"]} == {
+        "P1 : 15 minutes",
+        "provide clear instructions",
+    }
+    assert turn["public_sources"][0]["url"] == url
+    assert turn["public_sources"][0]["modified"] == "2026-03-01"
+    assert (
+        "15 minutes. [1]" in turn["answer"] and "OpenAI prompts. [2]" in turn["answer"]
+    )
+    assert all(
+        t not in turn["answer"] for t in ("invented", "20 minutes", "No such source")
+    )
+
+
+def test_redirect_refused() -> None:
+    client = httpx2.AsyncClient
+    seen = []
+
+    def redirect(request: httpx2.Request) -> httpx2.Response:
+        seen.append(str(request.url))
+        return httpx2.Response(302, headers={"location": "https://other.example.com/"})
+
+    with (
+        patch.object(
+            httpx2,
+            "AsyncClient",
+            lambda **kw: client(transport=httpx2.MockTransport(redirect), **kw),
+        ),
+        pytest.raises(Problem),
+    ):
+        asyncio.run(research_web.fetch("Claude prompt engineering", 3))
+    assert seen == [research_web.destination("Claude prompt engineering")]
+
+
+def test_compare_modes(operator: TestClient) -> None:
+    """Synthetic reference, prices per million tokens, never log prompts or answers."""
+    owner, org = setup(operator)
+    p1 = publish(owner, org, "One", b"P1 : 15 minutes.")
+    p2 = publish(owner, org, "Two", b"P2 : 30 minutes.")
+    empty = publish(owner, org, "Directory", b"Directory of sales contacts.")
+    drain()
+    truth = {p1: ("P1", "15 minutes"), p2: ("P2", "30 minutes")}
+    for case, question, selection, expected in [
+        ("direct", QUESTION, [p1], {p1}),
+        ("comparison", "Compare P1 and P2", [p1, p2], {p1, p2}),
+        ("unknown", QUESTION, [empty], set()),
+    ]:
+        for mode in ("fast", "deep_think"):
+            body = {"question": question, "mode": mode, "document_ids": selection}
+            usage = [0, 0, 0]
+
+            async def measure(
+                *args: Any, usage: list[int] = usage, **kwargs: Any
+            ) -> dict[str, Any]:
+                payload = args[2]
+                usage[0] += len(
+                    json.dumps(payload["messages"], ensure_ascii=False).encode()
+                )
+                reply = await fixtures.reply(*args, **kwargs)
+                usage[1] += len(reply["choices"][0]["message"]["content"].encode())
+                return reply
+
+            def encode(
+                model: str, inputs: list[str], usage: list[int] = usage
+            ) -> list[list[float]]:
+                usage[2] += sum(len(t.encode()) for t in inputs)
+                return fixtures.vectors(model, inputs)
+
+            with (
+                patch.object(generation, "request_provider", side_effect=measure),
+                patch.object(embeddings, "remote", side_effect=encode),
+            ):
+                start_time = perf_counter()
+                response = owner.post(org + "/answers", json=body).raise_for_status()
+                result = (
+                    response.json()
+                    if mode == "fast"
+                    else run(owner, response.headers["Location"])["result"]
+                )
+                elapsed = perf_counter() - start_time
+            turn = result["turns"][0]
+            valid = set()
+            for i, citation in enumerate(turn["citations"], 1):
+                source = (
+                    owner.get(org + "/citations/" + citation).raise_for_status().json()
+                )
+                assert source["document_id"] in expected
+                line = next(
+                    line for line in turn["answer"].splitlines() if f"[{i}]" in line
+                )
+                if all(
+                    t in line and t in source["body"]
+                    for t in truth[source["document_id"]]
+                ):
+                    valid.add(source["document_id"])
+            assert len(valid) == len(turn["citations"])
+            if not expected:
+                assert turn["abstained"] and not turn["citations"]
+            elif mode == "deep_think" or case == "direct":
+                assert valid == expected
+            cost = sum(
+                v / 4 * r / 1_000_000
+                for v, r in zip(usage, [0.5, 2, 0.02], strict=True)
+            )
+            print(
+                case,
+                mode,
+                f"coverage={len(valid)}/{len(expected)} citations={len(valid)}/{len(turn['citations'])} ms={elapsed * 1000:.1f} estimate_usd={cost:.6f}",
+            )
+
+
+def test_time_limit_and_one_search_at_a_time(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org = setup(operator)
+    monkeypatch.setenv("RESEARCH_LIMITS", '{"concurrency":1}')
+    publish(owner, org, "Policy", b"P1 : 15 minutes.")
+    drain()
+    url = start(owner, org, "Compare P1 and P2")
+    counts = []
+    original = retrieval.interactive
+
+    def check(*args: Any, **kwargs: Any) -> Any:
+        counts.append(owner.get(url).json()["journal"]["active"])
+        return original(*args, **kwargs)
+
+    with patch.object(retrieval, "interactive", side_effect=check):
+        assert run(owner, url)["journal"]["passes"] == 2
+        assert counts == [1, 1, 1]
+    url = start(owner, org)
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE research_runs SET deadline=now() WHERE id=:id"),
+            {"id": url.split("/")[-1]},
+        )
+    with patch.object(generation, "complete") as sent:
+        result = run(owner, url)
+        sent.assert_not_called()
+        assert (
+            "budget" in result["journal"]["issues"]
+            and "Point ouvert" in result["result"]["turns"][0]["answer"]
+        )
+
+
+def test_foreign_scope_before_route_and_revoked_session(operator: TestClient) -> None:
+    owner, org = setup(operator)
+    outsider, other = setup(operator)
+    first = publish(owner, org, "Private", b"Support P1 : 15 minutes.")
+    denied = publish(outsider, other, "Private", b"P1 : 999 minutes.")
+    drain()
+    with patch.object(research_plan, "route") as router:
+        response = owner.post(
+            org + "/answers",
+            json={
+                "question": QUESTION,
+                "mode": "auto",
+                "document_ids": [first, denied],
+            },
+        )
+        assert response.status_code == 404
+        router.assert_not_called()
+    url = start(owner, org)
+    assert outsider.get(url).status_code == 404
+    assert outsider.get(url.replace(org, other)).status_code == 404
+    owner.delete("/api/v1/session").raise_for_status()
+    with patch.object(generation, "complete") as sent:
+        assert research.process()
+        sent.assert_not_called()

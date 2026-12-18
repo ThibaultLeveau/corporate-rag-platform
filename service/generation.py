@@ -1,5 +1,8 @@
 import asyncio
 import json
+import re
+from contextvars import ContextVar
+from time import monotonic
 from typing import Any
 from uuid import UUID
 
@@ -13,6 +16,7 @@ from service.providers import Destination, catalog
 from service.schemas import Generation, Settings
 
 __all__ = ["Destination"]
+deadline: ContextVar[float | None] = ContextVar("inference_deadline", default=None)
 
 
 def settings(db: Session, org: UUID) -> Settings:
@@ -82,6 +86,7 @@ async def request_provider(
     *,
     limit_bytes: int = 65536,
 ) -> dict[str, Any]:
+    expires = deadline.get()
     listing = payload is None
     url = str(dest.endpoint)
     if listing:
@@ -102,7 +107,7 @@ async def request_provider(
         headers["Authorization"] = "Bearer " + key
     try:
         async with (
-            asyncio.timeout(12),
+            asyncio.timeout(min(12, expires - monotonic()) if expires else 12),
             httpx2.AsyncClient(
                 timeout=8, trust_env=False, follow_redirects=False
             ) as client,
@@ -208,14 +213,36 @@ def credentials(db: Session, org: UUID) -> tuple[str, str, Destination, str]:
     )
 
 
-def complete(db: Session, org: UUID, system: str, prompt: str) -> str:
+def complete(
+    db: Session,
+    org: UUID,
+    system: str,
+    prompt: str,
+    *,
+    light: bool = False,
+    max_tokens: int = 1200,
+) -> str:
     _, model, dest, key = credentials(db, org)
     db.close()
+    if light:
+        # Keep the active provider, endpoint and organization's key. Never
+        # substitute an unapproved model or silently route via a large one.
+        small = next(
+            (
+                m
+                for m in dest.models
+                if re.search(r"nano|mini|small|haiku|lite", m, re.IGNORECASE)
+            ),
+            None,
+        )
+        if small is None:
+            raise Problem("model_unavailable", 424)
+        model = small
     messages = [{"role": "user", "content": prompt}]
     payload: dict[str, object] = {
         "model": model,
         "messages": messages,
-        dest.token_field: 1200,
+        dest.token_field: max_tokens,
     }
     if dest.protocol == "messages":
         payload["system"] = system

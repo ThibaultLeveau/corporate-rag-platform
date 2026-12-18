@@ -179,6 +179,8 @@ export const interactions: Record<string, Interaction> = {
   get_search_check: { mode: "api" },
   run_search_check: action("probeList", "probeRetry"),
   delete_search_check: action("probeList", "probeDelete"),
+  get_research: automatic("assistant", "researchPlan"),
+  cancel_research: action("assistant", "researchStop"),
   ask: action("assistant", "send"),
   cited_section: action("original", "viewSection", "viewCode", "viewEvent"),
   cited_references: action("original", "ditaLinks"),
