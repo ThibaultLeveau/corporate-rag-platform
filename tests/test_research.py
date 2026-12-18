@@ -225,6 +225,45 @@ def test_contradictions_and_budget(
     )
 
 
+def test_comparison_provenance(operator: TestClient) -> None:
+    owner, org = setup(operator)
+    docs = {
+        publish(owner, org, "Mutable A", b"P1 : 15 minutes."),
+        publish(owner, org, "Mutable B", b"P2 : 30 minutes."),
+    }
+    drain()
+    original = generation.complete
+    extracts: list[str] = []
+    reviews: list[str] = []
+
+    def require_provenance(*args: Any, **kwargs: Any) -> str:
+        if args[2] == research_plan.EXTRACT:
+            extracts.append(args[3])
+        if args[2] == research_plan.CHECK:
+            reviews.append(args[3])
+            findings = json.loads(args[3])["findings"]
+            documents = {f.get("internal", {}).get("document") for f in findings}
+            if documents != {1, 2}:
+                return json.dumps(
+                    {"supported": [], "covered": [], "conflicts": [], "refine": []}
+                )
+        return original(*args, **kwargs)
+
+    with patch.object(generation, "complete", side_effect=require_provenance):
+        data = run(owner, start(owner, org, "Compare P1 and P2"))
+    assert data["journal"]["phase"] == "completed"
+    assert len(extracts) == 2 and len(reviews) == 1
+    turn = data["result"]["turns"][0]
+    assert len(turn["citations"]) == 2
+    for payload in extracts + reviews:
+        assert all(v not in payload for v in [*docs, *turn["citations"], "Mutable"])
+        message = json.loads(payload)
+        for item in message.get("passages", message.get("findings")):
+            assert item["internal"]["version"] == 1
+            assert isinstance(item["internal"]["position"], int)
+            assert item["public"] is None
+
+
 def test_public_boundary(operator: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     owner, org = setup(operator)
     publish(owner, org, "Policy", b"Support P1 : 15 minutes.")
@@ -307,6 +346,7 @@ def test_public_evidence_and_untrusted_claims(
         if args[2] == research_plan.EXTRACT:
             if prompt["question"] == target:
                 assert "ACME" not in args[3] and "P1" not in args[3]
+                assert "internal" not in prompt["passages"][0]
                 return json.dumps(
                     {
                         "claims": [
