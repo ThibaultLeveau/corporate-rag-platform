@@ -49,7 +49,20 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    if (process.env.CAPTURE)
+    if (
+      process.env.CAPTURE &&
+      (!process.env.CAPTURE_CHAT ||
+        [
+          "research",
+          "scope",
+          "answer",
+          "source",
+          "answer-recovery",
+          "abstention",
+          "history",
+          "selection",
+        ].includes(name))
+    )
       await page.screenshot({
         path: "public/guide/" + name + "-" + info.project.name + ".png",
         animations: "disabled",
@@ -337,6 +350,7 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   const question = english
     ? "What is the response time for a P1 incident?"
     : "Quel est le délai de prise en charge d’un incident P1 ?";
+  await expect(label(t.answerMode)).toHaveValue("auto");
   await label(t.question).fill(question);
   await screen("scope");
   await button(t.chooseDocuments).click();
@@ -460,6 +474,69 @@ test("Atlas • upload, version failure, answer, page 2 and live revocation", as
   await expect(page.locator(".answer")).toContainText("15 minutes");
   await expect(button(t.chooseDocuments + " (1)")).toBeVisible();
   await expect(label(t.scope)).toHaveValue("t" + api);
+  await expect(page.locator(".reply h3")).toContainText("Fast");
+  await button(t.newChat).click();
+  await label(t.answerMode).selectOption("deep_think");
+  const comparison = english
+    ? "Compare P1 and P2 response times"
+    : "Comparer les délais P1 et P2";
+  await label(t.question).fill(comparison);
+  await button(t.send).press("Enter");
+  const line = page.locator(".researchLine");
+  await expect(line).toHaveCount(1);
+  await expect(line).toHaveAttribute("aria-expanded", "false");
+  const runId = await page.locator(".research").getAttribute("data-run");
+  await line.press("Enter");
+  await expect(page.getByText(t.researchPlan, { exact: true })).toBeVisible();
+  await expect(page.locator(".researchLog section")).toHaveCount(2);
+  await expect(page.locator(".researchLog")).not.toContainText("SECRET_D");
+  await expect(line).toHaveCount(1);
+  await page.reload();
+  await expect(line).toHaveCount(1);
+  await expect(line).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".research")).toHaveAttribute(
+    "data-run",
+    runId ?? "",
+  );
+  await expect(line).toContainText(t.researchPartial, { timeout: 15000 });
+  await expect(page.locator(".answer")).toContainText("15 minutes");
+  await line.press("Space");
+  await expect(
+    page.locator(".researchLog section").nth(1).locator(".attempt"),
+  ).toHaveCount(2);
+  await expect(page.locator(".researchLog")).not.toContainText("SECRET_D");
+  await expect(page.locator(".chatLog")).toHaveCount(1);
+  expect(
+    await page
+      .locator(".chatLog")
+      .evaluate((node) => node.scrollWidth <= node.clientWidth),
+  ).toBe(true);
+  await page.locator(".chatLog").evaluate((node) => (node.scrollTop = 0));
+  await screen("research");
+  await line.press("Enter");
+  await expect(line).toHaveAttribute("aria-expanded", "false");
+  await page.reload();
+  await expect(page.locator(".research")).toHaveAttribute(
+    "data-run",
+    runId ?? "",
+  );
+  await expect(line).toHaveCount(1);
+  await expect(line).toHaveAttribute("aria-expanded", "false");
+  await button(t.seeSource + " 1").press("Enter");
+  await expect(dialog).toContainText("15 minutes");
+  if (mobile) await button(t.back).click();
+  else await page.keyboard.press("Escape");
+  await expect(label(t.answerMode)).toHaveValue("auto");
+  await label(t.question).fill(comparison);
+  await button(t.send).press("Enter");
+  await expect(line).toHaveCount(2);
+  await line.last().press("Space");
+  await button(t.researchStop).press("Enter");
+  await expect(line.last()).toContainText(t.researchCancelled);
+  await expect(label(t.question)).toHaveValue(comparison);
+  await expect(line).toHaveCount(2);
+  await expect(line.first()).toContainText(t.researchPartial);
+  await line.last().press("Enter");
   await button(t.chooseDocuments + " (1)").click();
   await expect(dialog).toContainText("Gestion des incidents");
   await data(

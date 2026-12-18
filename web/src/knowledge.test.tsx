@@ -25,6 +25,8 @@ test("scope round trips without widening and passages remain plain text", () => 
       <Answer
         turn={{
           id: "b",
+          mode: "fast",
+          requested_mode: "auto",
           question: "P1",
           answer: "<img> [1] [9]",
           citations: ["a"],

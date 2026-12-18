@@ -75,6 +75,20 @@ export const fr: Task[] = [
     fix: "Si le modèle est indisponible, conservez la question et réessayez. Pour un modèle non configuré, contactez le responsable de l’organisation.",
   },
   {
+    id: "research",
+    role: "member",
+    title: "Comparer des règles avec Deep Think",
+    first:
+      "Dans Assistant, gardez Auto pour laisser le modèle choisir. Pour une question directe, choisissez Fast. Pour recouper plusieurs documents, sélectionnez Deep Think dans Mode de réponse puis envoyez votre question.",
+    second:
+      "Ouvrez la ligne Deep Think avec un clic ou la touche Entrée. Consultez le plan, les tentatives de chaque agent et les sources. Annuler la recherche arrête une recherche en cours.",
+    caption:
+      "Deux agents vérifient les délais P1 et P2 dans le périmètre choisi.",
+    result:
+      "La ligne se met à jour et revient repliée après rechargement. Ouvrez [1] pour vérifier le délai P1. Une recommandation publique renvoie au site de l’éditeur. Les règles internes priment.",
+    fix: "Si un délai reste à vérifier, précisez la procédure ou la version recherchée. Une source publique indisponible est signalée. Si Auto ne peut pas choisir, le chat utilise Fast.",
+  },
+  {
     id: "reference-source",
     role: "member",
     title: "Vérifier une référence exacte",
@@ -2872,6 +2886,19 @@ export const en: Task[] = [
     result:
       "The 15-minute response time is followed by [1]. If two sources disagree, compare both values and their references.",
     fix: "If the model is unavailable, keep your question and retry. If it is not configured, contact your organization owner.",
+  },
+  {
+    id: "research",
+    role: "member",
+    title: "Compare rules with Deep Think",
+    first:
+      "In Assistant, keep Auto to let the model choose. For a direct question, choose Fast. To cross-check documents, select Deep Think under Answer mode and send your question.",
+    second:
+      "Click the Deep Think line or press Enter. Review the plan, each agent’s attempts and sources. Cancel research stops an ongoing search.",
+    caption: "Two agents check P1 and P2 response times in the selected scope.",
+    result:
+      "The line updates in place and returns collapsed on reload. Open [1] to check the P1 response time. Public guidance links to the publisher. Internal rules take precedence.",
+    fix: "If a response time remains open, specify the policy or edition. Unavailable public sources are flagged. If Auto cannot decide, the chat uses Fast.",
   },
   {
     id: "reference-source",
