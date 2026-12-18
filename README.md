@@ -4,6 +4,8 @@ Interrogez les publications autorisées de votre organisation, d’une branche o
 
 Query authorized publications across your organization, a branch or a team. The private assistant cites pages, sections, slides, cells and lines from authorized documents. Versions are indexed in the background.
 
+[Démonstration / Demo](demo/README.md) · Boucle d’Ouest. Importer ou rejouer 94 publications fictives en français dans une organisation dédiée. Install or replay 94 fictional French publications across 11 teams in a dedicated organization.
+
 ## Démarrage local / Local setup
 
 Docker Compose v2+, Make, OpenSSL, Bash. La première commande crée un fichier privé sans écraser un fichier existant. The first command creates a private configuration and will not overwrite an existing one.

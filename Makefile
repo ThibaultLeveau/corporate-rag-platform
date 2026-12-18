@@ -16,9 +16,9 @@ contract:
 	.venv/bin/python scripts/reference.py
 	cd web && npx prettier --write src/reference.json
 lint:
-	.venv/bin/ruff format --check service migrations tests scripts examples
-	.venv/bin/ruff check service migrations tests scripts examples
-	.venv/bin/mypy service migrations tests scripts examples
+	.venv/bin/ruff format --check service migrations tests scripts examples demo
+	.venv/bin/ruff check service migrations tests scripts examples demo
+	.venv/bin/mypy service migrations tests scripts examples demo
 	$(MAKE) contract
 	git diff --exit-code -- openapi.json web/src/contract.ts web/src/reference.json
 	npm --prefix web run check

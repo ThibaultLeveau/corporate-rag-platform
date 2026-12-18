@@ -44,7 +44,7 @@ export const fr: Task[] = [
       "Choisissez Branche · Ingénierie pour limiter la recherche à la procédure et aux incidents. Choisissez Équipe · API pour interroger seulement les publications de cette équipe.",
     caption: "Question limitée à l’équipe API de Léa",
     result:
-      "Un changement de périmètre ouvre une nouvelle conversation. Le périmètre reste visible sous votre question. Léa ne voit ni les procédures de Réseau ni celles d’une autre organisation nommée Atlas.",
+      "Un changement de périmètre ouvre une nouvelle conversation. Le périmètre reste visible sous votre question. Léa ne voit ni les procédures de Réseau ni celles d’une autre organisation nommée Atlas. Dans la démo Boucle d’Ouest, essayez « À quelle heure part la tournée KER-17 ? » dans Équipe · Tournées et quais. Ouvrez la citation de TRN-01 pour vérifier le départ à 7 h 10.",
     fix: "Si une équipe a été déplacée, actualisez Mes accès et vérifiez sa branche. Si vous avez quitté l’équipe, une délégation seule ne donne pas accès à ses documents.",
   },
   {
@@ -2843,7 +2843,7 @@ export const en: Task[] = [
       "Select Branch · Ingénierie for just the procedure and incidents. Select Team · API to query only this team’s publications.",
     caption: "Question restricted to Léa’s API team",
     result:
-      "Changing the scope starts a new conversation. The scope stays visible below your question. Léa cannot see procedures for Réseau or a separate organization also named Atlas.",
+      "Changing the scope starts a new conversation. The scope stays visible below your question. Léa cannot see procedures for Réseau or a separate organization also named Atlas. In the Boucle d’Ouest demo, try “À quelle heure part la tournée KER-17 ?” in Team · Tournées et quais. Open the TRN-01 citation to verify the 07:10 departure.",
     fix: "If a team has moved, refresh My access and check its branch. If you have left the team, a grant alone cannot give you access to its documents.",
   },
   {

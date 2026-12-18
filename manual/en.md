@@ -856,6 +856,14 @@ On an isolated Linux host with Docker Compose, Make and OpenSSL, follow the READ
 
 `make up` builds the image, waits for PostgreSQL, runs Alembic and checks /api/v1/health. 0001 enables vector, 0002 creates identities and access controls, 0003 installs the library, index and conversations, and 0004 adds connections and per-organization reindexing. Downgrade to 0003 is blocked if extra connections, dedicated selections or jobs exist. On existing installations, back up before this additive migration and check both services are on the same revision. Verify with `docker compose exec app alembic current`. To roll back a populated database, restore the backup and previous image into a separate project. On a disposable database only, `alembic downgrade 0001` destroys all administration data. `alembic downgrade base` also removes vector without cascading.
 
+**Boucle d’Ouest demo.** From the repository root with the instance’s Compose configuration, mount demo read-only using the command below. Replace ORG_ID with the UUID of a dedicated organization whose active owner is its only member. Enter the owner’s email at the terminal. The preview rolls the transaction back. Before replacing existing content, back up the database and files together. To replace the initial documents and tree, append --replace-initial to the preview. Check the counts and append --apply to commit. Processing uses the configured embeddings and may incur charges.
+
+After installation, replay with --apply alone. Wait for 94 ready publications. After twenty minutes or on failure, check version diagnostics before retrying. A conflicting edition blocks replay. To return to the previous state, follow the paired backup restoration procedure on an isolated instance.
+
+```sh
+docker compose run --rm --no-deps -v "$PWD/demo:/app/demo:ro" app python -m demo.import_corpus --org "$ORG_ID"
+```
+
 <!-- backup -->
 ## Backup and restore
 
