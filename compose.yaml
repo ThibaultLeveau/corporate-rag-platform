@@ -21,6 +21,7 @@ services:
         condition: service_healthy
     environment:
       DB_HOST: db
+      RESEARCH_LIMITS: ${RESEARCH_LIMITS:-}
       AI_PROVIDERS: ${AI_PROVIDERS:-}
       EMBEDDING_ENCRYPTION_KEY: ${EMBEDDING_ENCRYPTION_KEY:-}
       EMBEDDING_KEY: ${EMBEDDING_KEY:-}
@@ -50,7 +51,10 @@ services:
         condition: service_healthy
     restart: unless-stopped
     environment:
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Generate a 32-byte encryption key}
+      GENERATION_PROVIDERS: ${GENERATION_PROVIDERS:-}
       DB_HOST: db
+      RESEARCH_LIMITS: ${RESEARCH_LIMITS:-}
       DB_PASSWORD: ${DB_PASSWORD:?Run make init first}
       AI_PROVIDERS: ${AI_PROVIDERS:-}
       EMBEDDING_ENCRYPTION_KEY: ${EMBEDDING_ENCRYPTION_KEY:-}

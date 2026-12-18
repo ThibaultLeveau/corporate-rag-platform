@@ -53,6 +53,7 @@ from service import (
     providers,
     quotas,
     recognition,
+    research_store,
     retrieval,
     review,
     section_context,
@@ -1197,7 +1198,26 @@ def delete_search_check(org_id: UUID, check_id: UUID, db: Db, user: User) -> s.D
     return s.Done()
 
 
-@router.post(org + "/answers")
+research = org + "/research/{run_id}"
+
+
+@router.get(research)
+def get_research(org_id: UUID, run_id: UUID, db: Db, user: User) -> s.ResearchRun:
+    return research_store.read(db, org_id, user, run_id)
+
+
+@router.post(research + "/cancel")
+def cancel_research(org_id: UUID, run_id: UUID, db: Db, user: User) -> s.ResearchRun:
+    return research_store.read(db, org_id, user, run_id, cancel=True)
+
+
+tracking = accepted(
+    "Poll until completed, partial, clarification, cancelled or failed. Only the requesting member can read the run."
+)
+tracking[202]["model"] = s.ResearchRun
+
+
+@router.post(org + "/answers", response_model=s.Transcript, responses=tracking)
 def ask(
     org_id: UUID,
     data: s.Ask,
@@ -1210,11 +1230,21 @@ def ask(
             description="Reuse this UUID to recover the same visible turn for this member and organization. A different question, conversation or selection conflicts. While the first request is running, retry later with this key.",
         ),
     ] = None,
-) -> s.Transcript:
+) -> s.Transcript | Response:
     identity.limit("ask:" + str(user.id), 15)
     db.close()
     with Session(engine) as work:
-        return assistant.answer_question(work, org_id, user, data, key)
+        result = assistant.answer_question(work, org_id, user, data, key)
+        if isinstance(result, s.ResearchRun):
+            accepted_run = Response(
+                result.model_dump_json(), status_code=202, media_type="application/json"
+            )
+            track(
+                accepted_run,
+                f"/api/v1/organizations/{org_id}/research/{result.journal.id}",
+            )
+            return accepted_run
+        return result
 
 
 @router.get(chats)

@@ -7983,14 +7983,90 @@
     "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/search-checks/$CHECK_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
   },
   {
+    "id": "get_research",
+    "operationId": "get_research_api_v1_organizations__org_id__research__run_id__get",
+    "role": "member",
+    "fr": "Suivre sa recherche et lire le résultat vérifié",
+    "en": "Track your research and read the verified result",
+    "route": "GET /api/v1/organizations/{org_id}/research/{run_id}",
+    "status": "200",
+    "output": "ResearchRun · journal, mode, request, result",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "run_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/research/$RUN_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "cancel_research",
+    "operationId": "cancel_research_api_v1_organizations__org_id__research__run_id__cancel_post",
+    "role": "member",
+    "fr": "Annuler sa recherche encore active",
+    "en": "Cancel your active research",
+    "route": "POST /api/v1/organizations/{org_id}/research/{run_id}/cancel",
+    "status": "200",
+    "output": "ResearchRun · journal, mode, request, result",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "run_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/research/$RUN_ID/cancel\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
     "id": "ask",
     "operationId": "ask_api_v1_organizations__org_id__answers_post",
     "role": "member",
-    "fr": "Poser une question ou continuer une conversation dans son périmètre",
-    "en": "Ask a question or continue a conversation in its scope",
+    "fr": "Poser une question en mode Fast, Auto ou Deep Think",
+    "en": "Ask in Fast, Auto or Deep Think mode",
     "route": "POST /api/v1/organizations/{org_id}/answers",
     "status": "200",
-    "output": "Transcript · branch_id, document_ids, folder_id, id, include_subfolders, preview, team_id, turns, updated",
+    "output": "Transcript · branch_id, document_ids, folder_id, id, include_subfolders, preview, team_id, turns, updated / 202 · ResearchRun",
     "inputs": [
       {
         "name": "org_id",
@@ -8035,6 +8111,12 @@
         "required": false
       },
       {
+        "name": "mode",
+        "source": "body",
+        "type": "string",
+        "required": false
+      },
+      {
         "name": "question",
         "source": "body",
         "type": "string",
@@ -8066,7 +8148,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{question:\"Quel délai pour un incident P1 REF-4260 ?\",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,recursive:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/answers\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
+    "curl": "jq -nc '{mode:(env.ANSWER_MODE // \"fast\"),question:\"Quel délai pour un incident P1 REF-4260 ?\",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,recursive:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/answers\" -o \"$OUT\" -D \"$OUT.headers\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" -H \"Idempotency-Key: $IDEMPOTENCY_KEY\" --json @-"
   },
   {
     "id": "cited_section",

@@ -111,6 +111,9 @@ def check_symbol_upgrade(config: Config) -> None:
             original.vector,
         )
     command.upgrade(config, "0091")
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    command.upgrade(config, "0092")
     with engine.connect() as conn:
         assert conn.execute(query, params).one() == (True, True, True, original.vector)
     with TestClient(app) as client:

@@ -2,7 +2,7 @@
 
 import json
 import re
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import Field, StrictInt, ValidationError
 from sqlalchemy import text
@@ -14,6 +14,8 @@ from service import (
     evidence,
     generation,
     identity,
+    research_plan,
+    research_store,
     retrieval,
 )
 from service import schemas as s
@@ -175,15 +177,34 @@ def answer_question(
     actor: identity.Actor,
     query: s.Ask,
     request_id: UUID | None = None,
-) -> s.Transcript:
+) -> s.Transcript | s.ResearchRun:
+    if query.mode != "fast" and request_id is None:
+        request_id = uuid4()
     reservation = None
     if request_id is not None:
         with db.begin():
+            if run := research_store.replay(db, org, actor, query, request_id):
+                return run
             attempt = answer_requests.reserve(db, org, actor, query, request_id)
             if isinstance(attempt, s.Transcript):
                 return attempt
             reservation = attempt
     try:
+        if query.mode != "fast":
+            rights = visibility(db, org, actor)
+            rights.filter(db, query)
+            conversations.context(db, rights, query)
+            lang = language(db, org, actor, query.question)
+            mode = (
+                research_plan.route(db, org, query.question)
+                if query.mode == "auto"
+                else query.mode
+            )
+            db.rollback()
+            if mode == "deep_think":
+                assert reservation is not None
+                with db.begin():
+                    return research_store.enqueue(db, reservation, actor, query, lang)
         result = _answer(db, org, actor, query)
         if reservation is not None:
             reservation.accept(db, query, result)

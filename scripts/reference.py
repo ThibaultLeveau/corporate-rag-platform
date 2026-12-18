@@ -923,11 +923,23 @@ operations = {
         "Delete a personal test question and stop its check",
         "",
     ),
+    "get_research": (
+        "member",
+        "Suivre sa recherche et lire le résultat vérifié",
+        "Track your research and read the verified result",
+        "",
+    ),
+    "cancel_research": (
+        "member",
+        "Annuler sa recherche encore active",
+        "Cancel your active research",
+        "",
+    ),
     "ask": (
         "member",
-        "Poser une question ou continuer une conversation dans son périmètre",
-        "Ask a question or continue a conversation in its scope",
-        '{question:"Quel délai pour un incident P1 REF-4260 ?",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,recursive:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
+        "Poser une question en mode Fast, Auto ou Deep Think",
+        "Ask in Fast, Auto or Deep Think mode",
+        '{mode:(env.ANSWER_MODE // "fast"),question:"Quel délai pour un incident P1 REF-4260 ?",team_id:env.TEAM_ID,folder_id:env.FOLDER_ID,recursive:true,document_ids:[env.DOCUMENT_ID],conversation_id:(env.CONVERSATION_ID // null)}',
     ),
     "cited_section": (
         "member",
@@ -1148,8 +1160,8 @@ def generate() -> None:
         if action == "compare_versions":
             url += "?against=$AGAINST&changes_only=true&offset=0&limit=10"
         command = f'curl -sS --fail-with-body --max-time 35 -X {verb} "$BASE_URL{url}" -o "$OUT"'
-        if status == "202":
-            assert {"Location", "Retry-After"} <= op["responses"][status][
+        if "202" in op["responses"]:
+            assert {"Location", "Retry-After"} <= op["responses"]["202"][
                 "headers"
             ].keys()
             command += ' -D "$OUT.headers"'
@@ -1232,9 +1244,9 @@ def generate() -> None:
                 "en": en,
                 "route": verb + " " + path,
                 "status": status,
-                "output": output,
+                "output": output + (" / 202 · ResearchRun" if action == "ask" else ""),
                 "inputs": inputs(op, spec["components"]["schemas"]),
-                "errors": [key for key in op["responses"] if key != status],
+                "errors": [key for key in op["responses"] if not key.startswith("2")],
                 "curl": command,
             }
         )

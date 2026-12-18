@@ -90,6 +90,7 @@ def reserve(
         raise Problem()
     original = s.Ask(
         question=turn.question,
+        mode=turn.requested_mode,
         conversation_id=None if row.started else result.id,
         team_id=result.team_id,
         branch_id=result.branch_id,

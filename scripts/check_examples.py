@@ -393,6 +393,15 @@ def exercise(folder: Path) -> None:
     env["CONVERSATION_ID"] = result["id"]
     run("ask", 409, replay=True)
     env["PASSAGE_ID"] = result["turns"][0]["citations"][0]
+    env["ANSWER_MODE"] = "deep_think"
+    env["RUN_ID"] = run("ask", 202)["journal"]["id"]
+    assert run("get_research")["mode"] == "deep_think"
+    assert run("cancel_research")["journal"]["phase"] in (
+        "cancelled",
+        "completed",
+        "partial",
+    )
+    del env["ANSWER_MODE"]
     citation = run("get_citation")
     assert "15 minutes" in citation["body"]
     assert "REF-4260" in citation["title"] and "REF-4260" not in citation["body"]

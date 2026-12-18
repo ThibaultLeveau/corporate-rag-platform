@@ -347,9 +347,16 @@ def needs_structure(terms: str) -> bool:
 
 
 def interactive(
-    db: Session, rights: Visibility, actor: identity.Actor, query: Search
+    db: Session,
+    rights: Visibility,
+    actor: identity.Actor,
+    query: Search,
+    *,
+    before_read: Callable[[], None] | None = None,
 ) -> list[Passage]:
     def authorize() -> None:
+        if before_read:
+            before_read()
         current = visibility(db, rights.org, actor)
         if current != rights:
             raise Problem()

@@ -1,3 +1,4 @@
+import json
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
@@ -56,7 +57,10 @@ def transcript(
         s.Turn.model_validate(item)
         for item in db.execute(
             text(
-                """SELECT id,question,answer,abstained,citations,
+                """SELECT id,question,answer,abstained,citations,requested_mode,public_sources,
+                    (SELECT checkpoint->'journal' FROM research_runs r WHERE r.org_id=t.org_id AND r.turn_id=t.id) AS research,
+                    CASE WHEN EXISTS(SELECT FROM research_runs r WHERE r.org_id=t.org_id AND r.turn_id=t.id)
+                         THEN 'deep_think' ELSE 'fast' END AS mode,
                     ARRAY(SELECT json_build_object('document_id',dep.document_id,'title',d.title,
                                       'version',dep.version,'excluded_pages',v.excluded_pages,'logical_parts',v.format IN ('docx','odt','rtf','doc','pages'))
                     FROM dependencies dep JOIN documents d ON (d.org_id,d.id)=(dep.org_id,dep.document_id)
@@ -143,6 +147,9 @@ def record(
     answer: str,
     citations: list[UUID],
     used: set[Dependency],
+    *,
+    public: list[s.PublicSource] | None = None,
+    research_id: UUID | None = None,
 ) -> s.Transcript:
     conversation = query.conversation_id or uuid4()
     key = {"org": rights.org, "user": rights.user, "conversation": conversation}
@@ -173,15 +180,17 @@ def record(
         raise Problem()
     turn = uuid4()
     db.execute(
-        text("""INSERT INTO turns(org_id,id,conversation_id,question,answer,citations,abstained)
-              VALUES (:org,:turn,:conversation,:question,:answer,:citations,:abstained)"""),
+        text("""INSERT INTO turns(org_id,id,conversation_id,question,answer,citations,abstained,requested_mode,public_sources)
+              VALUES (:org,:turn,:conversation,:question,:answer,:citations,:abstained,:mode,CAST(:public AS jsonb))"""),
         {
             **key,
             "turn": turn,
             "question": query.question,
             "answer": answer,
             "citations": citations,
-            "abstained": not citations,
+            "abstained": not citations and not public,
+            "mode": query.mode,
+            "public": json.dumps([p.model_dump() for p in public or []]),
         },
     )
     if used:
@@ -193,6 +202,12 @@ def record(
                 for doc, version in used
             ],
         )
+    if research_id and not db.scalar(
+        text("""UPDATE research_runs SET turn_id=:turn,conversation_id=:conversation
+                WHERE org_id=:org AND user_id=:user AND id=:run AND available IS NULL RETURNING id"""),
+        {**key, "run": research_id, "turn": turn},
+    ):
+        raise Problem()
     result = transcript(db, rights, conversation)
     if result.turns[-1].id != turn:
         raise Problem()
