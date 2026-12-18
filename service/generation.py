@@ -88,6 +88,15 @@ async def request_provider(
 ) -> dict[str, Any]:
     expires = deadline.get()
     listing = payload is None
+    # Background generation may take longer than an interactive response.
+    # Leave ten seconds of the worker's 35-second lease for checkpointing.
+    research = expires is not None and payload is not None and "messages" in payload
+    duration = 25.0 if research else 12.0
+    if expires is not None:
+        duration = min(duration, expires - monotonic())
+        if duration <= 0:
+            raise Problem("provider_failed", 502)
+    timeout = httpx2.Timeout(8, read=duration if research else 8)
     url = str(dest.endpoint)
     if listing:
         suffix = {
@@ -107,9 +116,9 @@ async def request_provider(
         headers["Authorization"] = "Bearer " + key
     try:
         async with (
-            asyncio.timeout(min(12, expires - monotonic()) if expires else 12),
+            asyncio.timeout(duration),
             httpx2.AsyncClient(
-                timeout=8, trust_env=False, follow_redirects=False
+                timeout=timeout, trust_env=False, follow_redirects=False
             ) as client,
             client.stream(
                 "GET" if listing else "POST", url, json=payload, headers=headers
