@@ -15,7 +15,6 @@
   gap: 12px;
 }
 .evPair,
-.evTriple,
 .evScores,
 .evStart,
 .evRun {
@@ -24,13 +23,35 @@
   min-width: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.evTriple,
 .evScores {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
 }
-.evTriple label {
-  align-content: end;
+.evBreakdown {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.evAllocation {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.evAllocation output {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.evAllocation label {
+  grid-template-columns: minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 14px;
+}
+.evAllocation input {
+  text-align: right;
+}
+.evAllocation small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
 }
 .evStart {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
@@ -72,6 +93,10 @@
 }
 .evMix > div:first-child span:nth-child(3),
 .evMix > div:last-child span:nth-child(3):before {
+  background: #8660ae;
+}
+.evMix > div:first-child span:nth-child(4),
+.evMix > div:last-child span:nth-child(4):before {
   background: #c47a16;
 }
 .evScores {
@@ -86,7 +111,7 @@
   background: var(--hover);
   font-variant-numeric: tabular-nums;
 }
-.evScores > div:first-child {
+.evScores:not(.evBreakdown) > div:first-child {
   background: var(--faint);
   color: var(--accent);
 }
@@ -96,11 +121,6 @@
 }
 .evScores small {
   font-weight: 550;
-}
-.evCounts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
 }
 .evDashboard progress,
 .evHistory progress {
@@ -142,22 +162,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
-  .evScores > div:first-child {
+  .evScores:not(.evBreakdown) > div:first-child {
     grid-column: 1/-1;
   }
   .evScores > div {
     padding: 10px;
   }
-  form:has(.evTriple),
-  form .evGroup {
-    gap: 10px;
-  }
-  .evTriple {
-    gap: 7px;
-  }
-  .evTriple label {
-    font-size: 12px;
-    hyphens: auto;
+  form:has(.evAllocation) {
+    gap: 12px;
   }
   .evPair {
     gap: 8px;

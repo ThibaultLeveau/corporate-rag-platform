@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import random
 from functools import cache
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -40,18 +41,7 @@ class Stored(BaseModel):
                 "abstention": "no supported answer",
                 "score": "correct / total",
             },
-            summary=m.EvaluationSummary(
-                total=plan.total,
-                difficulty={"easy": plan.total - plan.complex, "complex": plan.complex},
-                document_scope={"single": plan.total - plan.multi, "multi": plan.multi},
-                task={
-                    "retrieval": plan.retrieval,
-                    "retrieval_reasoning": plan.retrieval_reasoning,
-                    "abstention": plan.abstention,
-                },
-                answerable=plan.total - plan.abstention,
-                unanswerable=plan.abstention,
-            ),
+            summary=plan,
             title=self.plan.title,
             language=self.plan.language,
             documents=dict(self.documents),
@@ -126,6 +116,51 @@ def visible(documents: dict[str, Source], current: dict[UUID, Source]) -> bool:
     return all(current.get(doc.key) == doc for doc in documents.values())
 
 
+def stored_plan(
+    db: Session, keys: dict[str, UUID], data: dict[str, object]
+) -> m.EvaluationPlan:
+    if "retrieval" not in data:
+        return m.EvaluationPlan.model_validate(data)
+
+    # Old plans stored overlapping totals. Only the questions tell us which
+    # tasks actually used multiple documents, particularly for imported files.
+    legacy = LegacyPlan.model_validate(data)
+    rows = db.execute(
+        text(
+            "SELECT q->>'task', q->>'document_scope' FROM evaluation_sets, "
+            "jsonb_array_elements(questions) q WHERE " + SET_KEY
+        ),
+        keys,
+    ).all()
+    categories = [m.category(task, scope) for task, scope in rows]
+    if len(categories) < legacy.total:
+        # Reconstruct the unfilled slots in a stopped pre-upgrade generation.
+        rng = random.Random(keys["set_id"].int)
+        tasks: list[m.Task] = []
+        tasks.extend(["retrieval"] * legacy.retrieval)
+        tasks.extend(["retrieval_reasoning"] * legacy.retrieval_reasoning)
+        tasks.extend(["abstention"] * legacy.abstention)
+        rng.shuffle(tasks)
+        rng.sample(range(legacy.total), legacy.complex)
+        multiple = set(rng.sample(range(legacy.total), legacy.multi))
+        categories.extend(
+            m.category(tasks[i], "multi" if i in multiple else "single")
+            for i in range(len(rows), legacy.total)
+        )
+    return m.EvaluationPlan.from_categories(legacy.title, legacy.language, categories)
+
+
+class LegacyPlan(BaseModel):
+    title: s.Name
+    language: s.Language
+    total: m.Count
+    retrieval: m.Count
+    retrieval_reasoning: m.Count
+    abstention: m.Count
+    complex: m.Count
+    multi: m.Count
+
+
 def load(
     db: Session,
     org: UUID,
@@ -153,7 +188,8 @@ def load(
     )
     if not row:
         raise Problem()
-    item = Stored.model_validate(row)
+    plan = stored_plan(db, params(org, actor.id, set_id), row["plan"])
+    item = Stored.model_validate({**row, "plan": plan})
     if not visible(item.documents, current):
         raise Problem()
     if exact and len(current) != len(item.documents):
@@ -189,7 +225,7 @@ def list_sets(db: Session, org: UUID, actor: identity.Actor) -> list[m.Evaluatio
                 m.EvaluationSet(
                     id=row.id,
                     created=row.created,
-                    plan=m.EvaluationPlan.model_validate(row.plan),
+                    plan=stored_plan(db, params(org, actor.id, row.id), row.plan),
                     size=row.size,
                     compatible=len(current) == len(docs),
                     jobs=[m.EvaluationJob.model_validate(j) for j in jobs],

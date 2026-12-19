@@ -1,5 +1,7 @@
 """Portable evaluation files. Never trust a file's document identifiers as permissions."""
 
+from collections import Counter
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
@@ -22,25 +24,50 @@ Scope = Literal["single", "multi"]
 Line = Annotated[int, Field(strict=True, ge=1, le=10000000)]
 
 
-class EvaluationPlan(s.Payload):
-    title: s.Name
-    language: s.Language
-    total: Count
-    retrieval: Count
-    retrieval_reasoning: Count
-    abstention: Count
-    complex: Count
+Category = Literal["direct", "multi", "reasoning", "abstention"]
+
+
+def category(task: Task, scope: Scope) -> Category:
+    # Historical files can combine reasoning or abstention with multiple sources.
+    if task == "abstention":
+        return "abstention"
+    if scope == "multi":
+        return "multi"
+    return "reasoning" if task == "retrieval_reasoning" else "direct"
+
+
+class EvaluationCounts(s.Payload):
+    total: Annotated[int, Field(strict=True, ge=1, le=500)]
+    direct: Count
     multi: Count
+    reasoning: Count
+    abstention: Count
 
     @model_validator(mode="after")
     def check_counts(self) -> Self:
-        if (
-            not self.total
-            or self.retrieval + self.retrieval_reasoning + self.abstention != self.total
-            or max(self.complex, self.multi) > self.total
-        ):
+        if self.direct + self.multi + self.reasoning + self.abstention != self.total:
             raise ValueError("Invalid distribution")
         return self
+
+
+class EvaluationPlan(EvaluationCounts):
+    title: s.Name
+    language: s.Language
+
+    @classmethod
+    def from_categories(
+        cls, title: str, language: s.Language, categories: Iterable[Category]
+    ) -> Self:
+        counts = Counter(categories)
+        return cls(
+            title=title,
+            language=language,
+            total=counts.total(),
+            direct=counts["direct"],
+            multi=counts["multi"],
+            reasoning=counts["reasoning"],
+            abstention=counts["abstention"],
+        )
 
 
 class ExpectedAnswer(s.Payload):
@@ -118,33 +145,17 @@ class EvaluationFile(BaseModel):
         return self
 
     def plan(self) -> EvaluationPlan:
-        return EvaluationPlan(
-            title=self.title,
-            language=self.language,
-            total=len(self.questions),
-            retrieval=sum(q.task == "retrieval" for q in self.questions),
-            retrieval_reasoning=sum(
-                q.task == "retrieval_reasoning" for q in self.questions
-            ),
-            abstention=sum(q.task == "abstention" for q in self.questions),
-            complex=sum(q.difficulty == "complex" for q in self.questions),
-            multi=sum(q.document_scope == "multi" for q in self.questions),
+        return EvaluationPlan.from_categories(
+            self.title,
+            self.language,
+            (category(q.task, q.document_scope) for q in self.questions),
         )
-
-
-class EvaluationSummary(BaseModel):
-    total: int
-    difficulty: dict[Difficulty, int]
-    document_scope: dict[Scope, int]
-    task: dict[Task, int]
-    answerable: int
-    unanswerable: int
 
 
 class EvaluationExport(EvaluationFile):
     corpus: dict[str, int]
     evaluation: dict[str, str]
-    summary: EvaluationSummary
+    summary: EvaluationCounts
 
 
 class EvaluationStart(s.Payload):

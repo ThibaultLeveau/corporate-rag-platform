@@ -4281,6 +4281,50 @@
         "title": "EvaluationConfig",
         "type": "object"
       },
+      "EvaluationCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "abstention": {
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Abstention",
+            "type": "integer"
+          },
+          "direct": {
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Direct",
+            "type": "integer"
+          },
+          "multi": {
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Multi",
+            "type": "integer"
+          },
+          "reasoning": {
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Reasoning",
+            "type": "integer"
+          },
+          "total": {
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "direct",
+          "multi",
+          "reasoning",
+          "abstention"
+        ],
+        "title": "EvaluationCounts",
+        "type": "object"
+      },
       "EvaluationDocument": {
         "properties": {
           "sha256": {
@@ -4361,7 +4405,7 @@
             "type": "array"
           },
           "summary": {
-            "$ref": "#/components/schemas/EvaluationSummary"
+            "$ref": "#/components/schemas/EvaluationCounts"
           },
           "title": {
             "maxLength": 96,
@@ -4524,10 +4568,10 @@
             "title": "Abstention",
             "type": "integer"
           },
-          "complex": {
+          "direct": {
             "maximum": 500.0,
             "minimum": 0.0,
-            "title": "Complex",
+            "title": "Direct",
             "type": "integer"
           },
           "language": {
@@ -4544,16 +4588,10 @@
             "title": "Multi",
             "type": "integer"
           },
-          "retrieval": {
+          "reasoning": {
             "maximum": 500.0,
             "minimum": 0.0,
-            "title": "Retrieval",
-            "type": "integer"
-          },
-          "retrieval_reasoning": {
-            "maximum": 500.0,
-            "minimum": 0.0,
-            "title": "Retrieval Reasoning",
+            "title": "Reasoning",
             "type": "integer"
           },
           "title": {
@@ -4565,20 +4603,19 @@
           },
           "total": {
             "maximum": 500.0,
-            "minimum": 0.0,
+            "minimum": 1.0,
             "title": "Total",
             "type": "integer"
           }
         },
         "required": [
-          "title",
-          "language",
           "total",
-          "retrieval",
-          "retrieval_reasoning",
+          "direct",
+          "multi",
+          "reasoning",
           "abstention",
-          "complex",
-          "multi"
+          "title",
+          "language"
         ],
         "title": "EvaluationPlan",
         "type": "object"
@@ -4916,72 +4953,6 @@
           "label"
         ],
         "title": "EvaluationStart",
-        "type": "object"
-      },
-      "EvaluationSummary": {
-        "properties": {
-          "answerable": {
-            "title": "Answerable",
-            "type": "integer"
-          },
-          "difficulty": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "propertyNames": {
-              "enum": [
-                "easy",
-                "complex"
-              ]
-            },
-            "title": "Difficulty",
-            "type": "object"
-          },
-          "document_scope": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "propertyNames": {
-              "enum": [
-                "single",
-                "multi"
-              ]
-            },
-            "title": "Document Scope",
-            "type": "object"
-          },
-          "task": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "propertyNames": {
-              "enum": [
-                "retrieval",
-                "retrieval_reasoning",
-                "abstention"
-              ]
-            },
-            "title": "Task",
-            "type": "object"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          },
-          "unanswerable": {
-            "title": "Unanswerable",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "total",
-          "difficulty",
-          "document_scope",
-          "task",
-          "answerable",
-          "unanswerable"
-        ],
-        "title": "EvaluationSummary",
         "type": "object"
       },
       "ExpectedAnswer": {

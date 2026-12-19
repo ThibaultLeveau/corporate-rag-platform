@@ -38,34 +38,40 @@ type Suite = Model["EvaluationSet"];
 type Job = Model["EvaluationJob"];
 type Plan = Model["EvaluationPlan"];
 type Mode = Model["EvaluationStart"]["mode"];
-type Task = Model["EvaluationQuestion"]["task"];
+type Category = Exclude<keyof Model["EvaluationCounts"], "total">;
 type Result = Model["EvaluationResult"];
 const sets = "/api/v1/organizations/{org_id}/evaluations";
 const item = "/api/v1/organizations/{org_id}/evaluations/{set_id}";
 const jobPath =
   "/api/v1/organizations/{org_id}/evaluations/{set_id}/jobs/{job_id}";
-const tasks: Task[] = ["retrieval", "retrieval_reasoning", "abstention"];
+const categories: Category[] = ["direct", "multi", "reasoning", "abstention"];
 const modes: Mode[] = ["auto", "fast", "deep_think"];
-function taskName(t: Messages, task: Task) {
+function categoryName(t: Messages, key: Category) {
   return {
-    retrieval: t.evDirect,
-    retrieval_reasoning: t.evReason,
+    direct: t.evDirect,
+    multi: t.evMulti,
+    reasoning: t.evReason,
     abstention: t.evAbsent,
-  }[task];
+  }[key];
+}
+
+function category(q: Model["EvaluationQuestion"]): Category {
+  if (q.task === "abstention") return "abstention";
+  if (q.document_scope === "multi") return "multi";
+  return q.task === "retrieval_reasoning" ? "reasoning" : "direct";
 }
 function modeName(t: Messages, mode: Mode) {
   return { fast: "Fast", auto: t.evAuto, deep_think: "Deep Think" }[mode];
 }
-export function split(total: number) {
-  const retrieval = total === 1 ? 1 : Math.round(total * 0.4);
-  const retrieval_reasoning = Math.round(total * 0.4);
+export function split(total: number): Model["EvaluationCounts"] {
+  const base = Math.floor(total / 4);
+  const extra = total % 4;
   return {
     total,
-    retrieval,
-    retrieval_reasoning,
-    abstention: total - retrieval - retrieval_reasoning,
-    complex: Math.floor(total / 2),
-    multi: Math.floor(total * 0.4),
+    direct: base + Number(extra >= 1),
+    multi: base + Number(extra >= 2),
+    reasoning: base + Number(extra >= 3),
+    abstention: base,
   };
 }
 function Mix({ plan }: { plan: Plan }) {
@@ -73,14 +79,14 @@ function Mix({ plan }: { plan: Plan }) {
   return (
     <div className="evMix">
       <div aria-hidden="true">
-        {tasks.map((key) => (
-          <span key={key} style={{ flex: Math.max(plan[key], 0) }} />
+        {categories.map((key) => (
+          <span key={key} hidden={!plan[key]} style={{ flex: plan[key] }} />
         ))}
       </div>
       <div>
-        {tasks.map((key) => (
+        {categories.map((key) => (
           <span key={key}>
-            {taskName(t, key)} <strong>{number(plan[key])}</strong>
+            {categoryName(t, key)} <strong>{number(plan[key])}</strong>
           </span>
         ))}
       </div>
@@ -103,26 +109,37 @@ function Create({
     language: lang,
     ...split(10),
   });
-  const valid = tasks.reduce((n, k) => n + plan[k], 0) === plan.total;
-  function remainder(count: number) {
-    const value = plan.total - count;
-    return Number.isInteger(value) && value >= 0 ? number(value) : "—";
-  }
-  function count(key: Task | "complex" | "multi" | "total", label: string) {
+  const sum = categories.reduce((n, k) => n + plan[k], 0);
+  const valid =
+    Number.isInteger(plan.total) &&
+    plan.total > 0 &&
+    plan.total <= 500 &&
+    categories.every((k) => Number.isInteger(plan[k]) && plan[k] >= 0) &&
+    sum === plan.total;
+  function count(key: Category | "total", label: string) {
     return (
-      <label>
-        {label}
+      <label key={key}>
+        <span>
+          {label}
+          {key === "reasoning" && (
+            <small id="reasoningHint">{t.evDeduce}</small>
+          )}
+        </span>
         <input
+          aria-label={label}
+          aria-describedby={key === "reasoning" ? "reasoningHint" : undefined}
           required
           type="number"
           min={key === "total" ? 1 : 0}
-          max={key === "total" ? 500 : plan.total}
+          max={
+            key === "total" || !Number.isInteger(plan.total) ? 500 : plan.total
+          }
           value={Number.isNaN(plan[key]) ? "" : plan[key]}
           onChange={(e) => {
             const n = e.currentTarget.valueAsNumber;
             change({
               ...plan,
-              ...(key === "total" && n > 0 && n <= 500
+              ...(key === "total" && Number.isInteger(n) && n > 0 && n <= 500
                 ? split(n)
                 : { [key]: n }),
             });
@@ -172,31 +189,20 @@ function Create({
             </select>
           </label>
         </div>
-        <div className="evGroup">
-          <strong>{t.evType}</strong>
-          <div className="evTriple">
-            {tasks.map((k) => (
-              <div key={k}>{count(k, taskName(t, k))}</div>
-            ))}
+        <div className="evAllocation">
+          <div className="row">
+            <strong className="grow">{t.evType}</strong>
+            <output className={valid ? "ok" : "error"} aria-label={t.evType}>
+              {Number.isFinite(sum) ? number(sum) : "—"} /{" "}
+              {Number.isFinite(plan.total) ? number(plan.total) : "—"}
+            </output>
           </div>
-          {valid ? (
-            <Mix plan={plan} />
-          ) : (
+          {categories.map((k) => count(k, categoryName(t, k)))}
+          {!valid && (
             <p className="error" role="alert">
               {t.evMismatch}
             </p>
           )}
-        </div>
-        <div className="evGroup">
-          <strong>{t.evBalance}</strong>
-          <div className="evPair">
-            {count("complex", t.evComplex)}
-            {count("multi", t.evMulti)}
-          </div>
-          <small>
-            {t.evEasy} · {remainder(plan.complex)}　{t.evSingle} ·{" "}
-            {remainder(plan.multi)}
-          </small>
         </div>
         <p>{t.evCost}</p>
         <Feedback work={work} />
@@ -317,7 +323,7 @@ function Reader({
   const matches = questions.filter((q) => {
     const r = results.get(q.id);
     return (
-      (!task || task === q.task) &&
+      (!task || task === category(q)) &&
       (!failed || !r || !(r.override ?? r.correct))
     );
   });
@@ -347,16 +353,16 @@ function Reader({
       {report && (
         <section className="box padded">
           <h2>{t.evBreakdown}</h2>
-          <div className="evScores">
-            {tasks.map((k) => {
-              const group = questions.filter((q) => q.task === k);
+          <div className="evScores evBreakdown">
+            {categories.map((k) => {
+              const group = questions.filter((q) => category(q) === k);
               const correct = group.filter((q) => {
                 const r = results.get(q.id);
                 return r?.override ?? r?.correct;
               }).length;
               return (
                 <div key={k}>
-                  <small>{taskName(t, k)}</small>
+                  <small>{categoryName(t, k)}</small>
                   <strong>
                     {group.length ? percent(correct, group.length, lang) : "—"}
                   </strong>
@@ -381,9 +387,9 @@ function Reader({
             }}
           >
             <option value="">{t.evAll}</option>
-            {tasks.map((k) => (
+            {categories.map((k) => (
               <option key={k} value={k}>
-                {taskName(t, k)}
+                {categoryName(t, k)}
               </option>
             ))}
           </select>
@@ -411,9 +417,7 @@ function Reader({
           <article className="box padded evCase" key={q.id}>
             <div>
               <small>
-                {q.id} · {taskName(t, q.task)} ·{" "}
-                {q.difficulty === "complex" ? t.evComplex : t.evEasy} ·{" "}
-                {q.document_scope === "single" ? t.evSingle : t.evMulti}
+                {q.id} · {categoryName(t, category(q))}
               </small>
               <h3>{q.question}</h3>
             </div>
@@ -607,18 +611,10 @@ function Dashboard({
             <Trash2 />
           </button>
         </div>
+        <strong>
+          {t.evTotal} · {plan.total}
+        </strong>
         <Mix plan={plan} />
-        <p className="evCounts">
-          <span>
-            {t.evTotal} · {plan.total}
-          </span>
-          <span>
-            {t.evComplex} · {plan.complex}
-          </span>
-          <span>
-            {t.evMulti} · {plan.multi}
-          </span>
-        </p>
         {!suite.compatible && <p className="error">{t.evaluation_changed}</p>}
         {active && (
           <div className="evProgress" role="status">

@@ -694,9 +694,28 @@ En cas de retard, vérifier le worker, sa dernière pulsation, la charge de la f
 
 Évaluation RAG est accessible au responsable de l’organisation sélectionnée et aux opérateurs de plateforme qui en sont membres actifs. L’API et le worker revérifient la session, l’appartenance et le rôle en base avant chaque opération sensible. Un administrateur délégué ou un membre sans privilège de plateforme reçoit 404. Le responsable conserve ses droits habituels sur les autres ressources, y compris le refus d’accès au manuel technique. Chaque jeu et ses mesures appartiennent à son créateur. Le rôle d’opérateur n’étend pas la lecture des documents. Le catalogue Global est limité aux 2 000 publications actives que ce membre peut lire. Une version devenue inaccessible masque tout le jeu. La suppression physique d’une version purge les jeux dépendants. Un ajout au corpus empêche de rejouer le jeu mais laisse les mesures antérieures consultables tant que leurs sources restent accessibles. Conserver les exports JSON sous le même contrôle que les publications.
 
-**Génération et mesure.** La table evaluation_sets conserve le plan, les questions et le catalogue identifié par titre, version et empreinte SHA-256. evaluation_sources relie chaque version aux jeux. Un jeu de 1 à 500 questions comporte trois comptes dont la somme est le total et deux contraintes indépendantes de difficulté et de nombre de documents. Le modèle produit une question par appel à partir de passages autorisés. Le serveur vérifie les citations textuelles. Relire le corrigé, surtout les abstentions, car une information absente d’un extrait peut apparaître ailleurs.
+**Génération et mesure.** La table evaluation_sets conserve le plan, les questions et le catalogue identifié par titre, version et empreinte SHA-256. evaluation_sources relie chaque version aux jeux. Un jeu de 1 à 500 questions vérifie `total = direct + multi + reasoning + abstention`. Le worker mélange les types à partir de l’identifiant du jeu. Chaque position garde son type après une reprise. La question directe porte sur un fait explicite. Le cas complexe croise deux publications distinctes, le raisonnement déduit la réponse d’une publication et l’abstention vise un détail impossible à déduire. Le modèle produit une question par appel à partir de passages autorisés. Le serveur vérifie les citations textuelles. Relire le corrigé, surtout les abstentions, car une information absente d’un extrait peut apparaître ailleurs.
 
 Le worker traite une question à la fois par réservation de 110 secondes, avec un délai de génération borné et trois tentatives au plus par étape. evaluation_jobs enregistre la progression, les résultats et la configuration. Les recherches approfondies privées utilisent research_runs avec evaluation_id, sans Web et sans créer de conversation. Chaque question est isolée des corrigés et du contexte précédent. Pour une réponse attendue, les citations doivent couvrir les documents attendus avant la notation du fond par le modèle configuré. Le format est indicatif. Une abstention attendue et justifiée vaut une réussite. Une erreur technique compte dans le total et vaut zéro. Une correction humaine reste distinguable du verdict initial. Comparer les exécutions terminées d’un même jeu en contrôlant le mode, les modèles et l’empreinte du code Python. Une variation peut venir du modèle de notation.
+
+**Compatibilité.** Sans migration du schéma, l’API relit les anciens plans JSON et recalcule les types des imports. Une abstention prime sur le croisement de sources, puis viennent le raisonnement et le fait direct. Les métadonnées des questions et les mesures sont conservées. Pour revenir à un moteur antérieur, arrêter les écritures et sauvegarder la base et les fichiers ensemble. Si des plans au nouveau format existent, reconvertir ces plans avant le redémarrage avec la requête ci-dessous. Elle conserve les questions et les scores.
+
+```sql
+UPDATE evaluation_sets SET plan = (plan - 'direct' - 'reasoning') ||
+  CASE WHEN jsonb_array_length(questions) = (plan->>'total')::int THEN
+    (SELECT jsonb_build_object(
+       'retrieval', count(*) FILTER (WHERE q->>'task' = 'retrieval'),
+       'retrieval_reasoning', count(*) FILTER (WHERE q->>'task' = 'retrieval_reasoning'),
+       'multi', count(*) FILTER (WHERE q->>'document_scope' = 'multi'),
+       'complex', count(*) FILTER (WHERE q->>'difficulty' = 'complex'))
+     FROM jsonb_array_elements(questions) q)
+  ELSE jsonb_build_object(
+    'retrieval', (plan->>'direct')::int + (plan->>'multi')::int,
+    'retrieval_reasoning', plan->'reasoning',
+    'complex', (plan->>'reasoning')::int + (plan->>'multi')::int)
+  END
+WHERE plan ? 'direct';
+```
 
 **Exploitation.** Limites par auteur et organisation de 40 jeux et 100 travaux par jeu, génération comprise. Suivre la file avec `SELECT status, count(*), min(created) FROM evaluation_jobs GROUP BY status`. Les questions, réponses et exports sont sensibles. Ne pas les copier dans les journaux. En cas d’arrêt, vérifier le worker, la session, les droits, les versions et les quotas du fournisseur. Reprendre est possible à configuration identique. Un changement de version du moteur nécessite une nouvelle mesure. La génération et les tests consomment les budgets du fournisseur de l’organisation.
 

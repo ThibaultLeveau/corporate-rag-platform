@@ -969,7 +969,7 @@ operations = {
         "owner_or_operator",
         "Générer un jeu sur les publications lisibles",
         "Generate a set from readable publications",
-        '{title:"Atlas",language:"fr",total:3,retrieval:1,retrieval_reasoning:1,abstention:1,complex:1,multi:1}',
+        '{title:"Atlas",language:"fr",total:4,direct:1,multi:1,reasoning:1,abstention:1}',
     ),
     "import_evaluation": (
         "owner_or_operator",
