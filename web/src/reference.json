@@ -8319,6 +8319,488 @@
     "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/citations/$PASSAGE_ID/row?limit=5\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
   },
   {
+    "id": "list_evaluations",
+    "operationId": "list_evaluations_api_v1_organizations__org_id__evaluations_get",
+    "role": "operator",
+    "fr": "Lister ses jeux et scores dans l’organisation active",
+    "en": "List private sets and scores in the selected organization",
+    "route": "GET /api/v1/organizations/{org_id}/evaluations",
+    "status": "200",
+    "output": "EvaluationSet[] · compatible, created, id, jobs, plan, size",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "generate_evaluation",
+    "operationId": "generate_evaluation_api_v1_organizations__org_id__evaluations_post",
+    "role": "operator",
+    "fr": "Générer un jeu sur les publications lisibles",
+    "en": "Generate a set from readable publications",
+    "route": "POST /api/v1/organizations/{org_id}/evaluations",
+    "status": "201",
+    "output": "EvaluationSet · compatible, created, id, jobs, plan, size",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "abstention",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "complex",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "language",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "multi",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "retrieval",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "retrieval_reasoning",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      },
+      {
+        "name": "title",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "total",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{title:\"Atlas\",language:\"fr\",total:3,retrieval:1,retrieval_reasoning:1,abstention:1,complex:1,multi:1}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "import_evaluation",
+    "operationId": "import_evaluation_api_v1_organizations__org_id__evaluations_import_post",
+    "role": "operator",
+    "fr": "Importer un jeu avec titres et empreintes des versions actives",
+    "en": "Import a set matching active titles and digests",
+    "route": "POST /api/v1/organizations/{org_id}/evaluations/import",
+    "status": "201",
+    "output": "EvaluationSet · compatible, created, id, jobs, plan, size",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "documents",
+        "source": "body",
+        "type": "object",
+        "required": true
+      },
+      {
+        "name": "language",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "questions",
+        "source": "body",
+        "type": "EvaluationQuestion[]",
+        "required": true
+      },
+      {
+        "name": "title",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations/import\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json \"@$EVALUATION_FILE\""
+  },
+  {
+    "id": "export_evaluation",
+    "operationId": "export_evaluation_api_v1_organizations__org_id__evaluations__set_id__get",
+    "role": "operator",
+    "fr": "Télécharger le jeu terminé en JSON",
+    "en": "Download the finished JSON set",
+    "route": "GET /api/v1/organizations/{org_id}/evaluations/{set_id}",
+    "status": "200",
+    "output": "EvaluationExport · corpus, documents, evaluation, language, questions, summary, title",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "set_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations/$SET_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "start_evaluation",
+    "operationId": "start_evaluation_api_v1_organizations__org_id__evaluations__set_id__jobs_post",
+    "role": "operator",
+    "fr": "Rejouer les questions indépendamment en arrière-plan",
+    "en": "Replay independent questions in the background",
+    "route": "POST /api/v1/organizations/{org_id}/evaluations/{set_id}/jobs",
+    "status": "201",
+    "output": "EvaluationJob · config, correct, created, error, errors, id, mode, processed, set_id, status",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "set_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "label",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "mode",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{label:\"Atlas\",mode:\"auto\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations/$SET_ID/jobs\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "evaluation_report",
+    "operationId": "evaluation_report_api_v1_organizations__org_id__evaluations__set_id__jobs__job_id__get",
+    "role": "operator",
+    "fr": "Lire les réponses et le détail de la notation",
+    "en": "Read answers and grading details",
+    "route": "GET /api/v1/organizations/{org_id}/evaluations/{set_id}/jobs/{job_id}",
+    "status": "200",
+    "output": "EvaluationReport · job, results",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "set_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "job_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations/$SET_ID/jobs/$JOB_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "resume_evaluation",
+    "operationId": "resume_evaluation_api_v1_organizations__org_id__evaluations__set_id__jobs__job_id__resume_post",
+    "role": "operator",
+    "fr": "Reprendre une mesure ou génération interrompue",
+    "en": "Resume a stopped run or generation",
+    "route": "POST /api/v1/organizations/{org_id}/evaluations/{set_id}/jobs/{job_id}/resume",
+    "status": "200",
+    "output": "EvaluationJob · config, correct, created, error, errors, id, mode, processed, set_id, status",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "set_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "job_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations/$SET_ID/jobs/$JOB_ID/resume\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
+    "id": "stop_evaluation",
+    "operationId": "stop_evaluation_api_v1_organizations__org_id__evaluations__set_id__jobs__job_id__stop_post",
+    "role": "operator",
+    "fr": "Arrêter la génération ou la mesure en cours",
+    "en": "Stop the active generation or run",
+    "route": "POST /api/v1/organizations/{org_id}/evaluations/{set_id}/jobs/{job_id}/stop",
+    "status": "200",
+    "output": "EvaluationReport · job, results",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "set_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "job_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations/$SET_ID/jobs/$JOB_ID/stop\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
+    "id": "review_evaluation",
+    "operationId": "review_evaluation_api_v1_organizations__org_id__evaluations__set_id__jobs__job_id__review_put",
+    "role": "operator",
+    "fr": "Corriger un verdict ou rétablir le score automatique avec null",
+    "en": "Override a verdict or restore automatic scoring with null",
+    "route": "PUT /api/v1/organizations/{org_id}/evaluations/{set_id}/jobs/{job_id}/review",
+    "status": "200",
+    "output": "EvaluationReport · job, results",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "set_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "job_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "correct",
+        "source": "body",
+        "type": "boolean | null",
+        "required": true
+      },
+      {
+        "name": "question_id",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{question_id:\"Q001\",correct:true}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations/$SET_ID/jobs/$JOB_ID/review\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "delete_evaluation",
+    "operationId": "delete_evaluation_api_v1_organizations__org_id__evaluations__set_id__delete",
+    "role": "operator",
+    "fr": "Supprimer le jeu et ses mesures",
+    "en": "Delete a set and all its runs",
+    "route": "DELETE /api/v1/organizations/{org_id}/evaluations/{set_id}",
+    "status": "200",
+    "output": "Done · ok",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "set_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X DELETE \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations/$SET_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\""
+  },
+  {
     "id": "get_citation",
     "operationId": "get_citation_api_v1_organizations__org_id__citations__passage_id__get",
     "role": "member",

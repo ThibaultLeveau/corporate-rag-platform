@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Evaluations } from "./evaluations";
 import { Brand } from "./status";
 import { useText } from "./i18n";
 import type { Focus } from "./folders";
@@ -20,6 +21,7 @@ import { Directory, type Section } from "./directory";
 import { Account, MyAccess, Settings } from "./settings";
 import { Avatar, Feedback, Modal } from "./shared";
 import {
+  ChartNoAxesCombined,
   Building2,
   CircleHelp,
   FolderTree,
@@ -40,6 +42,7 @@ type Page =
   | Section
   | "assistant"
   | "documents"
+  | "evaluations"
   | "embeddings"
   | "organizations"
   | "settings"
@@ -126,6 +129,7 @@ export function Workspace({
         {org && item("documents", Files)}
         {profile.operator && item("organizations", Building2)}
         {profile.operator && item("embeddings", Layers)}
+        {profile.operator && item("evaluations", ChartNoAxesCombined)}
         {org && <div className="navTitle">{t.organization}</div>}
         {manage && (
           <>
@@ -199,13 +203,15 @@ export function Workspace({
             <span>{t[page]}</span>
           </div>
           <span className="pill roleBadge">
-            {org
-              ? org.role === "owner"
-                ? t.ownerFull
-                : t[org.role]
-              : profile.operator
-                ? t.operator
-                : t.account}
+            {page === "evaluations" && profile.operator
+              ? t.operator
+              : org
+                ? org.role === "owner"
+                  ? t.ownerFull
+                  : t[org.role]
+                : profile.operator
+                  ? t.operator
+                  : t.account}
           </span>
         </div>
         <main
@@ -240,6 +246,12 @@ export function Workspace({
             <Platform />
           ) : profile.operator && page === "embeddings" ? (
             <EmbeddingSettings />
+          ) : profile.operator && page === "evaluations" ? (
+            org ? (
+              <Evaluations key={org.id} org={org} />
+            ) : (
+              <p className="info">{t.evNoOrg}</p>
+            )
           ) : page === "assistant" || page === "documents" ? null : !org ? (
             <p className="info">{t.noAccess}</p>
           ) : page === "settings" && org.role === "owner" ? (

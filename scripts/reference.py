@@ -959,6 +959,66 @@ operations = {
         "Read a row of the same table, sheet, page or slide in segments",
         "",
     ),
+    "list_evaluations": (
+        "operator",
+        "Lister ses jeux et scores dans l’organisation active",
+        "List private sets and scores in the selected organization",
+        "",
+    ),
+    "generate_evaluation": (
+        "operator",
+        "Générer un jeu sur les publications lisibles",
+        "Generate a set from readable publications",
+        '{title:"Atlas",language:"fr",total:3,retrieval:1,retrieval_reasoning:1,abstention:1,complex:1,multi:1}',
+    ),
+    "import_evaluation": (
+        "operator",
+        "Importer un jeu avec titres et empreintes des versions actives",
+        "Import a set matching active titles and digests",
+        "evaluation.json",
+    ),
+    "export_evaluation": (
+        "operator",
+        "Télécharger le jeu terminé en JSON",
+        "Download the finished JSON set",
+        "",
+    ),
+    "start_evaluation": (
+        "operator",
+        "Rejouer les questions indépendamment en arrière-plan",
+        "Replay independent questions in the background",
+        '{label:"Atlas",mode:"auto"}',
+    ),
+    "evaluation_report": (
+        "operator",
+        "Lire les réponses et le détail de la notation",
+        "Read answers and grading details",
+        "",
+    ),
+    "resume_evaluation": (
+        "operator",
+        "Reprendre une mesure ou génération interrompue",
+        "Resume a stopped run or generation",
+        "",
+    ),
+    "stop_evaluation": (
+        "operator",
+        "Arrêter la génération ou la mesure en cours",
+        "Stop the active generation or run",
+        "",
+    ),
+    "review_evaluation": (
+        "operator",
+        "Corriger un verdict ou rétablir le score automatique avec null",
+        "Override a verdict or restore automatic scoring with null",
+        '{question_id:"Q001",correct:true}',
+    ),
+    "delete_evaluation": (
+        "operator",
+        "Supprimer le jeu et ses mesures",
+        "Delete a set and all its runs",
+        "",
+    ),
     "get_citation": (
         "member",
         "Vérifier le passage cité et son éventuel repère dans l’article",
@@ -1212,6 +1272,8 @@ def generate() -> None:
             command += ' -H "Idempotency-Key: $IDEMPOTENCY_KEY"'
         if action == "upload_attachment":
             command += ' -H "Content-Type: application/octet-stream" --data-binary "@$ATTACHMENT_FILE"'
+        elif body == "evaluation.json":
+            command += ' --json "@$EVALUATION_FILE"'
         elif body == "application/octet-stream":
             command += ' -H "Content-Type: application/octet-stream" -H "X-Part-SHA256: $PART_SHA256" --data-binary "@$PART_FILE"'
         elif action == "upload_document":

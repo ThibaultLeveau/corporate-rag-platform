@@ -48,7 +48,33 @@ async def research_response(
     system: str, prompt: dict[str, Any]
 ) -> dict[str, Any] | None:
     from service import research_plan as contract
+    from service.evaluation_worker import AUTHOR, JUDGE
 
+    if system == AUTHOR:
+        english = prompt["language"] == "en"
+        query = {
+            "retrieval": ("Quel est le délai P1 ?", "What is the P1 response time?"),
+            "retrieval_reasoning": (
+                "Comparer les délais P1 des deux procédures ?",
+                "Compare the two P1 response times?",
+            ),
+            "abstention": ("Quel est le nom du directeur ?", "Who is the director?"),
+        }[prompt["task"]][int(english)]
+        return {
+            "question": query,
+            "quotes": [source["text"][:40] for source in prompt["sources"]],
+            "content": ("Unknown" if english else "Information absente")
+            if prompt["task"] == "abstention"
+            else "15 minutes",
+            "format": "One sentence" if english else "Une phrase",
+        }
+    if system == JUDGE:
+        return {
+            "correct": "15 minutes" in prompt["answer"]
+            and "15 minutes" in prompt["criteria"]["content"],
+            "format_ok": True,
+            "feedback": "15 minutes",
+        }
     question = prompt["question"]
     english = prompt.get("language") == "English"
     if system == contract.ROUTE:

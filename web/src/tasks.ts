@@ -1289,6 +1289,34 @@ export const fr: Task[] = [
     fix: "Si une pièce est écartée, demandez une copie lisible. Pour un message uniquement en texte enrichi, exportez son corps en RTF ou en texte. Retirez les éléments confidentiels avant tout import.",
   },
   {
+    id: "evaluation-create",
+    role: "operator",
+    title: "Préparer un jeu de référence",
+    first:
+      "En tant qu’opérateur membre de l’organisation, ouvrez Évaluation RAG puis Nouveau jeu. Saisissez un titre et le Nombre de questions (1 à 500). Réglez la langue, les trois quantités, puis les nombres de questions complexes et de questions sur plusieurs documents. Ces deux critères peuvent se recouper.",
+    second:
+      "Sélectionnez Générer le jeu. Une fois la génération terminée, choisissez Consulter les questions. Vérifiez le fond, la forme, les extraits et l’absence réelle de réponse dans tout le corpus. Exporter le JSON permet de conserver ou de corriger les attendus avant de choisir Importer un JSON.",
+    caption:
+      "Les 90 recherches directes, 70 raisonnements et 40 questions sans réponse donnent 200 questions.",
+    result:
+      "Le jeu privé reprend toutes vos publications lisibles dans Global. La génération et les tests peuvent entraîner des frais. Protégez le fichier exporté comme les documents concernés.",
+    fix: "Si le bouton est désactivé, vérifiez la somme des trois types. Pour une seule publication, mettez Plusieurs documents à zéro. Un import exige les mêmes publications, titres et empreintes. En cas d’interruption, vérifiez la configuration puis choisissez Reprendre.",
+  },
+  {
+    id: "evaluation-score",
+    role: "operator",
+    title: "Comparer deux versions du RAG",
+    first:
+      "Ouvrez Évaluation RAG et choisissez le Jeu de questions. Saisissez un Nom de la mesure et choisissez le Mode de réponse. Cliquez sur Lancer le test. Après chaque changement, répétez ces étapes sur le même jeu, idéalement avec le même mode.",
+    second:
+      "Dans Historique des mesures, choisissez Voir les réponses. Filtrez les échecs par type. Comparez chaque réponse avec ses attendus et les documents cités. Corriger la note recalcule le score. Rétablir la note initiale annule la correction.",
+    caption:
+      "Le dernier pourcentage est comparé à la mesure précédente, avec un écart en points.",
+    result:
+      "Le score divise les réponses correctes par le total des questions. Les abstentions justifiées comptent comme réussites. Les erreurs techniques restent au dénominateur. Le modèle évalue le fond et signale séparément les écarts de forme. Vérifiez ses décisions.",
+    fix: "Un changement de documents ou de droits peut masquer le jeu ou bloquer la relance. Créez alors un nouveau jeu de référence. Supprimer le jeu supprime aussi ses mesures.",
+  },
+  {
     id: "probe-create",
     role: "contributor",
     title: "Tester la recherche avec une question témoin",
@@ -4084,6 +4112,34 @@ export const en: Task[] = [
     result:
       "The body has its own location. A readable attachment shows a number and name.",
     fix: "If an attachment was skipped, ask for a readable copy. For a rich text only message, export the body to RTF or plain text. Remove confidential material before uploading.",
+  },
+  {
+    id: "evaluation-create",
+    role: "operator",
+    title: "Prepare a reference set",
+    first:
+      "As an operator with active membership, open RAG evaluation and choose New set. Enter a title and set Question count (1 to 500). Choose a language and three task counts, then set the numbers of complex questions and questions using multiple documents. These two criteria may overlap.",
+    second:
+      "Select Generate set. Once complete, choose View questions. Check the content, format, excerpts and whether unanswered questions really lack evidence across the corpus. Use Export JSON to save or edit expectations before choosing Import JSON.",
+    caption:
+      "90 direct lookups, 70 reasoning tasks and 40 unanswerable questions add up to 200 questions.",
+    result:
+      "Your private set covers all publications you can read in Global. Generation and tests may incur charges. Protect the exported file like the original documents.",
+    fix: "If the button is disabled, check the sum of the three task counts. With one publication, set Multiple documents to zero. Import requires matching publications, titles and digests. After an interruption check the configuration and select Resume.",
+  },
+  {
+    id: "evaluation-score",
+    role: "operator",
+    title: "Compare two RAG versions",
+    first:
+      "Open RAG evaluation and select a Question set. Enter a Run name and choose the Answer mode. Select Run test. After each change, repeat using the same set and preferably the same mode.",
+    second:
+      "In Run history, choose View answers. Filter failures by task. Compare each answer against the expectations and cited documents. Override verdict recalculates the score. Restore original verdict undoes a correction.",
+    caption:
+      "The latest percentage is compared with the previous run in percentage points.",
+    result:
+      "The score divides correct answers by the total question count. Correct abstentions count as successes. Technical errors remain in the denominator. The model assesses content and flags formatting differences separately. Check its decisions.",
+    fix: "Changes to publications or permissions can hide the set or prevent a replay. Create a fresh baseline in that case. Deleting the set also deletes its runs.",
   },
   {
     id: "probe-create",

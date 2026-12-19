@@ -1752,6 +1752,46 @@ def exercise(folder: Path) -> None:
     run("logout")
     env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, EMAIL=env["OWNER_EMAIL"])
     assert run("session")["id"] == owner_id
+    # The published operator examples must all refuse the organization's owner.
+    evaluation = folder / "evaluation.json"
+    evaluation.write_text(
+        json.dumps(
+            {
+                "title": "Atlas",
+                "language": "fr",
+                "documents": {"A": {"title": "Atlas", "sha256": "0" * 64}},
+                "questions": [
+                    {
+                        "id": "Q001",
+                        "question": "Atlas ?",
+                        "task": "retrieval",
+                        "answerable": True,
+                        "difficulty": "easy",
+                        "document_scope": "single",
+                        "expected_document_ids": ["A"],
+                        "references": [{"document_id": "A", "position": 1}],
+                        "expected_answer": {"content": "Atlas", "format": "Phrase"},
+                    }
+                ],
+            }
+        )
+    )
+    env.update(
+        EVALUATION_FILE=str(evaluation), SET_ID=str(uuid4()), JOB_ID=str(uuid4())
+    )
+    for action in (
+        "list_evaluations",
+        "generate_evaluation",
+        "import_evaluation",
+        "export_evaluation",
+        "start_evaluation",
+        "evaluation_report",
+        "resume_evaluation",
+        "stop_evaluation",
+        "review_evaluation",
+        "delete_evaluation",
+    ):
+        assert run(action, 404)["code"] == "not_found"
     run("disconnect_provider")
     assert not run("remove_key")["configured"]
     # Exercise refusal without making an outbound request. Successful calls use MockTransport in pytest.

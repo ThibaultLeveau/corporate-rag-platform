@@ -206,6 +206,7 @@ class Checkpoint(BaseModel):
 
 
 class Job(BaseModel):
+    evaluation_id: UUID | None = None
     org: UUID
     user: UUID
     id: UUID
