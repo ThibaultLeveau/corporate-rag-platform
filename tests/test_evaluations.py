@@ -1,0 +1,296 @@
+"""Private suites exercise the same pgvector, generation and research paths as chat."""
+
+import json
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from service import embeddings, generation, research
+from service import evaluation_worker as worker
+from service.db import engine
+from tests import fixtures
+from tests.test_access import add, client, create, organization, profile
+from tests.test_knowledge import assign, configured, drain, publish
+
+PLAN = {
+    "title": "Atlas",
+    "language": "fr",
+    "total": 3,
+    "retrieval": 1,
+    "retrieval_reasoning": 1,
+    "abstention": 1,
+    "complex": 2,
+    "multi": 1,
+}
+
+
+@pytest.fixture(autouse=True)
+def deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+
+
+def permission(user: str, active: bool) -> None:
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE users SET operator=:active WHERE id=:id"),
+            {"id": user, "active": active},
+        )
+
+
+def setup(operator: TestClient) -> tuple[TestClient, str, str]:
+    owner, org = organization(operator)
+    permission(profile(owner)["id"], True)
+    configured(owner, org, "fixture")
+    doc = publish(owner, org, "Support", b"Support P1 response time 15 minutes.")
+    publish(owner, org, "Escalation", b"Escalation P1 response time 15 minutes.")
+    drain()
+    return owner, org, doc
+
+
+def ready() -> None:
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE evaluation_jobs SET available=now() WHERE status='running' AND lease IS NULL"
+            )
+        )
+
+
+def complete(c: TestClient, path: str, job: str) -> dict[str, Any]:
+    for _ in range(24):
+        ready()
+        worker.process()
+        research.process()
+        report = c.get(path + "/jobs/" + job).json()
+        if report["job"]["status"] != "running":
+            assert report["job"]["status"] == "completed", report["job"]
+            return dict(report)
+    pytest.fail("No completion")
+
+
+def test_generate_replay_score_and_revoke(operator: TestClient) -> None:
+    owner, org, doc = setup(operator)
+    url = org + "/evaluations"
+    assert owner.post(url, json=PLAN | {"total": 200}).status_code == 422
+    response = owner.post(url, json=PLAN)
+    assert response.status_code == 201, response.text
+    entry = response.json()
+    path = url + "/" + entry["id"]
+    assert owner.get(path).status_code == 409
+    complete(owner, path, entry["jobs"][0]["id"])
+    payload = owner.get(path).json()
+    assert payload["corpus"]["document_count"] == 2
+    assert payload["summary"]["answerable"] == 2
+    assert set(payload["documents"][doc]) == {"title", "sha256", "version"}
+    assert len(payload["questions"]) == 3
+    assert {q["task"] for q in payload["questions"]} == {
+        "retrieval",
+        "retrieval_reasoning",
+        "abstention",
+    }
+    assert sum(q["difficulty"] == "complex" for q in payload["questions"]) == 2
+    assert sum(q["document_scope"] == "multi" for q in payload["questions"]) == 1
+    assert all(r["quote"] for q in payload["questions"] for r in q["references"])
+    assert owner.post(url + "/import", json=payload).status_code == 201
+    assert (
+        owner.post(
+            url + "/import", json=payload | {"questions": payload["questions"] * 2}
+        ).status_code
+        == 422
+    )
+    payload["questions"][0]["references"][0]["quote"] = "invented"
+    assert owner.post(url + "/import", json=payload).status_code == 422
+    payload["documents"][doc]["sha256"] = "0" * 64
+    assert owner.post(url + "/import", json=payload).status_code == 409
+    for mode in ("fast", "auto", "deep_think"):
+        run = owner.post(path + "/jobs", json={"mode": mode, "label": mode}).json()
+        assert (
+            owner.post(path + "/jobs", json={"mode": mode, "label": mode}).status_code
+            == 409
+        )
+        report = complete(owner, path, run["id"])
+        assert report["job"]["processed"] == 3 and report["job"]["errors"] == 0, report
+        assert report["job"]["correct"] >= 2, report
+        assert owner.get(org + "/conversations").json() == []
+    assert (
+        len(next(e for e in owner.get(url).json() if e["id"] == entry["id"])["jobs"])
+        == 4
+    )
+    job = path + "/jobs/" + run["id"]
+    q = next(r for r in report["results"] if r["correct"])
+    review = {"question_id": q["question_id"], "correct": False}
+    assert (
+        owner.put(job + "/review", json=review).json()["job"]["correct"]
+        == report["job"]["correct"] - 1
+    )
+    assert (
+        owner.put(job + "/review", json=review | {"correct": None}).json()["job"][
+            "correct"
+        ]
+        == report["job"]["correct"]
+    )
+    permission(profile(owner)["id"], False)
+    for endpoint in (url, path, job):
+        assert owner.get(endpoint).status_code == 404
+    assert owner.put(job + "/review", json=review).status_code == 404
+    permission(profile(owner)["id"], True)
+    assert owner.delete(org + "/documents/" + doc).is_success
+    assert owner.get(url).json() == [] and owner.get(job).status_code == 404
+    with engine.connect() as conn:
+        assert not conn.scalar(
+            text("SELECT 1 FROM evaluation_sets WHERE id=:id"), {"id": entry["id"]}
+        )
+
+
+def test_scope_and_cancellation(operator: TestClient) -> None:
+    owner, org = organization(operator)
+    member = add(owner, org)
+    admin = add(owner, org, "admin")
+    url = org + "/evaluations"
+    assert client().get(url).status_code == 401
+    for person in (owner, member, admin, operator):
+        assert person.get(url).status_code == 404
+        assert person.post(url, json=PLAN).status_code == 404
+    permission(profile(member)["id"], True)
+    configured(owner, org, "fixture")
+    team = create(owner, org, "teams", "QA", create(owner, org, "branches", "Ops"))
+    publish(owner, org, "Internal", b"P1 15 minutes.")
+    assign(owner, org, admin, [team])
+    publish(admin, org, "Restricted", b"P1 90 minutes.", team_id=team)
+    drain()
+    assert member.post(url, json=PLAN).status_code == 409
+    assign(owner, org, member, [team])
+    entry = member.post(url, json=PLAN).json()
+    path = url + "/" + entry["id"]
+    job = path + "/jobs/" + entry["jobs"][0]["id"]
+    assert member.post(job + "/stop").json()["job"]["status"] == "stopped"
+    assert not worker.process()
+    assert member.post(job + "/resume").json()["status"] == "running"
+    assert worker.process()
+    assert member.post(job + "/stop").json()["job"]["processed"] == 1
+    assert member.post(job + "/resume").status_code == 200
+    complete(member, path, entry["jobs"][0]["id"])
+    assert member.delete(path).is_success
+    item = member.post(url, json=PLAN).json()
+    assign(owner, org, member, [])
+    assert worker.process()
+    assert member.get(url).json() == []
+    assert member.get(url + "/" + item["id"]).status_code == 404
+
+
+def test_invalid_evidence_never_published(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    row = owner.post(url, json=PLAN).json()
+
+    def bad(*args: object, **kwargs: object) -> str:
+        return json.dumps(
+            {
+                "question": "Invented?",
+                "content": "15",
+                "format": "short",
+                "quotes": ["fabricated"],
+            }
+        )
+
+    monkeypatch.setattr(generation, "complete", bad)
+    for _ in range(3):
+        ready()
+        assert worker.process()
+    assert owner.get(url).json()[0]["jobs"][0]["status"] == "failed"
+    assert owner.get(url + "/" + row["id"]).status_code == 409
+
+
+def test_quota_plan() -> None:
+    from service.evaluation_models import EvaluationPlan
+
+    plan = EvaluationPlan(
+        title="QA",
+        language="en",
+        total=200,
+        retrieval=80,
+        retrieval_reasoning=80,
+        abstention=40,
+        multi=80,
+        complex=100,
+    )
+    seed = uuid4()
+    tasks, difficulties, scopes = zip(
+        *(worker.distribution(plan, seed, i) for i in range(200)), strict=True
+    )
+    assert (
+        tasks.count("retrieval") == tasks.count("retrieval_reasoning") == 80
+        and tasks.count("abstention") == 40
+    )
+    assert difficulties.count("easy") == 100 and scopes.count("multi") == 80
+
+
+def test_error_is_never_an_abstention_and_new_publication_blocks_replay(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from service.errors import Problem
+
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    negative = PLAN | {
+        "total": 1,
+        "retrieval": 0,
+        "retrieval_reasoning": 0,
+        "complex": 0,
+        "multi": 0,
+    }
+    suite = owner.post(url, json=negative).json()
+    path = url + "/" + suite["id"]
+    complete(owner, path, suite["jobs"][0]["id"])
+    run = {"label": "Baseline", "mode": "fast"}
+    job = owner.post(path + "/jobs", json=run).json()
+
+    def unavailable(*args: object, **kwargs: object) -> str:
+        raise Problem("provider_failed", 502)
+
+    monkeypatch.setattr(worker, "answer", unavailable)
+    outcome = complete(owner, path, job["id"])
+    assert outcome["job"]["correct"] == 0 and outcome["job"]["errors"] == 1
+    assert outcome["results"][0]["abstained"] is False
+    review = {"question_id": "Q001", "correct": True}
+    assert (
+        owner.put(path + "/jobs/" + job["id"] + "/review", json=review).status_code
+        == 422
+    )
+    publish(owner, org, "Third publication", b"P1 27 minutes.")
+    drain()
+    assert owner.get(url).json()[0]["compatible"] is False
+    response = owner.post(path + "/jobs", json=run)
+    assert (
+        response.status_code == 409 and response.json()["code"] == "evaluation_changed"
+    )
+    assert owner.get(path + "/jobs/" + job["id"]).is_success
+
+
+def test_revoking_operator_during_a_model_call_discards_the_result(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org, _ = setup(operator)
+    user = profile(owner)["id"]
+    url = org + "/evaluations"
+    entry = owner.post(url, json=PLAN).json()
+    send = generation.complete
+
+    def revoke(*args: Any, **kwargs: Any) -> str:
+        value = send(*args, **kwargs)
+        permission(user, False)
+        return value
+
+    monkeypatch.setattr(generation, "complete", revoke)
+    assert worker.process()
+    assert owner.get(url).status_code == 404
+    permission(user, True)
+    result = owner.get(url).json()[0]
+    assert result["id"] == entry["id"] and result["size"] == 0
+    assert result["jobs"][0]["status"] == "failed"

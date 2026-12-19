@@ -67,6 +67,21 @@ def seed() -> None:
           CREATE TRIGGER stable_review_time BEFORE UPDATE ON documents
           FOR EACH ROW EXECUTE FUNCTION fixture_review_time()""")
         )
+        db.execute(
+            text(
+                "ALTER TABLE evaluation_sets ALTER COLUMN created SET DEFAULT '2026-03-17 09:55:00+00'"
+            )
+        )
+        db.execute(
+            text("""CREATE FUNCTION fixture_evaluation_time() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            NEW.created='2026-03-17 10:00:00+00'::timestamptz +
+              (SELECT count(*) FROM evaluation_jobs WHERE set_id=NEW.set_id)*interval '5 minutes';
+            RETURN NEW;
+          END $$;
+          CREATE TRIGGER stable_evaluation_time BEFORE INSERT ON evaluation_jobs
+          FOR EACH ROW EXECUTE FUNCTION fixture_evaluation_time()""")
+        )
         for locale in ("fr", "en"):
             for device in (
                 "mobile",
@@ -190,6 +205,8 @@ def seed() -> None:
                 "mobile.reviews",
                 "desktop.maintenance",
                 "mobile.maintenance",
+                "desktop.evaluations",
+                "mobile.evaluations",
             ):
                 project = f"{locale}-{device}"
                 domain = f"{project}.atlas.example.com"
@@ -212,6 +229,11 @@ def seed() -> None:
                     text("UPDATE organizations SET language=:lang WHERE id=:org"),
                     {"lang": locale, "org": org},
                 )
+                if device.endswith(".evaluations"):
+                    db.execute(
+                        text("UPDATE users SET operator=true WHERE id=:id"),
+                        {"id": owner},
+                    )
                 generation.configure(
                     db,
                     org,

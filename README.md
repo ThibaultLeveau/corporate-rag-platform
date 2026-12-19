@@ -6,6 +6,12 @@ Query authorized publications across your organization, a branch or a team. The 
 
 [Démonstration / Demo](demo/README.md) · Boucle d’Ouest. Importer ou rejouer 94 publications fictives en français dans une organisation dédiée. Install or replay 94 fictional French publications across 11 teams in a dedicated organization.
 
+## Évaluation RAG / RAG evaluation
+
+L’opérateur de plateforme membre de l’organisation peut générer un jeu privé, importer ou exporter le JSON puis rejouer les mêmes questions après chaque changement. Voir [Préparer un jeu de référence](/aide?lang=fr#evaluation-create) et [Comparer deux versions](/aide?lang=fr#evaluation-score). Le score inclut les abstentions attendues et les erreurs techniques. Relire les corrections du modèle. La génération et les tests peuvent être facturés.
+
+A platform operator with membership can generate a private set, import or export JSON and replay the same questions after each change. See [Prepare a reference set](/aide?lang=en#evaluation-create) and [Compare two versions](/aide?lang=en#evaluation-score). Scores include expected abstentions and technical errors. Review model verdicts. Generation and tests may incur charges.
+
 ## Démarrage local / Local setup
 
 Docker Compose v2+, Make, OpenSSL, Bash. La première commande crée un fichier privé sans écraser un fichier existant. The first command creates a private configuration and will not overwrite an existing one.

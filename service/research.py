@@ -321,16 +321,38 @@ class Investigator:
                         raise Problem()
             state.findings.clear()
             store.save(db, self.job, finish=True)
-            conversations.record(
-                db,
-                rights,
-                self.job.query,
-                answer,
-                citations,
-                state.used,
-                public=public,
-                research_id=self.job.id,
-            )
+            if self.job.evaluation_id:
+                db.execute(
+                    text(
+                        "UPDATE research_runs SET evaluation_output=CAST(:data AS jsonb) WHERE "
+                        + store.OWN
+                        + " AND evaluation_id=:evaluation"
+                    ),
+                    {
+                        **self.job.params(),
+                        "evaluation": self.job.evaluation_id,
+                        "data": json.dumps(
+                            {
+                                "answer": answer,
+                                "citations": [str(c) for c in citations],
+                                "mode": "deep_think",
+                                "phase": journal.phase,
+                                "issues": journal.issues,
+                            }
+                        ),
+                    },
+                )
+            else:
+                conversations.record(
+                    db,
+                    rights,
+                    self.job.query,
+                    answer,
+                    citations,
+                    state.used,
+                    public=public,
+                    research_id=self.job.id,
+                )
         log.info("research=%s outcome=%s", self.job.id, journal.phase)
 
     def execute(self) -> None:

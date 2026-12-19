@@ -29,6 +29,7 @@ from service import (
     edition,
     embedding_batches,
     embeddings,
+    evaluation_worker,
     index_changes,
     originals,
     page_jobs,
@@ -980,7 +981,7 @@ def run(*, stop: Event | None = None, heartbeat: Path = Path("/tmp/heartbeat")) 
     small: tuple[Callable[[], bool], ...] = (
         partial(process, attachments=False, short=True),
     )
-    lanes = (normal, normal, small, (research.process,))
+    lanes = (normal, normal, small, (research.process,), (evaluation_worker.process,))
     progress = [time.time()] * len(lanes)
     with ThreadPoolExecutor(max_workers=len(lanes)) as workers:
         try:

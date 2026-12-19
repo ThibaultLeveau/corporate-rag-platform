@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import conversations, generation, identity, retrieval
+from service import conversations, evaluation_store, generation, identity, retrieval
 from service import schemas as s
 from service.answer_requests import Reservation
 from service.db import engine
@@ -36,6 +36,8 @@ def enqueue(
     actor: identity.Actor,
     query: s.Ask,
     lang: str,
+    *,
+    evaluation_id: UUID | None = None,
 ) -> s.ResearchRun:
     org = reservation.org
     rights = visibility(db, org, actor, lock=True)
@@ -45,6 +47,8 @@ def enqueue(
     if not settings.configured or not settings.provider or not settings.model:
         raise Problem("generation_missing", 409)
     limits = Limits.configured()
+    if evaluation_id:
+        limits.web = False
     journal = s.ResearchJournal(id=reservation.key)
     state = Checkpoint(
         journal=journal,
@@ -65,15 +69,16 @@ def enqueue(
     ):
         raise Problem("answer_in_progress", 409)
     db.execute(
-        text("""INSERT INTO research_runs(org_id,user_id,id,session_hash,query,checkpoint,conversation_id,deadline)
+        text("""INSERT INTO research_runs(org_id,user_id,id,session_hash,query,checkpoint,conversation_id,evaluation_id,deadline)
         VALUES(:org,:user,:id,:digest,CAST(:query AS jsonb),CAST(:state AS jsonb),
-            :chat,clock_timestamp()+:seconds*interval '1 second')"""),
+            :chat,:evaluation,clock_timestamp()+:seconds*interval '1 second')"""),
         {
             **params,
             "digest": actor.digest,
             "query": query.model_dump_json(),
             "state": state.model_dump_json(),
             "chat": query.conversation_id,
+            "evaluation": evaluation_id,
             "seconds": limits.seconds,
         },
     )
@@ -108,7 +113,7 @@ def read(
         text(
             "SELECT query,checkpoint,conversation_id,turn_id,available,lease FROM research_runs WHERE "
             + OWN
-            + " FOR UPDATE"
+            + " AND evaluation_id IS NULL FOR UPDATE"
         ),
         params,
     ).one_or_none()
@@ -168,7 +173,7 @@ def claim() -> Job | None:
             WHERE available<=clock_timestamp() ORDER BY created FOR UPDATE SKIP LOCKED LIMIT 1)
             UPDATE research_runs r SET lease=:lease,available=clock_timestamp()+interval '35 seconds'
             FROM next n WHERE (r.org_id,r.user_id,r.id)=(n.org_id,n.user_id,n.id)
-            RETURNING r.org_id AS org,r.user_id AS user,r.id,r.lease,r.session_hash,r.query,r.checkpoint,n.abandoned"""),
+            RETURNING r.org_id AS org,r.user_id AS user,r.id,r.evaluation_id,r.lease,r.session_hash,r.query,r.checkpoint,n.abandoned"""),
                 {"lease": uuid4()},
             )
             .mappings()
@@ -192,6 +197,8 @@ def recover(state: Checkpoint, code: str) -> None:
 def guard(db: Session, job: Job, *, lock: bool = False) -> tuple[Visibility, float]:
     state = job.checkpoint
     rights = visibility(db, job.org, job.actor(), lock=lock)
+    if job.evaluation_id:
+        evaluation_store.guard(db, job.org, job.actor(), job.evaluation_id)
     seconds = db.scalar(
         text(
             "SELECT extract(epoch FROM deadline-clock_timestamp()) FROM research_runs WHERE "

@@ -95,6 +95,8 @@ def reject(request: Request) -> Response | None:
                 ) + 16384
                 content_type = media
                 request.state.binary_part = True
+            elif re.fullmatch(prefix + r"evaluations/import", request.url.path):
+                maximum = 8388608
             elif re.fullmatch(
                 prefix
                 + r"(?:documents(?:/[0-9a-fA-F-]{36}/versions)?|imports/zip|article-drafts/markdown|article-drafts/[0-9a-fA-F-]{36}/images)",

@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Callable
 from uuid import UUID, uuid4
 
 from pydantic import Field, StrictInt, ValidationError
@@ -221,13 +222,33 @@ def answer_question(
 def _answer(
     db: Session, org: UUID, actor: identity.Actor, query: s.Ask
 ) -> s.Transcript:
+    answer, citations, used = fast_response(db, org, actor, query)
+    return conversations.record(
+        db,
+        visibility(db, org, actor),
+        query,
+        answer,
+        citations,
+        used,
+    )
+
+
+def fast_response(
+    db: Session,
+    org: UUID,
+    actor: identity.Actor,
+    query: s.Ask,
+    *,
+    before_read: Callable[[], None] | None = None,
+) -> tuple[str, list[UUID], set[retrieval.Dependency]]:
+    """One production Fast path. The caller chooses where to persist the result."""
     rights = visibility(db, org, actor)
     rights.filter(db, query)
     previous, inherited = conversations.context(db, rights, query)
     lang = language(db, org, actor, query.question)
     if not generation.settings(db, org).configured:
         raise Problem("generation_missing", 409)
-    passages = retrieval.interactive(db, rights, actor, query)
+    passages = retrieval.interactive(db, rights, actor, query, before_read=before_read)
     references = retrieval.requested_references(db, query.question)
     matches = retrieval.reference_matches(db, rights, query, passages, references)
     if references:
@@ -235,6 +256,8 @@ def _answer(
     used = inherited | {(p.document_id, p.version) for p in passages}
 
     def recheck(*, lock: bool = False) -> None:
+        if before_read:
+            before_read()
         current = visibility(db, org, actor, lock=lock)
         retrieval.verify(db, current, query, used)
         if (
@@ -313,11 +336,4 @@ def _answer(
             raw, passages, lang, matches=matches, question=query.question
         )
     recheck(lock=True)
-    return conversations.record(
-        db,
-        visibility(db, org, actor),
-        query,
-        answer,
-        citations,
-        used,
-    )
+    return answer, citations, used

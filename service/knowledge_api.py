@@ -32,6 +32,7 @@ from service import (
     edition,
     editor_forms,
     embeddings,
+    evaluation_api,
     filing,
     folders,
     identity,
@@ -2347,3 +2348,6 @@ def version_diagnostic(
     return diagnostics.diagnose(
         db, visibility(db, org_id, user, lock=True), document_id, version
     )
+
+
+router.include_router(evaluation_api.router)

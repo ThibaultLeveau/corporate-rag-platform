@@ -65,6 +65,8 @@ test("organization administration and access boundaries", async ({
   await label(t.email).fill("operator@example.com");
   await label(t.password).fill(password);
   await button(t.connect).click();
+  await nav(t.evaluations);
+  await expect(page.getByText(t.evNoOrg)).toBeVisible();
   await nav(t.embeddings);
   await expect(select(t.embeddings)).toHaveValue(platformModel);
   await expect(select(t.embeddings)).toBeDisabled();
@@ -125,7 +127,9 @@ test("organization administration and access boundaries", async ({
   await label(t.password).fill(password);
   await button(t.join).click();
   await expect(heading(fr.assistant)).toBeVisible();
-  await nav(fr.settings, fr);
+  if (mobile) await button(fr.menu).click();
+  await expect(button(fr.evaluations)).toHaveCount(0);
+  await button(fr.settings).click();
   if (english) {
     await select(fr.defaultLang).selectOption("en");
     await page

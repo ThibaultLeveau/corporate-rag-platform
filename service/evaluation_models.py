@@ -1,0 +1,215 @@
+"""Portable evaluation files. Never trust a file's document identifiers as permissions."""
+
+from datetime import datetime
+from typing import Annotated, Literal, Self
+from uuid import UUID
+
+from pydantic import BaseModel, Field, StrictBool, StringConstraints, model_validator
+
+from service import schemas as s
+
+Count = Annotated[int, Field(strict=True, ge=0, le=500)]
+Code = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
+Text = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=2000, pattern=r"^[^\x00]+$"
+    ),
+]
+Task = Literal["retrieval", "retrieval_reasoning", "abstention"]
+Difficulty = Literal["easy", "complex"]
+Scope = Literal["single", "multi"]
+Line = Annotated[int, Field(strict=True, ge=1, le=10000000)]
+
+
+class EvaluationPlan(s.Payload):
+    title: s.Name
+    language: s.Language
+    total: Count
+    retrieval: Count
+    retrieval_reasoning: Count
+    abstention: Count
+    complex: Count
+    multi: Count
+
+    @model_validator(mode="after")
+    def check_counts(self) -> Self:
+        if (
+            not self.total
+            or self.retrieval + self.retrieval_reasoning + self.abstention != self.total
+            or max(self.complex, self.multi) > self.total
+        ):
+            raise ValueError("Invalid distribution")
+        return self
+
+
+class ExpectedAnswer(s.Payload):
+    content: Text
+    format: Text
+
+
+class EvaluationReference(s.Payload):
+    document_id: Code
+    lines: list[Line] = Field(default_factory=list, max_length=100)
+    position: Line | None = None
+    quote: Text | None = None
+
+    @model_validator(mode="after")
+    def location(self) -> Self:
+        if not self.lines and self.position is None:
+            raise ValueError("Missing position")
+        return self
+
+
+class EvaluationQuestion(s.Payload):
+    id: Code
+    question: s.Question
+    difficulty: Difficulty
+    document_scope: Scope
+    task: Task
+    answerable: StrictBool
+    expected_answer: ExpectedAnswer
+    expected_document_ids: list[Code] = Field(max_length=8)
+    references: list[EvaluationReference] = Field(min_length=1, max_length=8)
+
+    @model_validator(mode="after")
+    def consistency(self) -> Self:
+        ids = {ref.document_id for ref in self.references}
+        if (
+            (len(ids) == 1) != (self.document_scope == "single")
+            or self.answerable != (self.task != "abstention")
+            or sorted(self.expected_document_ids)
+            != sorted(ids if self.answerable else [])
+        ):
+            raise ValueError("Inconsistent evidence")
+        return self
+
+
+class EvaluationDocument(BaseModel):
+    title: Text
+    sha256: str = Field(pattern="^[0-9a-f]{64}$")
+    version: Line | None = None
+
+
+def normalized(question: str) -> str:
+    return " ".join(question.casefold().split()).strip(" ?.！!")
+
+
+class EvaluationFile(BaseModel):
+    title: s.Name
+    language: s.Language
+    documents: dict[Code, EvaluationDocument] = Field(min_length=1, max_length=2000)
+    questions: list[EvaluationQuestion] = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def unique(self) -> Self:
+        if (
+            any(not normalized(q.question) for q in self.questions)
+            or len({q.id for q in self.questions}) != len(self.questions)
+            or len({normalized(q.question) for q in self.questions})
+            != len(self.questions)
+            or any(
+                r.document_id not in self.documents
+                for q in self.questions
+                for r in q.references
+            )
+        ):
+            raise ValueError("Duplicate or unknown reference")
+        return self
+
+    def plan(self) -> EvaluationPlan:
+        return EvaluationPlan(
+            title=self.title,
+            language=self.language,
+            total=len(self.questions),
+            retrieval=sum(q.task == "retrieval" for q in self.questions),
+            retrieval_reasoning=sum(
+                q.task == "retrieval_reasoning" for q in self.questions
+            ),
+            abstention=sum(q.task == "abstention" for q in self.questions),
+            complex=sum(q.difficulty == "complex" for q in self.questions),
+            multi=sum(q.document_scope == "multi" for q in self.questions),
+        )
+
+
+class EvaluationSummary(BaseModel):
+    total: int
+    difficulty: dict[Difficulty, int]
+    document_scope: dict[Scope, int]
+    task: dict[Task, int]
+    answerable: int
+    unanswerable: int
+
+
+class EvaluationExport(EvaluationFile):
+    corpus: dict[str, int]
+    evaluation: dict[str, str]
+    summary: EvaluationSummary
+
+
+class EvaluationStart(s.Payload):
+    mode: s.AnswerMode
+    label: s.Name
+
+
+class EvaluationConfig(BaseModel):
+    label: str
+    build: str
+    provider: str
+    model: str
+    embedding: str
+
+
+class EvaluationJob(BaseModel):
+    id: UUID
+    set_id: UUID
+    created: datetime
+    config: EvaluationConfig
+    mode: s.AnswerMode | None
+    status: Literal["running", "completed", "stopped", "failed"]
+    processed: int
+    correct: int
+    errors: int
+    error: str | None
+
+
+class EvaluationSet(BaseModel):
+    id: UUID
+    created: datetime
+    plan: EvaluationPlan
+    size: int
+    compatible: bool
+    jobs: list[EvaluationJob]
+
+
+class EvaluationResult(BaseModel):
+    question_id: Code
+    mode: s.AnswerMode
+    answer: str
+    cited_document_ids: list[str]
+    abstained: bool
+    correct: bool
+    reason: Literal[
+        "judged",
+        "abstained",
+        "missing_answer",
+        "unexpected_answer",
+        "missing_source",
+        "error",
+    ]
+    feedback: str = ""
+    format_ok: bool | None = None
+    override: bool | None = None
+
+    def passed(self) -> bool:
+        return self.correct if self.override is None else self.override
+
+
+class EvaluationReview(s.Payload):
+    question_id: Code
+    correct: StrictBool | None
+
+
+class EvaluationReport(BaseModel):
+    job: EvaluationJob
+    results: list[EvaluationResult]
