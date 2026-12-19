@@ -3843,6 +3843,19 @@ export interface components {
       /** Provider */
       provider: string;
     };
+    /** EvaluationCounts */
+    EvaluationCounts: {
+      /** Abstention */
+      abstention: number;
+      /** Direct */
+      direct: number;
+      /** Multi */
+      multi: number;
+      /** Reasoning */
+      reasoning: number;
+      /** Total */
+      total: number;
+    };
     /** EvaluationDocument */
     EvaluationDocument: {
       /** Sha256 */
@@ -3873,7 +3886,7 @@ export interface components {
       language: "fr" | "en";
       /** Questions */
       questions: components["schemas"]["EvaluationQuestion"][];
-      summary: components["schemas"]["EvaluationSummary"];
+      summary: components["schemas"]["EvaluationCounts"];
       /** Title */
       title: string;
     };
@@ -3931,8 +3944,8 @@ export interface components {
     EvaluationPlan: {
       /** Abstention */
       abstention: number;
-      /** Complex */
-      complex: number;
+      /** Direct */
+      direct: number;
       /**
        * Language
        * @enum {string}
@@ -3940,10 +3953,8 @@ export interface components {
       language: "fr" | "en";
       /** Multi */
       multi: number;
-      /** Retrieval */
-      retrieval: number;
-      /** Retrieval Reasoning */
-      retrieval_reasoning: number;
+      /** Reasoning */
+      reasoning: number;
       /** Title */
       title: string;
       /** Total */
@@ -4069,27 +4080,6 @@ export interface components {
        * @enum {string}
        */
       mode: "fast" | "deep_think" | "auto";
-    };
-    /** EvaluationSummary */
-    EvaluationSummary: {
-      /** Answerable */
-      answerable: number;
-      /** Difficulty */
-      difficulty: {
-        [key: string]: number;
-      };
-      /** Document Scope */
-      document_scope: {
-        [key: string]: number;
-      };
-      /** Task */
-      task: {
-        [key: string]: number;
-      };
-      /** Total */
-      total: number;
-      /** Unanswerable */
-      unanswerable: number;
     };
     /** ExpectedAnswer */
     ExpectedAnswer: {

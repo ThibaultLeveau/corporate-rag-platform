@@ -1,8 +1,8 @@
 """Private suites exercise the same pgvector, generation and research paths as chat."""
 
 import json
+from collections import Counter
 from typing import Any
-from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,11 +18,10 @@ from tests.test_knowledge import assign, configured, drain, publish
 PLAN = {
     "title": "Atlas",
     "language": "fr",
-    "total": 3,
-    "retrieval": 1,
-    "retrieval_reasoning": 1,
+    "total": 4,
+    "direct": 1,
+    "reasoning": 1,
     "abstention": 1,
-    "complex": 2,
     "multi": 1,
 }
 
@@ -85,7 +84,15 @@ def complete(c: TestClient, path: str, job: str) -> dict[str, Any]:
 def test_generate_replay_score_and_revoke(operator: TestClient) -> None:
     owner, org, doc = setup(operator)
     url = org + "/evaluations"
-    assert owner.post(url, json=PLAN | {"total": 200}).status_code == 422
+    for invalid in (
+        {"total": 200},
+        {"multi": 0},
+        {"direct": 2},
+        {"complex": 0},
+        {"reasoning": -1, "multi": 3},
+        {"direct": True},
+    ):
+        assert owner.post(url, json=PLAN | invalid).status_code == 422
     assert owner.get(url).status_code == 200
     response = owner.post(url, json=PLAN)
     assert response.status_code == 201, response.text
@@ -98,9 +105,15 @@ def test_generate_replay_score_and_revoke(operator: TestClient) -> None:
     complete(owner, path, entry["jobs"][0]["id"])
     payload = owner.get(path).json()
     assert payload["corpus"]["document_count"] == 2
-    assert payload["summary"]["answerable"] == 2
+    assert payload["summary"] == {
+        "total": 4,
+        "direct": 1,
+        "multi": 1,
+        "reasoning": 1,
+        "abstention": 1,
+    }
     assert set(payload["documents"][doc]) == {"title", "sha256", "version"}
-    assert len(payload["questions"]) == 3
+    assert len(payload["questions"]) == 4
     assert {q["task"] for q in payload["questions"]} == {
         "retrieval",
         "retrieval_reasoning",
@@ -127,7 +140,7 @@ def test_generate_replay_score_and_revoke(operator: TestClient) -> None:
             == 409
         )
         report = complete(owner, path, run["id"])
-        assert report["job"]["processed"] == 3 and report["job"]["errors"] == 0, report
+        assert report["job"]["processed"] == 4 and report["job"]["errors"] == 0, report
         assert report["job"]["correct"] >= 2, report
         assert owner.get(org + "/conversations").json() == []
     assert (
@@ -232,28 +245,97 @@ def test_invalid_evidence_never_published(
     assert owner.get(url + "/" + row["id"]).status_code == 409
 
 
-def test_quota_plan() -> None:
-    from service.evaluation_models import EvaluationPlan
+def test_generate_exactly_200_and_round_trip(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    counts = {"direct": 65, "multi": 50, "reasoning": 45, "abstention": 40}
+    plan = PLAN | counts | {"total": 200}
+    prompts: list[str] = []
 
-    plan = EvaluationPlan(
-        title="QA",
-        language="en",
-        total=200,
-        retrieval=80,
-        retrieval_reasoning=80,
-        abstention=40,
-        multi=80,
-        complex=100,
-    )
-    seed = uuid4()
-    tasks, difficulties, scopes = zip(
-        *(worker.distribution(plan, seed, i) for i in range(200)), strict=True
-    )
-    assert (
-        tasks.count("retrieval") == tasks.count("retrieval_reasoning") == 80
-        and tasks.count("abstention") == 40
-    )
-    assert difficulties.count("easy") == 100 and scopes.count("multi") == 80
+    def synthetic(
+        db: object, org: object, system: str, prompt: str, *, max_tokens: int
+    ) -> str:
+        data = json.loads(prompt)
+        prompts.append(data["task"])
+        return json.dumps(
+            {
+                "question": f"Case {len(prompts)}?",
+                "content": "15 minutes",
+                "format": "short",
+                "quotes": [v["text"] for v in data["sources"]],
+            }
+        )
+
+    monkeypatch.setattr(generation, "complete", synthetic)
+    entry = owner.post(url, json=plan).json()
+    path = url + "/" + entry["id"]
+    job = path + "/jobs/" + entry["jobs"][0]["id"]
+    for i in range(200):
+        if i == 73:
+            assert owner.post(job + "/stop").json()["job"]["processed"] == i
+            assert owner.post(job + "/resume").is_success
+        assert worker.process()
+    assert owner.get(job).json()["job"]["status"] == "completed"
+    assert Counter(prompts) == counts
+    payload = owner.get(path).json()
+    assert payload["summary"] == {"total": 200, **counts}
+    questions = payload["questions"]
+    assert len({q["question"] for q in questions}) == 200
+    assert Counter(
+        (q["task"], q["difficulty"], q["document_scope"]) for q in questions
+    ) == {
+        ("retrieval", "easy", "single"): 65,
+        ("retrieval", "complex", "multi"): 50,
+        ("retrieval_reasoning", "complex", "single"): 45,
+        ("abstention", "easy", "single"): 40,
+    }
+    for q, kind in zip(questions, prompts, strict=True):
+        assert len({r["document_id"] for r in q["references"]}) == (
+            2 if kind == "multi" else 1
+        )
+        assert q["answerable"] == (kind != "abstention")
+    assert owner.post(url + "/import", json=payload).json()["plan"] == plan
+
+
+def test_overlapping_legacy_set_and_import(operator: TestClient) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    entry = owner.post(url, json=PLAN).json()
+    path = url + "/" + entry["id"]
+    complete(owner, path, entry["jobs"][0]["id"])
+    payload = owner.get(path).json()
+    questions = payload["questions"]
+    multi = next(q for q in questions if q["document_scope"] == "multi")
+    multi["task"] = "retrieval_reasoning"
+    negative = next(q for q in questions if not q["answerable"])
+    negative.update(document_scope="multi", references=multi["references"])
+    legacy = {
+        "title": "Atlas",
+        "language": "fr",
+        "total": 4,
+        "retrieval": 1,
+        "retrieval_reasoning": 2,
+        "multi": 2,
+        "complex": 2,
+        "abstention": 1,
+    }
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE evaluation_sets SET plan=CAST(:plan AS jsonb), questions=CAST(:questions AS jsonb) WHERE id=:id"
+            ),
+            {
+                "plan": json.dumps(legacy),
+                "questions": json.dumps(questions),
+                "id": entry["id"],
+            },
+        )
+    assert owner.get(url).json()[0]["plan"] == PLAN
+    assert owner.get(path).json()["questions"] == questions
+    payload["summary"] = {"task": {"retrieval_reasoning": 2}}
+    assert owner.post(url + "/import", json=payload).json()["plan"] == PLAN
 
 
 def test_error_is_never_an_abstention_and_new_publication_blocks_replay(
@@ -265,9 +347,8 @@ def test_error_is_never_an_abstention_and_new_publication_blocks_replay(
     url = org + "/evaluations"
     negative = PLAN | {
         "total": 1,
-        "retrieval": 0,
-        "retrieval_reasoning": 0,
-        "complex": 0,
+        "direct": 0,
+        "reasoning": 0,
         "multi": 0,
     }
     suite = owner.post(url, json=negative).json()

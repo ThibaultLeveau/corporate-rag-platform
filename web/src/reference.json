@@ -8373,7 +8373,7 @@
         "required": true
       },
       {
-        "name": "complex",
+        "name": "direct",
         "source": "body",
         "type": "integer",
         "required": true
@@ -8391,13 +8391,7 @@
         "required": true
       },
       {
-        "name": "retrieval",
-        "source": "body",
-        "type": "integer",
-        "required": true
-      },
-      {
-        "name": "retrieval_reasoning",
+        "name": "reasoning",
         "source": "body",
         "type": "integer",
         "required": true
@@ -8428,7 +8422,7 @@
       "502",
       "503"
     ],
-    "curl": "jq -nc '{title:\"Atlas\",language:\"fr\",total:3,retrieval:1,retrieval_reasoning:1,abstention:1,complex:1,multi:1}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+    "curl": "jq -nc '{title:\"Atlas\",language:\"fr\",total:4,direct:1,multi:1,reasoning:1,abstention:1}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/evaluations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
     "id": "import_evaluation",

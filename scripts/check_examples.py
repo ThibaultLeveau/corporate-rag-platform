@@ -1814,7 +1814,7 @@ def exercise(folder: Path) -> None:
         while time.monotonic() < deadline:
             report = run("evaluation_report")
             if report["job"]["status"] == "completed":
-                assert report["job"]["processed"] == 3
+                assert report["job"]["processed"] == 4
                 return dict(report)
             assert report["job"]["status"] == "running"
             time.sleep(1)
@@ -1823,10 +1823,10 @@ def exercise(folder: Path) -> None:
     suite = run("generate_evaluation")
     env.update(SET_ID=suite["id"], JOB_ID=suite["jobs"][0]["id"])
     finished_evaluation()
-    assert len(run("export_evaluation")["questions"]) == 3
+    assert len(run("export_evaluation")["questions"]) == 4
     shutil.copyfile(out, evaluation)
     env["JOB_ID"] = run("start_evaluation")["id"]
-    assert len(finished_evaluation()["results"]) == 3
+    assert len(finished_evaluation()["results"]) == 4
     assert run("review_evaluation")["results"][0]["override"] is True
     run("delete_evaluation")
     env["SET_ID"] = run("import_evaluation")["id"]

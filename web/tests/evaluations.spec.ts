@@ -83,13 +83,29 @@ test("Organization owner generates a private suite, reviews the score, compares 
   const modal = page.getByRole("dialog");
   await modal.getByLabel(t.title, { exact: true }).fill(name);
   await label(t.evTotal).fill("200");
-  await label(t.evDirect).fill("90");
+  const counts = [t.evDirect, t.evMulti, t.evReason, t.evAbsent];
+  const counter = modal.locator("output");
+  await expect(modal.getByRole("spinbutton")).toHaveCount(5);
+  for (const name of counts) await expect(label(name)).toHaveValue("50");
+  await expect(counter).toHaveText("200 / 200");
+  await expect(label(t.evReason)).toHaveAccessibleDescription(t.evDeduce);
+  await page.keyboard.press("Tab");
+  await expect(modal.getByRole("combobox", { name: t.evLang })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(label(t.evDirect)).toBeFocused();
+  await label(t.evDirect).fill("60");
+  await expect(counter).toHaveText("210 / 200");
   await expect(button(t.evGenerate)).toBeDisabled();
-  await label(t.evReason).fill("70");
+  await label(t.evMulti).fill("40");
+  await expect(counter).toHaveText("200 / 200");
   await expect(button(t.evGenerate)).toBeEnabled();
-  await label(t.evTotal).focus();
+  await label(t.evReason).fill("");
+  await expect(button(t.evGenerate)).toBeDisabled();
+  await label(t.evTotal).fill("1");
+  await label(t.evTotal).fill("200");
+  await expect(counter).toHaveText("200 / 200");
   await capture("evaluation-create");
-  await label(t.evTotal).fill("3");
+  await label(t.evTotal).fill("4");
   await button(t.evGenerate).click();
   await expect(button(t.evDownload)).toBeVisible({ timeout: 18000 });
   const [download] = await Promise.all([
@@ -97,9 +113,25 @@ test("Organization owner generates a private suite, reviews the score, compares 
     button(t.evDownload).click(),
   ]);
   const json = await readFile(await download.path());
-  expect(JSON.parse(json.toString()).questions).toHaveLength(3);
+  expect(JSON.parse(json.toString()).summary).toEqual({
+    total: 4,
+    direct: 1,
+    multi: 1,
+    reasoning: 1,
+    abstention: 1,
+  });
+  for (const name of counts)
+    await expect(page.locator(".evMix")).toContainText(name);
+
   await button(t.evReading).click();
-  await expect(page.locator(".evCase")).toHaveCount(3);
+  await expect(page.locator(".evCase")).toHaveCount(4);
+  const filter = page.getByRole("combobox", { name: t.evType, exact: true });
+  await expect(filter.locator("option")).toHaveCount(5);
+  for (const name of counts) {
+    await filter.selectOption({ label: name });
+    await expect(page.locator(".evCase")).toHaveCount(1);
+    await expect(page.locator(".evCase small").first()).toContainText(name);
+  }
   await button(t.evSet).click();
   for (const count of [1, 2]) {
     await label(t.evLabel).fill((french ? "Version " : "Release ") + count);
@@ -110,7 +142,10 @@ test("Organization owner generates a private suite, reviews the score, compares 
     await expect(button(t.evDetails)).toHaveCount(count, { timeout: 25000 });
     if (count === 1) {
       await button(t.evDetails).click();
-      await expect(page.locator(".evCase")).toHaveCount(3);
+      await expect(page.locator(".evCase")).toHaveCount(4);
+      await expect(page.locator(".evBreakdown > div")).toHaveCount(4);
+      for (const name of counts)
+        await expect(page.locator(".evBreakdown")).toContainText(name);
       await page
         .getByRole("button", {
           name: t.evReview + " · " + t.evWrong,
@@ -122,7 +157,7 @@ test("Organization owner generates a private suite, reviews the score, compares 
       await button(t.evSet).click();
     }
   }
-  await expect(page.locator(".evScores")).toContainText("+33");
+  await expect(page.locator(".evScores")).toContainText("+25");
   await page.locator(".evScores").evaluate((el, narrow) => {
     el.scrollIntoView({ block: "center" });
     window.scrollBy(0, narrow ? 46 : -45);

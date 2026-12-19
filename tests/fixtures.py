@@ -53,8 +53,12 @@ async def research_response(
     if system == AUTHOR:
         english = prompt["language"] == "en"
         query = {
-            "retrieval": ("Quel est le délai P1 ?", "What is the P1 response time?"),
-            "retrieval_reasoning": (
+            "direct": ("Quel est le délai P1 ?", "What is the P1 response time?"),
+            "reasoning": (
+                "Un incident P1 signalé à 9 h doit être pris en charge avant quelle heure ?",
+                "When is the response due for a P1 reported at 9 am?",
+            ),
+            "multi": (
                 "Comparer les délais P1 des deux procédures ?",
                 "Compare the two P1 response times?",
             ),
@@ -65,6 +69,8 @@ async def research_response(
             "quotes": [source["text"][:40] for source in prompt["sources"]],
             "content": ("Unknown" if english else "Information absente")
             if prompt["task"] == "abstention"
+            else "09:15 (09:00 + 15 minutes)"
+            if prompt["task"] == "reasoning"
             else "15 minutes",
             "format": "One sentence" if english else "Une phrase",
         }

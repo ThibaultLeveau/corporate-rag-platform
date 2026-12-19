@@ -694,9 +694,28 @@ For delays, check the worker, its latest heartbeat, backlog, disk space, Postgre
 
 The selected organization’s owner and platform operators with active membership may use RAG evaluation. The API and worker recheck the session, membership and role in the database before each sensitive operation. A delegated administrator or member without platform privileges receives 404. Ownership leaves access to other resources unchanged, including denial of access to the technical manual. Each set and its runs belong to its creator. Operator status does not extend document access. Global is limited to 2,000 active publications readable by that member. Losing access to a version hides the entire set. Physically deleting a version purges dependent sets. Adding a publication blocks replay while past measurements remain available as long as their sources are accessible. Protect JSON exports like the underlying publications.
 
-**Generation and scoring.** The evaluation_sets table stores the plan, questions and catalogue identified by title, version and SHA-256 digest. evaluation_sources links each version to the sets. A set of 1 to 500 questions has three task counts adding up to the total and two independent difficulty and document count constraints. The model generates one question per call from authorized passages. The server verifies quoted text. Review the answer key, particularly abstentions, because information missing from one excerpt may occur elsewhere.
+**Generation and scoring.** The evaluation_sets table stores the plan, questions and catalogue identified by title, version and SHA-256 digest. evaluation_sources links each version to the sets. A set of 1 to 500 questions satisfies `total = direct + multi + reasoning + abstention`. The worker shuffles types using the set ID. Each position keeps its type on resume. Direct questions ask for an explicit fact. Complex questions combine two distinct publications, reasoning requires inference from one publication and abstention targets a detail that cannot be inferred. The model generates one question per call from authorized passages. The server verifies quoted text. Review the answer key, particularly abstentions, because information missing from one excerpt may occur elsewhere.
 
 The worker processes one question per 110-second lease, with a bounded generation deadline and up to three attempts per step. evaluation_jobs records progress, results and configuration. Private deep research uses research_runs with evaluation_id, with web access disabled and no conversation created. Questions are isolated from answer keys and previous context. For answerable questions, citations must cover the expected documents before the configured model grades content. Format is advisory. A justified expected abstention counts as success. Technical errors count toward the total and score zero. Manual overrides remain separate from initial verdicts. Compare completed runs on the same set, checking mode, models and the Python code fingerprint. A change may be due to the grading model.
+
+**Compatibility.** Without a schema migration, the API reads earlier JSON plans and recalculates types for imports. Abstention takes precedence over multiple sources, followed by reasoning and direct retrieval. Question metadata and scores are preserved. To revert to an earlier engine, stop writes and back up the database and files together. If any plans use the new format, convert them before restarting with the query below. It preserves questions and scores.
+
+```sql
+UPDATE evaluation_sets SET plan = (plan - 'direct' - 'reasoning') ||
+  CASE WHEN jsonb_array_length(questions) = (plan->>'total')::int THEN
+    (SELECT jsonb_build_object(
+       'retrieval', count(*) FILTER (WHERE q->>'task' = 'retrieval'),
+       'retrieval_reasoning', count(*) FILTER (WHERE q->>'task' = 'retrieval_reasoning'),
+       'multi', count(*) FILTER (WHERE q->>'document_scope' = 'multi'),
+       'complex', count(*) FILTER (WHERE q->>'difficulty' = 'complex'))
+     FROM jsonb_array_elements(questions) q)
+  ELSE jsonb_build_object(
+    'retrieval', (plan->>'direct')::int + (plan->>'multi')::int,
+    'retrieval_reasoning', plan->'reasoning',
+    'complex', (plan->>'reasoning')::int + (plan->>'multi')::int)
+  END
+WHERE plan ? 'direct';
+```
 
 **Operations.** Limits per author and organization are 40 sets and 100 jobs per set including generation. Monitor the queue with `SELECT status, count(*), min(created) FROM evaluation_jobs GROUP BY status`. Keep sensitive questions, answers and exports out of logs. After an interruption check the worker, session, permissions, versions and provider quotas. Resume requires the same configuration. A new engine version requires a fresh run. Generation and tests consume the organization's provider budgets.
 

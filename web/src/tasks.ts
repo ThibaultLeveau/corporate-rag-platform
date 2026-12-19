@@ -1314,14 +1314,13 @@ export const fr: Task[] = [
     role: "owner_or_operator",
     title: "Préparer un jeu de référence",
     first:
-      "Dans Évaluation RAG, choisissez Nouveau jeu. Saisissez un titre et le Nombre de questions (1 à 500). Réglez la langue, les trois quantités, puis les nombres de questions complexes et de questions sur plusieurs documents. Ces deux critères peuvent se recouper.",
+      "Dans Évaluation RAG, choisissez Nouveau jeu. Saisissez un titre et le Nombre de questions (1 à 500). Choisissez la langue. Le total est réparti entre quatre types. Ajustez les quantités si nécessaire. Une question directe simple demande un fait explicite. Une question complexe multisource croise deux publications. Une question de raisonnement exige de déduire la réponse d’un document. Pour une question sans réponse, les sources ne suffisent pas.",
     second:
       "Sélectionnez Générer le jeu. Une fois la génération terminée, choisissez Consulter les questions. Vérifiez le fond, la forme, les extraits et l’absence réelle de réponse dans tout le corpus. Exporter le JSON permet de conserver ou de corriger les attendus avant de choisir Importer un JSON.",
-    caption:
-      "Les 90 recherches directes, 70 raisonnements et 40 questions sans réponse donnent 200 questions.",
+    caption: "Le compteur affiche 200 / 200 avec 50 questions de chaque type.",
     result:
       "Le jeu privé reprend toutes vos publications lisibles dans Global. La génération et les tests peuvent entraîner des frais. Protégez le fichier exporté comme les documents concernés.",
-    fix: "Si le bouton est désactivé, vérifiez la somme des trois types. Pour une seule publication, mettez Plusieurs documents à zéro. Un import exige les mêmes publications, titres et empreintes. En cas d’interruption, vérifiez la configuration puis choisissez Reprendre.",
+    fix: "Si le bouton est désactivé, vérifiez la somme des quatre quantités. Avec une seule publication, mettez Questions complexes multisources à zéro et redistribuez ces questions. Un import exige les mêmes publications, titres et empreintes. En cas d’interruption, vérifiez la configuration puis choisissez Reprendre.",
   },
   {
     id: "evaluation-score",
@@ -4153,14 +4152,13 @@ export const en: Task[] = [
     role: "owner_or_operator",
     title: "Prepare a reference set",
     first:
-      "In RAG evaluation, choose New set. Enter a title and set Question count (1 to 500). Choose a language and three task counts, then set the numbers of complex questions and questions using multiple documents. These two criteria may overlap.",
+      "In RAG evaluation, choose New set. Enter a title and set Question count (1 to 500). Choose a language. The total is split across four types. Adjust the counts as needed. Simple direct questions ask for an explicit fact. Complex multi-source questions combine two publications. Reasoning questions require an inference from one document. Questions without an answer lack sufficient evidence.",
     second:
       "Select Generate set. Once complete, choose View questions. Check the content, format, excerpts and whether unanswered questions really lack evidence across the corpus. Use Export JSON to save or edit expectations before choosing Import JSON.",
-    caption:
-      "90 direct lookups, 70 reasoning tasks and 40 unanswerable questions add up to 200 questions.",
+    caption: "The counter shows 200 / 200 with 50 questions of each type.",
     result:
       "Your private set covers all publications you can read in Global. Generation and tests may incur charges. Protect the exported file like the original documents.",
-    fix: "If the button is disabled, check the sum of the three task counts. With one publication, set Multiple documents to zero. Import requires matching publications, titles and digests. After an interruption check the configuration and select Resume.",
+    fix: "If the button is disabled, check the sum of the four counts. With one publication, set Complex multi-source questions to zero and redistribute those questions. Import requires matching publications, titles and digests. After an interruption check the configuration and select Resume.",
   },
   {
     id: "evaluation-score",
@@ -4169,7 +4167,7 @@ export const en: Task[] = [
     first:
       "Open RAG evaluation and select a Question set. Enter a Run name and choose the Answer mode. Select Run test. After each change, repeat using the same set and preferably the same mode.",
     second:
-      "In Run history, choose View answers. Filter failures by task. Compare each answer against the expectations and cited documents. Override verdict recalculates the score. Restore original verdict undoes a correction.",
+      "In Run history, choose View answers. Filter failures by question type. Compare each answer against the expectations and cited documents. Override verdict recalculates the score. Restore original verdict undoes a correction.",
     caption:
       "The latest percentage is compared with the previous run in percentage points.",
     result:
