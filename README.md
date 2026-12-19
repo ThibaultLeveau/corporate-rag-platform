@@ -8,9 +8,9 @@ Query authorized publications across your organization, a branch or a team. The 
 
 ## Évaluation RAG / RAG evaluation
 
-L’opérateur de plateforme membre de l’organisation peut générer un jeu privé, importer ou exporter le JSON puis rejouer les mêmes questions après chaque changement. Voir [Préparer un jeu de référence](/aide?lang=fr#evaluation-create) et [Comparer deux versions](/aide?lang=fr#evaluation-score). Le score inclut les abstentions attendues et les erreurs techniques. Relire les corrections du modèle. La génération et les tests peuvent être facturés.
+Le responsable de l’organisation active et les opérateurs de plateforme qui en sont membres peuvent ouvrir [Évaluation RAG](/aide?lang=fr#evaluation-access) sous **Documents** dans le menu. Le [Guide API](/docs/api?lang=fr#guide-evaluations) regroupe les dix opérations et leurs exemples cURL. Chaque auteur peut générer un jeu privé, importer ou exporter le JSON puis rejouer les mêmes questions après chaque changement. Voir [Préparer un jeu de référence](/aide?lang=fr#evaluation-create) et [Comparer deux versions](/aide?lang=fr#evaluation-score). Le score inclut les abstentions attendues et les erreurs techniques. Relire les corrections du modèle. La génération et les tests peuvent être facturés.
 
-A platform operator with membership can generate a private set, import or export JSON and replay the same questions after each change. See [Prepare a reference set](/aide?lang=en#evaluation-create) and [Compare two versions](/aide?lang=en#evaluation-score). Scores include expected abstentions and technical errors. Review model verdicts. Generation and tests may incur charges.
+The active organization’s owner and platform operators with membership can open [RAG evaluation](/aide?lang=en#evaluation-access) below **Documents** in the menu. The [API guide](/docs/api?lang=en#guide-evaluations) covers the ten operations and their cURL examples. Each author can generate a private set, import or export JSON and replay the same questions after each change. See [Prepare a reference set](/aide?lang=en#evaluation-create) and [Compare two versions](/aide?lang=en#evaluation-score). Scores include expected abstentions and technical errors. Review model verdicts. Generation and tests may incur charges.
 
 ## Démarrage local / Local setup
 

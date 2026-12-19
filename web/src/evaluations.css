@@ -1,3 +1,12 @@
+.evHeading {
+  flex-basis: 300px;
+  justify-content: space-between;
+  margin-right: 6px;
+}
+.evHeading a {
+  font-size: 13px;
+  font-weight: 570;
+}
 .evGroup,
 .evMix,
 .evProgress {

@@ -1,6 +1,13 @@
 export type Task = {
   id: string;
-  role: "member" | "owner" | "admin" | "public" | "operator" | "contributor";
+  role:
+    | "member"
+    | "owner"
+    | "admin"
+    | "public"
+    | "operator"
+    | "owner_or_operator"
+    | "contributor";
   title: string;
   first: string;
   second: string;
@@ -1289,11 +1296,25 @@ export const fr: Task[] = [
     fix: "Si une pièce est écartée, demandez une copie lisible. Pour un message uniquement en texte enrichi, exportez son corps en RTF ou en texte. Retirez les éléments confidentiels avant tout import.",
   },
   {
+    id: "evaluation-access",
+    role: "owner_or_operator",
+    title: "Trouver Évaluation RAG et son API",
+    first:
+      "Sélectionnez l’organisation dont vous êtes responsable. Un opérateur de plateforme peut aussi utiliser cette fonction dans une organisation dont il est membre actif.",
+    second:
+      "Dans le menu latéral, choisissez Évaluation RAG sous Documents. Sur mobile, ouvrez d’abord le menu en haut à gauche. Dans Évaluation RAG, le lien Guide API donne accès aux dix opérations et à leurs exemples cURL.",
+    caption:
+      "Le responsable trouve Évaluation RAG dans le menu de l’organisation sélectionnée.",
+    result:
+      "Vous pouvez créer un jeu, importer un JSON ou consulter vos propres mesures. Seules les publications que vous pouvez lire entrent dans le jeu.",
+    fix: "Si l’entrée manque, actualisez la page et vérifiez l’organisation sélectionnée et votre rôle. Une délégation d’administration seule ne donne pas accès à l’évaluation.",
+  },
+  {
     id: "evaluation-create",
-    role: "operator",
+    role: "owner_or_operator",
     title: "Préparer un jeu de référence",
     first:
-      "En tant qu’opérateur membre de l’organisation, ouvrez Évaluation RAG puis Nouveau jeu. Saisissez un titre et le Nombre de questions (1 à 500). Réglez la langue, les trois quantités, puis les nombres de questions complexes et de questions sur plusieurs documents. Ces deux critères peuvent se recouper.",
+      "Dans Évaluation RAG, choisissez Nouveau jeu. Saisissez un titre et le Nombre de questions (1 à 500). Réglez la langue, les trois quantités, puis les nombres de questions complexes et de questions sur plusieurs documents. Ces deux critères peuvent se recouper.",
     second:
       "Sélectionnez Générer le jeu. Une fois la génération terminée, choisissez Consulter les questions. Vérifiez le fond, la forme, les extraits et l’absence réelle de réponse dans tout le corpus. Exporter le JSON permet de conserver ou de corriger les attendus avant de choisir Importer un JSON.",
     caption:
@@ -1304,7 +1325,7 @@ export const fr: Task[] = [
   },
   {
     id: "evaluation-score",
-    role: "operator",
+    role: "owner_or_operator",
     title: "Comparer deux versions du RAG",
     first:
       "Ouvrez Évaluation RAG et choisissez le Jeu de questions. Saisissez un Nom de la mesure et choisissez le Mode de réponse. Cliquez sur Lancer le test. Après chaque changement, répétez ces étapes sur le même jeu, idéalement avec le même mode.",
@@ -4114,11 +4135,25 @@ export const en: Task[] = [
     fix: "If an attachment was skipped, ask for a readable copy. For a rich text only message, export the body to RTF or plain text. Remove confidential material before uploading.",
   },
   {
+    id: "evaluation-access",
+    role: "owner_or_operator",
+    title: "Find RAG evaluation and its API",
+    first:
+      "Select the organization you own. Platform operators can also use this feature in organizations where they hold active membership.",
+    second:
+      "Choose RAG evaluation below Documents in the sidebar. On mobile, open the top left menu first. The API guide link in RAG evaluation opens the ten operations and their cURL examples.",
+    caption:
+      "The owner can find RAG evaluation in the selected organization’s menu.",
+    result:
+      "You can create a set, import JSON or view your own runs. Only publications you can read are included in the set.",
+    fix: "If the entry is missing, refresh the page and check the selected organization and your role. Delegated administration alone does not grant evaluation access.",
+  },
+  {
     id: "evaluation-create",
-    role: "operator",
+    role: "owner_or_operator",
     title: "Prepare a reference set",
     first:
-      "As an operator with active membership, open RAG evaluation and choose New set. Enter a title and set Question count (1 to 500). Choose a language and three task counts, then set the numbers of complex questions and questions using multiple documents. These two criteria may overlap.",
+      "In RAG evaluation, choose New set. Enter a title and set Question count (1 to 500). Choose a language and three task counts, then set the numbers of complex questions and questions using multiple documents. These two criteria may overlap.",
     second:
       "Select Generate set. Once complete, choose View questions. Check the content, format, excerpts and whether unanswered questions really lack evidence across the corpus. Use Export JSON to save or edit expectations before choosing Import JSON.",
     caption:
@@ -4129,7 +4164,7 @@ export const en: Task[] = [
   },
   {
     id: "evaluation-score",
-    role: "operator",
+    role: "owner_or_operator",
     title: "Compare two RAG versions",
     first:
       "Open RAG evaluation and select a Question set. Enter a Run name and choose the Answer mode. Select Run test. After each change, repeat using the same set and preferably the same mode.",

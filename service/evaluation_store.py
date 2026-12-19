@@ -87,8 +87,13 @@ def catalog(
     db: Session, org: UUID, actor: identity.Actor, *, lock: bool = True
 ) -> dict[UUID, Source]:
     rights = visibility(db, org, actor, lock=lock)
+    # Workers reconstruct actors from the original session. Always read both
+    # privileges again, scoped to the same membership as the visible corpus.
     if not db.scalar(
-        text("SELECT operator FROM users WHERE id=:user"), {"user": actor.id}
+        text("""SELECT u.operator OR m.role='owner'
+                FROM memberships m JOIN users u ON u.id=m.user_id
+                WHERE m.org_id=:org AND m.user_id=:user AND m.active"""),
+        {"org": org, "user": actor.id},
     ):
         raise Problem()
     rows = db.execute(

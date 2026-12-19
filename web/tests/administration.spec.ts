@@ -128,7 +128,7 @@ test("organization administration and access boundaries", async ({
   await button(t.join).click();
   await expect(heading(fr.assistant)).toBeVisible();
   if (mobile) await button(fr.menu).click();
-  await expect(button(fr.evaluations)).toHaveCount(0);
+  await expect(button(fr.evaluations)).toBeVisible();
   await button(fr.settings).click();
   if (english) {
     await select(fr.defaultLang).selectOption("en");
@@ -535,6 +535,7 @@ test("organization administration and access boundaries", async ({
   await expect(heading(t.assistant)).toBeVisible();
   if (mobile) await button(t.menu).click();
   await expect(button(t.settings)).toHaveCount(0);
+  await expect(button(t.evaluations)).toHaveCount(0);
   await expect(button(t.members)).toHaveCount(0);
   expect((await page.request.get(path + "/generation")).status()).toBe(403);
 });

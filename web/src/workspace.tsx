@@ -61,6 +61,7 @@ export function Workspace({
   const { t, lang } = useText(),
     work = useWork();
   const manage = org && org.role !== "member";
+  const canEvaluate = profile.operator || org?.role === "owner";
   const start = org
     ? "assistant"
     : profile.operator
@@ -129,7 +130,7 @@ export function Workspace({
         {org && item("documents", Files)}
         {profile.operator && item("organizations", Building2)}
         {profile.operator && item("embeddings", Layers)}
-        {profile.operator && item("evaluations", ChartNoAxesCombined)}
+        {canEvaluate && item("evaluations", ChartNoAxesCombined)}
         {org && <div className="navTitle">{t.organization}</div>}
         {manage && (
           <>
@@ -246,7 +247,7 @@ export function Workspace({
             <Platform />
           ) : profile.operator && page === "embeddings" ? (
             <EmbeddingSettings />
-          ) : profile.operator && page === "evaluations" ? (
+          ) : canEvaluate && page === "evaluations" ? (
             org ? (
               <Evaluations key={org.id} org={org} />
             ) : (
