@@ -66,7 +66,9 @@ async def research_response(
         }[prompt["task"]][int(english)]
         return {
             "question": query,
-            "quotes": [source["text"][:40] for source in prompt["sources"]],
+            "evidence": [
+                next(iter(source["excerpts"])) for source in prompt["sources"]
+            ],
             "content": ("Unknown" if english else "Information absente")
             if prompt["task"] == "abstention"
             else "09:15 (09:00 + 15 minutes)"

@@ -1320,7 +1320,7 @@ export const fr: Task[] = [
     caption: "Le compteur affiche 200 / 200 avec 50 questions de chaque type.",
     result:
       "Le jeu privé reprend toutes vos publications lisibles dans Global. La génération et les tests peuvent entraîner des frais. Protégez le fichier exporté comme les documents concernés.",
-    fix: "Si le bouton est désactivé, vérifiez la somme des quatre quantités. Avec une seule publication, mettez Questions complexes multisources à zéro et redistribuez ces questions. Un import exige les mêmes publications, titres et empreintes. En cas d’interruption, vérifiez la configuration puis choisissez Reprendre.",
+    fix: "Si le bouton est désactivé, vérifiez la somme des quatre quantités. Avec une seule publication, mettez Questions complexes multisources à zéro et redistribuez ces questions. Un import exige les mêmes publications, titres et empreintes. Si le compteur marque une pause, laissez la génération en cours. Les nouvelles tentatives sont automatiques et peuvent être facturées. En cas d’échec, vérifiez les publications, les droits et le modèle, puis choisissez Reprendre. Les questions déjà validées sont conservées.",
   },
   {
     id: "evaluation-score",
@@ -4158,7 +4158,7 @@ export const en: Task[] = [
     caption: "The counter shows 200 / 200 with 50 questions of each type.",
     result:
       "Your private set covers all publications you can read in Global. Generation and tests may incur charges. Protect the exported file like the original documents.",
-    fix: "If the button is disabled, check the sum of the four counts. With one publication, set Complex multi-source questions to zero and redistribute those questions. Import requires matching publications, titles and digests. After an interruption check the configuration and select Resume.",
+    fix: "If the button is disabled, check the sum of the four counts. With one publication, set Complex multi-source questions to zero and redistribute those questions. Import requires matching publications, titles and digests. If the counter pauses, leave generation running. Retries are automatic and may incur charges. If generation fails, check publications, access and model settings, then select Resume. Validated questions are kept.",
   },
   {
     id: "evaluation-score",
