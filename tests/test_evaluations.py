@@ -11,6 +11,7 @@ from sqlalchemy import text
 from service import embeddings, generation, research
 from service import evaluation_worker as worker
 from service.db import engine
+from service.errors import Problem
 from tests import fixtures
 from tests.test_access import add, client, create, organization, profile
 from tests.test_knowledge import assign, configured, drain, publish
@@ -233,15 +234,17 @@ def test_invalid_evidence_never_published(
                 "question": "Invented?",
                 "content": "15",
                 "format": "short",
-                "quotes": ["fabricated"],
+                "evidence": ["fabricated"],
             }
         )
 
     monkeypatch.setattr(generation, "complete", bad)
-    for _ in range(3):
+    for _ in range(worker.AUTHOR_ATTEMPTS):
         ready()
         assert worker.process()
-    assert owner.get(url).json()[0]["jobs"][0]["status"] == "failed"
+    job = owner.get(url).json()[0]["jobs"][0]
+    assert job["status"] == "failed" and job["error"] == "evaluation_evidence"
+    assert job["processed"] == 0 and not worker.process()
     assert owner.get(url + "/" + row["id"]).status_code == 409
 
 
@@ -253,18 +256,29 @@ def test_generate_exactly_200_and_round_trip(
     counts = {"direct": 65, "multi": 50, "reasoning": 45, "abstention": 40}
     plan = PLAN | counts | {"total": 200}
     prompts: list[str] = []
+    rejected: list[str] = []
 
     def synthetic(
         db: object, org: object, system: str, prompt: str, *, max_tokens: int
     ) -> str:
         data = json.loads(prompt)
+        if len(prompts) == 32 and len(rejected) < 3:
+            rejected.append(data["task"])
+            return json.dumps(
+                {
+                    "question": "Case 33?",
+                    "content": "15 minutes",
+                    "format": "short",
+                    "evidence": ["invented" for _ in data["sources"]],
+                }
+            )
         prompts.append(data["task"])
         return json.dumps(
             {
                 "question": f"Case {len(prompts)}?",
                 "content": "15 minutes",
                 "format": "short",
-                "quotes": [v["text"] for v in data["sources"]],
+                "evidence": [next(iter(v["excerpts"])) for v in data["sources"]],
             }
         )
 
@@ -273,11 +287,19 @@ def test_generate_exactly_200_and_round_trip(
     path = url + "/" + entry["id"]
     job = path + "/jobs/" + entry["jobs"][0]["id"]
     for i in range(200):
+        if i == 32:
+            for _ in range(3):
+                assert worker.process()
+                ready()
+            state = owner.get(job).json()["job"]
+            assert state["processed"] == i and state["status"] == "running"
+            assert owner.get(path).status_code == 409
         if i == 73:
             assert owner.post(job + "/stop").json()["job"]["processed"] == i
             assert owner.post(job + "/resume").is_success
         assert worker.process()
     assert owner.get(job).json()["job"]["status"] == "completed"
+    assert rejected == [prompts[32]] * 3
     assert Counter(prompts) == counts
     payload = owner.get(path).json()
     assert payload["summary"] == {"total": 200, **counts}
@@ -341,8 +363,6 @@ def test_overlapping_legacy_set_and_import(operator: TestClient) -> None:
 def test_error_is_never_an_abstention_and_new_publication_blocks_replay(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from service.errors import Problem
-
     owner, org, _ = setup(operator)
     url = org + "/evaluations"
     negative = PLAN | {
@@ -410,3 +430,159 @@ def test_revoking_evaluation_access_during_a_model_call_discards_the_result(
     result = creator.get(url).json()[0]
     assert result["id"] == entry["id"] and result["size"] == 0
     assert result["jobs"][0]["status"] == "failed"
+
+
+def test_retry_preserves_progress_and_resolves_only_supplied_evidence(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    plan = PLAN | {"total": 2, "multi": 2, "direct": 0, "reasoning": 0, "abstention": 0}
+    entry = owner.post(url, json=plan).json()
+    path = url + "/" + entry["id"]
+    job = path + "/jobs/" + entry["jobs"][0]["id"]
+    assert worker.process()
+    calls: list[dict[str, Any]] = []
+
+    def interrupted(
+        db: object, org: object, system: str, prompt: str, *, max_tokens: int
+    ) -> str:
+        data = json.loads(prompt)
+        calls.append(data)
+        attempt = data["attempt"]
+        if attempt == 1:
+            raise Problem("provider_limit", 424)
+        if attempt == 2:
+            raise Problem("provider_failed", 502)
+        if attempt == 3:
+            return '{"question":'
+        return json.dumps(
+            {
+                "question": data["avoid"][0].upper()
+                if attempt == 4
+                else "Which procedures?",
+                "content": "Support and escalation",
+                "format": "short",
+                "evidence": {5: ["A1", "A1"], 6: ["B1"], 7: ["A1", "B99"]}.get(
+                    attempt, ["B1", "A1"]
+                ),
+            }
+        )
+
+    monkeypatch.setattr(generation, "complete", interrupted)
+    for expected in [61, 4, 8, 2, 2, 2, 2]:
+        assert worker.process()
+        with engine.connect() as conn:
+            delay = conn.scalar(
+                text(
+                    "SELECT extract(epoch FROM available-clock_timestamp()) FROM evaluation_jobs WHERE id=:job AND lease IS NULL"
+                ),
+                {"job": entry["jobs"][0]["id"]},
+            )
+        assert expected - 2 < delay <= expected
+        state = owner.get(job).json()["job"]
+        assert state["status"] == "running" and state["processed"] == 1
+        assert state["error"] is None
+        assert owner.get(path).status_code == 409
+        ready()
+    assert worker.process()
+    assert [attempt["attempt"] for attempt in calls] == list(range(1, 9))
+    assert calls[0]["sources"][0]["title"] != calls[1]["sources"][0]["title"]
+    assert all(attempt["task"] == "multi" for attempt in calls)
+    payload = owner.get(path).json()
+    assert [q["id"] for q in payload["questions"]] == ["Q001", "Q002"]
+    for ref in payload["questions"][1]["references"]:
+        title = payload["documents"][ref["document_id"]]["title"]
+        assert ref["quote"] == title + " P1 response time 15 minutes."
+    assert owner.post(url + "/import", json=payload).status_code == 201
+
+
+def test_resume_previous_generation_but_never_mix_run_builds(
+    operator: TestClient,
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    entry = owner.post(url, json=PLAN).json()
+    path = url + "/" + entry["id"]
+    original = entry["jobs"][0]
+    job = path + "/jobs/" + original["id"]
+    assert worker.process()
+
+    def interrupt(job_id: str, **changes: str) -> None:
+        with engine.begin() as conn:
+            conn.execute(
+                text("""UPDATE evaluation_jobs SET status='failed', error='evaluation_evidence',
+                config=CAST(:config AS jsonb) WHERE id=:id"""),
+                {"id": job_id, "config": json.dumps(original["config"] | changes)},
+            )
+
+    previous = "5fb0188ae108"
+    for change in ({"build": "unknown"}, {"build": previous, "model": "other"}):
+        interrupt(original["id"], **change)
+        assert owner.post(job + "/resume").json()["code"] == "evaluation_changed"
+    interrupt(original["id"], build=previous)
+    with engine.connect() as conn:
+        first = conn.scalar(
+            text("SELECT questions->0 FROM evaluation_sets WHERE id=:id"),
+            {"id": entry["id"]},
+        )
+    resumed = owner.post(job + "/resume").json()
+    assert resumed["processed"] == 1 and resumed["config"] == original["config"]
+    complete(owner, path, original["id"])
+    payload = owner.get(path).json()
+    assert len(payload["questions"]) == 4 and payload["questions"][0] == first
+    run = owner.post(
+        path + "/jobs", json={"label": PLAN["title"], "mode": "fast"}
+    ).json()
+    interrupt(run["id"], build=previous)
+    assert (
+        owner.post(path + "/jobs/" + run["id"] + "/resume").json()["code"]
+        == "evaluation_changed"
+    )
+
+
+@pytest.mark.parametrize(
+    "reason", ["key_refused", "provider_quota", "revoked", "stopped"]
+)
+def test_generation_stops_without_another_call(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, reason: str
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    entry = owner.post(url, json=PLAN).json()
+    job = url + "/" + entry["id"] + "/jobs/" + entry["jobs"][0]["id"]
+    calls = 0
+
+    def fail(*args: object, **kwargs: object) -> str:
+        nonlocal calls
+        calls += 1
+        raise Problem("rate_limit" if reason in ("revoked", "stopped") else reason, 429)
+
+    monkeypatch.setattr(generation, "complete", fail)
+    assert worker.process()
+    if reason == "revoked":
+        user = profile(owner)["id"]
+        set_owner_role(user, org, "admin")
+        ready()
+        assert worker.process()
+        set_owner_role(user, org, "owner")
+    elif reason == "stopped":
+        assert owner.post(job + "/stop").is_success
+    ready()
+    assert not worker.process() and calls == 1
+    state = owner.get(job).json()["job"]
+    assert state["status"] == ("stopped" if reason == "stopped" else "failed")
+    assert state["processed"] == 0
+    if reason in ("key_refused", "provider_quota"):
+        assert state["error"] == reason
+
+
+def test_evidence_keeps_original_characters_and_bounds() -> None:
+    first = "Procédure d’astreinte\u00a0: délai de 15\u202fmin. " * 16
+    body = first + "\nSuite\n" + "X" * 1700
+    choices = worker.excerpts(body, "A")
+    assert choices["A1"] == first + "\nSuite"
+    assert all(0 < len(value) <= 800 and value in body for value in choices.values())
+    assert "".join("".join(choices.values()).split()) == "".join(body.split())
+    with pytest.raises(Problem, match="evaluation_evidence"):
+        worker.excerpts(" \t", "A")

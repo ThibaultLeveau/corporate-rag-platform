@@ -479,11 +479,11 @@ def resume(
 ) -> m.EvaluationJob:
 
     identity.limit(f"evaluations:{user.id}", 20)
-    load(db, org_id, user, set_id, exact=True)
+    item = load(db, org_id, user, set_id, exact=True)
     keys = {**params(org_id, user.id, set_id), "job_id": job_id}
     row = db.execute(
         text(
-            "SELECT config FROM evaluation_jobs WHERE "
+            "SELECT config,mode,processed FROM evaluation_jobs WHERE "
             + JOB_KEY
             + " AND set_id=:set_id AND status IN ('failed','stopped') FOR UPDATE"
         ),
@@ -492,20 +492,28 @@ def resume(
     if not row:
         raise Problem()
     config = m.EvaluationConfig.model_validate(row.config)
-    if configuration(db, org_id, config.label) != config:
+    current = configuration(db, org_id, config.label)
+    # d053075 uses the same four-way plan, shuffle and stored references.
+    # Upgrade only on explicit resume, never during a run or while scoring.
+    if row.mode is None:
+        if row.processed != len(item.questions) or row.processed >= item.plan.total:
+            raise Problem("evaluation_changed", 409)
+        if config.build == "5fb0188ae108":
+            config = config.model_copy(update={"build": current.build})
+    if current != config:
         raise Problem("evaluation_changed", 409)
     changed = (
         db.execute(
             text(
                 """UPDATE evaluation_jobs SET status='running',error=NULL,session_hash=:digest,
-        attempts=0,available=clock_timestamp(),lease=NULL WHERE """
+        config=CAST(:config AS jsonb),attempts=0,available=clock_timestamp(),lease=NULL WHERE """
                 + JOB_KEY
                 + " AND NOT EXISTS(SELECT 1 FROM evaluation_jobs WHERE "
                 + OWN
                 + " AND set_id=:set_id AND status='running') RETURNING "
                 + JOB_FIELDS
             ),
-            {**keys, "digest": user.digest},
+            {**keys, "digest": user.digest, "config": current.model_dump_json()},
         )
         .mappings()
         .one_or_none()
