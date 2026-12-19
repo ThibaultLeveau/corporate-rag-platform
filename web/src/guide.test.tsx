@@ -214,6 +214,27 @@ test("V2 release criteria link to live evidence in both languages", () => {
   expect(evidence("fr")).toEqual(evidence("en"));
 });
 
+test("the evaluation guides cover all owner and operator actions", () => {
+  const endpoints = operations.filter((op) =>
+    op.route.includes("/evaluations"),
+  );
+  expect(endpoints).toHaveLength(10);
+  for (const op of endpoints) expect(op.role).toBe("owner_or_operator");
+  for (const lang of ["fr", "en"] as const) {
+    const topic = topics(lang).find((item) => item.id === "guide-evaluations");
+    expect(topic?.links).toEqual(endpoints.map((op) => op.id));
+    const help = (lang === "fr" ? tasks : english).filter((task) =>
+      task.id.startsWith("evaluation-"),
+    );
+    expect(help.map((task) => task.id)).toEqual([
+      "evaluation-access",
+      "evaluation-create",
+      "evaluation-score",
+    ]);
+    for (const task of help) expect(task.role).toBe("owner_or_operator");
+  }
+});
+
 test("API topics use stable anchors and link to documented operations in both languages", () => {
   const keys = (lang: "fr" | "en") =>
     topics(lang).map(({ id, sections, links }) => [id, sections.length, links]);

@@ -1749,10 +1749,7 @@ def exercise(folder: Path) -> None:
     assert run("list_drafts")["total"] == 0
     run("delete_document")
     run("get_import_limits", 403)
-    run("logout")
-    env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, EMAIL=env["OWNER_EMAIL"])
-    assert run("session")["id"] == owner_id
-    # The published operator examples must all refuse the organization's owner.
+    # The contributor must not have access to any evaluation operation.
     evaluation = folder / "evaluation.json"
     evaluation.write_text(
         json.dumps(
@@ -1792,6 +1789,51 @@ def exercise(folder: Path) -> None:
         "delete_evaluation",
     ):
         assert run(action, 404)["code"] == "not_found"
+    run("logout")
+    env.update(JAR=str(folder / "cookies"), CSRF=owner_csrf, EMAIL=env["OWNER_EMAIL"])
+    assert run("session")["id"] == owner_id
+
+    # The owner's session can evaluate its own publications, even though
+    # none of the contributor's team documents are visible to the owner.
+    assert run("list_evaluations") == []
+    env.pop("TEAM_ID", None)
+    documents = []
+    for topic in ("Support", "Escalation"):
+        env.update(
+            SOURCE_FORMAT="txt",
+            SOURCE_BASE64=base64.b64encode(
+                f"{topic} P1 response time 15 minutes.".encode()
+            ).decode(),
+        )
+        env["DOCUMENT_ID"] = run("upload_document")["id"]
+        ready()
+        documents.append(env["DOCUMENT_ID"])
+
+    def finished_evaluation() -> dict[str, Any]:
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            report = run("evaluation_report")
+            if report["job"]["status"] == "completed":
+                assert report["job"]["processed"] == 3
+                return dict(report)
+            assert report["job"]["status"] == "running"
+            time.sleep(1)
+        raise TimeoutError("evaluation")
+
+    suite = run("generate_evaluation")
+    env.update(SET_ID=suite["id"], JOB_ID=suite["jobs"][0]["id"])
+    finished_evaluation()
+    assert len(run("export_evaluation")["questions"]) == 3
+    shutil.copyfile(out, evaluation)
+    env["JOB_ID"] = run("start_evaluation")["id"]
+    assert len(finished_evaluation()["results"]) == 3
+    assert run("review_evaluation")["results"][0]["override"] is True
+    run("delete_evaluation")
+    env["SET_ID"] = run("import_evaluation")["id"]
+    run("delete_evaluation")
+    for doc in documents:
+        env["DOCUMENT_ID"] = doc
+        run("delete_document")
     run("disconnect_provider")
     assert not run("remove_key")["configured"]
     # Exercise refusal without making an outbound request. Successful calls use MockTransport in pytest.

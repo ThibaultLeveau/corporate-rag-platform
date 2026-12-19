@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { fr, en } from "../src/i18n";
 
-test("Operator generates a private suite, reviews the score, compares and imports", async ({
+test("Organization owner generates a private suite, reviews the score, compares and imports", async ({
   page,
 }, info) => {
   test.setTimeout(95000);
@@ -37,6 +37,10 @@ test("Operator generates a private suite, reviews the score, compares and import
     page.getByRole("heading", { name: t.assistant, exact: true }),
   ).toBeVisible();
   const member = await (await page.request.get("/api/v1/session")).json();
+  expect(member.operator).toBe(false);
+  expect(member.organizations).toContainEqual(
+    expect.objectContaining({ id: member.selected, role: "owner" }),
+  );
   const org = "/api/v1/organizations/" + member.selected;
   const headers = { "X-CSRF-Token": member.csrf };
   const url = org + "/evaluations";
@@ -61,8 +65,17 @@ test("Operator generates a private suite, reviews the score, compares and import
       .toBe(1);
   }
   if (mobile) await button(t.menu).click();
-  await button(t.evaluations).click();
+  await expect(button(t.evaluations)).toBeVisible();
+  if (mobile) await capture("evaluation-access");
+  await button(t.evaluations).press("Enter");
   await expect(page.getByText(t.evEmpty)).toBeVisible();
+  if (!mobile) await capture("evaluation-access");
+  await expect(
+    page.getByRole("link", { name: t.api, exact: true }),
+  ).toHaveAttribute(
+    "href",
+    "/docs/api?lang=" + (french ? "fr" : "en") + "#guide-evaluations",
+  );
   await button(t.evCreate).press("Enter");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -130,4 +143,13 @@ test("Operator generates a private suite, reviews the score, compares and import
     [],
   );
   expect((await page.request.get(url)).status()).toBe(200);
+  await page.getByRole("link", { name: t.api, exact: true }).press("Enter");
+  const guide = page.locator("article#guide-evaluations");
+  await expect(guide.locator("h1")).toHaveText(t.evaluations);
+  await guide.locator('a[href="#generate_evaluation"]').click();
+  const operation = page.locator("article#generate_evaluation");
+  await expect(operation.locator(".pill").first()).toHaveText(
+    t.ownerOrOperator,
+  );
+  await expect(operation.locator("pre").first()).toContainText("/evaluations");
 });

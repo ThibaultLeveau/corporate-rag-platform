@@ -229,11 +229,6 @@ def seed() -> None:
                     text("UPDATE organizations SET language=:lang WHERE id=:org"),
                     {"lang": locale, "org": org},
                 )
-                if device.endswith(".evaluations"):
-                    db.execute(
-                        text("UPDATE users SET operator=true WHERE id=:id"),
-                        {"id": owner},
-                    )
                 generation.configure(
                     db,
                     org,

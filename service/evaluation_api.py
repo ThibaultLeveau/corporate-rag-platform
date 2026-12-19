@@ -1,4 +1,4 @@
-"""Platform operator endpoints in the selected membership, never cross-tenant."""
+"""Private evaluations for the selected organization's owner and member operators."""
 
 from uuid import UUID
 

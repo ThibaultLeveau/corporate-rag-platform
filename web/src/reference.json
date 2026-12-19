@@ -8321,7 +8321,7 @@
   {
     "id": "list_evaluations",
     "operationId": "list_evaluations_api_v1_organizations__org_id__evaluations_get",
-    "role": "operator",
+    "role": "owner_or_operator",
     "fr": "Lister ses jeux et scores dans l’organisation active",
     "en": "List private sets and scores in the selected organization",
     "route": "GET /api/v1/organizations/{org_id}/evaluations",
@@ -8353,7 +8353,7 @@
   {
     "id": "generate_evaluation",
     "operationId": "generate_evaluation_api_v1_organizations__org_id__evaluations_post",
-    "role": "operator",
+    "role": "owner_or_operator",
     "fr": "Générer un jeu sur les publications lisibles",
     "en": "Generate a set from readable publications",
     "route": "POST /api/v1/organizations/{org_id}/evaluations",
@@ -8433,7 +8433,7 @@
   {
     "id": "import_evaluation",
     "operationId": "import_evaluation_api_v1_organizations__org_id__evaluations_import_post",
-    "role": "operator",
+    "role": "owner_or_operator",
     "fr": "Importer un jeu avec titres et empreintes des versions actives",
     "en": "Import a set matching active titles and digests",
     "route": "POST /api/v1/organizations/{org_id}/evaluations/import",
@@ -8489,7 +8489,7 @@
   {
     "id": "export_evaluation",
     "operationId": "export_evaluation_api_v1_organizations__org_id__evaluations__set_id__get",
-    "role": "operator",
+    "role": "owner_or_operator",
     "fr": "Télécharger le jeu terminé en JSON",
     "en": "Download the finished JSON set",
     "route": "GET /api/v1/organizations/{org_id}/evaluations/{set_id}",
@@ -8527,7 +8527,7 @@
   {
     "id": "start_evaluation",
     "operationId": "start_evaluation_api_v1_organizations__org_id__evaluations__set_id__jobs_post",
-    "role": "operator",
+    "role": "owner_or_operator",
     "fr": "Rejouer les questions indépendamment en arrière-plan",
     "en": "Replay independent questions in the background",
     "route": "POST /api/v1/organizations/{org_id}/evaluations/{set_id}/jobs",
@@ -8577,7 +8577,7 @@
   {
     "id": "evaluation_report",
     "operationId": "evaluation_report_api_v1_organizations__org_id__evaluations__set_id__jobs__job_id__get",
-    "role": "operator",
+    "role": "owner_or_operator",
     "fr": "Lire les réponses et le détail de la notation",
     "en": "Read answers and grading details",
     "route": "GET /api/v1/organizations/{org_id}/evaluations/{set_id}/jobs/{job_id}",
@@ -8621,7 +8621,7 @@
   {
     "id": "resume_evaluation",
     "operationId": "resume_evaluation_api_v1_organizations__org_id__evaluations__set_id__jobs__job_id__resume_post",
-    "role": "operator",
+    "role": "owner_or_operator",
     "fr": "Reprendre une mesure ou génération interrompue",
     "en": "Resume a stopped run or generation",
     "route": "POST /api/v1/organizations/{org_id}/evaluations/{set_id}/jobs/{job_id}/resume",
@@ -8665,7 +8665,7 @@
   {
     "id": "stop_evaluation",
     "operationId": "stop_evaluation_api_v1_organizations__org_id__evaluations__set_id__jobs__job_id__stop_post",
-    "role": "operator",
+    "role": "owner_or_operator",
     "fr": "Arrêter la génération ou la mesure en cours",
     "en": "Stop the active generation or run",
     "route": "POST /api/v1/organizations/{org_id}/evaluations/{set_id}/jobs/{job_id}/stop",
@@ -8709,7 +8709,7 @@
   {
     "id": "review_evaluation",
     "operationId": "review_evaluation_api_v1_organizations__org_id__evaluations__set_id__jobs__job_id__review_put",
-    "role": "operator",
+    "role": "owner_or_operator",
     "fr": "Corriger un verdict ou rétablir le score automatique avec null",
     "en": "Override a verdict or restore automatic scoring with null",
     "route": "PUT /api/v1/organizations/{org_id}/evaluations/{set_id}/jobs/{job_id}/review",
@@ -8765,7 +8765,7 @@
   {
     "id": "delete_evaluation",
     "operationId": "delete_evaluation_api_v1_organizations__org_id__evaluations__set_id__delete",
-    "role": "operator",
+    "role": "owner_or_operator",
     "fr": "Supprimer le jeu et ses mesures",
     "en": "Delete a set and all its runs",
     "route": "DELETE /api/v1/organizations/{org_id}/evaluations/{set_id}",

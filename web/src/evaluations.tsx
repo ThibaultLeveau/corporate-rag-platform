@@ -787,7 +787,7 @@ function Dashboard({
   );
 }
 export function Evaluations({ org }: { org: Org }) {
-  const { t, date } = useText(),
+  const { t, date, lang } = useText(),
     work = useWork(),
     input = useRef<HTMLInputElement>(null);
   const [selected, pick] = useState(""),
@@ -811,7 +811,10 @@ export function Evaluations({ org }: { org: Org }) {
   return (
     <>
       <div className="pageTitle">
-        <h1 className="grow">{t.evaluations}</h1>
+        <div className="grow row evHeading">
+          <h1>{t.evaluations}</h1>
+          <a href={"/docs/api?lang=" + lang + "#guide-evaluations"}>{t.api}</a>
+        </div>
         <input
           hidden
           ref={input}

@@ -41,9 +41,19 @@ def permission(user: str, active: bool) -> None:
         )
 
 
+def set_owner_role(user: str, org: str, role: str) -> None:
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE memberships SET role=:role WHERE user_id=:user AND org_id=:org"
+            ),
+            {"role": role, "user": user, "org": org.rsplit("/", 1)[1]},
+        )
+
+
 def setup(operator: TestClient) -> tuple[TestClient, str, str]:
     owner, org = organization(operator)
-    permission(profile(owner)["id"], True)
+    assert not profile(owner)["operator"]
     configured(owner, org, "fixture")
     doc = publish(owner, org, "Support", b"Support P1 response time 15 minutes.")
     publish(owner, org, "Escalation", b"Escalation P1 response time 15 minutes.")
@@ -76,11 +86,15 @@ def test_generate_replay_score_and_revoke(operator: TestClient) -> None:
     owner, org, doc = setup(operator)
     url = org + "/evaluations"
     assert owner.post(url, json=PLAN | {"total": 200}).status_code == 422
+    assert owner.get(url).status_code == 200
     response = owner.post(url, json=PLAN)
     assert response.status_code == 201, response.text
     entry = response.json()
     path = url + "/" + entry["id"]
     assert owner.get(path).status_code == 409
+    job = path + "/jobs/" + entry["jobs"][0]["id"]
+    assert owner.post(job + "/stop").json()["job"]["status"] == "stopped"
+    assert owner.post(job + "/resume").json()["status"] == "running"
     complete(owner, path, entry["jobs"][0]["id"])
     payload = owner.get(path).json()
     assert payload["corpus"]["document_count"] == 2
@@ -133,11 +147,20 @@ def test_generate_replay_score_and_revoke(operator: TestClient) -> None:
         ]
         == report["job"]["correct"]
     )
-    permission(profile(owner)["id"], False)
+    other_owner, _ = organization(operator)
+    peer = add(owner, org)
+    permission(profile(peer)["id"], True)
+    assert peer.get(url).json() == []
+    for other in (peer, other_owner):
+        assert other.get(path).status_code == 404
+        assert other.get(job).status_code == 404
+        assert other.delete(path).status_code == 404
+    assert owner.get("/docs/technique").status_code == 404
+    set_owner_role(profile(owner)["id"], org, "admin")
     for endpoint in (url, path, job):
         assert owner.get(endpoint).status_code == 404
     assert owner.put(job + "/review", json=review).status_code == 404
-    permission(profile(owner)["id"], True)
+    set_owner_role(profile(owner)["id"], org, "owner")
     assert owner.delete(org + "/documents/" + doc).is_success
     assert owner.get(url).json() == [] and owner.get(job).status_code == 404
     with engine.connect() as conn:
@@ -152,7 +175,7 @@ def test_scope_and_cancellation(operator: TestClient) -> None:
     admin = add(owner, org, "admin")
     url = org + "/evaluations"
     assert client().get(url).status_code == 401
-    for person in (owner, member, admin, operator):
+    for person in (member, admin, operator):
         assert person.get(url).status_code == 404
         assert person.post(url, json=PLAN).status_code == 404
     permission(profile(member)["id"], True)
@@ -162,6 +185,8 @@ def test_scope_and_cancellation(operator: TestClient) -> None:
     assign(owner, org, admin, [team])
     publish(admin, org, "Restricted", b"P1 90 minutes.", team_id=team)
     drain()
+    # Neither the owner nor the operator inherits the team's publications.
+    assert owner.post(url, json=PLAN).status_code == 409
     assert member.post(url, json=PLAN).status_code == 409
     assign(owner, org, member, [team])
     entry = member.post(url, json=PLAN).json()
@@ -273,24 +298,34 @@ def test_error_is_never_an_abstention_and_new_publication_blocks_replay(
     assert owner.get(path + "/jobs/" + job["id"]).is_success
 
 
-def test_revoking_operator_during_a_model_call_discards_the_result(
-    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("as_owner", [True, False])
+def test_revoking_evaluation_access_during_a_model_call_discards_the_result(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, as_owner: bool
 ) -> None:
     owner, org, _ = setup(operator)
-    user = profile(owner)["id"]
+    creator = owner if as_owner else add(owner, org)
+    user = profile(creator)["id"]
+
+    def grant(allowed: bool) -> None:
+        if as_owner:
+            set_owner_role(user, org, "owner" if allowed else "admin")
+        else:
+            permission(user, allowed)
+
+    grant(True)
     url = org + "/evaluations"
-    entry = owner.post(url, json=PLAN).json()
+    entry = creator.post(url, json=PLAN).json()
     send = generation.complete
 
     def revoke(*args: Any, **kwargs: Any) -> str:
         value = send(*args, **kwargs)
-        permission(user, False)
+        grant(False)
         return value
 
     monkeypatch.setattr(generation, "complete", revoke)
     assert worker.process()
-    assert owner.get(url).status_code == 404
-    permission(user, True)
-    result = owner.get(url).json()[0]
+    assert creator.get(url).status_code == 404
+    grant(True)
+    result = creator.get(url).json()[0]
     assert result["id"] == entry["id"] and result["size"] == 0
     assert result["jobs"][0]["status"] == "failed"
