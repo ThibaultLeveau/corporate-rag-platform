@@ -33,14 +33,20 @@ RUN_ATTEMPTS = 3
 
 AUTHOR = """Write one realistic, standalone employee question in the requested language.
 Use the named business situation, entity, event or policy and enough specifics to locate it.
+Write as a colleague facing a real decision. Keep it brief, ideally one or two short sentences.
+Do not stack requirements or manufacture a word problem with many hypothetical inputs.
 Never mention excerpts, sources, files, documents, publications, their number, labels or the act
 of searching. No answer clues, deictic references, artificial exam instructions or quoted headings.
 direct: ask for one explicit, useful fact, not a document code or its author.
 multi: find a shared business scenario. Ask for ONE decision, comparison or outcome that depends
 on BOTH facts. A colleague should need to break the problem down, e.g. determine whether an
 actual delivery can meet a service commitment using its travel time and the client's cut-off.
+Name both operational subjects naturally, so a reader can identify each without seeing the
+excerpts. Choose one decisive fact from each. Prefer a practical implication of a rule and
+an observation. No inventory of checks, generic trade-offs or comparison for its own sake.
 Never concatenate unrelated requests. If no such link exists, return an empty evidence array.
-reasoning: require an inference or calculation from one publication. Give the actual conclusion
+reasoning: require one genuine deduction, such as applying a limit to an actual event or
+calculating a remaining quantity from one publication. Give the actual conclusion
 and its derivation, including the values used, in content.
 abstention: identify an entity or event unambiguously, then request ONE specific, plausible
 detail for which no evidence is given (e.g. the name of the assigned contact, an exact
@@ -49,7 +55,8 @@ the question. In content say precisely which detail is missing. Do not invent a 
 the whole organization lacks this information.
 For answerable tasks write the actual complete answer in content, including each concrete fact,
 named entity, number and unit needed. Never write instructions for grading or a placeholder such
-as 'the amount mentioned'. Use format for a suggested presentation only. Citations are always OK.
+as 'the amount mentioned'. Include only the facts needed for the exact question, ideally in
+one or two sentences. Use format for a suggested presentation only. Citations are always OK.
 Select exactly one excerpt ID from each source. Use only those excerpts as evidence.
 For abstention select the excerpt related to the missing detail. Do not copy quotations or invent IDs.
 Ask about a different fact or scenario from the questions in avoid. On a retry choose a new angle.
@@ -69,8 +76,9 @@ cases stop here. Apply the remaining rules only to questions with an answer.
 For direct require an explicit useful fact. For reasoning require a genuine inference (applying
 a rule, making a decision or calculating a result), including its correct conclusion. Do not
 accept a disguised lookup. For multi, require ONE practical goal and two essential, distinct facts.
-Removing either excerpt
-must prevent a full answer. Reject unrelated joined lookups, any instruction to consult sources,
+Check by removing each excerpt in turn. Neither alone must suffice, including when one fact
+alone already settles a yes/no question. The situation must give a real reason to combine
+the two. Reject artificial scenarios, unrelated joined lookups, any instruction to consult sources,
 made-up relationships, unspecified references, wrong or generic answers. Verify every required fact
 and inference in content against the excerpts."""
 
