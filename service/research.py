@@ -205,7 +205,10 @@ class Investigator:
             if peers:
                 mission = action.mission
                 part = retrieval.mission_probe(
-                    original, mission.query + " " + mission.question, peers=peers
+                    original,
+                    mission.query + " " + mission.question,
+                    peers=peers,
+                    decision=self.state.intent == "decision",
                 )
                 # When a decision cannot be attributed to one side, retain
                 # the employee's whole scenario alongside the planned query.

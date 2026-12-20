@@ -541,12 +541,13 @@ def test_time_limit_and_one_search_at_a_time(
 
 
 @pytest.mark.parametrize(
-    ("separate", "batch_size"), [(True, 16), (False, 16), (False, 2)]
+    ("plan", "batch_size"),
+    [("separate", 16), ("collapsed", 16), ("single", 16), ("single", 2)],
 )
 def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier(
     operator: TestClient,
     monkeypatch: pytest.MonkeyPatch,
-    separate: bool,
+    plan: str,
     batch_size: int,
 ) -> None:
     from service import windows
@@ -563,11 +564,11 @@ def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier
     publish(owner, org, "Unselected", (request + " Private memo").encode())
     drain()
     common = "monthly budget project Riverside"
-    queries = (
-        [f"{common} warehouse Nantes", f"{common} greenhouse Lyon"]
-        if separate
-        else [common]
-    )
+    queries = {
+        "separate": [f"{common} warehouse Nantes", f"{common} greenhouse Lyon"],
+        "collapsed": [f"{common} warehouse", f"{common} Nantes"],
+        "single": [common],
+    }[plan]
     monkeypatch.setattr(windows, "BATCH_SIZE", batch_size)
 
     def respond(*args: Any, **kwargs: Any) -> str:
@@ -596,7 +597,9 @@ def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier
             assert payload["request"] == request
             sources = {p["text"]: p["source"] for p in payload["passages"]}
             required = (
-                [facts[1 - queries.index(payload["question"])]] if separate else facts
+                [facts[1 - queries.index(payload["question"])]]
+                if len(queries) == 2
+                else facts
             )
             return json.dumps(
                 {
@@ -611,7 +614,7 @@ def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier
         return json.dumps(
             {
                 "supported": [1, 2],
-                "covered": [1, 2] if separate else [1],
+                "covered": [1, 2] if len(queries) == 2 else [1],
                 "conflicts": [],
                 "refine": [],
             }
@@ -628,8 +631,8 @@ def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier
         data = run(owner, response.headers["Location"])
     expected = (
         [[queries[0], right], [queries[1], left]]
-        if separate
-        else [[common, request, left, right][:batch_size]]
+        if plan == "separate"
+        else [[query, request, left, right][:batch_size] for query in queries]
     )
     assert sorted(call.args[3] for call in encode.call_args_list) == sorted(expected)
     turn = data["result"]["turns"][0]

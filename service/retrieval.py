@@ -461,7 +461,7 @@ def search_parts(request: str) -> list[str]:
 
 
 def mission_probe(
-    request: str, lookup: str, *, peers: Iterable[str] = ()
+    request: str, lookup: str, *, peers: Iterable[str] = (), decision: bool = False
 ) -> str | None:
     """Keep the employee's wording even when missions are reordered or paraphrased."""
     parts = search_parts(request)
@@ -477,13 +477,26 @@ def mission_probe(
 
     # A planner may copy one option's project or date into both lookups.
     # Compare their distinctive terms before choosing an original clause.
-    words = terms(lookup)
-    for peer in peers:
-        words.difference_update(terms(peer))
-    left, right = (len(words & terms(p)) for p in parts)
-    if left == right:
+    groups = [terms(lookup), *map(terms, peers)]
+    sides = [terms(p) for p in parts]
+
+    def match(index: int) -> str | None:
+        unique = groups[index].difference(*groups[:index], *groups[index + 1 :])
+        left, right = (len(unique & side) for side in sides)
+        if left == right:
+            return None
+        return parts[0] if left > right else parts[1]
+
+    selected = match(0)
+    # Even distinct keywords can direct all missions to the same clause.
+    # Fall back to the full decision so the other side gets a ranking too.
+    if (
+        decision
+        and len(groups) > 1
+        and all(match(i) == selected for i in range(1, len(groups)))
+    ):
         return None
-    return parts[0] if left > right else parts[1]
+    return selected
 
 
 def interleave(groups: list[list[Passage]], limit: int = 8) -> list[Passage]:
