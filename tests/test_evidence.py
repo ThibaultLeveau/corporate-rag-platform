@@ -217,3 +217,209 @@ def test_translated_units(original: str, claim: str) -> None:
 def test_conflicting_prefix(value: str) -> None:
     assert not evidence.supported(value, value, value)
     assert not evidence.supported("50 GBP", value, value)
+
+
+def test_cell_value_belongs_to_its_labeled_row_only() -> None:
+    from uuid import uuid4
+
+    from service.blocks import Cell
+    from service.schemas import Passage
+
+    value = "18 minutes"
+    body = "RUN-26 · Results · 1 · P2 · Duration\n" + value
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        version=1,
+        title="Run",
+        page=None,
+        section=None,
+        body=body,
+        location=Cell(
+            address="B4", table="1", label="P2", heading="Duration", value=value
+        ),
+    )
+
+    def ask(label: str, amount: str, quote: str) -> bool:
+        raw = json.dumps(
+            {
+                "claims": [
+                    {"text": f"{label} takes {amount}", "quote": quote, "source": 1}
+                ]
+            }
+        )
+        return bool(
+            assistant.resolve(raw, [p], "en", question=f"How long does {label} take?")[
+                1
+            ]
+        )
+
+    assert ask("P2", value, body)
+    assert not ask("P1", value, body)
+    assert not ask("P2", "1 minute", body)
+    assert not ask("P2", "18 hours", body)
+    assert not ask("P2", value, "Made up")
+
+
+def test_only_calculate_from_verified_operands() -> None:
+    from uuid import uuid4
+
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        version=1,
+        title="Returns",
+        page=None,
+        section=None,
+        body="At Rezé, 17 out of 320 crates needed repairs.",
+    )
+    claims = [
+        {
+            "source": 1,
+            "text": "17 crates needed repairs.",
+            "quote": "17 out of 320 crates needed repairs",
+        },
+        {"source": 1, "text": "There were 320 crates.", "quote": "320 crates"},
+    ]
+
+    def ask(right: str, operation: str = "percent") -> str:
+        raw = json.dumps(
+            {
+                "claims": claims,
+                "calculation": {"left": "17", "right": right, "operation": operation},
+            }
+        )
+        return assistant.resolve(
+            raw, [p], "en", question="What percentage needed repairs?"
+        )[0]
+
+    assert "5.31 %" in ask("320")
+    assert "5.31 %" not in ask("320 kg")
+    assert "10 %" not in ask("170")
+    assert "0 %" not in ask("0")
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "operation", "expected"),
+    [
+        ("18 km", "5 km", "subtract", "13 km"),
+        ("50 €", "4", "multiply", "200 €"),
+        ("4", "0", "divide", ""),
+        ("42 kg", "1 km", "add", ""),
+        ("$50", "2", "multiply", ""),
+        ("1,200", "25", "subtract", ""),
+        ("2", "8", "percent", "25 %"),
+    ],
+)
+def test_bounded_calculations(
+    left: str, right: str, operation: str, expected: str
+) -> None:
+    from service import calculations
+
+    request = calculations.Calculation.model_validate(
+        {"left": left, "operation": operation, "right": right}
+    )
+    result = calculations.render(request, [(left, 1), (right, 2)], "", "en")
+    if expected:
+        assert result.endswith(expected + " [1] [2]")
+    else:
+        assert not result
+    assert not calculations.render(request, [], f"{left} and {right}", "en")
+
+
+def test_requested_identifiers_must_all_be_cited() -> None:
+    from uuid import uuid4
+
+    from service.schemas import Passage
+
+    passages = [
+        Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            version=1,
+            title="Report",
+            page=None,
+            section=None,
+            body=body,
+        )
+        for body in ["North is open.", "East is closed."]
+    ]
+    matches = {
+        p.id: [code] for p, code in zip(passages, ["ref-111", "ref-222"], strict=True)
+    }
+
+    def result(n: int) -> list[object]:
+        raw = json.dumps(
+            {
+                "claims": [
+                    {"text": p.body, "quote": p.body, "source": i}
+                    for i, p in enumerate(passages[:n], 1)
+                ]
+            }
+        )
+        return list(assistant.resolve(raw, passages, "en", matches=matches)[1])
+
+    assert not result(1)
+    assert result(2) == [p.id for p in passages]
+
+
+def test_duration_uses_complete_cited_times() -> None:
+    from service import calculations
+
+    def render(left: str, right: str, operation: str = "subtract") -> str:
+        value = calculations.Calculation.model_validate(
+            {"left": left, "right": right, "operation": operation}
+        )
+        return calculations.render(
+            value,
+            [("Arrival at 14 h 30.", 1), ("Departure at 15 h 15.", 2)],
+            "Allow 36 minutes.",
+            "fr",
+        )
+
+    assert render("15 h 15", "14 h 30").endswith("45 minutes [1] [2]")
+    assert render("14 h 30", "36 minutes", "add").endswith("15 h 06 [1]")
+    assert render("15 h 15", "36 minutes").endswith("14 h 39 [2]")
+    assert not render("14 h 30", "15 h 15")
+    assert not render("14 h 31", "36 minutes", "add")
+    assert not render("14 h 30", "36 heures", "add")
+
+
+def test_cell_label_requires_a_verbatim_value() -> None:
+    from service.blocks import Cell
+
+    cell = Cell(address="B2", label="Rezé", heading="Returns", value="17")
+    body = "Table · Rezé · Returns\n17"
+    assert evidence.cell_fact(cell, "17", body) == "Rezé · Returns · 17"
+    assert evidence.cell_fact(cell, "10", body) == "10"
+    altered = cell.model_copy(update={"heading": "[99]"})
+    assert evidence.cell_fact(altered, "17", "Table · Rezé · [99]\n17") == "17"
+
+
+def test_recheck_before_repair(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+    configured(owner, org, "fixture")
+    author = add(owner, org)
+    root = create(owner, org, "branches", "Division")
+    team = create(owner, org, "teams", "Atlas", root)
+    assign(owner, org, author, [team])
+    publish(author, org, "Handbook", b"Support P1: 15 minutes.", team_id=team)
+    drain()
+
+    def revoke(*args: object, **kwargs: object) -> str:
+        assign(owner, org, author, [])
+        return '{"claims":[{"source":1,"text":"P1 takes 18 minutes","quote":"15 minutes"}]}'
+
+    with patch.object(generation, "complete", side_effect=revoke) as sent:
+        result = author.post(
+            org + "/answers",
+            json={"team_id": team, "question": "What is the response time for P1?"},
+        )
+    assert result.status_code == 404 and sent.call_count == 1
+    assert "minutes" not in result.text

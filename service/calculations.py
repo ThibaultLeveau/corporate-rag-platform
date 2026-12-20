@@ -1,0 +1,149 @@
+"""Small, server-computed deductions from cited quantities. No expression evaluator."""
+
+import re
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import Field
+
+from service import evidence
+from service import schemas as s
+
+INSTRUCTIONS = """For a requested calculation, report the input facts separately. NEVER put a
+computed number in a direct claim or quote. Instead add optional top-level "calculation" like
+{"left":"17","operation":"percent","right":"320"} for 17 as a percentage of 320. Allowed
+operations: add, subtract (left minus right), multiply, divide, percent (100 times left divided
+by right). Copy operands with exact signs, units and number formatting from the verified claims
+or a given in the question. For counts omit nouns like boxes or tickets. Preserve measurement,
+currency and time units. For elapsed minutes use subtract with two complete times (e.g. 15 h 15
+minus 14 h 30). For a clock time use add or subtract with a time and a duration in hours or
+minutes. Use 24-hour times as given. Use only one supported operation, otherwise omit calculation."""
+
+
+class Calculation(s.Payload):
+    left: str = Field(min_length=1, max_length=40)
+    operation: Literal["add", "subtract", "multiply", "divide", "percent"]
+    right: str = Field(min_length=1, max_length=40)
+
+
+def operand(raw: str, facts: list[str]) -> tuple[Decimal, str | None, str, int] | None:
+    amounts = list(evidence.amounts(raw))
+    if len(amounts) != 1:
+        return None
+    a = amounts[0]
+    if (
+        a.start
+        or a.end != len(raw)
+        or a.unit == "conflict"
+        or not raw.startswith(a.value)
+        or re.fullmatch(r"[+-]?[1-9]\d{0,2}[.,]\d{3}", a.value)
+        or not re.fullmatch(
+            r"[+-]?(?:\d{1,12}|\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,3})(?:[.,]\d{1,6})?",
+            a.value,
+        )
+    ):
+        return None
+    for i, fact in enumerate(facts):
+        if any((v.value, v.unit) == (a.value, a.unit) for v in evidence.amounts(fact)):
+            number = Decimal("".join(a.value.split()).replace(",", "."))
+            return number, a.unit, raw[len(a.value) :], i
+    return None
+
+
+CLOCK = re.compile(
+    r"(?<![\w:+-])([01]?\d|2[0-3])(?:[ ]?h[ ]?|:)([0-5]\d)(?![\w:]|\s*[ap]\.?m)",
+    re.IGNORECASE,
+)
+
+
+def clock(raw: str, facts: list[str]) -> tuple[int, int] | None:
+    for i, fact in enumerate(facts):
+        for match in CLOCK.finditer(fact):
+            if match[0] == raw:
+                return int(match[1]) * 60 + int(match[2]), i
+    return None
+
+
+def time_result(
+    request: Calculation, facts: list[str], claims: list[tuple[str, int]], lang: str
+) -> str:
+    left = clock(request.left, facts)
+    if not left or request.operation not in ("add", "subtract"):
+        return ""
+    start, i = left
+    sign = "+" if request.operation == "add" else "−"
+    if right := clock(request.right, facts):
+        before, j = right
+        if request.operation != "subtract" or before > start:
+            return ""
+        delta = start - before
+        result = f"{delta} minute" + ("s" if delta != 1 else "")
+    else:
+        duration = operand(request.right, facts)
+        if not duration:
+            return ""
+        count, unit, _, j = duration
+        if unit not in ("minutes", "hours") or count < 0 or int(count) != count:
+            return ""
+        minutes = int(count) * (60 if unit == "hours" else 1)
+        end = start + minutes if sign == "+" else start - minutes
+        # The date and time zone of a midnight rollover are not established.
+        if not 0 <= end < 24 * 60:
+            return ""
+        hours, minute = divmod(end, 60)
+        result = f"{hours} h {minute:02}" if lang == "fr" else f"{hours:02}:{minute:02}"
+    sources = sorted({claims[k][1] for k in (i, j) if k < len(claims)})
+    if not sources:
+        return ""
+    markers = " ".join(f"[{n}]" for n in sources)
+    return f"{request.left} {sign} {request.right} = {result} {markers}"
+
+
+def render(
+    calculation: Calculation | None,
+    claims: list[tuple[str, int]],
+    question: str,
+    lang: str,
+) -> str:
+    if calculation is None:
+        return ""
+    facts = [claim for claim, _ in claims] + [question]
+    if CLOCK.fullmatch(calculation.left):
+        return time_result(calculation, facts, claims, lang)
+    left = operand(calculation.left, facts)
+    right = operand(calculation.right, facts)
+    if not left or not right:
+        return ""
+    x, u, suffix, i = left
+    y, v, other, j = right
+    citations = sorted({claims[k][1] for k in (i, j) if k < len(claims)})
+    if not citations or (x == y and u == v and i == j):
+        return ""
+    op = calculation.operation
+    if op in ("add", "subtract", "percent") and u != v:
+        return ""
+    if op == "add":
+        sign, value = "+", x + y
+    elif op == "subtract":
+        sign, value = "−", x - y
+    elif op == "multiply":
+        if (u and v) or "percent" in (u, v):
+            return ""
+        sign, value = "×", x * y
+        suffix = suffix or other
+    else:
+        if not y or v and u != v:
+            return ""
+        sign, value = "÷", x / y
+        if u == v:
+            suffix = ""
+        if op == "percent":
+            value *= 100
+            suffix = " %"
+    number = f"{value:.2f}".rstrip("0").rstrip(".")
+    relation = "=" if Decimal(number) == value else "≈"
+    if lang == "fr":
+        number = number.replace(".", ",")
+    scale = " × 100" if op == "percent" else ""
+    markers = " ".join(f"[{n}]" for n in citations)
+    return f"{calculation.left} {sign} {calculation.right}{scale} {relation} {number}{suffix} {markers}"

@@ -22,9 +22,19 @@ from service import (
 from service import research_evidence as evidence
 from service import research_store as store
 from service import schemas as s
+from service.blocks import Cell
 from service.db import engine
 from service.errors import Problem
-from service.research_plan import CHECK, EXTRACT, PLAN, Job, Plan, Review
+from service.research_plan import (
+    CHECK,
+    EXTRACT,
+    PLAN,
+    VERIFY_DECISION,
+    DecisionCheck,
+    Job,
+    Plan,
+    Review,
+)
 
 log = logging.getLogger(__name__)
 
@@ -114,10 +124,13 @@ class Investigator:
             if remaining <= 0:
                 raise Exhausted
 
-    def search(self, query: str) -> list[evidence.Extract]:
+    def search(self, query: str, original: str) -> list[evidence.Extract]:
         # A short query fits one encoder batch even with the smallest window.
         query = query[:420]
-        remaining = self.checkpoint(1, 2 * len(query.encode()) + 128)
+        original = original[:420]
+        remaining = self.checkpoint(
+            1, 2 * (len(query.encode()) + len(original.encode())) + 128
+        )
         scoped = self.job.query.model_copy(update={"question": query})
         token = generation.deadline.set(monotonic() + remaining)
         try:
@@ -125,13 +138,19 @@ class Investigator:
                 with self.lock:
                     rights, _ = store.guard(db, self.job)
                 hits = retrieval.interactive(
-                    db, rights, self.job.actor(), scoped, before_read=self.guard_search
+                    db,
+                    rights,
+                    self.job.actor(),
+                    scoped,
+                    before_read=self.guard_search,
+                    alternate=original,
                 )
                 with self.lock:
                     current, _ = store.guard(db, self.job)
                     retrieval.verify(
                         db, current, scoped, {(p.document_id, p.version) for p in hits}
                     )
+                    hits = retrieval.neighbors(db, current, scoped, hits[:5], 5)
                     codes = retrieval.requested_references(db, query)
                     matches = retrieval.reference_matches(
                         db, current, scoped, hits, codes
@@ -149,16 +168,24 @@ class Investigator:
                             ),
                             evidence.excerpt(p.body, query, 1400),
                             tuple(matches.get(p.id, [])),
+                            p.location if isinstance(p.location, Cell) else None,
                         )
                         for p in hits
                         if not codes or p.id in matches
-                    ][:5]
+                    ]
         finally:
             generation.deadline.reset(token)
 
     def retrieve(self, action: s.ResearchAction, query: str) -> list[evidence.Extract]:
         if not action.public_topic:
-            return self.search(query)
+            # A planner can paraphrase away the one term that identifies a row.
+            # Retrieve the original clause alongside the planned lookup.
+            clauses = retrieval.probes(self.job.query.question)
+            if len(clauses) == len(self.journal.actions):
+                original = clauses[self.journal.actions.index(action)]
+            else:
+                original = action.mission.question
+            return self.search(query, original)
         topic = action.public_topic
         remaining = self.checkpoint(1)
         source, body = asyncio.run(research_web.fetch(topic, remaining))
@@ -257,6 +284,11 @@ class Investigator:
             CHECK, evidence.review_input(self.state, self.job.query.question), Review
         )
         evidence.apply_review(self.state, review)
+        if evidence.joint_decision(self.state, review.decision):
+            data = evidence.review_input(self.state, self.job.query.question)
+            data["decision"] = review.decision
+            if self.model(VERIFY_DECISION, data, DecisionCheck, 160).valid:
+                self.state.decision = review.decision
         self.checkpoint()
 
     def finish(self) -> None:
@@ -279,7 +311,7 @@ class Investigator:
             journal.phase = "partial"
         else:
             journal.phase = "completed"
-        answer, sources = evidence.render(state)
+        answer, sources = evidence.render(state, self.job.query.question)
         if not journal.actions and not journal.clarification:
             answer += (
                 "\n"

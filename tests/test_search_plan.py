@@ -157,3 +157,55 @@ def test_simple_plan_has_one_lexeme_at_most(question: str, expected: bool) -> No
     assert (
         retrieval.needs_structure(retrieval.query_terms(question)["terms"]) is expected
     )
+
+
+@pytest.mark.parametrize(
+    ("question", "parts"),
+    [
+        (
+            "Quel est le délai de réponse critique et quand faut-il prévenir le responsable ?",
+            2,
+        ),
+        (
+            "What is the response time for urgent tickets and when must the supervisor be notified?",
+            2,
+        ),
+        ("Compare les équipes du nord et du sud.", 1),
+        ("When and where?", 1),
+    ],
+)
+def test_independent_queries(question: str, parts: int) -> None:
+    assert len(retrieval.probes(question)) == parts
+
+
+def test_separate_requests_keep_selected_documents_and_reference_gate(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.test_knowledge import configured
+
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    selected = publish(
+        owner, org, "Support", b"Ticket INC-4242: response in 15 minutes."
+    )
+    policy = publish(owner, org, "Escalation", b"Escalation goes to the supervisor.")
+    publish(owner, org, "Hidden", b"Escalation INC-8888: hidden text.")
+    drain()
+    question = "What is the response time on INC-4242 and who receives the escalation notification?"
+    scope = {"question": question, "document_ids": [selected, policy]}
+    assert len(retrieval.probes(question)) == 2
+    hits = owner.post(org + "/search", json=scope).raise_for_status().json()
+    assert {x["document_id"] for x in hits} == {selected, policy}
+    with patch.object(generation, "complete", return_value='{"claims":[]}') as sent:
+        response = owner.post(org + "/answers", json=scope).raise_for_status().json()
+        assert response["turns"][0]["abstained"]
+        prompt = json.loads(sent.call_args.args[-1])
+        assert len(prompt["passages"]) == 2 and "hidden" not in str(prompt)
+        sent.reset_mock()
+        missing = scope | {"question": question.replace("4242", "8888")}
+        assert owner.post(org + "/answers", json=missing).json()["turns"][0][
+            "abstained"
+        ]
+        sent.assert_not_called()
