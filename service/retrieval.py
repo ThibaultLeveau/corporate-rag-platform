@@ -568,7 +568,7 @@ def neighbors(
     rows = db.execute(
         text(
             """WITH seeds AS MATERIALIZED (
-            SELECT p.document_id,p.version,p.position,p.section,p.location,
+            SELECT p.document_id,p.version,p.position,p.section,p.location,p.attachment_id,
                    array_position(CAST(:seeds AS uuid[]),p.id) AS priority"""
             + ACTIVE
             + """ AND p.id=ANY(CAST(:seeds AS uuid[]))
@@ -577,12 +577,16 @@ def neighbors(
             + ACTIVE_FROM
             + """ JOIN seeds s ON (p.document_id,p.version)=(s.document_id,s.version)
                 AND p.position BETWEEN s.position-5 AND s.position+5
+                AND p.attachment_id IS NOT DISTINCT FROM s.attachment_id
+                AND p.location->'mail' IS NOT DISTINCT FROM s.location->'mail'
             WHERE """
             + VISIBLE
             + """
             AND NOT (p.id=ANY(CAST(:hits AS uuid[]))) AND (
                 (s.location->>'kind'='section' AND p.location->>'kind'='section'
-                    AND abs(p.position-s.position)<=1)
+                    AND (abs(p.position-s.position)<=1 OR (
+                        abs(p.position-s.position)<=3 AND (
+                            p.location->>'role'='heading' OR p.section=s.section))))
                 OR (s.location->>'kind'='cell' AND p.location->>'kind'='cell'
                     AND p.section IS NOT DISTINCT FROM s.section
                     AND p.location->>'label'=s.location->>'label'
@@ -660,6 +664,18 @@ def reference_matches(
     return found
 
 
+def focus(hits: list[Passage]) -> list[Passage]:
+    """Keep broad coverage without repeatedly quoting peripheral publications."""
+    primary = {p.document_id for p in hits[:4]}
+    selected = hits[:20]
+    seen = {p.document_id for p in selected}
+    for passage in hits[20:]:
+        if passage.document_id in primary or passage.document_id not in seen:
+            selected.append(passage)
+            seen.add(passage.document_id)
+    return selected
+
+
 def answer_sources(
     db: Session, rights: Visibility, query: Search, hits: list[Passage]
 ) -> tuple[list[Passage], list[str], dict[UUID, list[str]]]:
@@ -667,11 +683,13 @@ def answer_sources(
     # sets of long passages. Never truncate a quote or lose its identity.
     passages = []
     remaining = 27200
+    references = requested_references(db, query.question)
+    if not references:
+        hits = focus(hits)
     for hit in neighbors(db, rights, query, hits, 8):
         if len(hit.body) <= remaining:
             passages.append(hit)
             remaining -= len(hit.body)
-    references = requested_references(db, query.question)
     matches = reference_matches(db, rights, query, passages, references)
     if references:
         if not matches:

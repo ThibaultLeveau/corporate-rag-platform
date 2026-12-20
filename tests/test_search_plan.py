@@ -273,3 +273,60 @@ def test_implicit_decision_uses_each_required_reference_and_keeps_scope(
         denied = scope | {"question": question.replace("4154", "8888")}
         assert owner.post(org + "/answers", json=denied).json()["turns"][0]["abstained"]
         sent.assert_not_called()
+
+
+def test_nearby_sections_supply_qualifying_headings_with_their_own_citations(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    body = b"# North quay\n\n## Delivery appointments\n\n## Exception on national holidays\n\n## Emergency procedure\n\n## Archiving\n\n## Other records"
+    doc = publish(owner, org, "Bookings", body, "md")
+    publish(
+        owner, org, "Not selected", body.replace(b"North quay", b"Hidden quay"), "md"
+    )
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        query = Search(
+            question="How do we arrange delivery appointments at the North quay on national holidays?",
+            document_ids=[UUID(doc)],
+        )
+        hits = retrieval.search(db, rights, query, hybrid=False)
+        seed = next(p for p in hits if "North quay" in p.body)
+        found = retrieval.neighbors(db, rights, query, [seed], 3)
+        assert len(found) == 4 and len({p.id for p in found}) == 4
+        assert found[0] == seed
+        assert {p.document_id for p in found} == {UUID(doc)}
+        assert any("Exception on national holidays" in p.body for p in found[1:])
+        assert all("Other records" not in p.body for p in found)
+        assert retrieval.neighbors(db, rights, query, [], 3) == []
+
+
+def test_long_context_favors_the_main_subjects_and_keeps_distinct_sources() -> None:
+    from uuid import uuid4
+
+    from service.schemas import Passage
+
+    docs = [uuid4() for _ in range(10)]
+    ranks = [*range(9), *range(9), 0, 1, 2, 8, 3, 9]
+    hits = [
+        Passage(
+            id=uuid4(),
+            document_id=docs[i],
+            title="Policy",
+            version=1,
+            page=None,
+            section=None,
+            body="Verified.",
+            position=pos,
+        )
+        for pos, i in enumerate(ranks, 1)
+    ]
+    selected = retrieval.focus(hits)
+    assert selected[:20] == hits[:20]
+    assert {p.document_id for p in selected} == set(docs)
+    assert selected[20:] == [hits[20], hits[22], hits[23]]
+    assert retrieval.focus(hits[:8]) == hits[:8]
