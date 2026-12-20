@@ -114,6 +114,8 @@ class Investigator:
             ],
             "catalog": list(research_web.PAGES),
         }
+        if parts := retrieval.search_parts(self.job.query.question):
+            data["search_hints"] = parts
         plan = self.model(PLAN, data, Plan)
         self.state.install(plan, self.job.query.question)
         self.checkpoint()
@@ -128,9 +130,13 @@ class Investigator:
         # A short query fits one encoder batch even with the smallest window.
         query = query[:420]
         original = original[:420]
-        remaining = self.checkpoint(
-            1, 2 * (len(query.encode()) + len(original.encode())) + 128
-        )
+        alternatives: tuple[str, ...] = (original,)
+        # A single broad mission or a tie can otherwise suppress both
+        # clause rankings that a direct search would have performed.
+        if self.state.intent == "decision" and original == self.job.query.question:
+            alternatives += tuple(retrieval.search_parts(original))
+        size = sum(len(t.encode()) for t in (query, *alternatives))
+        remaining = self.checkpoint(1, 2 * size + 128)
         scoped = self.job.query.model_copy(update={"question": query})
         token = generation.deadline.set(monotonic() + remaining)
         try:
@@ -143,7 +149,7 @@ class Investigator:
                     self.job.actor(),
                     scoped,
                     before_read=self.guard_search,
-                    alternate=original,
+                    alternatives=alternatives,
                 )
                 with self.lock:
                     current, _ = store.guard(db, self.job)
@@ -191,14 +197,25 @@ class Investigator:
             # A planner can paraphrase away the one term that identifies a row.
             # Retrieve the original clause alongside the planned lookup.
             original = self.job.query.question
-            if len(self.journal.actions) > 1:
+            peers = [
+                a.mission.query + " " + a.mission.question
+                for a in self.journal.actions
+                if a is not action and not a.public_topic
+            ]
+            if peers:
                 mission = action.mission
-                original = (
-                    retrieval.mission_probe(
-                        original, mission.query + " " + mission.question
-                    )
-                    or mission.question
+                part = retrieval.mission_probe(
+                    original,
+                    mission.query + " " + mission.question,
+                    peers=peers,
+                    decision=self.state.intent == "decision",
                 )
+                # When a decision cannot be attributed to one side, retain
+                # the employee's whole scenario alongside the planned query.
+                if part:
+                    original = part
+                elif self.state.intent != "decision":
+                    original = mission.question
             return self.search(query, original, action.mission.query)
         topic = action.public_topic
         remaining = self.checkpoint(1)
