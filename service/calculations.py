@@ -26,7 +26,15 @@ minutes. Use 24-hour times as given. Use only one supported operation, otherwise
 class Calculation(s.Payload):
     left: str = Field(min_length=1, max_length=40)
     operation: Literal[
-        "add", "subtract", "multiply", "divide", "percent", "rate", "convert", "elapsed"
+        "add",
+        "subtract",
+        "multiply",
+        "divide",
+        "percent",
+        "rate",
+        "convert",
+        "elapsed",
+        "reduce_below",
     ]
     right: str = Field(min_length=1, max_length=40)
 
@@ -92,7 +100,7 @@ def clock(raw: str, facts: list[str]) -> tuple[int, int] | None:
     if not target:
         return exact_hour(raw, facts)
     for i, fact in enumerate(facts):
-        for match in CLOCK.finditer(fact):
+        for match in CLOCK.finditer(quantities.expand_hours(fact)):
             if (int(target[1]), target[2]) == (int(match[1]), match[2]):
                 return int(match[1]) * 60 + int(match[2]), i
     return None
@@ -225,8 +233,7 @@ def compute(
         )
     if CLOCK.fullmatch(calculation.left) or (
         HOUR.fullmatch(calculation.left)
-        and calculation.operation == "subtract"
-        and CLOCK.fullmatch(calculation.right)
+        and exact_hour(calculation.left, facts) is not None
     ):
         return time_result(calculation, facts, claims, lang)
     left = operand(calculation.left, facts)
@@ -242,6 +249,38 @@ def compute(
         return None
     x, u, suffix, i = left
     y, v, other, j = right
+    if calculation.operation == "reduce_below":
+        # A strict count limit requires one fewer item than the boundary.
+        # Its sign and quantity must come from the same cited expression.
+        if (
+            u
+            or v
+            or not (
+                x >= y > 0
+                and calculation.left.isdecimal()
+                and calculation.right.isdecimal()
+            )
+        ):
+            return None
+        threshold = next(
+            (
+                k
+                for k, (fact, _) in enumerate(claims)
+                for a in evidence.amounts(fact)
+                if not a.unit
+                and a.value == calculation.right
+                and re.search(r"(?<![=<>])<[ \u00a0\u202f]*$", fact[: a.start])
+            ),
+            None,
+        )
+        if threshold is None:
+            return None
+        markers = " ".join(
+            f"[{n}]"
+            for n in sorted({claims[k][1] for k in (i, threshold) if k < len(claims)})
+        )
+        minimum = str(int(x - y + 1))
+        return Result(minimum, f"{x} − ({y} − 1) = {minimum} {markers}")
     if calculation.operation == "rate":
         if u or not v or x < 0 or y < 0:
             return None

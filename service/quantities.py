@@ -67,6 +67,15 @@ CLOCK = re.compile(
 )
 
 
+WHOLE_HOUR = re.compile(
+    r"(\b(?:à|dès|at)\s+)([01]?\d|2[0-3])\s*h\b(?!\s*\d)", re.IGNORECASE
+)
+
+
+def expand_hours(text: str) -> str:
+    return WHOLE_HOUR.sub(lambda m: m[1] + m[2] + ":00", text)
+
+
 def decimal_key(raw: str) -> str:
     value = "".join(raw.split())
     # A single separator followed by three digits can indicate thousands.
@@ -152,7 +161,7 @@ def digits(text: str) -> str:
 def amounts(text: str) -> Iterator[evidence.Amount]:
     # Clock parts cannot be reused as individual counts. Remove the whole
     # time before interpreting the remaining measurements.
-    numeric = digits(CLOCK.sub(" ", text))
+    numeric = digits(CLOCK.sub(" ", expand_hours(text)))
     for a in evidence.amounts(numeric):
         if not a.unit and re.match(
             r"\s+(?:millions?|milliards?|billions?|trillions?)\b",

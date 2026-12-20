@@ -429,6 +429,7 @@ def compose(
             ],
         },
         ensure_ascii=False,
+        separators=(",", ":"),
     )
     language_name = "French" if lang == "fr" else "English"
     if joint:

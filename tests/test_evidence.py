@@ -1242,3 +1242,241 @@ def test_duration_ratios_convert_only_fixed_units() -> None:
     assert not compute(divide, [("2,5", 1)], "une minute", "fr")
     ambiguous = Calculation(operation="divide", left="1 month", right="2 days")
     assert not compute(ambiguous, [("2 days", 1)], "1 month", "en")
+
+
+@pytest.mark.parametrize(
+    ("language", "draft", "expected"),
+    [
+        (
+            "en",
+            "Target < 35 minutes. Capacity >= 12.",
+            "Target less than 35 minutes. Capacity at least 12.",
+        ),
+        (
+            "fr",
+            "Objectif < 35 minutes. Capacité >= 12.",
+            "Objectif moins de 35 minutes. Capacité au moins 12.",
+        ),
+        ("fr", "<script>35 minutes</script>", ""),
+        ("en", "< 35 minutes >", ""),
+        ("en", "< 35 minutes https://example.com", ""),
+        ("en", "< 38 minutes", ""),
+    ],
+)
+def test_comparisons_exclude_markup_before_review(
+    language: str, draft: str, expected: str
+) -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        title="Policy",
+        version=1,
+        page=None,
+        section=None,
+        body="Goal < 35 minutes. Capacity >= 12.",
+    )
+    q = "What is the exact delivery time target and what is the minimum required capacity at the depot?"
+    reviews = []
+
+    def complete(instruction: str, prompt: str) -> str:
+        if instruction == synthesis.VERIFY:
+            reviews.append(json.loads(prompt)["answer"])
+            return '{"valid":true}'
+        return json.dumps({"answer": draft, "sources": [1]})
+
+    reply, citations = assistant.compose(q, language, [p], {}, [], complete)
+    if expected:
+        assert reviews == [expected]
+        assert reply == expected + " [1]" and citations == [p.id]
+    else:
+        assert reply == assistant.ABSTAIN[language] and not citations
+        assert not any("<" in t or ">" in t or "http" in t for t in reviews)
+
+
+def test_exact_hour_requires_a_clock_time() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.calculations import Calculation
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        title="Tour",
+        version=1,
+        page=None,
+        section=None,
+        body="Retour à 14 h. Départ à 13 h 10.",
+    )
+    step = Calculation(operation="subtract", left="14:00", right="13:10")
+    assert synthesis.backed("Retour à 14 h 00 après 50 minutes.", "", [p], [step], "fr")
+    p.body = "Durée de 14 h. Départ à 13 h 10."
+    assert not synthesis.backed(
+        "Retour à 14 h 00 après 50 minutes.", "", [p], [step], "fr"
+    )
+    p.body = "Retour à 14 h 30. Départ à 13 h 10."
+    assert not synthesis.backed(
+        "Retour à 14 h 00 après 50 minutes.", "", [p], [step], "fr"
+    )
+
+
+def test_compound_no_result_only_gets_one_fresh_lookup_then_independent_review() -> (
+    None
+):
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.schemas import Passage
+
+    q = "What is the exact door code for the north entrance and which desk must drivers report to on arrival?"
+    docs = [
+        Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            title="Depot",
+            version=1,
+            page=None,
+            section=None,
+            body=body,
+        )
+        for body in ["North entrance code 856.", "Drivers report to reception."]
+    ]
+    history = []
+
+    def complete(instruction: str, prompt: str) -> str:
+        history.append(instruction)
+        if len(history) == 1:
+            return '{"answer":"","sources":[]}'
+        if len(history) == 2:
+            return '{"answer":"Code 856. Report to reception.","sources":[1,2]}'
+        assert instruction == synthesis.VERIFY and json.loads(prompt)["evidence"] == [
+            p.body for p in docs
+        ]
+        return '{"valid":false}'
+
+    assert assistant.compose(q, "en", docs, {}, [], complete) == (
+        assistant.ABSTAIN["en"],
+        [],
+    )
+    assert len(history) == 3
+    history.clear()
+    assert assistant.compose(q, "en", docs[:1], {}, [], complete) == (
+        assistant.ABSTAIN["en"],
+        [],
+    )
+    assert len(history) == 1
+
+
+def test_strict_count_limits_are_not_taken_from_other_quantities() -> None:
+    from service.calculations import Calculation, compute
+
+    step = Calculation.model_validate(
+        {"operation": "reduce_below", "left": "24", "right": "20"}
+    )
+    result = compute(step, [("Goal < 20 tickets.", 1)], "24 tickets", "en")
+    assert result and result.value == "5"
+    for fact in [
+        "Goal ≤ 20 tickets.",
+        "Goal < 20 kg.",
+        "Goal < 120 tickets.",
+        "Goal < 3. Received 20.",
+    ]:
+        assert not compute(step, [(fact, 1)], "24 tickets", "en")
+    assert not compute(step, [], "24 tickets, goal < 20", "en")
+
+
+def test_cited_row_coordinates_are_context_only_for_the_exact_record() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.blocks import Cell
+    from service.calculations import Calculation
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        version=1,
+        title="Summary",
+        page=None,
+        section=None,
+        body="OPS-41 · 1 · Week 17 · Parcels\n23",
+        location=Cell(
+            address="B3", label="Week 17", heading="Parcels", table="1", value="23"
+        ),
+    )
+    refs = {p.id: ["ops-41"]}
+    q = "According to OPS-41, what parcel count is recorded in Week 17?"
+    assert synthesis.covers_references("OPS-41, Week 17 has 23 parcels.", [p], refs)
+    for wrong in [
+        "OPS-41 has 17 parcels.",
+        "OPS-41, Week 12 has 23 parcels.",
+        "OPS-41, Week 17 kg.",
+    ]:
+        assert not synthesis.covers_references(wrong, [p], refs)
+    step = Calculation(operation="add", left="17", right="23")
+    assert not synthesis.backed("40 parcels", "What total?", [p], [step], "en")
+    assert not synthesis.backed("17 parcels", "Which week?", [p], [], "en")
+    assert synthesis.backed("Week 17 has 23 parcels.", "Which week?", [p], [], "en")
+    assert synthesis.backed("23 parcels.", q, [p], [], "en")
+
+
+def test_whole_hour_short_answer_requires_a_cited_clock() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        title="Shift",
+        version=1,
+        page=None,
+        section=None,
+        body="Départ à 09 h 00.",
+    )
+    q = "À quelle heure part le premier transport ?"
+    assert synthesis.backed("Départ à 9 h.", q, [p], [], "fr")
+    assert synthesis.backed("Départ : 9 h.", q, [p], [], "fr")
+    assert not synthesis.backed("Trajet de 9 h.", q, [p], [], "fr")
+    assert not synthesis.backed("Départ : 9 h 30.", q, [p], [], "fr")
+    assert not synthesis.backed("9 h.", "Quelle est la durée ?", [p], [], "fr")
+    assert not synthesis.backed("Départ : 9 h de trajet.", q, [p], [], "fr")
+    p.body = "Départ à 09 h 10."
+    assert not synthesis.backed("Départ : 9 h.", q, [p], [], "fr")
+
+
+def test_joint_prompt_limits_citations_without_truncating_the_answer() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.errors import Problem
+    from service.schemas import Passage
+
+    passages = [
+        Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            title="Depot",
+            version=1,
+            page=None,
+            section=None,
+            body="Report to the north entrance.",
+        )
+        for _ in range(12)
+    ]
+
+    def complete(instruction: str, prompt: str) -> str:
+        assert "at most 8" in instruction
+        return json.dumps({"answer": "North entrance.", "sources": list(range(1, 13))})
+
+    with pytest.raises(Problem) as failure:
+        synthesis.resolve("{}", "Where?", passages, {}, "en", complete)
+    assert failure.value.code == "provider_failed"
