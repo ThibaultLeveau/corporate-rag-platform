@@ -229,6 +229,36 @@ def test_implicit_constraints_remain_part_of_the_request() -> None:
 
 
 @pytest.mark.parametrize(
+    ("scenario", "constraint"),
+    [
+        (
+            "Si le chantier du pont reporte la livraison des pompes de secours,",
+            "faut-il aussi prévenir le gardien dès que le bassin atteint sa limite ?",
+        ),
+        (
+            "If the work on the bridge delays the delivery of the spare pumps,",
+            "should we raise the alarm at more than 300 litres in the lower basin?",
+        ),
+        (
+            "Le centre a suspendu les inscriptions entre 10 h 30 et 14 h 15.",
+            "Faut-il réimprimer les badges déjà distribués ?",
+        ),
+        (
+            "The main office stopped taking bookings between 10:30 and 14:15.",
+            "Should all visitors request replacement passes?",
+        ),
+    ],
+)
+def test_context_keeps_conditions_and_intervals_intact(
+    scenario: str, constraint: str
+) -> None:
+    question = f"{scenario} {constraint}"
+    assert retrieval.context_probes(question) == [scenario, constraint]
+    assert retrieval.mission_probe(question, constraint) == constraint
+    assert retrieval.mission_probe(question, scenario) == scenario
+
+
+@pytest.mark.parametrize(
     ("question", "constraint"),
     [
         (
