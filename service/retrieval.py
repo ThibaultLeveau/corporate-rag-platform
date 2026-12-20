@@ -393,11 +393,21 @@ BOUNDARY = re.compile(
 # Split at a comparison before considering a comma in the shared preamble.
 COMPARISON = re.compile(
     r"\s+(?=(?:par rapport à|au lieu de|plutôt que|compared (?:to|with)|"
-    r"than|versus|instead of|(?P<que>que) (?:le|la|les|l['’]|celui|celle|ceux|celles))\b)",
+    r"than(?!\s+[+-]?\d)|versus|instead of|"
+    r"(?P<que>que) (?:le|la|les|l['’]|celui|celle|ceux|celles))\b)",
     re.IGNORECASE,
 )
 COMPARATIVE = re.compile(
-    r"\b(?:plus|moins|davantage|autant|aussi|mieux|pire|meilleur\w*)\b", re.IGNORECASE
+    r"\b(?:plus|moins|davantage|autant|aussi|mieux|pire|meilleur\w*)\b[^.,;?!]*$",
+    re.IGNORECASE,
+)
+CONJUNCTION_PREFIX = re.compile(
+    r"\b(?:dès|tant|alors|avant|après|pour|sans|bien|est-ce|pendant|tandis|afin)$",
+    re.IGNORECASE,
+)
+INTERVAL = re.compile(
+    r"\b(?:entre|between)\s+\d[^,;!?]{0,32}?(?P<join>\s+)(?:et|and)\s+\d",
+    re.IGNORECASE,
 )
 
 
@@ -415,15 +425,22 @@ def context_probes(question: str) -> list[str]:
         terms = query_terms(part)["terms"].split(" | ")
         return sum(len(term) >= 4 for term in terms) >= 2
 
+    # Keep both ends of a numeric interval in the same lookup. A French
+    # conjunction such as "dès que" also belongs to the triggering condition.
+    joins = {m.start("join") for m in INTERVAL.finditer(question)}
     for pattern in (COMPARISON, BOUNDARY):
         boundaries = [
             match
             for match in pattern.finditer(question)
-            if useful(question[: match.start()])
+            if match.start() not in joins
+            and useful(question[: match.start()])
             and useful(question[match.end() :])
             and (
                 match.lastgroup != "que"
-                or COMPARATIVE.search(question[: match.start()])
+                or (
+                    COMPARATIVE.search(question[: match.start()])
+                    and not CONJUNCTION_PREFIX.search(question[: match.start()])
+                )
             )
         ]
         if boundaries:
