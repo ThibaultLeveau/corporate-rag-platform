@@ -359,10 +359,12 @@ def compose(
     joint = synthesis.applicable(question, previous, matches)
     documents: dict[UUID, int] = {}
     parts = retrieval.probes(question)
+    hints = retrieval.context_probes(question) if joint and len(parts) == 1 else []
     prompt = json.dumps(
         {
             "question": question,
             **({"parts": parts} if len(parts) > 1 else {}),
+            **({"search_hints": hints} if hints else {}),
             "history": [{"question": t.question, "answer": t.answer} for t in previous],
             **(
                 {"reference_matches": [matches.get(p.id, []) for p in passages]}

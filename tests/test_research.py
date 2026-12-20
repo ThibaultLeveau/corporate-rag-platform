@@ -540,6 +540,103 @@ def test_time_limit_and_one_search_at_a_time(
         )
 
 
+@pytest.mark.parametrize(
+    ("separate", "batch_size"), [(True, 16), (False, 16), (False, 2)]
+)
+def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    separate: bool,
+    batch_size: int,
+) -> None:
+    from service import windows
+
+    owner, org = setup(operator)
+    left = "Is the rent for the greenhouse in Lyon next season higher"
+    right = "than the monthly budget of the Nantes warehouse on project Riverside?"
+    request = f"{left} {right}"
+    facts = ["Lyon greenhouse rent is low.", "Nantes warehouse budget is high."]
+    selected = [
+        publish(owner, org, f"Record {i}", fact.encode())
+        for i, fact in enumerate(facts)
+    ]
+    publish(owner, org, "Unselected", (request + " Private memo").encode())
+    drain()
+    common = "monthly budget project Riverside"
+    queries = (
+        [f"{common} warehouse Nantes", f"{common} greenhouse Lyon"]
+        if separate
+        else [common]
+    )
+    monkeypatch.setattr(windows, "BATCH_SIZE", batch_size)
+
+    def respond(*args: Any, **kwargs: Any) -> str:
+        instruction = args[2]
+        payload = json.loads(args[3])
+        assert "Private memo" not in args[3]
+        if instruction == research_plan.PLAN:
+            assert payload["search_hints"] == [left, right]
+            return json.dumps(
+                {
+                    "intent": "decision",
+                    "missions": [
+                        {
+                            "question": query,
+                            "query": query,
+                            "expected": "Cost",
+                            "sources": "Records",
+                            "priority": "essential",
+                            "depends_on": [],
+                        }
+                        for query in queries
+                    ],
+                }
+            )
+        if instruction == research_plan.EXTRACT:
+            assert payload["request"] == request
+            sources = {p["text"]: p["source"] for p in payload["passages"]}
+            required = (
+                [facts[1 - queries.index(payload["question"])]] if separate else facts
+            )
+            return json.dumps(
+                {
+                    "claims": [
+                        {"text": fact, "quote": fact, "source": sources[fact]}
+                        for fact in required
+                    ]
+                }
+            )
+        assert instruction == research_plan.CHECK
+        assert {f["quote"] for f in payload["findings"]} == set(facts)
+        return json.dumps(
+            {
+                "supported": [1, 2],
+                "covered": [1, 2] if separate else [1],
+                "conflicts": [],
+                "refine": [],
+            }
+        )
+
+    response = owner.post(
+        org + "/answers",
+        json={"mode": "deep_think", "question": request, "document_ids": selected},
+    ).raise_for_status()
+    with (
+        patch.object(embeddings, "encode", wraps=embeddings.encode) as encode,
+        patch.object(generation, "complete", side_effect=respond),
+    ):
+        data = run(owner, response.headers["Location"])
+    expected = (
+        [[queries[0], right], [queries[1], left]]
+        if separate
+        else [[common, request, left, right][:batch_size]]
+    )
+    assert sorted(call.args[3] for call in encode.call_args_list) == sorted(expected)
+    turn = data["result"]["turns"][0]
+    assert len(turn["citations"]) == 2
+    assert data["journal"]["phase"] == "partial"
+
+
 def test_foreign_scope_before_route_and_revoked_session(operator: TestClient) -> None:
     owner, org = setup(operator)
     outsider, other = setup(operator)
