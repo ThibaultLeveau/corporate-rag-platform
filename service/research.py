@@ -351,10 +351,14 @@ class Investigator:
         ]
         if not missing:
             return
+        records = evidence.passages([p for _, p in missing])
+        for record, (index, _) in zip(records, missing, strict=True):
+            # A missing constraint may not mention the other subject at all.
+            # Keep its own lookup next to it, separate from the source text.
+            record["lookup"] = self.journal.actions[index - 1].mission.question
         extra = {
             "question": question,
-            "known": [f.quote for f in self.state.findings],
-            "passages": evidence.passages([p for _, p in missing]),
+            "passages": records,
         }
         if self.request(RECONCILE, extra, 900)[1] > available - selection_cost:
             return
@@ -420,13 +424,22 @@ class Investigator:
         if not proposal or not evidence.ready_to_decide(self.state):
             return
         data = evidence.review_input(self.state, self.job.query.question)
+        # Planning questions are search aids. The final verifier must assess
+        # the employee's request against the checked findings and their context.
+        data.pop("missions")
         if self.state.intent == "decision" and not evidence.joint_decision(
             self.state, proposal
         ):
             # A draft repeating numbers or identifiers cannot be rendered.
             # Discard it. A fresh qualitative outcome still needs a separate check.
+            summary = {
+                "question": self.job.query.question,
+                "findings": [
+                    {"claim": f.text, "quote": f.quote} for f in self.state.findings
+                ],
+            }
             cost = (
-                self.request(CONCLUDE, data, 160)[1]
+                self.request(CONCLUDE, summary, 160)[1]
                 + self.request(VERIFY_DECISION, data, 160)[1]
             )
             if (
@@ -434,7 +447,7 @@ class Investigator:
                 or self.limits.tokens - self.journal.reserved_tokens < cost
             ):
                 return
-            proposal = self.model(CONCLUDE, data, Conclusion, 160).decision
+            proposal = self.model(CONCLUDE, summary, Conclusion, 160).decision
         if evidence.joint_decision(self.state, proposal):
             data["decision"] = proposal
             if self.model(VERIFY_DECISION, data, DecisionCheck, 160).valid:

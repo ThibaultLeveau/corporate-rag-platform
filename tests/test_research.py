@@ -869,19 +869,25 @@ def test_joint_review_recovers_a_missed_fact_without_expanding_scope(
         if instruction == research_plan.CONCLUDE:
             assert scenario in ("rephrase", "reject")
             assert draft not in args[3]
+            assert "missions" not in payload
+            assert all(set(f) == {"claim", "quote"} for f in payload["findings"])
             assert {f["quote"] for f in payload["findings"]} == set(facts)
             return json.dumps({"decision": decision})
         if instruction == research_plan.VERIFY_DECISION:
+            assert "missions" not in payload
+            assert all("context" in f for f in payload["findings"])
             assert {f["quote"] for f in payload["findings"]} == set(facts)
             reviewed.append(payload["decision"])
             return json.dumps({"valid": scenario != "reject"})
         assert scenario != "tight_budget"
         assert payload["question"] == request
         records = payload["passages"]
-        if "known" not in payload:
+        if instruction != research_plan.RECONCILE:
             assert {p["text"] for p in records} == set(facts)
             return json.dumps({"sources": [p["source"] for p in records]})
         assert [p["text"] for p in records] == facts[1:]
+        assert records[0]["lookup"] == "main hall opening window"
+        assert facts[0] not in args[3]
         return json.dumps(
             {"claims": [{"source": 1, "text": facts[1], "quote": facts[1]}]}
         )

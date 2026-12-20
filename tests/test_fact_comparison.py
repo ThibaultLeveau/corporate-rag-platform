@@ -1,0 +1,239 @@
+"""Verify the comparison and each attribution, including corrections."""
+
+import json
+from uuid import uuid4
+
+import pytest
+
+from service import assistant, comparison
+from service.schemas import Passage
+
+QUESTION = (
+    "Given the actual duration of the morning rehearsal at the conservatory, "
+    "can the entire rehearsal fit in the reserved slot at the town hall?"
+)
+SLOT = "The town hall is reserved for 40 minutes."
+DURATION = "The morning rehearsal takes 55 minutes."
+OUTCOME = "No. The rehearsal is longer than the reserved slot."
+
+
+def sources() -> list[Passage]:
+    return [
+        Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            version=1,
+            title="Schedule",
+            body=text,
+            page=None,
+            section=None,
+        )
+        for text in (SLOT, DURATION)
+    ]
+
+
+def proposal(
+    slot: str = SLOT, duration: str = DURATION, decision: str = OUTCOME
+) -> dict[str, object]:
+    return {
+        "facts": [{"source": 2, "text": duration}, {"source": 1, "text": slot}],
+        "decision": decision,
+    }
+
+
+def test_facts_follow_their_own_records_before_the_conclusion_is_accepted() -> None:
+    docs = sources()
+    calls = []
+
+    def complete(instruction: str, prompt: str) -> str:
+        calls.append(instruction)
+        if len(calls) == 1:
+            return '{"sources":[1,2]}'
+        if len(calls) == 2:
+            return json.dumps(proposal())
+        data = json.loads(prompt)
+        assert data["decision"] == OUTCOME
+        assert data["numeric_order"] == {"first_relative_to_second": "less"}
+        assert [(r["source"], r["text"], r["fact"]) for r in data["evidence"]] == [
+            (1, SLOT, SLOT),
+            (2, DURATION, DURATION),
+        ]
+        return '{"checks":[{"source":2,"correct":true},{"source":1,"correct":true}],"valid":true}'
+
+    assert assistant.compose(QUESTION, "en", docs, {}, [], complete) == (
+        f"{OUTCOME} {SLOT} [1] {DURATION} [2]",
+        [p.id for p in docs],
+    )
+    assert len(calls) == 3
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "order"),
+    [
+        ("12,50 kg", "12.5 kilogrammes", "equal"),
+        ("-6 °C", "-9 °C", "greater"),
+        ("9 h 30", "11:00", "earlier clock time"),
+        ("3 hours", "200 min", None),
+        ("5 %", "6 percentage points", None),
+        ("1.234 kg", "2 kg", None),
+        ("15 seats", "20 tickets", None),
+        ("12 kg to 14 kg", "15 kg", None),
+    ],
+)
+def test_order_requires_a_single_unambiguous_common_unit(
+    left: str, right: str, order: str | None
+) -> None:
+    assert comparison.numeric_order([left, right]) == order
+    assert comparison.numeric_order([left, right, right]) is None
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        proposal(SLOT.replace("40", "55"), DURATION.replace("55", "40")),
+        proposal(SLOT.replace("minutes", "hours")),
+        proposal("The town hall is reserved for 40 minutes. [2]"),
+        proposal(decision=" "),
+        {"facts": [{"source": 1, "text": SLOT}], "decision": OUTCOME},
+        {"facts": [{"source": n, "text": SLOT} for n in (1, 1)], "decision": OUTCOME},
+        {"facts": [{"source": n, "text": SLOT} for n in (0, 3)], "decision": OUTCOME},
+    ],
+)
+def test_invalid_fact_mapping_cannot_receive_an_overall_approval(
+    draft: dict[str, object],
+) -> None:
+    responses = iter([{"sources": [1, 2]}, draft])
+    assert assistant.compose(
+        QUESTION, "en", sources(), {}, [], lambda *_: json.dumps(next(responses))
+    ) == (assistant.ABSTAIN["en"], [])
+
+
+@pytest.mark.parametrize("repeat_mistake", [True, False])
+def test_scenario_quantity_cannot_be_attributed_to_a_publication(
+    repeat_mistake: bool,
+) -> None:
+    docs = sources()
+    request = QUESTION + " Assume the booking starts after a 7 minute break."
+    calls: list[str] = []
+    mistake = proposal(slot=SLOT + " A 7 minute break precedes it.")
+
+    def complete(instruction: str, prompt: str) -> str:
+        calls.append(instruction)
+        assert "precedes it" not in prompt
+        if len(calls) == 1:
+            return '{"sources":[1,2]}'
+        if len(calls) == 2:
+            return json.dumps(mistake)
+        if len(calls) == 3:
+            assert instruction.startswith("Answer in English")
+            return json.dumps(mistake if repeat_mistake else proposal())
+        assert instruction.startswith(comparison.AUDIT)
+        return '{"checks":[{"source":1,"correct":true},{"source":2,"correct":true}],"valid":true}'
+
+    answer, ids = assistant.compose(request, "en", docs, {}, [], complete)
+    if repeat_mistake:
+        assert (answer, ids) == (assistant.ABSTAIN["en"], [])
+        assert len(calls) == 3
+    else:
+        assert "7" not in answer and ids == [p.id for p in docs]
+        assert len(calls) == 4
+
+
+def test_single_selection_keeps_only_a_distinct_complementary_leader() -> None:
+    first, second = sources()
+    first.body = "The morning rehearsal lasts 55 minutes."
+    second.body = "The chamber booking allows 40 minutes."
+    parts = ["morning rehearsal", "chamber booking"]
+    assert comparison.complementary(parts, first, second)
+    assert comparison.complementary(parts[::-1], first, second)
+    assert not comparison.complementary(parts, first, first)
+    second.body = "Booking closes Friday."
+    assert not comparison.complementary(parts, first, second)
+    second.body = "Morning rehearsal and chamber booking."
+    assert not comparison.complementary(parts, first, second)
+
+
+def test_shared_identifier_requires_consistent_matches_and_numbers() -> None:
+    docs = sources()
+    question = "For CON-72, " + QUESTION
+    for p in docs:
+        p.body = "CON-72 " + p.body
+    matches = {p.id: ["con-72"] for p in docs}
+    outputs = iter(
+        [
+            {"sources": [1, 2]},
+            proposal(),
+            {"valid": True, "checks": [{"source": i, "correct": True} for i in (1, 2)]},
+        ]
+    )
+    answer, ids = assistant.compose(
+        question, "en", docs, matches, [], lambda *_: json.dumps(next(outputs))
+    )
+    assert OUTCOME in answer and ids == [p.id for p in docs]
+    matches[docs[1].id] = ["con-73"]
+    assert (
+        comparison.shortlist(question, docs, [{}, {}], matches, lambda *_: "") is None
+    )
+
+
+def test_entries_in_one_publication_are_renumbered_with_their_own_ids() -> None:
+    slot, duration = sources()
+    duration.document_id = slot.document_id
+    unrelated = sources()[0]
+    unrelated.body = "The dance studio is free on Fridays."
+    calls = []
+
+    def complete(instruction: str, prompt: str) -> str:
+        calls.append(instruction)
+        if len(calls) == 1:
+            return '{"sources":[3,1]}'
+        data = json.loads(prompt)
+        assert unrelated.body not in prompt
+        if len(calls) == 2:
+            assert [(r["source"], r["text"]) for r in data["passages"]] == [
+                (1, DURATION),
+                (2, SLOT),
+            ]
+            return json.dumps({"answer": OUTCOME, "sources": [1, 2]})
+        assert data["evidence"] == [DURATION, SLOT]
+        return '{"valid":true}'
+
+    assert assistant.compose(
+        QUESTION, "en", [slot, unrelated, duration], {}, [], complete
+    ) == (f"{OUTCOME} [1] [2]", [duration.id, slot.id])
+    assert len(calls) == 3
+
+
+@pytest.mark.parametrize("difference", [15, 25])
+def test_recompute_claimed_difference_from_both_publications(difference: int) -> None:
+    docs = sources()
+    decision = f"The rehearsal exceeds the slot by {difference} minutes."
+    replies = iter(
+        [
+            {"sources": [1, 2]},
+            proposal(decision=decision),
+            {
+                "valid": True,
+                "checks": [{"source": i, "correct": True} for i in (1, 2)],
+                "calculations": [
+                    {
+                        "left": "55 minutes",
+                        "operation": "subtract",
+                        "right": "40 minutes",
+                    }
+                ],
+            },
+        ]
+    )
+    answer, ids = assistant.compose(
+        QUESTION + " By how much?",
+        "en",
+        docs,
+        {},
+        [],
+        lambda *_: json.dumps(next(replies)),
+    )
+    if difference == 15:
+        assert answer.startswith(decision) and ids == [p.id for p in docs]
+    else:
+        assert (answer, ids) == (assistant.ABSTAIN["en"], [])
