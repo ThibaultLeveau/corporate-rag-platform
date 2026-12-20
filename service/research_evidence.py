@@ -110,6 +110,7 @@ def review_input(state: Checkpoint, question: str) -> dict[str, object]:
     numbers: dict[UUID, int] = {}
     return {
         "question": question,
+        "intent": state.intent,
         "missions": [
             {
                 "action": i,
@@ -200,7 +201,8 @@ def joint_decision(state: Checkpoint, proposal: str | None) -> bool:
         and not state.journal.conflicts
         and not state.journal.issues
         and not state.journal.assumption
-        and len(state.findings) >= 2
+        and state.intent != "lookup"
+        and len(state.findings) >= (1 if state.intent == "decision" else 2)
         and all(f.verified and not f.source.public for f in state.findings)
         and all(
             a.covered
@@ -219,6 +221,15 @@ def render(state: Checkpoint, question: str = "") -> tuple[str, list[s.ResearchS
     fr = state.lang == "fr"
     if journal.clarification:
         return safe_note(journal.clarification), []
+    # A lookup requests one detail. Context about the right record alone
+    # is not an answer, even if a reviewer found that context accurate.
+    missing_detail = (
+        state.intent == "lookup"
+        and not journal.conflicts
+        and any(
+            not a.covered and a.mission.priority == "essential" for a in journal.actions
+        )
+    )
     lines = []
     if journal.assumption:
         lines.append(
@@ -228,7 +239,7 @@ def render(state: Checkpoint, question: str = "") -> tuple[str, list[s.ResearchS
     seen: set[tuple[str, str]] = set()
     for public in (False, True):
         for f in sorted(state.findings, key=lambda f: f.action):
-            if not f.verified or bool(f.source.public) != public:
+            if missing_detail or not f.verified or bool(f.source.public) != public:
                 continue
             key = (
                 f.text.casefold(),
@@ -292,6 +303,12 @@ def render(state: Checkpoint, question: str = "") -> tuple[str, list[s.ResearchS
         lines.append("Budget atteint." if fr else "Budget reached.")
     if "verification_failed" in journal.issues:
         lines.append("Vérification incomplète." if fr else "Verification incomplete.")
+    if state.intent == "decision" and sources and not state.decision:
+        lines.append(
+            "Je n’ai pas pu confirmer la décision à prendre."
+            if fr
+            else "I couldn’t confirm which action to take."
+        )
     for action in journal.actions:
         if not action.covered and action.mission.priority == "essential":
             lines.append(

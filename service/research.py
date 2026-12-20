@@ -124,7 +124,7 @@ class Investigator:
             if remaining <= 0:
                 raise Exhausted
 
-    def search(self, query: str, original: str) -> list[evidence.Extract]:
+    def search(self, query: str, original: str, initial: str) -> list[evidence.Extract]:
         # A short query fits one encoder batch even with the smallest window.
         query = query[:420]
         original = original[:420]
@@ -152,6 +152,16 @@ class Investigator:
                     )
                     hits = retrieval.neighbors(db, current, scoped, hits, 5)
                     codes = retrieval.requested_references(db, query)
+                    # A refinement may add words to a standalone short code
+                    # or drop a technical identifier. Keep the original gate
+                    # and reject substitutions for this mission.
+                    if query != initial and (
+                        required := retrieval.requested_references(db, initial)
+                    ):
+                        if not set(codes).issubset(required):
+                            return []
+                        codes = required
+                        scoped = scoped.model_copy(update={"question": initial})
                     matches = retrieval.reference_matches(
                         db, current, scoped, hits, codes
                     )
@@ -180,12 +190,16 @@ class Investigator:
         if not action.public_topic:
             # A planner can paraphrase away the one term that identifies a row.
             # Retrieve the original clause alongside the planned lookup.
-            clauses = retrieval.probes(self.job.query.question)
-            if len(clauses) == len(self.journal.actions):
-                original = clauses[self.journal.actions.index(action)]
-            else:
-                original = action.mission.question
-            return self.search(query, original)
+            original = self.job.query.question
+            if len(self.journal.actions) > 1:
+                mission = action.mission
+                original = (
+                    retrieval.mission_probe(
+                        original, mission.query + " " + mission.question
+                    )
+                    or mission.question
+                )
+            return self.search(query, original, action.mission.query)
         topic = action.public_topic
         remaining = self.checkpoint(1)
         source, body = asyncio.run(research_web.fetch(topic, remaining))
@@ -228,7 +242,10 @@ class Investigator:
                     {
                         "question": mission.question,
                         **(
-                            {"request": self.job.query.question}
+                            {
+                                "request": self.job.query.question,
+                                "intent": self.state.intent,
+                            }
                             if not action.public_topic
                             else {}
                         ),
@@ -304,6 +321,7 @@ class Investigator:
             journal.phase = "clarification"
         elif (
             journal.conflicts
+            or (state.intent == "decision" and not state.decision)
             or any(
                 not a.covered and a.mission.priority == "essential"
                 for a in journal.actions

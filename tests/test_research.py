@@ -68,6 +68,7 @@ def run(owner: TestClient, url: str) -> dict[str, Any]:
 def test_modes_and_replay(operator: TestClient) -> None:
     owner, org = setup(operator)
     publish(owner, org, "Policy", b"Support P1 : 15 minutes.")
+    publish(owner, org, "Cover", b"Atlas")
     drain()
     url = org + "/answers"
     body = {"question": QUESTION}
@@ -105,6 +106,8 @@ def test_modes_and_replay(operator: TestClient) -> None:
     completed = run(owner, first.headers["Location"])
     assert completed["journal"]["passes"] == 2
     assert [len(a["attempts"]) for a in completed["journal"]["actions"]] == [1, 2]
+    # Neither the P1 passage nor a semantically similar cover establishes P2.
+    assert not any(a["sources"] for a in completed["journal"]["actions"][1]["attempts"])
     assert owner.post(url, json=request, headers=headers).json() == completed
     for bad in (Problem("provider_failed", 502), '{"mode":"deep_think","extra":true}'):
         with patch.object(generation, "complete", side_effect=[bad, '{"claims":[]}']):
@@ -599,3 +602,96 @@ def test_joint_decision_requires_review_and_both_sources(
     assert (proposal in turn["answer"]) is expected
     if expected:
         assert proposal + " [1] [2]" in turn["answer"]
+
+
+@pytest.mark.parametrize(
+    ("intent", "approved", "covered", "expected"),
+    [
+        ("decision", True, True, "completed"),
+        ("decision", False, True, "partial"),
+        ("decision", True, False, "partial"),
+        ("lookup", True, False, "partial"),
+    ],
+)
+def test_one_record_decision_or_missing_detail(
+    operator: TestClient, intent: str, approved: bool, covered: bool, expected: str
+) -> None:
+    owner, org = setup(operator)
+    fact = "The inventory import was displayed twice but no duplicate rows were saved."
+    record = publish(owner, org, "Inventory", fact.encode())
+    publish(owner, org, "Other team", b"Private: remove the duplicate rows.")
+    drain()
+    request = (
+        "Should I remove duplicate rows after the inventory import appeared twice?"
+        if intent == "decision"
+        else "Who investigated the inventory import that appeared twice?"
+    )
+    proposal = "No, there are no duplicate rows to remove."
+    verdicts = []
+
+    def respond(*args: Any, **kwargs: Any) -> str:
+        instruction = args[2]
+        payload = json.loads(args[3])
+        assert "Private" not in args[3]
+        if instruction == research_plan.PLAN:
+            return json.dumps(
+                {
+                    "intent": intent,
+                    "missions": [
+                        {
+                            "question": request,
+                            "query": "inventory import",
+                            "expected": "Actual changes"
+                            if intent == "decision"
+                            else "Name",
+                            "sources": "Incident",
+                            "priority": "essential",
+                            "depends_on": [],
+                        }
+                    ],
+                }
+            )
+        assert payload["intent"] == intent
+        if instruction == research_plan.EXTRACT:
+            assert payload["passages"][0]["text"] == fact
+            return json.dumps({"claims": [{"text": fact, "quote": fact, "source": 1}]})
+        assert payload["findings"][0]["quote"] == fact
+        if instruction == research_plan.CHECK:
+            # The reviewer can support the context while leaving the actual
+            # detail open. Do not treat its decision as independently verified.
+            return json.dumps(
+                {
+                    "covered": [1] if covered else [],
+                    "supported": [1],
+                    "decision": proposal,
+                    "refine": [],
+                    "conflicts": [],
+                }
+            )
+        assert instruction == research_plan.VERIFY_DECISION
+        verdicts.append(payload["decision"])
+        return json.dumps({"valid": approved})
+
+    response = owner.post(
+        org + "/answers",
+        json={"mode": "deep_think", "question": request, "document_ids": [record]},
+    )
+    with patch.object(generation, "complete", side_effect=respond):
+        data = run(owner, response.headers["Location"])
+    turn = data["result"]["turns"][0]
+    assert data["journal"]["phase"] == expected
+    assert verdicts == ([proposal] if covered else [])
+    assert (proposal in turn["answer"]) == (expected == "completed")
+    if intent == "lookup":
+        assert (
+            turn["abstained"] and not turn["citations"] and fact not in turn["answer"]
+        )
+    else:
+        assert not turn["abstained"] and len(turn["citations"]) == 1
+        assert fact + " [1]" in turn["answer"]
+        citation = owner.get(org + "/citations/" + turn["citations"][0]).json()
+        assert citation["document_id"] == record
+        if expected == "completed":
+            assert proposal + " [1]" in turn["answer"]
+        else:
+            assert "couldn’t confirm" in turn["answer"]

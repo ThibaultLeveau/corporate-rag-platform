@@ -68,6 +68,10 @@ In **Assistant**, Auto chooses a mode with a small model from the approved provi
 
 **0092** · Stop both writers, back up database and files together, then upgrade the API and worker together. Use `alembic downgrade 0091` before first use. After use restore the paired backup and compatible images. The worker receives the same generation configuration as the API. `RESEARCH_LIMITS` limits calls, tokens, seconds, retries and concurrency. See [.env.example](.env.example). `make check` includes `tests/test_research.py` and `web/tests/assistant.spec.ts`.
 
+Pour une décision, indiquez chaque sujet avec ses propres contraintes. Comparez les cinq premiers passages de `POST search` aux preuves nécessaires. Vérifiez ensuite les citations et la conclusion de `POST answers`. Une réponse Deep Think peut rester partielle même quand toutes les publications sont présentes. Les tests de classement et de décision dans `tests/test_search_plan.py` et `tests/test_research.py` font partie de `make check-core`.
+
+For a decision, name each subject with its own constraints. Compare the first five passages from `POST search` with the evidence needed. Then check the citations and conclusion from `POST answers`. A Deep Think answer may remain partial even when all publications are present. `make check-core` runs the ranking and decision tests in `tests/test_search_plan.py` and `tests/test_research.py`.
+
 #### Mesure isolée / Isolated measurement
 
 `tests/test_research.py::test_compare_modes`, PostgreSQL 17 avec pgvector, modèles déterministes, un essai par cas avec restitution par l’API, sans attente de file ni délai artificiel. Couverture des documents attendus et nombre de citations correctes sur les citations produites. Le coût indicatif suppose quatre octets par jeton et des tarifs fictifs de 0,50 / 2 / 0,02 USD par million de jetons d’entrée, de sortie et d’embeddings. Le tiret indique qu’aucune preuve n’a été citée. Ces résultats ne prédisent ni la qualité ni le coût d’un fournisseur réel.
