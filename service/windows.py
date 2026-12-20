@@ -18,6 +18,7 @@ from service.errors import Problem
 
 type Groups = list[embeddings.Vectors]
 type ByteLimit = Annotated[int, Field(ge=256, le=4096, strict=True)]
+BATCH_SIZE = 16
 BOUNDARY = re.compile(r"\n|(?<=[.!?。！？])\s")
 
 
@@ -92,8 +93,8 @@ def encode(
 ) -> Groups:
     flattened = [part for group in inputs for part in group]
     vectors: embeddings.Vectors = []
-    for i in range(0, len(flattened), 16):
-        batch = flattened[i : i + 16]
+    for i in range(0, len(flattened), BATCH_SIZE):
+        batch = flattened[i : i + BATCH_SIZE]
         result = run(batch)
         if len(result) != len(batch):
             raise Problem("embedding_failed", 502)

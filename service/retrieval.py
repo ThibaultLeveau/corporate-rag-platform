@@ -3,7 +3,7 @@
 import json
 import re
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from itertools import zip_longest
 from uuid import UUID
 
@@ -98,9 +98,9 @@ TREE_VISIBLE = (
 # projections, ranking and votes together so simple queries skip all three.
 STRUCTURED_FIELDS = """        CASE WHEN p.location->>'kind'='cell' THEN p.location END AS cell,
         CASE WHEN p.location->>'kind'='section' AND p.location->>'role'<>'heading'
-          THEN to_tsvector('simple',search_fold(p.body)) END AS paragraph,
+          THEN ts_filter(p.words,'{D}') END AS paragraph,
         CASE WHEN p.location->>'kind'='section'
-          THEN to_tsvector('simple',search_fold(p.section)) END AS path_words,
+          THEN ts_filter(p.words,'{C}') END AS path_words,
 """
 STRUCTURED_MATCHES = """), section_matches AS (
  -- A heading can identify the subject without answering the question.
@@ -168,7 +168,9 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
         -- It contributes to neither lexical nor vector ranking on its own.
         CASE WHEN :pattern='' OR concat_ws(' ',d.title,p.section,p.body) ~* :pattern
              THEN p.words||d.title_words END AS words,
-        CASE WHEN :long_question='yes' THEN to_tsvector('simple',search_fold(p.body)) END AS content_words,
+        -- The stored vector separates body (D) from section (C). Reuse it
+        -- rather than tokenizing every passage again for each sub-question.
+        CASE WHEN :long_question='yes' THEN ts_filter(p.words,'{D}') END AS content_words,
         p.identifiers||d.title_ids AS identifiers,CASE WHEN :hybrid THEN p.embedding END AS embedding,
 """
         + (STRUCTURED_FIELDS if structured else "")
@@ -178,6 +180,7 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
  FROM allowed d JOIN passages p ON (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
 ), q AS (SELECT to_tsquery('simple',search_fold(:terms)) AS query,technical_ids(:question) AS ids,
                  to_tsquery('simple',search_fold(:required)) AS required,
+                 tsvector_to_array(to_tsvector('simple',search_fold(:terms))) AS keywords,
                  to_tsvector('simple',search_fold(:question)) AS question_words),
 exact_matches AS (
  SELECT id, count(*) AS hits FROM eligible,q,
@@ -187,11 +190,11 @@ exact_matches AS (
  -- subject identifies a row better than repeated words from the heading.
  SELECT id,token,count(*) OVER (PARTITION BY token) AS frequency
  FROM eligible,q,LATERAL unnest(tsvector_to_array(content_words)) AS token
- WHERE :long_question='yes' AND words @@ query AND token=ANY(tsvector_to_array(question_words))
+ WHERE :long_question='yes' AND words @@ query AND token=ANY(keywords)
 ), overlap AS (
- SELECT id,sum(1.0/ln(1+frequency)) AS rarity FROM occurrences GROUP BY id
+ SELECT id,count(*) AS matches,sum(1.0/ln(1+frequency)) AS rarity FROM occurrences GROUP BY id
 ), lexical AS (
- SELECT id,row_number() OVER (ORDER BY rarity DESC NULLS LAST,
+ SELECT id,coalesce(matches,0) AS matches,row_number() OVER (ORDER BY rarity DESC NULLS LAST,
         ts_rank_cd(coalesce(content_words,words),query) DESC,id) AS position
  FROM eligible LEFT JOIN overlap USING(id),q WHERE words @@ query ORDER BY position LIMIT 30
 """
@@ -236,9 +239,11 @@ exact_matches AS (
  FROM representatives ORDER BY position LIMIT 30
 ), ranked AS (
  SELECT id,sum(score) AS score FROM (
-   SELECT id,1.0/((CASE WHEN :long_question='yes' THEN 20 ELSE 60 END)+position) AS score FROM lexical
-   -- Long questions often repeat vocabulary from headings shared across
-   -- a manual. Reward the top semantic matches without outranking exact IDs.
+   -- A strong literal leader can sit outside the nearest 30 vectors.
+   -- Back it with one extra vote without lifting the whole lexical tail.
+   SELECT id,CASE WHEN :long_question='yes'
+                  THEN (CASE WHEN position=1 AND matches>=4 THEN 2.0 ELSE 1.0 END)/(20+position)
+                  ELSE 1.0/(60+position) END AS score FROM lexical
    UNION ALL SELECT id,CASE WHEN :long_question='yes' THEN 1.5/(20+position)
                             ELSE 1.0/(60+position) END FROM semantic
 """
@@ -449,11 +454,17 @@ def context_probes(question: str) -> list[str]:
     return []
 
 
-def mission_probe(request: str, lookup: str) -> str | None:
-    """Keep the employee's wording even when missions are reordered or paraphrased."""
+def search_parts(request: str) -> list[str]:
+    """Return possible evidence needs, not necessarily separate questions."""
     parts = probes(request)
-    if len(parts) == 1:
-        parts = context_probes(request)
+    return parts if len(parts) > 1 else context_probes(request)
+
+
+def mission_probe(
+    request: str, lookup: str, *, peers: Iterable[str] = ()
+) -> str | None:
+    """Keep the employee's wording even when missions are reordered or paraphrased."""
+    parts = search_parts(request)
     if not parts:
         return None
 
@@ -464,9 +475,11 @@ def mission_probe(request: str, lookup: str) -> str | None:
             if len(t) >= 4 or any(c.isdigit() for c in t)
         }
 
-    # Shared terms do not distinguish two subjects. On ties, keep the
-    # mission's own wording so another subject cannot crowd out its hits.
+    # A planner may copy one option's project or date into both lookups.
+    # Compare their distinctive terms before choosing an original clause.
     words = terms(lookup)
+    for peer in peers:
+        words.difference_update(terms(peer))
     left, right = (len(words & terms(p)) for p in parts)
     if left == right:
         return None
@@ -491,7 +504,7 @@ def interactive(
     query: Search,
     *,
     before_read: Callable[[], None] | None = None,
-    alternate: str | None = None,
+    alternatives: tuple[str, ...] = (),
     for_answer: bool = False,
 ) -> list[Passage]:
     def authorize() -> None:
@@ -503,7 +516,12 @@ def interactive(
         current.filter(db, query)
 
     return search(
-        db, rights, query, guard=authorize, alternate=alternate, for_answer=for_answer
+        db,
+        rights,
+        query,
+        guard=authorize,
+        alternatives=alternatives,
+        for_answer=for_answer,
     )
 
 
@@ -514,7 +532,7 @@ def search(
     *,
     hybrid: bool = True,
     guard: Callable[[], None] | None = None,
-    alternate: str | None = None,
+    alternatives: tuple[str, ...] = (),
     for_answer: bool = False,
 ) -> list[Passage]:
     params = rights.filter(db, query)
@@ -542,23 +560,28 @@ def search(
         )
 
     questions = (
-        list(dict.fromkeys([query.question, alternate]))
-        if alternate
+        list(dict.fromkeys([query.question, *alternatives]))
+        if alternatives
         else probes(query.question)
     )
     supplemental = (
-        context_probes(query.question) if not alternate and len(questions) == 1 else []
+        context_probes(query.question)
+        if not alternatives and len(questions) == 1
+        else []
     )
     # A single explicit reference must keep its priority. Multiple named
     # references can compete for slots, but all still bind in answer_sources.
     if supplemental and len(requested_references(db, query.question)) == 1:
         supplemental = []
     questions.extend(supplemental)
-    groups = (
-        windows.encode([windows.split(model, q) for q in questions], encode)
-        if hybrid
-        else [[] for _ in questions]
-    )
+    inputs = [windows.split(model, q) for q in questions] if hybrid else []
+    # Each research attempt reserves one embedding call. Keep complete
+    # queries only, dropping optional hints first if a window is small.
+    if alternatives:
+        while len(inputs) > 1 and sum(map(len, inputs)) > windows.BATCH_SIZE:
+            inputs.pop()
+            questions.pop()
+    groups = windows.encode(inputs, encode) if hybrid else [[] for _ in questions]
     if guard is not None:
         guard()
         if embeddings.configured(db, rights.org) != model:

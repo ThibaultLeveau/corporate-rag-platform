@@ -310,6 +310,43 @@ def test_short_but_distinct_constraints_are_also_searched() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("question", "answer", "theme"),
+    [
+        (
+            "Pendant les vacances quel atelier regroupe les retours du secteur violet ?",
+            "Le petit atelier regroupe les retours du secteur violet.",
+            "Holiday",
+        ),
+        (
+            "During the holiday which workshop collects returns from the violet district?",
+            "The riverside workshop collects returns from the violet district.",
+            "Vacances",
+        ),
+    ],
+)
+def test_distinct_matching_words_survive_a_crowd_of_vector_neighbors(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    answer: str,
+    theme: str,
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    target = publish(owner, org, "Schedule", answer.encode())
+    # The fixture maps these translations to the query vector. None of the
+    # resulting close neighbors supplies the requested assignment.
+    repeated = "\n\n".join(f"## {theme} {i}" for i in range(35))
+    nearby = publish(owner, org, "Calendar", repeated.encode(), "md")
+    publish(owner, org, "Hidden", (question + " " + answer).encode())
+    drain()
+    scope = {"question": question, "document_ids": [nearby, target]}
+    hits = owner.post(org + "/search", json=scope).raise_for_status().json()
+    assert {hit["document_id"] for hit in hits[:5]} == {target, nearby}
+    assert {hit["document_id"] for hit in hits} <= {target, nearby}
+
+
 def test_original_terms_follow_the_subject_instead_of_mission_order() -> None:
     request = (
         "Pour la prochaine saison, est-ce que le coût du chauffage de la serre de Lyon "
@@ -330,6 +367,35 @@ def test_original_terms_follow_the_subject_instead_of_mission_order() -> None:
     )
     assert retrieval.mission_probe(request, "forklift") == retrieval.probes(request)[0]
     assert retrieval.mission_probe("Compare P1 and P2", "P2") is None
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "common", "first", "second"),
+    [
+        (
+            "Pour la saison prochaine, le loyer de la serre de Lyon est-il plus élevé",
+            "que le budget mensuel du dépôt de Nantes pour le projet Rivage ?",
+            "budget mensuel projet Rivage",
+            "serre Lyon",
+            "dépôt Nantes",
+        ),
+        (
+            "Is the rent for the greenhouse in Lyon next season higher",
+            "than the monthly budget of the Nantes warehouse on project Riverside?",
+            "monthly budget project Riverside",
+            "greenhouse Lyon",
+            "warehouse Nantes",
+        ),
+    ],
+)
+def test_shared_planning_error_does_not_assign_both_lookups_to_one_side(
+    left: str, right: str, common: str, first: str, second: str
+) -> None:
+    request = f"{left} {right}"
+    a, b = f"{common} {first}", f"{common} {second}"
+    assert retrieval.mission_probe(request, a, peers=[b]) == left
+    assert retrieval.mission_probe(request, b, peers=[a]) == right
+    assert retrieval.mission_probe(request, common, peers=[common]) is None
 
 
 def test_implicit_decision_uses_each_required_reference_and_keeps_scope(
