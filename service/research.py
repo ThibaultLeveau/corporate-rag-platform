@@ -150,7 +150,7 @@ class Investigator:
                     retrieval.verify(
                         db, current, scoped, {(p.document_id, p.version) for p in hits}
                     )
-                    hits = retrieval.neighbors(db, current, scoped, hits[:5], 5)
+                    hits = retrieval.neighbors(db, current, scoped, hits, 5)
                     codes = retrieval.requested_references(db, query)
                     matches = retrieval.reference_matches(
                         db, current, scoped, hits, codes
@@ -227,6 +227,11 @@ class Investigator:
                     EXTRACT,
                     {
                         "question": mission.question,
+                        **(
+                            {"request": self.job.query.question}
+                            if not action.public_topic
+                            else {}
+                        ),
                         "expected": mission.expected,
                         "prerequisites": prerequisites,
                         "passages": evidence.passages(extracts),

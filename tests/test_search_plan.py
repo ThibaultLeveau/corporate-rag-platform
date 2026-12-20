@@ -170,6 +170,14 @@ def test_simple_plan_has_one_lexeme_at_most(question: str, expected: bool) -> No
             "What is the response time for urgent tickets and when must the supervisor be notified?",
             2,
         ),
+        (
+            "Quand termine le dernier car de nuit et, dans ce cas, combien de temps reste-t-il pour le retour ?",
+            2,
+        ),
+        (
+            "Quand commence la permanence à Rennes et à partir de quel moment faut-il appeler le responsable ?",
+            2,
+        ),
         ("Compare les équipes du nord et du sud.", 1),
         ("When and where?", 1),
     ],

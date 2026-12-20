@@ -364,10 +364,11 @@ def needs_structure(terms: str) -> bool:
 # Split only coordinated questions, never a simple list of names. Keep the
 # full request for generation and for resolving the requested identifiers.
 COORDINATION = re.compile(
-    r"\s+(?:et|puis|ainsi que|mais|and|then)\s+"
-    r"(?=(?:(?:dans|selon|pour|en|sur|à|for|in)\b.{0,70}?\b)?"
+    r"(?:(?<=,)\s+(?:et|puis|and|then),?\s+(?=[^,?!]{0,32}\b(?:quel(?:le)?s?|combien|what|how)\b)"
+    r"|\s+(?:et|puis|ainsi que|mais|and|then),?\s+"
+    r"(?=(?:(?:dans|selon|pour|en|sur|à|au|de|avec|sous|for|in|by|at|from|under)\b.{0,70}?\b)?"
     r"(?:quel(?:le)?s?|quand|comment|combien|où|qui|que|qu[’']|pourquoi|"
-    r"what|which|how|where|why|when|who)\b)",
+    r"faut-il|dois-je|peut-on|what|which|how|where|why|when|who|should|can)\b))",
     re.IGNORECASE,
 )
 
@@ -502,9 +503,15 @@ def neighbors(
     """
     if not hits or query_terms(scope.question)["long_question"] != "yes":
         return hits
-    seeds = [
-        p for p in hits[:4] if p.location and p.location.kind in ("section", "cell")
+    # Give each subject a chance to recover the surrounding text. Otherwise
+    # several high-scoring cells from one row crowd out the second document.
+    structured = [
+        p for p in hits[:16] if p.location and p.location.kind in ("section", "cell")
     ]
+    first: dict[UUID, Passage] = {}
+    for passage in structured:
+        first.setdefault(passage.document_id, passage)
+    seeds = interleave([list(first.values()), structured])
     if not seeds:
         return hits
     rows = db.execute(

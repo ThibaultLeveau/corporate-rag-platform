@@ -238,6 +238,7 @@ def test_comparison_provenance(operator: TestClient) -> None:
 
     def require_provenance(*args: Any, **kwargs: Any) -> str:
         if args[2] == research_plan.EXTRACT:
+            assert json.loads(args[3])["request"] == "Compare P1 and P2"
             extracts.append(args[3])
         if args[2] == research_plan.CHECK:
             reviews.append(args[3])
@@ -345,6 +346,7 @@ def test_public_evidence_and_untrusted_claims(
             )
         if args[2] == research_plan.EXTRACT:
             if prompt["question"] == target:
+                assert "request" not in prompt
                 assert "ACME" not in args[3] and "P1" not in args[3]
                 assert "internal" not in prompt["passages"][0]
                 return json.dumps(

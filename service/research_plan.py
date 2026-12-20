@@ -104,7 +104,9 @@ EXTRACT = """Investigate only this mission. Respond in the requested language wi
 {"claims":[{"text":"short factual sentence","source":1,"quote":"exact supporting substring"}]}.
 Use up to four atomic findings directly answering the mission. Include conditions, identifiers,
 quantities, signs and units exactly. Copy quotes verbatim from the numbered passage, never its
-metadata. Cite conflicting passages separately. External guidance must identify its application
+metadata. When present, use the original employee request to identify the relevant context and
+qualifiers. Resolve just the assigned part, even if other parts need different evidence.
+Cite conflicting passages separately. External guidance must identify its application
 conditions and applicable product. Do not invent dates, versions or applicability.
 For each directly stated value, include its subject in the claim and quote the whole supporting
 sentence. If the requested detail is missing, return no claims. Do not cite background,
