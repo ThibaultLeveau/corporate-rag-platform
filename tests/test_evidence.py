@@ -651,3 +651,100 @@ def test_cross_reference_answer_needs_a_matching_source_for_each_value() -> None
     assert not synthesis.covers_references(
         "REF-112 takes 15 minutes.", passages, matches
     )
+
+
+@pytest.mark.parametrize(
+    ("indices", "value", "valid", "expected", "calls"),
+    [
+        ([2], "The priority gate closes at 17:00.", True, True, 3),
+        ([2], "The priority gate closes at 17:00.", False, False, 3),
+        ([2], "The priority gate closes at 16:00.", True, False, 3),
+        ([2], "Go to https://example.com", True, False, 2),
+        ([3], "The priority gate closes at 17:00.", True, False, 2),
+        ([2, 2], "The priority gate closes at 17:00.", True, False, 2),
+    ],
+)
+def test_correction_requires_an_independent_check_of_the_selected_subset(
+    indices: list[int], value: str, valid: bool, expected: bool, calls: int
+) -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.schemas import Passage
+
+    passages = [
+        Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            title="Gate",
+            version=1,
+            page=None,
+            section=None,
+            body=body,
+        )
+        for body in [
+            "The priority gate closes at 17:00.",
+            "The workshop opens at 10:00.",
+            "The standard gate closes at 16:00.",
+        ]
+    ]
+    question = "For an evening delivery through the priority gate, what closing time applies to our driver?"
+    attempts = []
+
+    def complete(instruction: str, prompt: str) -> str:
+        attempts.append(instruction)
+        if len(attempts) == 1:
+            return '{"answer":"Both gates close at 17:00.","sources":[3,1]}'
+        assert instruction == synthesis.VERIFY
+        data = json.loads(prompt)
+        if len(attempts) == 2:
+            assert data["evidence"] == [passages[2].body, passages[0].body]
+            return json.dumps(
+                {"valid": False, "correction": {"answer": value, "sources": indices}}
+            )
+        assert data["evidence"] == [passages[0].body]
+        assert "Both gates" not in prompt
+        return json.dumps({"valid": valid})
+
+    result = assistant.compose(question, "en", passages, {}, [], complete)
+    if expected:
+        assert result == (value + " [1]", [passages[0].id])
+    else:
+        assert result == (assistant.ABSTAIN["en"], [])
+    assert len(attempts) == calls
+
+
+def test_provider_quota_during_verification_stops_all_repairs() -> None:
+    from uuid import uuid4
+
+    from service.errors import Problem
+    from service.schemas import Passage
+
+    passage = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        title="Gate",
+        version=1,
+        page=None,
+        section=None,
+        body="The gate closes at 17:00.",
+    )
+    calls = 0
+
+    def complete(instruction: str, prompt: str) -> str:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return '{"answer":"The gate closes at 17:00.","sources":[1]}'
+        raise Problem("provider_quota", 424)
+
+    with pytest.raises(Problem) as failure:
+        assistant.compose(
+            "When should I arrive at the delivery gate if I want to get through before it closes?",
+            "en",
+            [passage],
+            {},
+            [],
+            complete,
+        )
+    assert failure.value.code == "provider_quota" and calls == 2
