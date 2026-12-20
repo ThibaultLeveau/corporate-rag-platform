@@ -24,7 +24,9 @@ Nous avons envoyé un rappel de conformité à trois clients concernés et nous 
 
 ## Distribution géographique des retours par zone
 
-L’analyse des retours montre une répartition inégale des pannes selon les zones d’exploitation. La zone de Rezé, qui couvre le sud de l’agglomération nantaise, présente un taux de défaillance de 5,2 % sur les bacs N4. Ce taux est légèrement supérieur à la moyenne nationale de 4,5 %. La zone de Cesson, qui dessert la métropole rennaise, affiche un taux de 3,8 %. Cette différence s’explique par plusieurs facteurs locaux. D’abord, les clients de Rezé utilisent davantage de chariots de transport manuels sur des sols irréguliers.
+À Rezé, 17 poignées ont été remplacées sur 320 bacs N4 avant le 60e tour, soit 5,3 %. À Cesson, 10 poignées ont été remplacées sur 280 bacs, soit 3,6 %. Le taux de la flotte se calcule sur la cohorte entière, avec 27 remplacements pour 600 bacs, soit 4,5 %. Les taux sont arrondis au dixième de point.
+
+Plusieurs facteurs locaux pourraient expliquer cet écart. D’abord, les clients de Rezé utilisent davantage de chariots de transport manuels sur des sols irréguliers.
 
 Ces micro-chocs répétés fatiguent les points de fixation des poignées. Ensuite, le climat local et l’humidité ambiante dans certaines zones de stockage extérieures peuvent accélérer l’oxydation des raccords métalliques si les poignées en sont équipées, bien que notre modèle N4 soit monobloc. Nous avons également noté que les restaurants à fort volume de service, souvent situés en centre-ville à Cesson, gèrent mieux le flux de vaisselle. Les manutentions y sont plus lentes et plus soignées.
 
@@ -42,7 +44,7 @@ S’il est défavorable, nous suspendrons l’utilisation des bacs issus de ce m
 
 Le tableau suivant résume les données essentielles de cette étude pour faciliter la prise de décision par la direction et les opérationnels. Il met en évidence les écarts entre les zones et les types de défaillance.
 
-| Indicateur | Zone Rezé | Zone Cesson | Moyenne Flotte |
+| Indicateur | Zone Rezé | Zone Cesson | Flotte entière |
 | :--- | :--- | :--- | :--- |
 | Nombre de bacs N4 suivis | 320 | 280 | 600 |
 | Poignées remplacées | 17 | 10 | 27 |
@@ -50,10 +52,10 @@ Le tableau suivant résume les données essentielles de cette étude pour facili
 | Coût moyen de remplacement | 12,50 € | 12,50 € | 12,50 € |
 | Temps moyen de détection | 2 jours | 3 jours | 2,5 jours |
 
-Ce tableau confirme l’hypothèse d’une usure plus rapide dans la zone de Rezé. Le temps moyen de détection est légèrement plus court à Rezé, ce qui indique que nos équipes de collecte y sont plus vigilantes ou que les pannes sont plus visibles. Le coût de remplacement est identique car il s’agit d’une pièce standard. Le total des coûts liés aux remplacements prématurés s’élève à 337,50 euros sur la période étudiée. Ce montant est négligeable par rapport au coût d’un incident de sécurité, mais il souligne l’importance d’une maintenance prédictive. Nous devons continuer à collecter ces données pour affiner nos modèles de prédiction.
+La proportion de remplacements est plus élevée à Rezé. Les seules données de ce tableau ne permettent pas d’en attribuer la cause à l’usure. Le temps moyen de détection est légèrement plus court à Rezé, ce qui indique que nos équipes de collecte y sont plus vigilantes ou que les pannes sont plus visibles. Le coût de remplacement est identique car il s’agit d’une pièce standard. Le total des coûts liés aux remplacements prématurés s’élève à 337,50 euros sur la période étudiée. Ce montant est négligeable par rapport au coût d’un incident de sécurité, mais il souligne l’importance d’une maintenance prédictive. Nous devons continuer à collecter ces données pour affiner nos modèles de prédiction.
 
 ## Points de vigilance et prochaines étapes
 
-Il reste deux points de vigilance majeurs pour les prochaines semaines. Le premier concerne la formation des équipes de lavage. Nous devons s’assurer que tous les opérateurs de Rezé et Cesson maîtrisent le nouveau barème d’usure. Une réunion de 30 minutes sera organisée le 18 décembre pour présenter les critères visuels. Les fiches de poste seront mises à jour pour inclure la vérification spécifique des poignées N4. Le second point concerne le suivi des clients à risque.
+Il reste deux points de vigilance majeurs pour les prochaines semaines. Le premier concerne la formation des équipes de lavage. Nous devons nous assurer que tous les opérateurs de Rezé et Cesson maîtrisent le nouveau barème d’usure. Une réunion de 30 minutes sera organisée le 18 décembre pour présenter les critères visuels. Les fiches de poste seront mises à jour pour inclure la vérification spécifique des poignées N4. Le second point concerne le suivi des clients à risque.
 
 Nous devons identifier les 10 clients qui ont le plus de bacs N4 en circulation et leur proposer un audit gratuit de leurs pratiques de manutention. Cet audit permettra de détecter les mauvaises habitudes avant qu’elles ne causent des dégâts. Nous devrons aussi préparer le rapport annuel qualité pour janvier 2027. Ce rapport intègrera les résultats de cette étude de cohorte. Il devra montrer que notre parc est fiable et que nous prenons en compte les retours terrain. L’échéance pour la soumission des données finalisées est fixée au 20 décembre. M. Lefèvre, responsable des achats, doit valider le devis du laboratoire d’analyse avant cette date. Cette précision est essentielle pour respecter le calendrier du test sur le second moule.

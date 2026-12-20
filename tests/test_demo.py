@@ -186,3 +186,14 @@ def test_scopes_and_replay(
     )
     assign(owner, path, reader, [])
     assert reader.post(path + "/search", json=query).status_code == 404
+
+
+def test_original_digests_are_replayable() -> None:
+    originals = {s.title.split()[0]: s for s in sources(original=True)}
+    corrected = {s.title.split()[0]: s for s in sources()}
+    assert originals.keys() == corrected.keys()
+    assert {k: s.digest for k, s in originals.items() if s != corrected[k]} == {
+        "COM-04": "fffb1b7a8954c2bf0c324b2aec5a7e84c2305340fe7fea1727f6020291a0350c",
+        "QUA-07": "9ab9b0d2053de1a52786dbb9606fb4b25543b2e22f8bef1c72f51e9375a32eda",
+        "TRN-01": "0e502455e963fc21b1ed13a794756f9f28324ba296c97f1048bac1b7e4890bfe",
+    }

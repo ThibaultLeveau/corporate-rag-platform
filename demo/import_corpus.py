@@ -249,6 +249,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--org", type=UUID, required=True)
     parser.add_argument(
+        "--original",
+        action="store_true",
+        help="Replay the original editions for version-bound evaluations",
+    )
+    parser.add_argument(
         "--replace-initial",
         action="store_true",
         help="Replace the initial documents and tree of a dedicated organization",
@@ -268,7 +273,7 @@ def main() -> None:
         flush=True,
     )
     try:
-        corpus = sources()
+        corpus = sources(original=args.original)
         with Session(engine) as db, db.begin():
             report = install(db, args.org, email, corpus, replace=args.replace_initial)
             if not args.apply:

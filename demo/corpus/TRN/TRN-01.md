@@ -4,7 +4,7 @@
 
 Tournées et quais · Lila Morel · 10 décembre 2026
 
-> Le mercredi, 14 écoles sur 18 rendent leurs bacs. La tournée KER-17 part de Rezé à 7 h 10. Les quatre autres écoles gardent leurs bacs jusqu’au jeudi.
+> Le mercredi, la collecte est prévue dans 14 écoles sur 18. La tournée KER-17 part de Rezé à 7 h 10. Les quatre autres écoles gardent leurs bacs jusqu’au jeudi.
 
 ## Départ de Rezé et premier point de blocage
 
@@ -16,7 +16,7 @@ Nous avons constaté une légère présence de résidus de graisse sur les paroi
 
 Le deuxième arrêt, l’école des Chantiers à Saint-Herblain, a révélé le premier problème significatif de la journée. À 8 h 45, le portail principal était fermé et aucun personnel ne répondait aux appels radio. Nous avons attendu dix minutes supplémentaires avant de décider de passer au point suivant, conformément à la procédure de gestion des accès refusés. Cette école figure habituellement parmi les quatorze points du mercredi. Une demande de dérogation pour le jeudi a été laissée sur la messagerie du dépôt, après la fermeture du planning.
 
-L’absence de coordination avec la direction de l’établissement a créé un décalage prévisible dans notre planning. Nous avons laissé un mot sur le tableau d’affichage indiquant que le camion repasserait jeudi matin à 7 h 30. Cette situation n’est pas anormelle en soi, mais elle s’inscrit dans une série de trois incidents similaires sur les deux dernières semaines, ce qui appelle une réflexion sur la communication avec les agents de service de ces écoles.
+L’absence de coordination avec la direction de l’établissement a créé un décalage prévisible dans notre planning. Nous avons laissé un mot sur le tableau d’affichage proposant un retour jeudi matin à 7 h 30, sous réserve de confirmation du dépôt. Cette situation n’est pas anormelle en soi, mais elle s’inscrit dans une série de trois incidents similaires sur les deux dernières semaines, ce qui appelle une réflexion sur la communication avec les agents de service de ces écoles.
 
 ## Gestion des écoles fermées et réaffectation des bacs
 
@@ -38,7 +38,9 @@ Cette suppression a des conséquences directes sur le calendrier de lavage. Les 
 
 ## Détails de la collecte et anomalies constatées
 
-Sur les quatorze écoles visitées, douze ont respecté le protocole de collecte. Les bacs étaient identifiés par des étiquettes QR code, facilitant la traçabilité dans notre système. Nous avons enregistré 1 240 kg de vaisselle sale, soit une moyenne de 103 kg par école. Ce chiffre est cohérent avec les données des trois derniers mois, qui oscillent entre 95 kg et 110 kg. L’anomalie principale concerne l’école Victor Hugo à Vertou, où le poids mesuré était de 145 kg, soit 42 kg au-dessus de la moyenne.
+Sur les 14 écoles visitées, 12 ont suivi le protocole habituel, une a remis une partie de ses bacs et une n’a rien remis. Les étiquettes QR permettent de distinguer les 13 collectes effectives de la tentative infructueuse aux Chantiers.
+
+Le mercredi, les 13 écoles ayant remis de la vaisselle ont fourni 1 240 kg au total, soit 95,4 kg par collecte effective à un chiffre après la virgule. À Victor Hugo, nous avons pesé 145 kg, soit 49,6 kg de plus que cette moyenne.
 
 L’inspection visuelle a révélé que les bacs contenaient une proportion élevée de couvercles et de plats en métal, plus lourds que la vaisselle en plastique standard. Cette surcharge a été acceptée, car elle ne dépassait pas la capacité maximale du bac, mais elle a nécessité un effort supplémentaire de la part des manutentionnaires. Nous avons noté cette particularité pour ajuster les prévisions de poids pour la prochaine tournée.
 
@@ -51,7 +53,7 @@ Le tableau ci-dessous résume les collectes effectuées ce mercredi. Il distingu
 | École | Statut | Poids collecté (kg) | Observations |
 | :--- | :--- | :--- | :--- |
 | Jean Moulin | Ouverte | 320 | Résidus de graisse |
-| Les Chantiers | Échec | 0 | Portail fermé, retour jeudi |
+| Les Chantiers | Échec | 0 | Portail fermé, jeudi à confirmer |
 | P. et M. Curie | Fermée | 85 | Collecte partielle travaux |
 | Victor Hugo | Ouverte | 145 | Surcharge métal |
 | Jules Ferry | Ouverte | 98 | Bac cassé |

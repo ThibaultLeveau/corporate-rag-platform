@@ -71,13 +71,15 @@ class Source:
         )
 
 
-def sources() -> list[Source]:
+def sources(*, original: bool = False) -> list[Source]:
     result = []
     sizes = {"BLO": 2, **dict.fromkeys(BRANCHES, 1), **dict.fromkeys(TEAMS, 8)}
     for code, count in sizes.items():
         for number in range(1, count + 1):
             ref = f"{code}-{number:02}"
             path = Path(__file__).with_name("corpus") / code / f"{ref}.md"
+            if original and ref in {"COM-04", "QUA-07", "TRN-01"}:
+                path = Path(__file__).with_name("original") / path.name
             if (
                 path.is_symlink()
                 or path.parent.is_symlink()
