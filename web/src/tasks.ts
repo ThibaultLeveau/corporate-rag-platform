@@ -1333,7 +1333,7 @@ export const fr: Task[] = [
     caption:
       "Le dernier pourcentage est comparé à la mesure précédente, avec un écart en points.",
     result:
-      "Le score divise les réponses correctes par le total des questions. Les abstentions justifiées comptent comme réussites. Les erreurs techniques restent au dénominateur. Seule la forme demandée dans la question fait l’objet d’un avis séparé. Pour comprendre un échec, vérifiez la précision de la question, puis la publication d’origine, les passages cités et enfin le calcul ou la conclusion.",
+      "Le score divise les réponses correctes par le total des questions. Les abstentions justifiées comptent comme réussites. Les erreurs techniques restent au dénominateur. Seule la forme demandée dans la question fait l’objet d’un avis séparé. Pour comprendre un échec, vérifiez la précision de la question, puis la publication d’origine, les passages cités et enfin le calcul ou la conclusion. Dans un tableau, comparez aussi l’heure de la ligne et l’unité de la colonne.",
     fix: "Un changement de documents ou de droits peut masquer le jeu ou bloquer la relance. Créez alors un nouveau jeu de référence. Supprimer le jeu supprime aussi ses mesures.",
   },
   {
@@ -4171,7 +4171,7 @@ export const en: Task[] = [
     caption:
       "The latest percentage is compared with the previous run in percentage points.",
     result:
-      "The score divides correct answers by the total question count. Correct abstentions count as successes. Technical errors remain in the denominator. Only formatting requested in the question receives a separate assessment. To understand a failure, check the question for ambiguity, then check the original publication, cited passages and any calculation or conclusion.",
+      "The score divides correct answers by the total question count. Correct abstentions count as successes. Technical errors remain in the denominator. Only formatting requested in the question receives a separate assessment. To understand a failure, check the question for ambiguity, then check the original publication, cited passages and any calculation or conclusion. For tables, also check the time in the row label and the unit in the column heading.",
     fix: "Changes to publications or permissions can hide the set or prevent a replay. Create a fresh baseline in that case. Deleting the set also deletes its runs.",
   },
   {
