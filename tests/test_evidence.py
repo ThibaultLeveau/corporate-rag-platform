@@ -748,3 +748,206 @@ def test_provider_quota_during_verification_stops_all_repairs() -> None:
             complete,
         )
     assert failure.value.code == "provider_quota" and calls == 2
+
+
+def test_equivalent_operands_keep_their_unit_and_do_not_borrow_clock_parts() -> None:
+    from service.calculations import Calculation, compute
+
+    step = Calculation(left="1240.5 kg", operation="subtract", right="40 kg")
+    result = compute(step, [("Pesée de 1\u202f240,50 kg", 1)], "Retirer 40 kg", "fr")
+    assert result and result.value == "1200,5 kg"
+    assert not compute(step, [("1 240,50 km", 1)], "Retirer 40 kg", "fr")
+    clock = Calculation(left="9:15", operation="subtract", right="8 h 30")
+    result = compute(clock, [("De 08\u00a0h\u00a030 à 09:15", 1)], "", "fr")
+    assert result and result.value == "45 minutes"
+    assert not compute(
+        Calculation(left="15", operation="subtract", right="4"),
+        [("Opening 09:15", 1)],
+        "4 packages",
+        "en",
+    )
+
+
+def test_spelled_quantities_are_whole_and_keep_their_units() -> None:
+    from service import synthesis
+    from service.calculations import Calculation, compute
+
+    cost = Calculation(left="2500 €", operation="add", right="40 €")
+    result = compute(cost, [("Deux mille cinq cents euros.", 1)], "40 €", "fr")
+    assert result and result.value == "2540 €"
+    assert synthesis.values("quatre-vingt-dix-sept m²") == synthesis.values(
+        "97 square meters"
+    )
+    assert synthesis.values("soixante et onze kg") == synthesis.values("71 kilograms")
+    assert synthesis.values("97 m²") != synthesis.values("97 m³")
+    assert synthesis.values("Trente jours") == synthesis.values("30 days")
+    assert synthesis.values("seventeen minutes") == synthesis.values("17 min")
+    assert synthesis.values("two hundred euros") == synthesis.values("200 €")
+    assert not synthesis.values("2 €") <= synthesis.values("vingt-deux euros")
+    assert not synthesis.values("5 %") <= synthesis.values("trente-cinq pour cent")
+    assert not synthesis.values("40 kg") <= synthesis.values("moins quarante kg")
+    assert not synthesis.values("2") <= synthesis.values("A-deux-B")
+    assert not synthesis.values("2") <= synthesis.values("2 million")
+    assert not synthesis.values("1") <= synthesis.values("Un client arrive.")
+    assert not compute(cost, [("Deux mille cinq cents dollars", 1)], "40 €", "fr")
+
+
+def test_row_time_and_explicit_duration_heading_are_evidence_not_coordinates() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.blocks import Cell
+    from service.calculations import Calculation
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        title="Schedule",
+        version=1,
+        page=None,
+        section=None,
+        body="Table 7 · 12 h 08 · Durée (minutes)\n36",
+        location=Cell(
+            address="B2", label="12 h 08", heading="Durée (minutes)", value="36"
+        ),
+    )
+    step = Calculation(left="12:08", operation="add", right="36 min")
+    assert synthesis.backed("Retour à 12 h 44.", "", [p], [step], "fr")
+    for bad in ["12:36", "7 minutes", "36 €", "2", "8"]:
+        assert not synthesis.backed(bad, "", [p], [], "fr")
+    assert p.location
+    p.location = p.location.model_copy(update={"label": "12 h 09"})
+    assert not synthesis.backed("12:09", "", [p], [], "fr")
+
+
+def test_linked_reference_values_can_be_supported_by_separate_cells() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.blocks import Cell
+    from service.schemas import Passage
+
+    doc = uuid4()
+    passages = [
+        Passage(
+            id=uuid4(),
+            document_id=doc if i < 2 else uuid4(),
+            title="Arrivals",
+            version=1,
+            page=None,
+            section=None,
+            body=body,
+            location=Cell(
+                sheet="Arrivals",
+                address=["B2", "C2", "D3"][i],
+                label="North",
+                value=body,
+            ),
+        )
+        for i, body in enumerate(["12 h 10", "15 minutes", "30 minutes"])
+    ]
+    matches = {
+        p.id: ["ref-111" if p.document_id == doc else "ref-112"] for p in passages
+    }
+    assert synthesis.covers_references(
+        "REF-111 à 12 h 10 pour 15 minutes. REF-112 pour 30 minutes.", passages, matches
+    )
+    assert not synthesis.covers_references(
+        "REF-111 à 12 h 10 pour 30 minutes. REF-112 pour 15 minutes.", passages, matches
+    )
+    assert isinstance(passages[1].location, Cell)
+    for field, value in [
+        ("address", "C3"),
+        ("sheet", "Departures"),
+        ("label", "South"),
+    ]:
+        original = passages[1].location
+        passages[1].location = original.model_copy(update={field: value})
+        assert not synthesis.covers_references(
+            "REF-111 à 12 h 10 pour 15 minutes. REF-112 pour 30 minutes.",
+            passages,
+            matches,
+        )
+        passages[1].location = original
+
+
+def test_joint_review_requires_the_actual_detail_and_bound_references() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        title="Delivery",
+        version=1,
+        page=None,
+        section=None,
+        body="The first collection takes place at 12:08.",
+    )
+    refs = {p.id: ["inc-4242"]}
+    assert synthesis.applicable(
+        "Pour INC-4242, à quelle heure le service reprendra-t-il après les 36 minutes de contrôle ?",
+        [],
+        refs,
+    )
+    assert not synthesis.applicable("INC-4242 ?", [], refs)
+    assert not synthesis.applicable(
+        "Pour INC-4243, à quelle heure le service reprendra-t-il après les 36 minutes de contrôle ?",
+        [],
+        refs,
+    )
+    for answer in [
+        "L’heure de fermeture n’est pas précisée dans les passages.",
+        "The closing time is not specified in the excerpts.",
+        "Impossible de déterminer l’heure de fermeture à partir des informations fournies.",
+    ]:
+        assert not synthesis.select(
+            synthesis.Draft(answer=answer, sources=[1]), [p], {}
+        )
+    assert synthesis.select(
+        synthesis.Draft(answer="La livraison est interdite.", sources=[1]), [p], {}
+    ) == [p]
+
+
+def test_duration_heading_and_explicit_estimate_keep_precision() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.blocks import Cell
+    from service.calculations import Calculation
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        title="Trips",
+        version=1,
+        page=None,
+        section=None,
+        body="Table 7 · Rennes · Jours à Lyon\n15",
+        location=Cell(address="B2", label="Rennes", heading="Jours à Lyon", value="15"),
+    )
+    assert synthesis.backed("15 jours", "", [p], [], "fr")
+    for bad in ["7 jours", "15 minutes", "15 €"]:
+        assert not synthesis.backed(bad, "", [p], [], "fr")
+    p.body = "There were 17 returns out of 320 boxes."
+    p.location = None
+    step = Calculation(left="17", operation="percent", right="320")
+    for answer in ["environ 5,3 %", "approximately 5%", "5.31%"]:
+        assert synthesis.backed(answer, "", [p], [step], "fr")
+    for answer in [
+        "5,3 %",
+        "5 %",
+        "about 6 %",
+        "about 5 kg",
+        "5,32 %",
+        "about 4% or 5%",
+    ]:
+        assert not synthesis.backed(answer, "", [p], [step], "fr")
+    assert not synthesis.backed("about 5%", "", [p], [], "en")
+    assert not synthesis.backed(
+        "about 5%", "What is the exact rate?", [p], [step], "en"
+    )

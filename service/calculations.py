@@ -7,8 +7,9 @@ from typing import Literal
 
 from pydantic import Field
 
-from service import evidence
+from service import evidence, quantities
 from service import schemas as s
+from service.quantities import CLOCK
 
 INSTRUCTIONS = """For a requested calculation, report the input facts separately. NEVER put a
 computed number in a direct claim or quote. Instead add optional top-level "calculation" like
@@ -46,22 +47,23 @@ def operand(raw: str, facts: list[str]) -> tuple[Decimal, str | None, str, int] 
     ):
         return None
     for i, fact in enumerate(facts):
-        if any((v.value, v.unit) == (a.value, a.unit) for v in evidence.amounts(fact)):
+        if any(
+            v.unit == a.unit
+            and quantities.decimal_key(v.value) == quantities.decimal_key(a.value)
+            for v in quantities.amounts(fact)
+        ):
             number = Decimal("".join(a.value.split()).replace(",", "."))
             return number, a.unit, raw[len(a.value) :], i
     return None
 
 
-CLOCK = re.compile(
-    r"(?<![\w:+-])([01]?\d|2[0-3])(?:[ ]?h[ ]?|:)([0-5]\d)(?![\w:]|\s*[ap]\.?m)",
-    re.IGNORECASE,
-)
-
-
 def clock(raw: str, facts: list[str]) -> tuple[int, int] | None:
+    target = CLOCK.fullmatch(raw)
+    if not target:
+        return None
     for i, fact in enumerate(facts):
         for match in CLOCK.finditer(fact):
-            if match[0] == raw:
+            if (int(target[1]), target[2]) == (int(match[1]), match[2]):
                 return int(match[1]) * 60 + int(match[2]), i
     return None
 
@@ -70,6 +72,7 @@ def clock(raw: str, facts: list[str]) -> tuple[int, int] | None:
 class Result:
     value: str
     equation: str
+    percentage: Decimal | None = None
 
 
 def time_result(
@@ -162,6 +165,7 @@ def compute(
     return Result(
         number + suffix,
         f"{calculation.left} {sign} {calculation.right}{scale} {relation} {number}{suffix} {markers}",
+        value if op == "percent" else None,
     )
 
 

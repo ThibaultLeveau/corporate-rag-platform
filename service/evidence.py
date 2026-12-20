@@ -41,6 +41,7 @@ UNITS = {
         "kilomètres",
     ),
     "m": ("m", "metre", "metres", "meter", "meters", "mètre", "mètres"),
+    "m²": ("m²", "square metres", "square meters", "mètre carré", "mètres carrés"),
     "m³": ("m³", "cubic metres", "cubic meters", "mètre cube", "mètres cubes"),
     "cm": (
         "cm",
