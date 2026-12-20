@@ -217,3 +217,12 @@ def test_separate_requests_keep_selected_documents_and_reference_gate(
             "abstained"
         ]
         sent.assert_not_called()
+
+
+def test_implicit_constraints_remain_part_of_the_request() -> None:
+    q = "La tournée de livraison du secteur côtier dessert les commerces le samedi. Peut-on promettre une arrivée avant la fermeture du quai de réception ?"
+    assert retrieval.probes(q) == [q]
+    parts = retrieval.context_probes(q)
+    assert len(parts) == 2 and " ".join(parts) == q
+    assert "tournée" in parts[0] and "fermeture" in parts[1]
+    assert not retrieval.context_probes("How long is the drive?")

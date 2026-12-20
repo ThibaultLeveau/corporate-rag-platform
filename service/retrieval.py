@@ -380,6 +380,31 @@ def probes(question: str) -> list[str]:
     return [question]
 
 
+# An implicit decision may name the actual event in one clause and its
+# constraint in another. Keep the full query first and use both clauses
+# only for additional evidence, never for relaxing a requested identifier.
+BOUNDARY = re.compile(
+    r"(?<=[.,?!;])\s+|\s+(?=(?:et|mais|si|alors|tout en|and|but|when|while|if|given|"
+    r"avec|sachant|compte tenu|puisque|pour que|avant|après|sous réserve|before|after|"
+    r"including|without|selon|sans)\b)",
+    re.IGNORECASE,
+)
+
+
+def context_probes(question: str) -> list[str]:
+    if len(question) < 110:
+        return []
+    boundaries = [
+        match
+        for match in BOUNDARY.finditer(question)
+        if min(match.start(), len(question) - match.end()) >= 34
+    ]
+    if not boundaries:
+        return []
+    split = min(boundaries, key=lambda match: abs(2 * match.start() - len(question)))
+    return [question[: split.start()], question[split.end() :]]
+
+
 def interleave(groups: list[list[Passage]], limit: int = 8) -> list[Passage]:
     unique: dict[UUID, Passage] = {}
     for row in zip_longest(*groups):
@@ -453,6 +478,15 @@ def search(
         if alternate
         else probes(query.question)
     )
+    supplemental = (
+        context_probes(query.question)
+        if for_answer
+        and not alternate
+        and len(questions) == 1
+        and not requested_references(db, query.question)
+        else []
+    )
+    questions.extend(supplemental)
     groups = (
         windows.encode([windows.split(model, q) for q in questions], encode)
         if hybrid
@@ -479,7 +513,7 @@ def search(
         )
         rows = db.execute(RANKING[subtree, needs_structure(terms["terms"])], params)
         hits = [Passage.model_validate(row) for row in rows.mappings()]
-        if for_answer and len(questions) > 1:
+        if for_answer and len(questions) > 1 and not supplemental:
             # One request may name a ticket and ask a separate policy question.
             # Bind each explicit identifier within its own lookup. A hit from
             # the other clause cannot make a missing reference valid.
@@ -490,6 +524,10 @@ def search(
                     return []
                 hits = [p for p in hits if p.id in matched]
         results.append(hits)
+    if supplemental:
+        return list(
+            {p.id: p for p in [*results[0], *interleave(results[1:], 16)]}.values()
+        )
     return interleave(results, 16 * len(questions) if for_answer else 8)
 
 
