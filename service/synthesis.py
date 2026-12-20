@@ -42,6 +42,7 @@ If the answer contains a computed quantity include the operations needed to prod
 in calculations in dependency order, e.g. {"left":"17","operation":"percent","right":"320"}.
 Use add, subtract, multiply, divide or percent (100 times left divided by right). Copy operands
 with signs and units exactly as in the passages or in scenario givens. Omit nouns denoting counts.
+For a percentage of a quantity, multiply by the actual rate, including the % sign.
 For elapsed minutes use subtract with two complete times (e.g. 15 h 15 minus 14 h 30).
 Never turn an invented number into an operand. Empty list if no computed result is reported."""
 
@@ -62,19 +63,39 @@ class Review(s.Payload):
     calculations: list[Calculation] = Field(default_factory=list, max_length=5)
 
 
-def applicable(question: str, previous: list[s.Turn]) -> bool:
-    # Technical lookups retain per-entry attribution and exact identifier checks.
-    return len(question) >= 75 and not previous and not evidence.identifiers(question)
+def applicable(
+    question: str, previous: list[s.Turn], matches: dict[UUID, list[str]]
+) -> bool:
+    # Keep compact labels and code symbols on the per-entry lookup path.
+    if previous or len(question) < 75:
+        return False
+    if not matches:
+        return not evidence.identifiers(question)
+    requested = {key for keys in matches.values() for key in keys}
+    return (
+        len(question) >= 110
+        and evidence.identifiers(question) == requested
+        and all("-" in key and not evidence.symbol(key) for key in requested)
+    )
+
+
+REFERENCES = """The server checked reference_matches for each passage in order. A match can
+come from the publication header. Use it only to identify the correct source for a requested
+reference. Bind the facts for each identifier to a matching passage. Cover all requested
+identifiers. An unmatched passage can only support a separate request with no identifier."""
 
 
 def resolve(
     prompt: str,
     question: str,
     passages: list[s.Passage],
+    matches: dict[UUID, list[str]],
     lang: str,
     complete: Callable[[str, str], str],
 ) -> tuple[str, list[UUID]] | None:
     instruction = SOLVE.format(language="French" if lang == "fr" else "English")
+    if matches:
+        instruction += "\n" + REFERENCES
     for attempt in range(2):
         raw = complete(instruction, prompt)
         try:
@@ -83,11 +104,13 @@ def resolve(
             )
         except ValidationError:
             raise Problem("provider_failed", 502) from None
-        selected = select(draft, passages)
+        selected = select(draft, passages, matches)
         if not selected:
             return None
         answer = draft.answer.strip()
-        review = verify(question, answer, selected, complete)
+        if matches and not covers_references(answer, selected, matches):
+            return None
+        review = verify(question, answer, selected, matches, complete)
         if not review.valid:
             return None
         if backed(answer, question, selected, review.calculations, lang):
@@ -100,7 +123,9 @@ def resolve(
     return None
 
 
-def select(draft: Draft, passages: list[s.Passage]) -> list[s.Passage]:
+def select(
+    draft: Draft, passages: list[s.Passage], matches: dict[UUID, list[str]]
+) -> list[s.Passage]:
     answer = draft.answer.strip()
     if (
         not answer
@@ -112,25 +137,59 @@ def select(draft: Draft, passages: list[s.Passage]) -> list[s.Passage]:
         return []
     selected = [passages[n - 1] for n in draft.sources]
     if not evidence.identifiers(answer) <= set().union(
-        *(evidence.identifiers(p.body) for p in selected)
+        *(evidence.identifiers(p.body) | set(matches.get(p.id, [])) for p in selected)
     ):
         return []
     return selected
+
+
+def covers_references(
+    answer: str, selected: list[s.Passage], matches: dict[UUID, list[str]]
+) -> bool:
+    required = {key for names in matches.values() for key in names}
+    if required != {key for p in selected for key in matches.get(p.id, [])}:
+        return False
+    # A passage containing several variants of one identifier cannot prove
+    # an attribution from its title alone. Reject numbers bound to another
+    # reference, even if an independent model check would accept them.
+    for p in selected:
+        labels = evidence.identifiers(p.body)
+        for key in matches.get(p.id, []):
+            if any(
+                k != key and evidence.family(k) == evidence.family(key) for k in labels
+            ):
+                return False
+    for start, end in evidence.entries(answer):
+        clause = answer[start:end]
+        for key in required & evidence.identifiers(clause):
+            amounts = values(clause)
+            if amounts and not any(
+                key in matches.get(p.id, []) and amounts <= values(quantities(p))
+                for p in selected
+            ):
+                return False
+    return True
 
 
 def verify(
     question: str,
     answer: str,
     selected: list[s.Passage],
+    matches: dict[UUID, list[str]],
     complete: Callable[[str, str], str],
 ) -> Review:
     raw = complete(
-        VERIFY,
+        VERIFY + ("\n" + REFERENCES if matches else ""),
         json.dumps(
             {
                 "question": question,
                 "answer": answer,
                 "evidence": [p.body for p in selected],
+                **(
+                    {"reference_matches": [matches.get(p.id, []) for p in selected]}
+                    if matches
+                    else {}
+                ),
             },
             ensure_ascii=False,
         ),
@@ -153,8 +212,25 @@ def values(text: str) -> set[tuple[str, str | None]]:
         value = "".join(amount.value.split())
         if re.fullmatch(r"[+-]?\d+,\d{1,2}", value):
             value = value.replace(",", ".")
+        if re.fullmatch(r"[+-]?\d+\.\d{1,2}", value):
+            value = value.rstrip("0").rstrip(".")
         result.add((value, amount.unit))
     return result
+
+
+def quantities(passage: s.Passage) -> str:
+    cell = passage.location
+    if not isinstance(cell, Cell) or not passage.body.endswith("\n" + cell.value):
+        return passage.body
+    # Bind an explicit unit in the parsed column to a bare numeric value.
+    # Do not accept currencies from other columns or use row coordinates.
+    heading = cell.heading
+    if not heading or heading not in passage.body.removesuffix(cell.value):
+        return cell.value
+    unit = re.search(r"\((€|%|kg|km|m³|kWh|min)(?:/\w+)?\)\s*$", heading)
+    if unit and re.fullmatch(r"[+-]?\d[\d \u00a0\u202f]*(?:[.,]\d+)?", cell.value):
+        return f"{cell.value} {unit[1]}"
+    return cell.value
 
 
 def backed(
@@ -166,15 +242,7 @@ def backed(
 ) -> bool:
     # Table coordinates, like a sheet number, are not operands. Only the cell
     # value can contribute a quantity. A verified result can feed a later step.
-    facts = [
-        (
-            p.location.value
-            if isinstance(p.location, Cell) and p.body.endswith("\n" + p.location.value)
-            else p.body,
-            i,
-        )
-        for i, p in enumerate(selected, 1)
-    ]
+    facts = [(quantities(p), i) for i, p in enumerate(selected, 1)]
     for step in steps:
         result = compute(step, facts, question, lang)
         if not result:

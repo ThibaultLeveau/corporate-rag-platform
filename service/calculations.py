@@ -16,7 +16,8 @@ computed number in a direct claim or quote. Instead add optional top-level "calc
 operations: add, subtract (left minus right), multiply, divide, percent (100 times left divided
 by right). Copy operands with exact signs, units and number formatting from the verified claims
 or a given in the question. For counts omit nouns like boxes or tickets. Preserve measurement,
-currency and time units. For elapsed minutes use subtract with two complete times (e.g. 15 h 15
+currency and time units. For a percentage of a quantity, multiply the quantity by the exact
+percentage including the % sign. For elapsed minutes use subtract with two complete times (e.g. 15 h 15
 minus 14 h 30). For a clock time use add or subtract with a time and a duration in hours or
 minutes. Use 24-hour times as given. Use only one supported operation, otherwise omit calculation."""
 
@@ -134,10 +135,15 @@ def compute(
     elif op == "subtract":
         sign, value = "−", x - y
     elif op == "multiply":
-        if (u and v) or "percent" in (u, v):
+        if u == "percent" and v != "percent":
+            value, suffix = x * y / 100, other
+        elif v == "percent" and u != "percent":
+            value = x * y / 100
+        elif u and v:
             return None
-        sign, value = "×", x * y
-        suffix = suffix or other
+        else:
+            value, suffix = x * y, suffix or other
+        sign = "×"
     else:
         if not y or v and u != v:
             return None

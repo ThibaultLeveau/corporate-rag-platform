@@ -572,3 +572,82 @@ def test_joint_repair_discards_the_first_draft_and_reviews_again() -> None:
     assert len(calls) == 4
     assert calls[1] == calls[3] == synthesis.VERIFY
     assert calls[2].endswith(synthesis.REPAIR)
+
+
+def test_apply_a_cited_rate_and_preserve_units() -> None:
+    from service import calculations
+
+    assert not evidence.identifiers("Le volume est de 45 m³.")
+    assert not evidence.supported("45 m", "45 m³", "45 m³")
+    assert evidence.supported("45 m³", "45 m³", "45 m³")
+    for left, right, expected in [
+        ("75 %", "40", "30"),
+        ("40 m³", "75 %", "30 m³"),
+        ("75 %", "40 %", None),
+        ("40 €", "75 %", "30 €"),
+    ]:
+        step = calculations.Calculation(left=left, operation="multiply", right=right)
+        result = calculations.compute(step, [(left, 1)], right, "fr")
+        if expected is None:
+            assert not result
+        else:
+            assert result and result.value == expected
+
+
+def test_unit_must_come_from_the_actual_cited_column() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.blocks import Cell
+    from service.schemas import Passage
+
+    cell = Cell(address="B2", label="Retail", heading="Cost (€/month)", value="325,00")
+    passage = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        title="Costs",
+        version=1,
+        page=None,
+        section=None,
+        body="Table 7 · Retail · Cost (€/month)\n325,00",
+        location=cell,
+    )
+    assert synthesis.backed("325 €", "", [passage], [], "en")
+    for answer in ["325 kg", "7 €", "325 $"]:
+        assert not synthesis.backed(answer, "", [passage], [], "en")
+    passage.location = cell.model_copy(update={"heading": "Weight (kg)"})
+    assert not synthesis.backed("325 kg", "", [passage], [], "en")
+
+
+def test_cross_reference_answer_needs_a_matching_source_for_each_value() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.schemas import Passage
+
+    passages = [
+        Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            title="Procedure",
+            version=1,
+            page=None,
+            section=None,
+            body=text,
+        )
+        for text in ["Allow 15 minutes.", "Allow 30 minutes."]
+    ]
+    matches = {passages[0].id: ["ref-112"], passages[1].id: ["ref-113"]}
+    assert synthesis.covers_references(
+        "REF-112 takes 15 minutes. REF-113 takes 30 minutes.", passages, matches
+    )
+    assert not synthesis.covers_references(
+        "REF-112 takes 30 minutes. REF-113 takes 15 minutes.", passages, matches
+    )
+    assert not synthesis.covers_references(
+        "REF-112 takes 15 minutes.", passages[:1], matches
+    )
+    passages[0].body = "REF-114 takes 15 minutes."
+    assert not synthesis.covers_references(
+        "REF-112 takes 15 minutes.", passages, matches
+    )

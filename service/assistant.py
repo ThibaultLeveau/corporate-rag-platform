@@ -356,7 +356,7 @@ def compose(
     """Produce a grounded answer. The caller must authorize every model call."""
     if not passages:
         return ABSTAIN[lang], []
-    joint = not matches and synthesis.applicable(question, previous)
+    joint = synthesis.applicable(question, previous, matches)
     documents: dict[UUID, int] = {}
     parts = retrieval.probes(question)
     prompt = json.dumps(
@@ -430,7 +430,9 @@ def compose(
     )
     language_name = "French" if lang == "fr" else "English"
     if joint:
-        return synthesis.resolve(prompt, question, passages, lang, complete) or (
+        return synthesis.resolve(
+            prompt, question, passages, matches, lang, complete
+        ) or (
             ABSTAIN[lang],
             [],
         )

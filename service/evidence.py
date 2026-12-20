@@ -41,6 +41,7 @@ UNITS = {
         "kilomètres",
     ),
     "m": ("m", "metre", "metres", "meter", "meters", "mètre", "mètres"),
+    "m³": ("m³", "cubic metres", "cubic meters", "mètre cube", "mètres cubes"),
     "cm": (
         "cm",
         "centimetre",
@@ -153,6 +154,7 @@ def identifiers(text: str) -> set[str]:
         match[0].casefold()
         for match in TOKENS.finditer(text)
         if match["label"] is not None
+        and match[0].casefold() not in ALIASES
         and (symbol(match[0]) or any(char.isdigit() for char in match[0]))
     }
 
