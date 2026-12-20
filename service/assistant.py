@@ -385,7 +385,9 @@ def compose(
                     "text": p.body,
                     **(
                         {
-                            "cell": p.location.model_dump(
+                            "cell": synthesis.cell_data(p)
+                            if joint
+                            else p.location.model_dump(
                                 include={"label", "heading", "value"}, exclude_none=True
                             )
                         }

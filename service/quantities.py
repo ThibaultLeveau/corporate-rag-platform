@@ -2,8 +2,64 @@
 
 import re
 from collections.abc import Iterator
+from datetime import date
 
 from service import evidence
+
+MONTHS = {
+    name: index
+    for names in (
+        "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
+        "january february march april may june july august september october november december",
+    )
+    for index, name in enumerate(names.split(), 1)
+}
+DATE = re.compile(
+    r"(?<![\w.+/-])(\d{1,2}) (" + "|".join(MONTHS) + r")(?: (\d{4}))?\b(?! \d)",
+    re.IGNORECASE,
+)
+
+
+def elapsed_days(end: str, start: str, facts: list[str]) -> tuple[int, set[int]] | None:
+    """Resolve whole dates, never an assembly of individual numbers."""
+    dates = []
+    sources = set()
+    for raw in (end, start):
+        bound = next(
+            (
+                (m, i)
+                for i, t in enumerate(facts)
+                for m in DATE.finditer(t)
+                if m[0].casefold() == raw.casefold()
+            ),
+            None,
+        )
+        if not bound:
+            return None
+        match, index = bound
+        dates.append(
+            (
+                int(match[1]),
+                MONTHS[match[2].casefold()],
+                int(match[3]) if match[3] else None,
+            )
+        )
+        sources.add(index)
+    (d, m, y), (first, month, year) = dates
+    # Within one record, an omitted year is safe only for a forward
+    # interval in the same month. Never infer a rollover or a leap day.
+    if not (y and year) and (
+        len(sources) != 1 or m != month or max(d, first) > 28 and m == 2
+    ):
+        return None
+    try:
+        days = (
+            date(y or year or 2001, m, d) - date(year or y or 2001, month, first)
+        ).days
+    except ValueError:
+        return None
+    return (days, sources) if days > 0 else None
+
 
 CLOCK = re.compile(
     r"(?<![\w:+-])([01]?\d|2[0-3])(?:[ \u00a0\u202f]?h[ \u00a0\u202f]?|:)([0-5]\d)(?![\w:]|\s*[ap]\.?m)",
@@ -70,9 +126,9 @@ UNSAFE = re.compile(r"(?:\b(?:moins|minus|point|virgule)|\d|[+−-])\s*$", re.IG
 def digits(text: str) -> str:
     def translate(match: re.Match[str]) -> str:
         key = match[0].lower().replace("-", " ")
-        if key in ("un", "une") or UNSAFE.search(
-            text, max(0, match.start() - 24), match.start()
-        ):
+        if key in ("un", "une") and not evidence.UNIT.match(text, match.end()):
+            return match[0]
+        if UNSAFE.search(text, max(0, match.start() - 24), match.start()):
             return match[0]
         if key == "cent" and re.search(
             r"\b(?:pour|per)\s+$", text[: match.start()], re.IGNORECASE

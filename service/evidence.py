@@ -84,6 +84,12 @@ UNITS = {
     "jpy": ("jpy",),
     "cny": ("cny",),
     "percent": ("%", "percent", "per cent", "pour cent"),
+    "percentage_points": (
+        "percentage point",
+        "percentage points",
+        "point de pourcentage",
+        "points de pourcentage",
+    ),
 }
 ALIASES = {alias: unit for unit, names in UNITS.items() for alias in names}
 CURRENCY_BEFORE = re.compile(

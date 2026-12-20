@@ -951,3 +951,294 @@ def test_duration_heading_and_explicit_estimate_keep_precision() -> None:
     assert not synthesis.backed(
         "about 5%", "What is the exact rate?", [p], [step], "en"
     )
+
+
+def test_rate_and_duration_must_be_related_by_an_explicit_unit() -> None:
+    from service.calculations import Calculation, compute
+
+    step = Calculation.model_validate(
+        {"operation": "rate", "left": "300", "right": "4 heures"}
+    )
+    for given in ["300 scans par heure", "300 scans/hour", "300 per hour"]:
+        result = compute(step, [(given, 1)], "4 hours", "fr")
+        assert result and result.value == "1200"
+    for other in [
+        "300 par jour",
+        "1 300 scans par heure",
+        "300 par employé",
+        "300 scans. Coût par heure",
+        "300 € par heure",
+    ]:
+        assert not compute(step, [(other, 1)], "4 hours", "fr")
+    assert not compute(step, [], "300 scans par heure pendant 4 heures", "fr")
+
+
+def test_joint_review_uses_the_cited_structure_and_normalized_clock_only() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.blocks import Cell
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        version=1,
+        title="Mutable",
+        page=None,
+        section="Collections",
+        body="North · Arrival\n8 h 30",
+        location=Cell(address="B2", label="North", heading="Arrival", value="8 h 30"),
+    )
+    q = "Could you confirm the schedule for arrival tomorrow at the northern collection point?"
+
+    def complete(instruction: str, prompt: str) -> str:
+        assert "Mutable" not in prompt
+        data = json.loads(prompt)
+        if instruction == synthesis.VERIFY:
+            assert data["evidence"] == [p.body]
+            assert data["context"][0]["section"] == "Collections"
+            assert data["context"][0]["cell"]["value"] == "8 h 30"
+            assert data["context"][0]["document"] == 1
+            return '{"valid":true}'
+        return '{"answer":"Arrival at 8h30.","sources":[1]}'
+
+    assert assistant.compose(q, "en", [p], {}, [], complete) == (
+        "Arrival at 8h30. [1]",
+        [p.id],
+    )
+    assert not synthesis.select(
+        synthesis.Draft(answer="See H30.", sources=[1]), [p], {}
+    )
+    assert not synthesis.backed("Arrival at 8h45.", q, [p], [], "en")
+
+
+def test_joint_retry_after_rejected_partial_draft_is_fresh_and_checked() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.schemas import Passage
+
+    q = "When will the depot open for deliveries and where must the visiting driver present their ticket?"
+    parts = [
+        Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            version=1,
+            title="Schedule",
+            page=None,
+            section=None,
+            body=text,
+        )
+        for text in [
+            "The depot opens at 06:30.",
+            "Visiting drivers present their ticket at reception.",
+        ]
+    ]
+    answers = [
+        '{"answer":"The depot opens at 06:30 but drivers use the canteen.","sources":[1]}',
+        '{"valid":false}',
+        '{"answer":"It opens at 06:30. Present the ticket at reception.","sources":[1,2]}',
+        '{"valid":true}',
+    ]
+
+    def ask(valid: bool) -> tuple[str, list[object]]:
+        calls = []
+
+        def complete(instruction: str, prompt: str) -> str:
+            calls.append(instruction)
+            if len(calls) > 2:
+                assert "canteen" not in prompt
+            if len(calls) == 4:
+                assert json.loads(prompt)["evidence"] == [p.body for p in parts]
+                return json.dumps({"valid": valid})
+            return answers[len(calls) - 1]
+
+        answer, cited = assistant.compose(q, "en", parts, {}, [], complete)
+        assert len(calls) == 4 and calls[1] == calls[3] == synthesis.VERIFY
+        return answer, list(cited)
+
+    assert ask(True) == (
+        "It opens at 06:30. Present the ticket at reception. [1] [2]",
+        [p.id for p in parts],
+    )
+    assert ask(False) == (assistant.ABSTAIN["en"], [])
+
+
+def test_time_conversions_and_count_operands_are_anchored() -> None:
+    from service.calculations import Calculation, compute
+
+    def checked(
+        left: str, right: str, op: str, facts: list[str], question: str = ""
+    ) -> str:
+        step = Calculation.model_validate(
+            {"left": left, "right": right, "operation": op}
+        )
+        result = compute(
+            step, [(t, i + 1) for i, t in enumerate(facts)], question, "fr"
+        )
+        return result.value if result else ""
+
+    assert checked("3 ans", "months", "convert", ["Contrat de 3 ans"]) == "36 mois"
+    assert checked("1 h", "minutes", "convert", ["Une heure de route"]) == "60 minutes"
+    assert checked("2 mois", "days", "convert", ["2 mois"]) == ""
+    assert checked("5", "months", "convert", ["5 tickets"]) == ""
+    assert checked("2 ans", "months", "convert", [], "2 ans") == ""
+    assert (
+        checked(
+            "13 h", "11 h 45", "subtract", ["Arrivée à 11 h 45 pour un service à 13 h."]
+        )
+        == "75 minutes"
+    )
+    assert (
+        checked("13 h", "11 h 45", "subtract", ["Durée de 13 h. Départ à 11 h 45."])
+        == ""
+    )
+    assert checked("6", "6", "add", ["A received 6.", "B received 6."]) == "12"
+    assert checked("6", "6", "add", ["A received 6."]) == ""
+    assert (
+        checked(
+            "200 scans", "4 heures", "rate", ["200 scans par heure durant 4 heures."]
+        )
+        == "800"
+    )
+    assert (
+        checked(
+            "200 accès", "4 heures", "rate", ["200 scans par heure durant 4 heures."]
+        )
+        == ""
+    )
+    assert (
+        checked("200 kg", "4 heures", "rate", ["200 kg par heure durant 4 heures."])
+        == ""
+    )
+    assert (
+        checked(
+            "15 %",
+            "80 commandes",
+            "multiply",
+            ["Le taux est de 15 %."],
+            "Pour 80 commandes",
+        )
+        == "12"
+    )
+    assert (
+        checked(
+            "15 %",
+            "80 colis",
+            "multiply",
+            ["Le taux est de 15 %."],
+            "Pour 80 commandes",
+        )
+        == ""
+    )
+
+
+def test_cited_table_axis_resolves_its_own_units_and_identifiers() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.blocks import Cell
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        version=1,
+        title="Records",
+        page=None,
+        section=None,
+        body="7 · Time (s) · Week 3\n5.8",
+        location=Cell(
+            address="C5", table="7", label="Time (s)", heading="Week 3", value="5.8"
+        ),
+    )
+    assert synthesis.backed("5.8 seconds", "", [p], [], "en")
+    assert synthesis.cell_data(p)["measured_value"] == "5.8 s"
+    assert synthesis.backed(
+        "In table 7, it is 5.8 seconds.", "Which table lists the time?", [p], [], "en"
+    )
+    for value in ["7", "in table 5", "3 seconds", "5.8 kg", "5.8", "7 seconds"]:
+        assert not synthesis.backed(value, "Which table lists the time?", [p], [], "en")
+    p.body = "7 · Time (s) · Cost (€)\n5.8"
+    assert isinstance(p.location, Cell)
+    p.location = p.location.model_copy(update={"heading": "Cost (€)"})
+    assert "measured_value" not in synthesis.cell_data(p)
+    for value in ["5.8 seconds", "5.8 €"]:
+        assert not synthesis.backed(value, "", [p], [], "en")
+
+
+def test_rate_never_borrows_a_noun_or_crosses_rows() -> None:
+    from service.calculations import Calculation, compute
+
+    step = Calculation(left="300 scans", operation="rate", right="4 heures")
+    for value in [
+        "300 scans. 300 paquets par heure",
+        "300 scans\npar heure",
+    ]:
+        assert not compute(step, [(value, 1)], "4 hours", "en")
+    compact = Calculation(left="3", operation="rate", right="4 days")
+    result = compute(compact, [("3 / jour", 1)], "4 days", "en")
+    assert result and result.value == "12"
+
+
+def test_elapsed_days_require_real_bound_dates_and_an_unambiguous_interval() -> None:
+    from service.calculations import Calculation, compute
+
+    def gap(end: str, start: str, source: str, question: str = "") -> str:
+        step = Calculation.model_validate(
+            {"left": end, "operation": "elapsed", "right": start}
+        )
+        result = compute(step, [(source, 1)], question, "fr")
+        return result.value if result else ""
+
+    assert gap("15 mars", "4 mars", "Du 4 mars au 15 mars.") == "11 jours"
+    assert (
+        gap("15 mars", "4 mars 2024", "Le 4 mars 2024, reprise le 15 mars.")
+        == "11 jours"
+    )
+    assert (
+        gap("1 March 2024", "28 February 2024", "28 February 2024", "1 March 2024")
+        == "2 jours"
+    )
+    assert gap("1 mars", "28 février", "Du 28 février au 1 mars.") == ""
+    assert gap("1 mars", "31 février", "Du 31 février au 1 mars.") == ""
+    assert gap("1 mars", "4 mars", "Du 4 mars au 11 mars.") == ""
+    assert gap("1 mars", "31 décembre", "31 décembre et 1 mars") == ""
+    assert gap("5 mars", "4 mars", "Du 4 mars 2021 au 5 mars 2022.") == ""
+    assert gap("5 mars", "4 mars", "Un virement.", "Du 4 mars au 5 mars.") == ""
+
+
+def test_percentage_points_are_a_difference_of_rates() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.calculations import Calculation
+    from service.schemas import Passage
+
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        title="Target",
+        version=1,
+        page=None,
+        section=None,
+        body="Goal 23 %, actual 35 %.",
+    )
+    step = Calculation(left="35 %", operation="subtract", right="23 %")
+    assert synthesis.backed("12 points de pourcentage.", "", [p], [step], "fr")
+    assert synthesis.backed("12 percentage points.", "", [p], [step], "en")
+    assert not synthesis.backed("12 percentage points.", "", [p], [], "en")
+    assert not synthesis.backed("12.", "", [p], [step], "en")
+    assert not synthesis.backed("13 points de pourcentage.", "", [p], [step], "fr")
+
+
+def test_duration_ratios_convert_only_fixed_units() -> None:
+    from service.calculations import Calculation, compute
+
+    divide = Calculation(operation="divide", left="1 minute", right="2.5 seconds")
+    ratio = compute(divide, [("2,5 s", 1)], "une minute", "fr")
+    assert ratio and ratio.value == "24"
+    assert not compute(divide, [("2,5", 1)], "une minute", "fr")
+    ambiguous = Calculation(operation="divide", left="1 month", right="2 days")
+    assert not compute(ambiguous, [("2 days", 1)], "1 month", "en")
