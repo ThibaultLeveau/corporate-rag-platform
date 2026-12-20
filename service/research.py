@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import RLock
 from time import monotonic
@@ -18,6 +19,7 @@ from service import (
     library,
     research_web,
     retrieval,
+    selection,
 )
 from service import research_evidence as evidence
 from service import research_store as store
@@ -27,9 +29,12 @@ from service.db import engine
 from service.errors import Problem
 from service.research_plan import (
     CHECK,
+    CONCLUDE,
     EXTRACT,
     PLAN,
+    RECONCILE,
     VERIFY_DECISION,
+    Conclusion,
     DecisionCheck,
     Job,
     Plan,
@@ -50,6 +55,9 @@ class Investigator:
         self.journal = self.state.journal
         self.limits = self.state.limits
         self.lock = RLock()
+        # This optional first-pass pool never survives a lease or goes into
+        # the journal. Only authorized, reference-filtered text can enter it.
+        self.candidates: dict[int, list[evidence.Extract]] = {}
 
     def checkpoint(self, calls: int = 0, tokens: int = 0) -> float:
         # All sibling agents share one budget. Persist the reservation before
@@ -72,20 +80,24 @@ class Investigator:
             store.save(db, self.job)
             return remaining
 
-    def model[T: BaseModel](
-        self,
-        instruction: str,
-        data: dict[str, object],
-        schema: type[T],
-        limit: int = 1200,
-    ) -> T:
+    def request(
+        self, instruction: str, data: Mapping[str, object], limit: int
+    ) -> tuple[str, int]:
         prompt = json.dumps(
             {"language": "French" if self.state.lang == "fr" else "English", **data},
             ensure_ascii=False,
         )
-        remaining = self.checkpoint(
-            1, len((instruction + prompt).encode()) + limit + 128
-        )
+        return prompt, len((instruction + prompt).encode()) + limit + 128
+
+    def model[T: BaseModel](
+        self,
+        instruction: str,
+        data: Mapping[str, object],
+        schema: type[T],
+        limit: int = 1200,
+    ) -> T:
+        prompt, cost = self.request(instruction, data, limit)
+        remaining = self.checkpoint(1, cost)
         token = generation.deadline.set(monotonic() + remaining)
         try:
             with Session(engine) as db:
@@ -249,6 +261,12 @@ class Investigator:
                     if src.document_id and src.version:
                         self.state.used.add((src.document_id, src.version))
                     attempt.sources.append(src)
+                if (
+                    self.state.intent == "decision"
+                    and not action.public_topic
+                    and self.journal.passes == 0
+                ):
+                    self.candidates[index] = extracts
                 attempt.state = "reading"
                 self.checkpoint()
             if extracts:
@@ -291,6 +309,71 @@ class Investigator:
             del self.state.pending[index]
             self.checkpoint()
 
+    def reconcile(self) -> None:
+        """Recover evidence missed by agents reading their own missions alone."""
+        if (
+            self.journal.passes
+            or len(self.candidates) != len(self.journal.actions)
+            or not self.candidates
+            or (
+                len(self.candidates) == 1
+                and not retrieval.search_parts(self.job.query.question)
+            )
+            or self.limits.calls - self.journal.calls < 4
+        ):
+            return
+        pool = evidence.complementary(self.state, self.candidates)
+        if not pool:
+            return
+
+        question = self.job.query.question
+        data = {
+            "question": question,
+            "passages": evidence.passages([p for _, p in pool]),
+        }
+        # Keep room to check the existing evidence and the outcome. The
+        # actual calls, including any extra findings, still pay in full.
+        review = evidence.review_input(self.state, question)
+        reserved = (
+            self.request(CHECK, review, 1200)[1]
+            + self.request(VERIFY_DECISION, review, 160)[1]
+        )
+        available = self.limits.tokens - self.journal.reserved_tokens - reserved
+        selection_cost = self.request(selection.CHOOSE, data, 160)[1]
+        if selection_cost > available:
+            return
+        chosen = self.model(selection.CHOOSE, data, selection.Selection, 160)
+        known = {f.source.passage_id for f in self.state.findings}
+        missing = [
+            pool[i]
+            for i in chosen.positions(len(pool))
+            if pool[i][1].source.passage_id not in known
+        ]
+        if not missing:
+            return
+        extra = {
+            "question": question,
+            "known": [f.quote for f in self.state.findings],
+            "passages": evidence.passages([p for _, p in missing]),
+        }
+        if self.request(RECONCILE, extra, 900)[1] > available - selection_cost:
+            return
+        response = self.model(RECONCILE, extra, assistant.Response, 900)
+        for claim in response.claims[:4]:
+            if not 1 <= claim.source <= len(missing):
+                continue
+            index, passage = missing[claim.source - 1]
+            mission = self.journal.actions[index - 1].mission
+            # Resolve the original source index before checking this claim
+            # against the mission which actually retrieved the passage.
+            single = assistant.Response(
+                support=response.support,
+                claims=[claim.model_copy(update={"source": 1})],
+            )
+            evidence.merge(
+                self.state, evidence.resolve(index, mission.question, [passage], single)
+            )
+
     def run_pass(self) -> None:
         self.journal.phase = "searching"
         self.state.reviewed = False
@@ -319,16 +402,43 @@ class Investigator:
                     future.result()
         self.journal.phase = "checking"
         self.checkpoint()
+        if self.candidates:
+            # Sibling missions can finish in either order. Number the findings
+            # in plan order before joint selection and independent review.
+            self.state.findings.sort(key=lambda f: f.action)
+            self.reconcile()
+            self.state.findings.sort(key=lambda f: f.action)
+            self.candidates.clear()
         review = self.model(
             CHECK, evidence.review_input(self.state, self.job.query.question), Review
         )
         evidence.apply_review(self.state, review)
-        if evidence.joint_decision(self.state, review.decision):
-            data = evidence.review_input(self.state, self.job.query.question)
-            data["decision"] = review.decision
-            if self.model(VERIFY_DECISION, data, DecisionCheck, 160).valid:
-                self.state.decision = review.decision
+        self.conclude(review.decision)
         self.checkpoint()
+
+    def conclude(self, proposal: str | None) -> None:
+        if not proposal or not evidence.ready_to_decide(self.state):
+            return
+        data = evidence.review_input(self.state, self.job.query.question)
+        if self.state.intent == "decision" and not evidence.joint_decision(
+            self.state, proposal
+        ):
+            # A draft repeating numbers or identifiers cannot be rendered.
+            # Discard it. A fresh qualitative outcome still needs a separate check.
+            cost = (
+                self.request(CONCLUDE, data, 160)[1]
+                + self.request(VERIFY_DECISION, data, 160)[1]
+            )
+            if (
+                self.limits.calls - self.journal.calls < 2
+                or self.limits.tokens - self.journal.reserved_tokens < cost
+            ):
+                return
+            proposal = self.model(CONCLUDE, data, Conclusion, 160).decision
+        if evidence.joint_decision(self.state, proposal):
+            data["decision"] = proposal
+            if self.model(VERIFY_DECISION, data, DecisionCheck, 160).valid:
+                self.state.decision = proposal
 
     def finish(self) -> None:
         state = self.state

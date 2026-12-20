@@ -488,3 +488,32 @@ def test_long_context_favors_the_main_subjects_and_keeps_distinct_sources() -> N
     assert {p.document_id for p in selected} == set(docs)
     assert selected[20:] == [hits[20], hits[22], hits[23]]
     assert retrieval.focus(hits[:8]) == hits[:8]
+
+
+def test_secondary_clause_keeps_a_second_hit_after_a_repeated_heading(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    topic = "Every afternoon the science museum presents workshops about minerals and marine fossils"
+    other = "can visiting classes still use the west entrance after lunch?"
+    question = f"{topic}, {other}"
+    repeated = "\n\n".join(f"## {i}\n\n{topic}." for i in range(12))
+    first = publish(owner, org, "Activities", repeated.encode(), "md")
+    second = publish(
+        owner,
+        org,
+        "Access",
+        b"Visiting classes can use the west entrance after lunch.\n\nThe west entrance closes early on Fridays.",
+    )
+    drain()
+    hits = (
+        owner.post(
+            org + "/search",
+            json={"question": question, "document_ids": [first, second]},
+        )
+        .raise_for_status()
+        .json()
+    )
+    assert len(hits) == 8
+    assert any("Fridays" in hit["body"] for hit in hits)

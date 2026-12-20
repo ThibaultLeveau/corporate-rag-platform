@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from itertools import zip_longest
 from uuid import UUID
 
 from service import assistant, calculations, evidence
@@ -106,6 +107,30 @@ def merge(state: Checkpoint, items: list[Finding]) -> None:
             state.findings.append(finding)
 
 
+def complementary(
+    state: Checkpoint, candidates: dict[int, list[Extract]]
+) -> list[tuple[int, Extract]]:
+    """Interleave the first hits of every internal mission in plan order."""
+    covered = {f.action for f in state.findings}
+    represented = {f.source.document_id for f in state.findings}
+    if len(represented) > 1 and covered.issuperset(candidates):
+        return []
+    pool: dict[UUID, tuple[int, Extract]] = {}
+    # At equal rank, credit the mission still missing evidence. Never
+    # assign a passage to an action that did not actually retrieve it.
+    order = sorted(candidates, key=lambda i: (i in covered, i))
+    for row in zip_longest(*(candidates[i] for i in order)):
+        for index, part in zip(order, row, strict=True):
+            if part and part.source.passage_id:
+                pool.setdefault(part.source.passage_id, (index, part))
+        if len(pool) >= 8:
+            break
+    selected = list(pool.values())[:8]
+    if len({p.source.document_id for _, p in selected}) < 2:
+        return []
+    return selected
+
+
 def review_input(state: Checkpoint, question: str) -> dict[str, object]:
     numbers: dict[UUID, int] = {}
     return {
@@ -188,15 +213,10 @@ def apply_review(state: Checkpoint, review: Review) -> None:
             state.pending[follow.action] = follow.query
 
 
-def joint_decision(state: Checkpoint, proposal: str | None) -> bool:
-    # Only a checked conclusion based on a complete internal investigation
-    # can be added. Facts and citation numbers remain server-resolved.
+def ready_to_decide(state: Checkpoint) -> bool:
+    # Only a complete, verified internal investigation can support a decision.
     return bool(
-        proposal
-        and proposal.strip()
-        and not re.search(r"[\d\[\]<>\x00\r\n]|https?://", proposal, re.IGNORECASE)
-        and not evidence.identifiers(proposal)
-        and state.reviewed
+        state.reviewed
         and not state.pending
         and not state.journal.conflicts
         and not state.journal.issues
@@ -209,6 +229,16 @@ def joint_decision(state: Checkpoint, proposal: str | None) -> bool:
             for a in state.journal.actions
             if a.mission.priority == "essential"
         )
+    )
+
+
+def joint_decision(state: Checkpoint, proposal: str | None) -> bool:
+    return bool(
+        proposal
+        and proposal.strip()
+        and not re.search(r"[\d\[\]<>\x00\r\n]|https?://", proposal, re.IGNORECASE)
+        and not evidence.identifiers(proposal)
+        and ready_to_decide(state)
     )
 
 
