@@ -1314,9 +1314,9 @@ export const fr: Task[] = [
     role: "owner_or_operator",
     title: "Préparer un jeu de référence",
     first:
-      "Dans Évaluation RAG, choisissez Nouveau jeu. Saisissez un titre et le Nombre de questions (1 à 500). Choisissez la langue. Le total est réparti entre quatre types. Ajustez les quantités si nécessaire. Une question directe simple demande un fait explicite. Une question complexe multisource croise deux publications. Une question de raisonnement exige de déduire la réponse d’un document. Pour une question sans réponse, les sources ne suffisent pas.",
+      "Dans Évaluation RAG, choisissez Nouveau jeu. Saisissez un titre et le Nombre de questions (1 à 500). Choisissez la langue. Le total est réparti entre quatre types. Ajustez les quantités si nécessaire. Une question directe simple demande un fait explicite. Une question complexe multisource pose un seul problème, par exemple « Si la tournée part à 8 h, arrivera-t-elle avant la fermeture du quai ? » Il faut connaître la durée du trajet et l’heure de fermeture. Une question de raisonnement exige de déduire la réponse d’un document. Pour une question sans réponse, les sources ne suffisent pas.",
     second:
-      "Sélectionnez Générer le jeu. Une fois la génération terminée, choisissez Consulter les questions. Vérifiez le fond, la forme, les extraits et l’absence réelle de réponse dans tout le corpus. Exporter le JSON permet de conserver ou de corriger les attendus avant de choisir Importer un JSON.",
+      "Sélectionnez Générer le jeu. Une fois la génération terminée, choisissez Consulter les questions. Vérifiez les faits et les extraits. Pour une question multisource, masquez mentalement chaque extrait à tour de rôle. Les deux doivent être nécessaires. Pour une abstention, vérifiez que la réponse manque dans tout le corpus. Exporter le JSON permet de conserver ou de corriger les attendus avant de choisir Importer un JSON.",
     caption: "Le compteur affiche 200 / 200 avec 50 questions de chaque type.",
     result:
       "Le jeu privé reprend toutes vos publications lisibles dans Global. La génération et les tests peuvent entraîner des frais. Protégez le fichier exporté comme les documents concernés.",
@@ -1333,7 +1333,7 @@ export const fr: Task[] = [
     caption:
       "Le dernier pourcentage est comparé à la mesure précédente, avec un écart en points.",
     result:
-      "Le score divise les réponses correctes par le total des questions. Les abstentions justifiées comptent comme réussites. Les erreurs techniques restent au dénominateur. Le modèle évalue le fond et signale séparément les écarts de forme. Vérifiez ses décisions.",
+      "Le score divise les réponses correctes par le total des questions. Les abstentions justifiées comptent comme réussites. Les erreurs techniques restent au dénominateur. Seule la forme demandée dans la question fait l’objet d’un avis séparé. Pour comprendre un échec, vérifiez la précision de la question, puis la publication d’origine, les passages cités et enfin le calcul ou la conclusion.",
     fix: "Un changement de documents ou de droits peut masquer le jeu ou bloquer la relance. Créez alors un nouveau jeu de référence. Supprimer le jeu supprime aussi ses mesures.",
   },
   {
@@ -4152,9 +4152,9 @@ export const en: Task[] = [
     role: "owner_or_operator",
     title: "Prepare a reference set",
     first:
-      "In RAG evaluation, choose New set. Enter a title and set Question count (1 to 500). Choose a language. The total is split across four types. Adjust the counts as needed. Simple direct questions ask for an explicit fact. Complex multi-source questions combine two publications. Reasoning questions require an inference from one document. Questions without an answer lack sufficient evidence.",
+      "In RAG evaluation, choose New set. Enter a title and set Question count (1 to 500). Choose a language. The total is split across four types. Adjust the counts as needed. Simple direct questions ask for an explicit fact. A complex multi-source question poses one problem, such as “If the truck leaves at 8 am, will it arrive before the dock closes?” You need both the travel time and the closing time. Reasoning questions require an inference from one document. Questions without an answer lack sufficient evidence.",
     second:
-      "Select Generate set. Once complete, choose View questions. Check the content, format, excerpts and whether unanswered questions really lack evidence across the corpus. Use Export JSON to save or edit expectations before choosing Import JSON.",
+      "Select Generate set. Once complete, choose View questions. Check the facts and excerpts. For a multi-source question, consider each excerpt in isolation. Both must be necessary. For an abstention, check that the entire corpus lacks the answer. Use Export JSON to save or edit expectations before choosing Import JSON.",
     caption: "The counter shows 200 / 200 with 50 questions of each type.",
     result:
       "Your private set covers all publications you can read in Global. Generation and tests may incur charges. Protect the exported file like the original documents.",
@@ -4171,7 +4171,7 @@ export const en: Task[] = [
     caption:
       "The latest percentage is compared with the previous run in percentage points.",
     result:
-      "The score divides correct answers by the total question count. Correct abstentions count as successes. Technical errors remain in the denominator. The model assesses content and flags formatting differences separately. Check its decisions.",
+      "The score divides correct answers by the total question count. Correct abstentions count as successes. Technical errors remain in the denominator. Only formatting requested in the question receives a separate assessment. To understand a failure, check the question for ambiguity, then check the original publication, cited passages and any calculation or conclusion.",
     fix: "Changes to publications or permissions can hide the set or prevent a replay. Create a fresh baseline in that case. Deleting the set also deletes its runs.",
   },
   {
