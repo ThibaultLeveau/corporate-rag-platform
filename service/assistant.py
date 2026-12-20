@@ -20,6 +20,7 @@ from service import (
     research_plan,
     research_store,
     retrieval,
+    synthesis,
 )
 from service import schemas as s
 from service.blocks import Cell, Section
@@ -355,6 +356,8 @@ def compose(
     """Produce a grounded answer. The caller must authorize every model call."""
     if not passages:
         return ABSTAIN[lang], []
+    joint = not matches and synthesis.applicable(question, previous)
+    documents: dict[UUID, int] = {}
     parts = retrieval.probes(question)
     prompt = json.dumps(
         {
@@ -369,6 +372,16 @@ def compose(
             "passages": [
                 {
                     "source": i,
+                    **(
+                        {
+                            "document": documents.setdefault(
+                                p.document_id, len(documents) + 1
+                            ),
+                            "section": p.section,
+                        }
+                        if joint
+                        else {}
+                    ),
                     "text": p.body,
                     **(
                         {
@@ -415,10 +428,14 @@ def compose(
         },
         ensure_ascii=False,
     )
+    language_name = "French" if lang == "fr" else "English"
+    if joint:
+        return synthesis.resolve(prompt, question, passages, lang, complete) or (
+            ABSTAIN[lang],
+            [],
+        )
     instructions = (
-        INSTRUCTIONS.format(language="French" if lang == "fr" else "English")
-        + "\n"
-        + calculations.INSTRUCTIONS
+        INSTRUCTIONS.format(language=language_name) + "\n" + calculations.INSTRUCTIONS
     )
     for attempt in range(2):
         raw = parse_response(complete(instructions, prompt))

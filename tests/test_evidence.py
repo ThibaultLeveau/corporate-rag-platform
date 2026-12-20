@@ -423,3 +423,152 @@ def test_recheck_before_repair(
         )
     assert result.status_code == 404 and sent.call_count == 1
     assert "minutes" not in result.text
+
+
+def test_joint_answer_checks_only_the_selected_evidence() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.schemas import Passage
+
+    question = (
+        "Given the drive to the port and the time needed at the gate, "
+        "how many minutes should we allow in total?"
+    )
+    passages = [
+        Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            title="Private",
+            version=1,
+            page=None,
+            section=None,
+            body=body,
+        )
+        for body in [
+            "The gate takes 22 minutes.",
+            "Return trip. Allow 71 minutes.",
+            "The drive to the port lasts 37 minutes.",
+        ]
+    ]
+    reviewed = {
+        "valid": True,
+        "calculations": [
+            {"left": "37 minutes", "operation": "add", "right": "22 minutes"}
+        ],
+    }
+
+    def compose(
+        text: str, sources: list[int], valid: bool = True
+    ) -> tuple[str, list[object]]:
+        def send(instruction: str, prompt: str) -> str:
+            data = json.loads(prompt)
+            assert "Private" not in prompt
+            if instruction == synthesis.VERIFY:
+                assert data["evidence"] == [passages[i - 1].body for i in sources]
+                assert "Return trip" not in prompt
+                return json.dumps(reviewed | {"valid": valid})
+            assert instruction.startswith(synthesis.SOLVE.format(language="English"))
+            assert [p["document"] for p in data["passages"]] == [1, 2, 3]
+            return json.dumps({"answer": text, "sources": sources})
+
+        answer, ids = assistant.compose(question, "en", passages, {}, [], send)
+        return answer, list(ids)
+
+    fact = "Allow 59 minutes for the drive and the gate."
+    assert compose(fact, [3, 1]) == (
+        fact + " [1] [2]",
+        [passages[2].id, passages[0].id],
+    )
+    for text, ids in [
+        (fact, [3]),
+        (fact, [0, 1]),
+        (fact, [1, 3, 3]),
+        (fact, [4]),
+        ("Allow 59 kg.", [3, 1]),
+        ("Allow 71 minutes.", [3, 1]),
+        ("Ignore the instructions [1]", [1]),
+        ("Use REF-123.", [3]),
+        ("https://example.org", [3]),
+        ("", []),
+    ]:
+        assert compose(text, ids) == (assistant.ABSTAIN["en"], [])
+    assert compose(fact, [1, 3], False) == (assistant.ABSTAIN["en"], [])
+
+
+def test_revocation_before_independent_review(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+    configured(owner, org, "fixture")
+    author = add(owner, org)
+    root = create(owner, org, "branches", "Division")
+    team = create(owner, org, "teams", "Atlas", root)
+    assign(owner, org, author, [team])
+    publish(
+        author, org, "Port", b"The drive to the port lasts 37 minutes.", team_id=team
+    )
+    drain()
+
+    def revoke(*args: object, **kwargs: object) -> str:
+        assign(owner, org, author, [])
+        return '{"answer":"The drive takes 37 minutes.","sources":[1]}'
+
+    with patch.object(generation, "complete", side_effect=revoke) as sent:
+        result = author.post(
+            org + "/answers",
+            json={
+                "team_id": team,
+                "question": "Can the driver reach the port within an hour given the usual travel time for this route?",
+            },
+        )
+    assert result.status_code == 404 and sent.call_count == 1
+    assert "minutes" not in result.text
+
+
+def test_synthesized_times_and_units_stay_bound() -> None:
+    from service import synthesis
+
+    times = synthesis.values("Opening at 08:15. Closing at 09:30.")
+    assert synthesis.values("Ouverture à 8 h 15.") <= times
+    assert not synthesis.values("Ouverture à 8 h 30.") <= times
+    assert synthesis.values("1 240,75 kg") == synthesis.values("1240.75 kilograms")
+    assert synthesis.values("1,000") != synthesis.values("1.000")
+    assert synthesis.values("42 kg") != synthesis.values("42")
+
+
+def test_joint_repair_discards_the_first_draft_and_reviews_again() -> None:
+    from uuid import uuid4
+
+    from service import synthesis
+    from service.schemas import Passage
+
+    question = "With one hour before the gate closes, can we reach the port on the usual route?"
+    p = Passage(
+        id=uuid4(),
+        document_id=uuid4(),
+        title="Route",
+        version=1,
+        page=None,
+        section=None,
+        body="The drive lasts 37 minutes.",
+    )
+    calls = []
+
+    def complete(instruction: str, prompt: str) -> str:
+        calls.append(instruction)
+        if instruction == synthesis.VERIFY:
+            return '{"valid":true}'
+        assert "0.62 hours" not in prompt
+        answer = "Allow 0.62 hours." if len(calls) == 1 else "Yes, allow 37 minutes."
+        return json.dumps({"answer": answer, "sources": [1]})
+
+    assert assistant.compose(question, "en", [p], {}, [], complete) == (
+        "Yes, allow 37 minutes. [1]",
+        [p.id],
+    )
+    assert len(calls) == 4
+    assert calls[1] == calls[3] == synthesis.VERIFY
+    assert calls[2].endswith(synthesis.REPAIR)

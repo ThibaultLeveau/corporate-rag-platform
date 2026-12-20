@@ -1,6 +1,7 @@
 """Small, server-computed deductions from cited quantities. No expression evaluator."""
 
 import re
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
@@ -64,76 +65,82 @@ def clock(raw: str, facts: list[str]) -> tuple[int, int] | None:
     return None
 
 
+@dataclass(frozen=True)
+class Result:
+    value: str
+    equation: str
+
+
 def time_result(
     request: Calculation, facts: list[str], claims: list[tuple[str, int]], lang: str
-) -> str:
+) -> Result | None:
     left = clock(request.left, facts)
     if not left or request.operation not in ("add", "subtract"):
-        return ""
+        return None
     start, i = left
     sign = "+" if request.operation == "add" else "−"
     if right := clock(request.right, facts):
         before, j = right
         if request.operation != "subtract" or before > start:
-            return ""
+            return None
         delta = start - before
         result = f"{delta} minute" + ("s" if delta != 1 else "")
     else:
         duration = operand(request.right, facts)
         if not duration:
-            return ""
+            return None
         count, unit, _, j = duration
         if unit not in ("minutes", "hours") or count < 0 or int(count) != count:
-            return ""
+            return None
         minutes = int(count) * (60 if unit == "hours" else 1)
         end = start + minutes if sign == "+" else start - minutes
         # The date and time zone of a midnight rollover are not established.
         if not 0 <= end < 24 * 60:
-            return ""
+            return None
         hours, minute = divmod(end, 60)
         result = f"{hours} h {minute:02}" if lang == "fr" else f"{hours:02}:{minute:02}"
     sources = sorted({claims[k][1] for k in (i, j) if k < len(claims)})
     if not sources:
-        return ""
+        return None
     markers = " ".join(f"[{n}]" for n in sources)
-    return f"{request.left} {sign} {request.right} = {result} {markers}"
+    return Result(result, f"{request.left} {sign} {request.right} = {result} {markers}")
 
 
-def render(
+def compute(
     calculation: Calculation | None,
     claims: list[tuple[str, int]],
     question: str,
     lang: str,
-) -> str:
+) -> Result | None:
     if calculation is None:
-        return ""
+        return None
     facts = [claim for claim, _ in claims] + [question]
     if CLOCK.fullmatch(calculation.left):
         return time_result(calculation, facts, claims, lang)
     left = operand(calculation.left, facts)
     right = operand(calculation.right, facts)
     if not left or not right:
-        return ""
+        return None
     x, u, suffix, i = left
     y, v, other, j = right
     citations = sorted({claims[k][1] for k in (i, j) if k < len(claims)})
     if not citations or (x == y and u == v and i == j):
-        return ""
+        return None
     op = calculation.operation
     if op in ("add", "subtract", "percent") and u != v:
-        return ""
+        return None
     if op == "add":
         sign, value = "+", x + y
     elif op == "subtract":
         sign, value = "−", x - y
     elif op == "multiply":
         if (u and v) or "percent" in (u, v):
-            return ""
+            return None
         sign, value = "×", x * y
         suffix = suffix or other
     else:
         if not y or v and u != v:
-            return ""
+            return None
         sign, value = "÷", x / y
         if u == v:
             suffix = ""
@@ -146,4 +153,17 @@ def render(
         number = number.replace(".", ",")
     scale = " × 100" if op == "percent" else ""
     markers = " ".join(f"[{n}]" for n in citations)
-    return f"{calculation.left} {sign} {calculation.right}{scale} {relation} {number}{suffix} {markers}"
+    return Result(
+        number + suffix,
+        f"{calculation.left} {sign} {calculation.right}{scale} {relation} {number}{suffix} {markers}",
+    )
+
+
+def render(
+    calculation: Calculation | None,
+    claims: list[tuple[str, int]],
+    question: str,
+    lang: str,
+) -> str:
+    result = compute(calculation, claims, question, lang)
+    return result.equation if result else ""
