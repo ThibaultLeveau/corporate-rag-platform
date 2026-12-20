@@ -36,6 +36,12 @@ Boucle d’Ouest rents, collects and washes reusable tableware for schools, rest
 5. Append `--apply` to commit. The organization becomes **Boucle d’Ouest · Démo**. Its owner receives membership and publishing grants for all eleven teams and publishing grants on all four branches. Identity, sign-in, role, language and provider configuration stay intact. The importer creates no employee accounts or invitations.
 6. Wait for 94 published versions. In **Documents**, filter by `boucle-2026` or a topic such as `keravel`. Repeat with just `--apply` to verify replay, restore a missing file or retry a recoverable failure.
 
+### Éditions / Editions
+
+Les nouveaux imports utilisent les valeurs rapprochées des registres pour les panneaux de COM-04, les taux de QUA-07 et les collectes de TRN-01. Pour rejouer une évaluation liée aux empreintes initiales, ajoutez `--original` à chaque commande, simulation comprise, sur une organisation dédiée. Une nouvelle version peut masquer les mesures liées à l’ancienne. Gardez le catalogue de référence intact.
+
+New imports use the register totals for signs in COM-04, rates in QUA-07 and pickups in TRN-01. To replay an evaluation tied to the initial digests, add `--original` to each command, including the preview, in a dedicated organization. A new version may hide runs tied to the previous one. Keep the reference catalog intact.
+
 ### Commandes / Commands
 
 ```sh

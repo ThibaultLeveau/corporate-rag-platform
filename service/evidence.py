@@ -5,6 +5,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import pairwise
 
+from service.blocks import Cell
+
 # Read IDs as complete tokens. Never accept a 5 sliced out of 15, or use
 # an unrelated number elsewhere on the page to validate an amount.
 TOKENS = re.compile(
@@ -39,6 +41,8 @@ UNITS = {
         "kilomètres",
     ),
     "m": ("m", "metre", "metres", "meter", "meters", "mètre", "mètres"),
+    "m²": ("m²", "square metres", "square meters", "mètre carré", "mètres carrés"),
+    "m³": ("m³", "cubic metres", "cubic meters", "mètre cube", "mètres cubes"),
     "cm": (
         "cm",
         "centimetre",
@@ -80,6 +84,12 @@ UNITS = {
     "jpy": ("jpy",),
     "cny": ("cny",),
     "percent": ("%", "percent", "per cent", "pour cent"),
+    "percentage_points": (
+        "percentage point",
+        "percentage points",
+        "point de pourcentage",
+        "points de pourcentage",
+    ),
 }
 ALIASES = {alias: unit for unit, names in UNITS.items() for alias in names}
 CURRENCY_BEFORE = re.compile(
@@ -151,6 +161,7 @@ def identifiers(text: str) -> set[str]:
         match[0].casefold()
         for match in TOKENS.finditer(text)
         if match["label"] is not None
+        and match[0].casefold() not in ALIASES
         and (symbol(match[0]) or any(char.isdigit() for char in match[0]))
     }
 
@@ -237,6 +248,7 @@ def supported(
     *,
     references: tuple[str, ...] = (),
     question: str = "",
+    cell: Cell | None = None,
 ) -> bool:
     if not quote or quote not in body:
         return False
@@ -252,6 +264,29 @@ def supported(
         return True
     evidence = list(amounts(body))
     quotes = list(re.finditer(re.escape(quote), body))
+    # A parsed cell has a trusted row/value boundary. The flattened text
+    # also includes numeric table and row coordinates before the newline.
+    # Only numbers in the value may be attributed to this row.
+    if cell and required and body.endswith("\n" + cell.value):
+        row = identifiers(cell.label or "") | identifiers(cell.heading or "")
+        # A document code in the server-resolved heading can qualify a row
+        # but cannot replace a different row identifier in the same family.
+        header = identifiers(body.removesuffix(cell.value)) & set(references)
+        if labels <= row | header and not ambiguous(row | header):
+            boundary = len(body) - len(cell.value)
+            return any(
+                all(
+                    any(
+                        item.start >= max(boundary, match.start())
+                        and item.end <= match.end()
+                        and (item.value, item.unit) == (amount.value, amount.unit)
+                        for item in evidence
+                    )
+                    for amount in required
+                )
+                for match in quotes
+            )
+        return False
     heading: set[str] = set()
     for start, end in entries(body):
         entry = body[start:end].strip()
@@ -291,3 +326,23 @@ def supported(
             ):
                 return True
     return False
+
+
+def cell_fact(cell: Cell, fact: str, body: str) -> str:
+    """Identify a verbatim cell value without treating coordinates as quantities."""
+    if (
+        not cell.value
+        or fact != cell.value.strip()
+        or not body.endswith("\n" + cell.value)
+    ):
+        return fact
+    labels = [
+        v
+        for v in (cell.label, cell.heading)
+        if v and v in body.removesuffix(cell.value)
+    ]
+    if not labels or any(
+        re.search(r"[\[\]<>\r\n\x00]|https?://", v, re.IGNORECASE) for v in labels
+    ):
+        return fact
+    return " · ".join([*labels, fact])

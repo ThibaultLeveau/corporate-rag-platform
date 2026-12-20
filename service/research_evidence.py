@@ -4,8 +4,9 @@ import re
 from dataclasses import dataclass
 from uuid import UUID
 
-from service import assistant, evidence
+from service import assistant, calculations, evidence
 from service import schemas as s
+from service.blocks import Cell
 from service.research_plan import Checkpoint, Finding, Review
 
 
@@ -14,6 +15,7 @@ class Extract:
     source: s.ResearchSource
     body: str
     matches: tuple[str, ...] = ()
+    cell: Cell | None = None
 
 
 def provenance(source: s.ResearchSource, numbers: dict[UUID, int]) -> dict[str, object]:
@@ -61,6 +63,8 @@ def excerpt(body: str, query: str, size: int) -> str:
 def resolve(
     action: int, question: str, extracts: list[Extract], response: assistant.Response
 ) -> list[Finding]:
+    if response.support == "insufficient":
+        return []
     findings = []
     for claim in response.claims[:4]:
         if not 1 <= claim.source <= len(extracts):
@@ -74,6 +78,7 @@ def resolve(
             quote,
             passage.body,
             references=passage.matches,
+            cell=passage.cell,
             question=question,
         ):
             continue
@@ -130,6 +135,8 @@ def review_input(state: Checkpoint, question: str) -> dict[str, object]:
 
 def apply_review(state: Checkpoint, review: Review) -> None:
     journal = state.journal
+    state.decision = None
+    state.calculation = review.calculation
     valid = set(review.supported)
     for i, f in enumerate(state.findings, 1):
         f.verified = i in valid
@@ -180,11 +187,34 @@ def apply_review(state: Checkpoint, review: Review) -> None:
             state.pending[follow.action] = follow.query
 
 
+def joint_decision(state: Checkpoint, proposal: str | None) -> bool:
+    # Only a checked conclusion based on a complete internal investigation
+    # can be added. Facts and citation numbers remain server-resolved.
+    return bool(
+        proposal
+        and proposal.strip()
+        and not re.search(r"[\d\[\]<>\x00\r\n]|https?://", proposal, re.IGNORECASE)
+        and not evidence.identifiers(proposal)
+        and state.reviewed
+        and not state.pending
+        and not state.journal.conflicts
+        and not state.journal.issues
+        and not state.journal.assumption
+        and len(state.findings) >= 2
+        and all(f.verified and not f.source.public for f in state.findings)
+        and all(
+            a.covered
+            for a in state.journal.actions
+            if a.mission.priority == "essential"
+        )
+    )
+
+
 def safe_note(value: str) -> str:
     return re.sub(r"[\[\]\0]", "", value)[:500]
 
 
-def render(state: Checkpoint) -> tuple[str, list[s.ResearchSource]]:
+def render(state: Checkpoint, question: str = "") -> tuple[str, list[s.ResearchSource]]:
     journal = state.journal
     fr = state.lang == "fr"
     if journal.clarification:
@@ -221,6 +251,22 @@ def render(state: Checkpoint) -> tuple[str, list[s.ResearchSource]]:
             lines.append(prefix + f.text + " " + marker)
     if not sources:
         lines.append(assistant.ABSTAIN[state.lang])
+    elif not journal.conflicts and state.reviewed and not state.pending:
+        result = calculations.render(
+            state.calculation,
+            [
+                (f.text, sources.index(f.source) + 1)
+                for f in state.findings
+                if f.verified and f.source in sources and not f.source.public
+            ],
+            question,
+            state.lang,
+        )
+        if result:
+            lines.append(result)
+        if state.decision and joint_decision(state, state.decision):
+            markers = " ".join(f"[{n}]" for n in range(1, len(sources) + 1))
+            lines.append(f"{state.decision.strip()} {markers}")
     if journal.conflicts:
         for conflict in journal.conflicts:
             x, y = conflict.left, conflict.right

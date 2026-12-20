@@ -4,6 +4,7 @@ import json
 import re
 import unicodedata
 from collections.abc import Callable
+from itertools import zip_longest
 from uuid import UUID
 
 from sqlalchemy import text
@@ -167,6 +168,7 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
         -- It contributes to neither lexical nor vector ranking on its own.
         CASE WHEN :pattern='' OR concat_ws(' ',d.title,p.section,p.body) ~* :pattern
              THEN p.words||d.title_words END AS words,
+        CASE WHEN :long_question='yes' THEN to_tsvector('simple',search_fold(p.body)) END AS content_words,
         p.identifiers||d.title_ids AS identifiers,CASE WHEN :hybrid THEN p.embedding END AS embedding,
 """
         + (STRUCTURED_FIELDS if structured else "")
@@ -180,9 +182,18 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
 exact_matches AS (
  SELECT id, count(*) AS hits FROM eligible,q,
    LATERAL unnest(q.ids) AS term WHERE term=ANY(identifiers) GROUP BY id
+), occurrences AS (
+ -- Count each matching word once per eligible passage. An uncommon
+ -- subject identifies a row better than repeated words from the heading.
+ SELECT id,token,count(*) OVER (PARTITION BY token) AS frequency
+ FROM eligible,q,LATERAL unnest(tsvector_to_array(content_words)) AS token
+ WHERE :long_question='yes' AND words @@ query AND token=ANY(tsvector_to_array(question_words))
+), overlap AS (
+ SELECT id,sum(1.0/ln(1+frequency)) AS rarity FROM occurrences GROUP BY id
 ), lexical AS (
- SELECT id,row_number() OVER (ORDER BY ts_rank_cd(words,query) DESC,id) AS position
- FROM eligible,q WHERE words @@ query ORDER BY position LIMIT 30
+ SELECT id,row_number() OVER (ORDER BY rarity DESC NULLS LAST,
+        ts_rank_cd(coalesce(content_words,words),query) DESC,id) AS position
+ FROM eligible LEFT JOIN overlap USING(id),q WHERE words @@ query ORDER BY position LIMIT 30
 """
         + (STRUCTURED_MATCHES if structured else "")
         + """), vectors AS (
@@ -225,8 +236,11 @@ exact_matches AS (
  FROM representatives ORDER BY position LIMIT 30
 ), ranked AS (
  SELECT id,sum(score) AS score FROM (
-   SELECT id,1.0/(60+position) AS score FROM lexical
-   UNION ALL SELECT id,1.0/(60+position) FROM semantic
+   SELECT id,1.0/((CASE WHEN :long_question='yes' THEN 20 ELSE 60 END)+position) AS score FROM lexical
+   -- Long questions often repeat vocabulary from headings shared across
+   -- a manual. Reward the top semantic matches without outranking exact IDs.
+   UNION ALL SELECT id,CASE WHEN :long_question='yes' THEN 1.5/(20+position)
+                            ELSE 1.0/(60+position) END FROM semantic
 """
         + (STRUCTURED_VOTES if structured else "")
         + """   UNION ALL SELECT id,1.0/(60+position) FROM vocabulary
@@ -260,8 +274,8 @@ RANKING = {
         + ACTIVE_FROM
         + " JOIN ranked r ON r.id=p.id WHERE "
         + (TREE_VISIBLE if subtree else VISIBLE)
-        + " ORDER BY r.score DESC,p.id LIMIT 8"
-    )
+        + " ORDER BY r.score DESC,p.id LIMIT :hit_limit"
+    ).bindparams(hit_limit=8)
     for subtree in (False, True)
     for structured in (False, True)
 }
@@ -332,6 +346,7 @@ def query_terms(question: str) -> dict[str, str]:
     )
     return {
         "question": question,
+        "long_question": "yes" if len(tokens) >= 5 else "no",
         "compact": short_code(question),
         "pattern": short_pattern(question),
         "terms": " | ".join(tokens),
@@ -346,6 +361,72 @@ def needs_structure(terms: str) -> bool:
     return bool(terms) and not (terms.isascii() and terms.isalnum())
 
 
+# Split only coordinated questions, never a simple list of names. Keep the
+# full request for generation and for resolving the requested identifiers.
+COORDINATION = re.compile(
+    r"(?:(?<=,)\s+(?:et|puis|and|then),?\s+(?=[^,?!]{0,32}\b(?:quel(?:le)?s?|combien|what|how)\b)"
+    r"|\s+(?:et|puis|ainsi que|mais|and|then),?\s+"
+    r"(?=(?:(?:dans|selon|pour|en|sur|à|au|de|avec|sous|for|in|by|at|from|under)\b.{0,70}?\b)?"
+    r"(?:quel(?:le)?s?|quand|comment|combien|où|qui|que|qu[’']|pourquoi|"
+    r"faut-il|dois-je|peut-on|what|which|how|where|why|when|who|should|can)\b))",
+    re.IGNORECASE,
+)
+
+
+def probes(question: str) -> list[str]:
+    clauses = COORDINATION.split(question, maxsplit=1)
+    if len(clauses) == 2 and all(len(c.strip()) >= 25 for c in clauses):
+        return clauses
+    return [question]
+
+
+# An implicit decision may name the actual event in one clause and its
+# constraint in another. Keep the full query first and use both clauses
+# only for additional evidence, never for relaxing a requested identifier.
+BOUNDARY = re.compile(
+    r"(?<=[.,?!;])\s+|\s+(?=(?:et|mais|si|alors|tout en|and|but|when|while|if|given|"
+    r"avec|sachant|compte tenu|puisque|pour que|avant|après|sous réserve|before|after|"
+    r"including|without|selon|sans)\b)",
+    re.IGNORECASE,
+)
+
+
+def context_probes(question: str) -> list[str]:
+    if len(question) < 110:
+        return []
+
+    def useful(part: str) -> bool:
+        if len(part) >= 34:
+            return True
+        if len(part) < 20:
+            return False
+        # A short location or closing condition can identify an independent
+        # subject. A conjunction or a single repeated name cannot.
+        terms = query_terms(part)["terms"].split(" | ")
+        return sum(len(term) >= 4 for term in terms) >= 2
+
+    boundaries = [
+        match
+        for match in BOUNDARY.finditer(question)
+        if useful(question[: match.start()]) and useful(question[match.end() :])
+    ]
+    if not boundaries:
+        return []
+    split = min(boundaries, key=lambda match: abs(2 * match.start() - len(question)))
+    return [question[: split.start()], question[split.end() :]]
+
+
+def interleave(groups: list[list[Passage]], limit: int = 8) -> list[Passage]:
+    unique: dict[UUID, Passage] = {}
+    for row in zip_longest(*groups):
+        for hit in row:
+            if hit is not None:
+                unique.setdefault(hit.id, hit)
+                if len(unique) == limit:
+                    return list(unique.values())
+    return list(unique.values())
+
+
 def interactive(
     db: Session,
     rights: Visibility,
@@ -353,6 +434,8 @@ def interactive(
     query: Search,
     *,
     before_read: Callable[[], None] | None = None,
+    alternate: str | None = None,
+    for_answer: bool = False,
 ) -> list[Passage]:
     def authorize() -> None:
         if before_read:
@@ -362,7 +445,9 @@ def interactive(
             raise Problem()
         current.filter(db, query)
 
-    return search(db, rights, query, guard=authorize)
+    return search(
+        db, rights, query, guard=authorize, alternate=alternate, for_answer=for_answer
+    )
 
 
 def search(
@@ -372,6 +457,8 @@ def search(
     *,
     hybrid: bool = True,
     guard: Callable[[], None] | None = None,
+    alternate: str | None = None,
+    for_answer: bool = False,
 ) -> list[Passage]:
     params = rights.filter(db, query)
     status = db.execute(SEARCH_SPACE, params).mappings().one_or_none()
@@ -397,29 +484,132 @@ def search(
             lane="worker" if isinstance(query, SearchCheck) else "interactive",
         )
 
-    vectors = (
-        windows.encode([windows.split(model, query.question)], encode)[0]
-        if hybrid
+    questions = (
+        list(dict.fromkeys([query.question, alternate]))
+        if alternate
+        else probes(query.question)
+    )
+    supplemental = (
+        context_probes(query.question)
+        if for_answer
+        and not alternate
+        and len(questions) == 1
+        # Multiple named references may compete for the same top slots.
+        # Add focused lookups but still bind *all* codes in answer_sources.
+        and len(requested_references(db, query.question)) != 1
         else []
+    )
+    questions.extend(supplemental)
+    groups = (
+        windows.encode([windows.split(model, q) for q in questions], encode)
+        if hybrid
+        else [[] for _ in questions]
     )
     if guard is not None:
         guard()
         if embeddings.configured(db, rights.org) != model:
             raise Problem("reindex_required", 409)
-    terms = query_terms(query.question)
-    params.update(
-        vectors=json.dumps(vectors),
-        profile=model.fingerprint(),
-        hybrid=hybrid,
-        **terms,
-    )
     subtree = query.folder_id is not None
     if subtree:
         params.update(
             folder=query.folder_id, include_subfolders=query.include_subfolders
         )
-    rows = db.execute(RANKING[subtree, needs_structure(terms["terms"])], params)
-    return [Passage.model_validate(row) for row in rows.mappings()]
+    results = []
+    for question, vectors in zip(questions, groups, strict=True):
+        terms = query_terms(question)
+        params.update(
+            vectors=json.dumps(vectors),
+            profile=model.fingerprint(),
+            hybrid=hybrid,
+            hit_limit=16 if for_answer and terms["long_question"] == "yes" else 8,
+            **terms,
+        )
+        rows = db.execute(RANKING[subtree, needs_structure(terms["terms"])], params)
+        hits = [Passage.model_validate(row) for row in rows.mappings()]
+        if for_answer and len(questions) > 1 and not supplemental:
+            # One request may name a ticket and ask a separate policy question.
+            # Bind each explicit identifier within its own lookup. A hit from
+            # the other clause cannot make a missing reference valid.
+            references = requested_references(db, question)
+            if references:
+                matched = reference_matches(db, rights, query, hits, references)
+                if not matched:
+                    return []
+                hits = [p for p in hits if p.id in matched]
+        results.append(hits)
+    if supplemental:
+        return list(
+            {p.id: p for p in [*results[0], *interleave(results[1:], 16)]}.values()
+        )
+    return interleave(results, 16 * len(questions) if for_answer else 8)
+
+
+def neighbors(
+    db: Session, rights: Visibility, scope: Search, hits: list[Passage], limit: int
+) -> list[Passage]:
+    """Recover a missing caption, adjacent paragraph or cells of the same row.
+
+    Every neighbor keeps its own citation. Never concatenate evidence across
+    entries or expand from a document that left the authorized selection.
+    """
+    if not hits or query_terms(scope.question)["long_question"] != "yes":
+        return hits
+    # Give each subject a chance to recover the surrounding text. Otherwise
+    # several high-scoring cells from one row crowd out the second document.
+    structured = [
+        p for p in hits[:16] if p.location and p.location.kind in ("section", "cell")
+    ]
+    first: dict[UUID, Passage] = {}
+    for passage in structured:
+        first.setdefault(passage.document_id, passage)
+    seeds = interleave([list(first.values()), structured])
+    if not seeds:
+        return hits
+    rows = db.execute(
+        text(
+            """WITH seeds AS MATERIALIZED (
+            SELECT p.document_id,p.version,p.position,p.section,p.location,p.attachment_id,
+                   array_position(CAST(:seeds AS uuid[]),p.id) AS priority"""
+            + ACTIVE
+            + """ AND p.id=ANY(CAST(:seeds AS uuid[]))
+        ), nearby AS (
+            SELECT p.id,min(s.priority+abs(p.position-s.position)) AS distance"""
+            + ACTIVE_FROM
+            + """ JOIN seeds s ON (p.document_id,p.version)=(s.document_id,s.version)
+                AND p.position BETWEEN s.position-5 AND s.position+5
+                AND p.attachment_id IS NOT DISTINCT FROM s.attachment_id
+                AND p.location->'mail' IS NOT DISTINCT FROM s.location->'mail'
+            WHERE """
+            + VISIBLE
+            + """
+            AND NOT (p.id=ANY(CAST(:hits AS uuid[]))) AND (
+                (s.location->>'kind'='section' AND p.location->>'kind'='section'
+                    AND (abs(p.position-s.position)<=1 OR (
+                        abs(p.position-s.position)<=3 AND (
+                            p.location->>'role'='heading' OR p.section=s.section))))
+                OR (s.location->>'kind'='cell' AND p.location->>'kind'='cell'
+                    AND p.section IS NOT DISTINCT FROM s.section
+                    AND p.location->>'label'=s.location->>'label'
+                    AND p.location->>'table' IS NOT DISTINCT FROM s.location->>'table'
+                    AND p.location->>'sheet' IS NOT DISTINCT FROM s.location->>'sheet'
+                    AND substring(p.location->>'address' FROM '[0-9]+$') =
+                        substring(s.location->>'address' FROM '[0-9]+$')))
+            GROUP BY p.id
+        ) SELECT """
+            + PASSAGE
+            + ACTIVE_FROM
+            + " JOIN nearby n ON n.id=p.id WHERE "
+            + VISIBLE
+            + " ORDER BY n.distance,p.id LIMIT :limit"
+        ),
+        {
+            **rights.filter(db, scope),
+            "seeds": [p.id for p in seeds],
+            "hits": [p.id for p in hits],
+            "limit": limit,
+        },
+    )
+    return hits + [Passage.model_validate(row) for row in rows.mappings()]
 
 
 def requested_references(db: Session, question: str) -> list[str]:
@@ -472,6 +662,44 @@ def reference_matches(
     if set(references) != {code for codes in found.values() for code in codes}:
         return {}
     return found
+
+
+def focus(hits: list[Passage]) -> list[Passage]:
+    """Keep broad coverage without repeatedly quoting peripheral publications."""
+    primary = {p.document_id for p in hits[:4]}
+    selected = hits[:20]
+    seen = {p.document_id for p in selected}
+    for passage in hits[20:]:
+        if passage.document_id in primary or passage.document_id not in seen:
+            selected.append(passage)
+            seen.add(passage.document_id)
+    return selected
+
+
+def answer_sources(
+    db: Session, rights: Visibility, query: Search, hits: list[Passage]
+) -> tuple[list[Passage], list[str], dict[UUID, list[str]]]:
+    # Keep a bounded context even when a compound request retrieves two
+    # sets of long passages. Never truncate a quote or lose its identity.
+    passages = []
+    remaining = 27200
+    references = requested_references(db, query.question)
+    if not references:
+        hits = focus(hits)
+    for hit in neighbors(db, rights, query, hits, 8):
+        if len(hit.body) <= remaining:
+            passages.append(hit)
+            remaining -= len(hit.body)
+    matches = reference_matches(db, rights, query, passages, references)
+    if references:
+        if not matches:
+            return [], references, {}
+        clauses = probes(query.question)
+        # Keep independent policy evidence only when a distinct part of
+        # the request can actually be answered without a named reference.
+        if len(clauses) == 1 or all(requested_references(db, c) for c in clauses):
+            passages = [p for p in passages if p.id in matches]
+    return passages, references, matches
 
 
 type Dependency = tuple[UUID, int]

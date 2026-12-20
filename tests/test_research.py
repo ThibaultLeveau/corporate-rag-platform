@@ -238,6 +238,7 @@ def test_comparison_provenance(operator: TestClient) -> None:
 
     def require_provenance(*args: Any, **kwargs: Any) -> str:
         if args[2] == research_plan.EXTRACT:
+            assert json.loads(args[3])["request"] == "Compare P1 and P2"
             extracts.append(args[3])
         if args[2] == research_plan.CHECK:
             reviews.append(args[3])
@@ -345,6 +346,7 @@ def test_public_evidence_and_untrusted_claims(
             )
         if args[2] == research_plan.EXTRACT:
             if prompt["question"] == target:
+                assert "request" not in prompt
                 assert "ACME" not in args[3] and "P1" not in args[3]
                 assert "internal" not in prompt["passages"][0]
                 return json.dumps(
@@ -559,3 +561,41 @@ def test_foreign_scope_before_route_and_revoked_session(operator: TestClient) ->
     with patch.object(generation, "complete") as sent:
         assert research.process()
         sent.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("approved", "proposal", "expected"),
+    [
+        (True, "Priority one gets the faster response.", True),
+        (False, "Priority two gets the faster response.", False),
+        (True, "Both take 999 minutes.", False),
+        (True, "See [9] for details.", False),
+    ],
+)
+def test_joint_decision_requires_review_and_both_sources(
+    operator: TestClient, approved: bool, proposal: str, expected: bool
+) -> None:
+    owner, org = setup(operator)
+    publish(owner, org, "Critical incidents", b"Support P1 : 15 minutes.")
+    publish(owner, org, "Major incidents", b"Support P2 : 30 minutes.")
+    drain()
+    original = generation.complete
+
+    def reply(*args: Any, **kwargs: Any) -> str:
+        instruction = args[2]
+        if instruction == research_plan.VERIFY_DECISION:
+            data = json.loads(args[3])
+            assert data["decision"] == proposal and len(data["findings"]) == 2
+            return json.dumps({"valid": approved})
+        output = original(*args, **kwargs)
+        if instruction == research_plan.CHECK:
+            return json.dumps(json.loads(output) | {"decision": proposal})
+        return output
+
+    with patch.object(generation, "complete", side_effect=reply):
+        result = run(owner, start(owner, org, "Compare P1 and P2"))
+    turn = result["result"]["turns"][0]
+    assert len(turn["citations"]) == 2
+    assert (proposal in turn["answer"]) is expected
+    if expected:
+        assert proposal + " [1] [2]" in turn["answer"]

@@ -157,3 +157,176 @@ def test_simple_plan_has_one_lexeme_at_most(question: str, expected: bool) -> No
     assert (
         retrieval.needs_structure(retrieval.query_terms(question)["terms"]) is expected
     )
+
+
+@pytest.mark.parametrize(
+    ("question", "parts"),
+    [
+        (
+            "Quel est le délai de réponse critique et quand faut-il prévenir le responsable ?",
+            2,
+        ),
+        (
+            "What is the response time for urgent tickets and when must the supervisor be notified?",
+            2,
+        ),
+        (
+            "Quand termine le dernier car de nuit et, dans ce cas, combien de temps reste-t-il pour le retour ?",
+            2,
+        ),
+        (
+            "Quand commence la permanence à Rennes et à partir de quel moment faut-il appeler le responsable ?",
+            2,
+        ),
+        ("Compare les équipes du nord et du sud.", 1),
+        ("When and where?", 1),
+    ],
+)
+def test_independent_queries(question: str, parts: int) -> None:
+    assert len(retrieval.probes(question)) == parts
+
+
+def test_separate_requests_keep_selected_documents_and_reference_gate(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.test_knowledge import configured
+
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    selected = publish(
+        owner, org, "Support", b"Ticket INC-4242: response in 15 minutes."
+    )
+    policy = publish(owner, org, "Escalation", b"Escalation goes to the supervisor.")
+    publish(owner, org, "Hidden", b"Escalation INC-8888: hidden text.")
+    drain()
+    question = "What is the response time on INC-4242 and who receives the escalation notification?"
+    scope = {"question": question, "document_ids": [selected, policy]}
+    assert len(retrieval.probes(question)) == 2
+    hits = owner.post(org + "/search", json=scope).raise_for_status().json()
+    assert {x["document_id"] for x in hits} == {selected, policy}
+    with patch.object(generation, "complete", return_value='{"claims":[]}') as sent:
+        response = owner.post(org + "/answers", json=scope).raise_for_status().json()
+        assert response["turns"][0]["abstained"]
+        prompt = json.loads(sent.call_args.args[-1])
+        assert len(prompt["passages"]) == 2 and "hidden" not in str(prompt)
+        sent.reset_mock()
+        missing = scope | {"question": question.replace("4242", "8888")}
+        assert owner.post(org + "/answers", json=missing).json()["turns"][0][
+            "abstained"
+        ]
+        sent.assert_not_called()
+
+
+def test_implicit_constraints_remain_part_of_the_request() -> None:
+    q = "La tournée de livraison du secteur côtier dessert les commerces le samedi. Peut-on promettre une arrivée avant la fermeture du quai de réception ?"
+    assert retrieval.probes(q) == [q]
+    parts = retrieval.context_probes(q)
+    assert len(parts) == 2 and " ".join(parts) == q
+    assert "tournée" in parts[0] and "fermeture" in parts[1]
+    assert not retrieval.context_probes("How long is the drive?")
+
+
+def test_short_but_distinct_constraints_are_also_searched() -> None:
+    for q in (
+        "Après la tournée de Nantes, pourra-t-on encore livrer le matériel en respectant les horaires de réception du dépôt régional ?",
+        "Can the driver finish the entire delivery route in the suburbs and reach the depot in time before the night shift?",
+    ):
+        parts = retrieval.context_probes(q)
+        assert len(parts) == 2 and " ".join(parts) == q
+    assert not retrieval.context_probes(
+        "Le centre de distribution de la côte accueille normalement les transporteurs à la fin de la tournée matinale, et alors ?"
+    )
+
+
+def test_implicit_decision_uses_each_required_reference_and_keeps_scope(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.test_knowledge import configured
+
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    first = publish(owner, org, "INC-4252", b"Outbound travel takes 37 minutes.")
+    second = publish(owner, org, "POL-4154", b"Access closes at noon.")
+    publish(owner, org, "POL-8888", b"Access closes at midnight.")
+    drain()
+    question = (
+        "En tenant compte du temps de trajet indiqué pour INC-4252, "
+        "peut-on encore arriver à temps avant la fermeture prévue par POL-4154 ?"
+    )
+    scope = {"question": question, "document_ids": [first, second]}
+    with (
+        patch.object(embeddings, "encode", wraps=embeddings.encode) as encode,
+        patch.object(
+            generation, "complete", return_value='{"answer":"","sources":[]}'
+        ) as sent,
+    ):
+        response = owner.post(org + "/answers", json=scope).raise_for_status().json()
+        assert response["turns"][0]["abstained"]
+        assert sum(len(call.args[3]) for call in encode.call_args_list) == 3
+        prompt = json.loads(sent.call_args.args[-1])
+        assert len(prompt["passages"]) == 2 and "midnight" not in str(prompt)
+        sent.reset_mock()
+        denied = scope | {"question": question.replace("4154", "8888")}
+        assert owner.post(org + "/answers", json=denied).json()["turns"][0]["abstained"]
+        sent.assert_not_called()
+
+
+def test_nearby_sections_supply_qualifying_headings_with_their_own_citations(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    body = b"# North quay\n\n## Delivery appointments\n\n## Exception on national holidays\n\n## Emergency procedure\n\n## Archiving\n\n## Other records"
+    doc = publish(owner, org, "Bookings", body, "md")
+    publish(
+        owner, org, "Not selected", body.replace(b"North quay", b"Hidden quay"), "md"
+    )
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        query = Search(
+            question="How do we arrange delivery appointments at the North quay on national holidays?",
+            document_ids=[UUID(doc)],
+        )
+        hits = retrieval.search(db, rights, query, hybrid=False)
+        seed = next(p for p in hits if "North quay" in p.body)
+        found = retrieval.neighbors(db, rights, query, [seed], 3)
+        assert len(found) == 4 and len({p.id for p in found}) == 4
+        assert found[0] == seed
+        assert {p.document_id for p in found} == {UUID(doc)}
+        assert any("Exception on national holidays" in p.body for p in found[1:])
+        assert all("Other records" not in p.body for p in found)
+        assert retrieval.neighbors(db, rights, query, [], 3) == []
+
+
+def test_long_context_favors_the_main_subjects_and_keeps_distinct_sources() -> None:
+    from uuid import uuid4
+
+    from service.schemas import Passage
+
+    docs = [uuid4() for _ in range(10)]
+    ranks = [*range(9), *range(9), 0, 1, 2, 8, 3, 9]
+    hits = [
+        Passage(
+            id=uuid4(),
+            document_id=docs[i],
+            title="Policy",
+            version=1,
+            page=None,
+            section=None,
+            body="Verified.",
+            position=pos,
+        )
+        for pos, i in enumerate(ranks, 1)
+    ]
+    selected = retrieval.focus(hits)
+    assert selected[:20] == hits[:20]
+    assert {p.document_id for p in selected} == set(docs)
+    assert selected[20:] == [hits[20], hits[22], hits[23]]
+    assert retrieval.focus(hits[:8]) == hits[:8]

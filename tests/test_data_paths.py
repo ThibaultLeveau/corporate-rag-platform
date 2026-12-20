@@ -1,5 +1,6 @@
 """Return the exact value at a path, even if a sibling team ranks first."""
 
+import json
 from unittest.mock import patch
 from uuid import UUID
 
@@ -89,9 +90,10 @@ def test_data_path(
         )
     sent = str(outbound.call_args.args[-1])
     assert "MASKED" not in sent and "400 minutes" not in sent
-    assert POINTER in sent
-    if fmt == "jsonl":
-        assert '"record": 2' in sent
+    passage = json.loads(sent)["passages"][0]
+    assert passage["text"] == VALUE
+    assert passage["address"]["pointer"] == POINTER
+    assert passage["address"].get("record") == (2 if fmt == "jsonl" else None)
     assert "15 minutes" in turn["answer"] and "45 minutes" not in turn["answer"]
     assert turn["citations"] == [str(first.id)]
     proof = org + "/citations/" + str(first.id)
