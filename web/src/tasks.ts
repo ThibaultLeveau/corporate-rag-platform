@@ -78,7 +78,7 @@ export const fr: Task[] = [
       "Appuyez sur Entrée ou choisissez Envoyer la question. Pour un saut de ligne, utilisez Maj + Entrée.",
     caption: "Réponse sur le délai P1 avec référence numérotée",
     result:
-      "Le délai de 15 minutes est suivi de [1]. Si deux sources se contredisent, comparez les deux valeurs et leurs références.",
+      "Le délai de 15 minutes est suivi de [1]. Pour une décision, indiquez la situation et la contrainte à respecter. Une réponse peut regrouper plusieurs références. Ouvrez-les pour vérifier chaque fait. En cas de désaccord, comparez les deux valeurs et leurs références.",
     fix: "Si le modèle est indisponible, conservez la question et réessayez. Pour un modèle non configuré, contactez le responsable de l’organisation.",
   },
   {
@@ -2932,7 +2932,7 @@ export const en: Task[] = [
       "Press Enter or select Send question. Use Shift + Enter for a line break.",
     caption: "P1 response time with a numbered reference",
     result:
-      "The 15-minute response time is followed by [1]. If two sources disagree, compare both values and their references.",
+      "The 15-minute response time is followed by [1]. For a decision, describe the situation and the constraint you need to meet. An answer can group several references together. Open each one to check the facts. If two sources disagree, compare both values and their references.",
     fix: "If the model is unavailable, keep your question and retry. If it is not configured, contact your organization owner.",
   },
   {
