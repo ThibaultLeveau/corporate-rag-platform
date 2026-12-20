@@ -226,3 +226,50 @@ def test_implicit_constraints_remain_part_of_the_request() -> None:
     assert len(parts) == 2 and " ".join(parts) == q
     assert "tournée" in parts[0] and "fermeture" in parts[1]
     assert not retrieval.context_probes("How long is the drive?")
+
+
+def test_short_but_distinct_constraints_are_also_searched() -> None:
+    for q in (
+        "Après la tournée de Nantes, pourra-t-on encore livrer le matériel en respectant les horaires de réception du dépôt régional ?",
+        "Can the driver finish the entire delivery route in the suburbs and reach the depot in time before the night shift?",
+    ):
+        parts = retrieval.context_probes(q)
+        assert len(parts) == 2 and " ".join(parts) == q
+    assert not retrieval.context_probes(
+        "Le centre de distribution de la côte accueille normalement les transporteurs à la fin de la tournée matinale, et alors ?"
+    )
+
+
+def test_implicit_decision_uses_each_required_reference_and_keeps_scope(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.test_knowledge import configured
+
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    first = publish(owner, org, "INC-4252", b"Outbound travel takes 37 minutes.")
+    second = publish(owner, org, "POL-4154", b"Access closes at noon.")
+    publish(owner, org, "POL-8888", b"Access closes at midnight.")
+    drain()
+    question = (
+        "En tenant compte du temps de trajet indiqué pour INC-4252, "
+        "peut-on encore arriver à temps avant la fermeture prévue par POL-4154 ?"
+    )
+    scope = {"question": question, "document_ids": [first, second]}
+    with (
+        patch.object(embeddings, "encode", wraps=embeddings.encode) as encode,
+        patch.object(
+            generation, "complete", return_value='{"answer":"","sources":[]}'
+        ) as sent,
+    ):
+        response = owner.post(org + "/answers", json=scope).raise_for_status().json()
+        assert response["turns"][0]["abstained"]
+        assert sum(len(call.args[3]) for call in encode.call_args_list) == 3
+        prompt = json.loads(sent.call_args.args[-1])
+        assert len(prompt["passages"]) == 2 and "midnight" not in str(prompt)
+        sent.reset_mock()
+        denied = scope | {"question": question.replace("4154", "8888")}
+        assert owner.post(org + "/answers", json=denied).json()["turns"][0]["abstained"]
+        sent.assert_not_called()

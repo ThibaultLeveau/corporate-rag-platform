@@ -394,10 +394,21 @@ BOUNDARY = re.compile(
 def context_probes(question: str) -> list[str]:
     if len(question) < 110:
         return []
+
+    def useful(part: str) -> bool:
+        if len(part) >= 34:
+            return True
+        if len(part) < 20:
+            return False
+        # A short location or closing condition can identify an independent
+        # subject. A conjunction or a single repeated name cannot.
+        terms = query_terms(part)["terms"].split(" | ")
+        return sum(len(term) >= 4 for term in terms) >= 2
+
     boundaries = [
         match
         for match in BOUNDARY.finditer(question)
-        if min(match.start(), len(question) - match.end()) >= 34
+        if useful(question[: match.start()]) and useful(question[match.end() :])
     ]
     if not boundaries:
         return []
@@ -483,7 +494,9 @@ def search(
         if for_answer
         and not alternate
         and len(questions) == 1
-        and not requested_references(db, query.question)
+        # Multiple named references may compete for the same top slots.
+        # Add focused lookups but still bind *all* codes in answer_sources.
+        and len(requested_references(db, query.question)) != 1
         else []
     )
     questions.extend(supplemental)
