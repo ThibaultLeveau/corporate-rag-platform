@@ -180,11 +180,15 @@ class Investigator:
         if not action.public_topic:
             # A planner can paraphrase away the one term that identifies a row.
             # Retrieve the original clause alongside the planned lookup.
-            clauses = retrieval.probes(self.job.query.question)
-            if len(clauses) == len(self.journal.actions):
-                original = clauses[self.journal.actions.index(action)]
-            else:
-                original = action.mission.question
+            original = self.job.query.question
+            if len(self.journal.actions) > 1:
+                mission = action.mission
+                original = (
+                    retrieval.mission_probe(
+                        original, mission.query + " " + mission.question
+                    )
+                    or mission.question
+                )
             return self.search(query, original)
         topic = action.public_topic
         remaining = self.checkpoint(1)
@@ -228,7 +232,10 @@ class Investigator:
                     {
                         "question": mission.question,
                         **(
-                            {"request": self.job.query.question}
+                            {
+                                "request": self.job.query.question,
+                                "intent": self.state.intent,
+                            }
                             if not action.public_topic
                             else {}
                         ),
@@ -304,6 +311,7 @@ class Investigator:
             journal.phase = "clarification"
         elif (
             journal.conflicts
+            or (state.intent == "decision" and not state.decision)
             or any(
                 not a.covered and a.mission.priority == "essential"
                 for a in journal.actions

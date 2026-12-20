@@ -228,6 +228,46 @@ def test_implicit_constraints_remain_part_of_the_request() -> None:
     assert not retrieval.context_probes("How long is the drive?")
 
 
+@pytest.mark.parametrize(
+    ("question", "constraint"),
+    [
+        (
+            (
+                "Avec une navette de nuit au terminal maritime de Lorient pour la "
+                "rotation hivernale, peut-on respecter la fermeture du guichet ?"
+            ),
+            "La fermeture du guichet intervient à midi.",
+        ),
+        (
+            (
+                "Given the winter rotation of the night shuttle at the Lorient "
+                "maritime terminal, can we meet the counter closing time?"
+            ),
+            "The counter closing time is noon.",
+        ),
+    ],
+)
+def test_implicit_constraint_survives_repeated_subject_in_top_five(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    constraint: str,
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    topic, condition = question.split(", ")
+    repeated = "\n\n".join(f"## {i}\n\n{topic}." for i in range(12))
+    first = publish(owner, org, "Schedule", repeated.encode(), "md")
+    second = publish(owner, org, "Hours", constraint.encode())
+    publish(owner, org, "Unselected", (topic + " " + condition).encode())
+    drain()
+    scope = {"question": question, "document_ids": [first, second]}
+    hits = owner.post(org + "/search", json=scope).raise_for_status().json()
+    assert {p["document_id"] for p in hits[:5]} == {first, second}
+    assert len(hits) == len({p["id"] for p in hits}) == 8
+    assert all(p["document_id"] in (first, second) for p in hits)
+
+
 def test_short_but_distinct_constraints_are_also_searched() -> None:
     for q in (
         "Après la tournée de Nantes, pourra-t-on encore livrer le matériel en respectant les horaires de réception du dépôt régional ?",
@@ -238,6 +278,28 @@ def test_short_but_distinct_constraints_are_also_searched() -> None:
     assert not retrieval.context_probes(
         "Le centre de distribution de la côte accueille normalement les transporteurs à la fin de la tournée matinale, et alors ?"
     )
+
+
+def test_original_terms_follow_the_subject_instead_of_mission_order() -> None:
+    request = (
+        "Pour la prochaine saison, est-ce que le coût du chauffage de la serre de Lyon "
+        "est plus élevé que le budget de l'atelier de Strasbourg pour cet hiver ?"
+    )
+    second = retrieval.mission_probe(request, "Budget de Strasbourg")
+    first = retrieval.mission_probe(request, "Combien coûte le chauffage à Lyon ?")
+    assert second and "atelier" in second and "Lyon" not in second
+    assert first and "serre" in first and "Strasbourg" not in first
+    assert retrieval.mission_probe(request, "Coût du budget") is None
+    request = (
+        "How long is the warranty on the new forklift "
+        "and what is the return window for the spare battery?"
+    )
+    assert (
+        retrieval.mission_probe(request, "return window")
+        == retrieval.probes(request)[1]
+    )
+    assert retrieval.mission_probe(request, "forklift") == retrieval.probes(request)[0]
+    assert retrieval.mission_probe("Compare P1 and P2", "P2") is None
 
 
 def test_implicit_decision_uses_each_required_reference_and_keeps_scope(

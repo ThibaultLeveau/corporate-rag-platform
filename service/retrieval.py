@@ -390,6 +390,16 @@ BOUNDARY = re.compile(
     re.IGNORECASE,
 )
 
+# Split at a comparison before considering a comma in the shared preamble.
+COMPARISON = re.compile(
+    r"\s+(?=(?:par rapport à|au lieu de|plutôt que|compared (?:to|with)|"
+    r"than|versus|instead of|(?P<que>que) (?:le|la|les|l['’]|celui|celle|ceux|celles))\b)",
+    re.IGNORECASE,
+)
+COMPARATIVE = re.compile(
+    r"\b(?:plus|moins|davantage|autant|aussi|mieux|pire|meilleur\w*)\b", re.IGNORECASE
+)
+
 
 def context_probes(question: str) -> list[str]:
     if len(question) < 110:
@@ -405,15 +415,45 @@ def context_probes(question: str) -> list[str]:
         terms = query_terms(part)["terms"].split(" | ")
         return sum(len(term) >= 4 for term in terms) >= 2
 
-    boundaries = [
-        match
-        for match in BOUNDARY.finditer(question)
-        if useful(question[: match.start()]) and useful(question[match.end() :])
-    ]
-    if not boundaries:
-        return []
-    split = min(boundaries, key=lambda match: abs(2 * match.start() - len(question)))
-    return [question[: split.start()], question[split.end() :]]
+    for pattern in (COMPARISON, BOUNDARY):
+        boundaries = [
+            match
+            for match in pattern.finditer(question)
+            if useful(question[: match.start()])
+            and useful(question[match.end() :])
+            and (
+                match.lastgroup != "que"
+                or COMPARATIVE.search(question[: match.start()])
+            )
+        ]
+        if boundaries:
+            split = min(boundaries, key=lambda m: abs(2 * m.start() - len(question)))
+            return [question[: split.start()], question[split.end() :]]
+    return []
+
+
+def mission_probe(request: str, lookup: str) -> str | None:
+    """Keep the employee's wording even when missions are reordered or paraphrased."""
+    parts = probes(request)
+    if len(parts) == 1:
+        parts = context_probes(request)
+    if not parts:
+        return None
+
+    def terms(value: str) -> set[str]:
+        return {
+            t
+            for t in query_terms(value)["terms"].split(" | ")
+            if len(t) >= 4 or any(c.isdigit() for c in t)
+        }
+
+    # Shared terms do not distinguish two subjects. On ties, keep the
+    # mission's own wording so another subject cannot crowd out its hits.
+    words = terms(lookup)
+    left, right = (len(words & terms(p)) for p in parts)
+    if left == right:
+        return None
+    return parts[0] if left > right else parts[1]
 
 
 def interleave(groups: list[list[Passage]], limit: int = 8) -> list[Passage]:
@@ -490,15 +530,12 @@ def search(
         else probes(query.question)
     )
     supplemental = (
-        context_probes(query.question)
-        if for_answer
-        and not alternate
-        and len(questions) == 1
-        # Multiple named references may compete for the same top slots.
-        # Add focused lookups but still bind *all* codes in answer_sources.
-        and len(requested_references(db, query.question)) != 1
-        else []
+        context_probes(query.question) if not alternate and len(questions) == 1 else []
     )
+    # A single explicit reference must keep its priority. Multiple named
+    # references can compete for slots, but all still bind in answer_sources.
+    if supplemental and len(requested_references(db, query.question)) == 1:
+        supplemental = []
     questions.extend(supplemental)
     groups = (
         windows.encode([windows.split(model, q) for q in questions], encode)
@@ -538,9 +575,13 @@ def search(
                 hits = [p for p in hits if p.id in matched]
         results.append(hits)
     if supplemental:
-        return list(
-            {p.id: p for p in [*results[0], *interleave(results[1:], 16)]}.values()
-        )
+        # A focused lookup can bring in a second subject. Promote its best
+        # match once, then retain the whole-question ranking before adding
+        # further context from either side.
+        whole = results[0]
+        leaders = [group[0] for group in results if group]
+        ordered = [*leaders, *whole, *interleave(results[1:], 16)]
+        return list({p.id: p for p in ordered}.values())[: 32 if for_answer else 8]
     return interleave(results, 16 * len(questions) if for_answer else 8)
 
 
