@@ -124,7 +124,7 @@ class Investigator:
             if remaining <= 0:
                 raise Exhausted
 
-    def search(self, query: str, original: str) -> list[evidence.Extract]:
+    def search(self, query: str, original: str, initial: str) -> list[evidence.Extract]:
         # A short query fits one encoder batch even with the smallest window.
         query = query[:420]
         original = original[:420]
@@ -152,6 +152,16 @@ class Investigator:
                     )
                     hits = retrieval.neighbors(db, current, scoped, hits, 5)
                     codes = retrieval.requested_references(db, query)
+                    # A refinement may add words to a standalone short code
+                    # or drop a technical identifier. Keep the original gate
+                    # and reject substitutions for this mission.
+                    if query != initial and (
+                        required := retrieval.requested_references(db, initial)
+                    ):
+                        if not set(codes).issubset(required):
+                            return []
+                        codes = required
+                        scoped = scoped.model_copy(update={"question": initial})
                     matches = retrieval.reference_matches(
                         db, current, scoped, hits, codes
                     )
@@ -189,7 +199,7 @@ class Investigator:
                     )
                     or mission.question
                 )
-            return self.search(query, original)
+            return self.search(query, original, action.mission.query)
         topic = action.public_topic
         remaining = self.checkpoint(1)
         source, body = asyncio.run(research_web.fetch(topic, remaining))

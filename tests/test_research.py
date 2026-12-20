@@ -68,6 +68,7 @@ def run(owner: TestClient, url: str) -> dict[str, Any]:
 def test_modes_and_replay(operator: TestClient) -> None:
     owner, org = setup(operator)
     publish(owner, org, "Policy", b"Support P1 : 15 minutes.")
+    publish(owner, org, "Cover", b"Atlas")
     drain()
     url = org + "/answers"
     body = {"question": QUESTION}
@@ -105,7 +106,7 @@ def test_modes_and_replay(operator: TestClient) -> None:
     completed = run(owner, first.headers["Location"])
     assert completed["journal"]["passes"] == 2
     assert [len(a["attempts"]) for a in completed["journal"]["actions"]] == [1, 2]
-    # Even on refinement, the P1 passage is not an alternate lookup for P2.
+    # Neither the P1 passage nor a semantically similar cover establishes P2.
     assert not any(a["sources"] for a in completed["journal"]["actions"][1]["attempts"])
     assert owner.post(url, json=request, headers=headers).json() == completed
     for bad in (Problem("provider_failed", 502), '{"mode":"deep_think","extra":true}'):
