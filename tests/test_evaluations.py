@@ -693,3 +693,82 @@ def test_failed_editorial_review_cannot_publish(
     report = owner.get(path + "/jobs/" + entry["jobs"][0]["id"]).json()["job"]
     assert report["processed"] == 0 and report["status"] == "running"
     assert owner.post(path + "/jobs/" + entry["jobs"][0]["id"] + "/stop").is_success
+
+
+@pytest.mark.parametrize(
+    ("question", "answer", "accepted"),
+    [
+        (
+            "Pour TMP-42, pouvons-nous livrer au quai avant sa fermeture ?",
+            "Oui.",
+            False,
+        ),
+        ("Can the shipment in flo-18 reach the loading bay in time?", "Yes.", False),
+        ("La livraison TMP‑42 arrivera-t-elle à temps au quai ?", "Oui.", False),
+        ("Will the shipment reach the dock in time?", "Yes, per FLO-18.", False),
+        ("Will shipment TRK-42 reach the dock in time?", "Yes, at 17:00.", True),
+    ],
+)
+def test_author_avoids_publication_labels_before_review(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    answer: str,
+    accepted: bool,
+) -> None:
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    publish(
+        owner, org, "TMP-42 · Shipping TRK-42", b"Shipment TRK-42 arrives at 17:00."
+    )
+    publish(owner, org, "FLO-18 · Dock", b"The loading bay closes at 18:00.")
+    drain()
+    url = org + "/evaluations"
+    entry = (
+        owner.post(
+            url, json=PLAN | {"total": 1, "direct": 0, "reasoning": 0, "abstention": 0}
+        )
+        .raise_for_status()
+        .json()
+    )
+    path = url + "/" + entry["id"]
+    job = path + "/jobs/" + entry["jobs"][0]["id"]
+    proposals: list[dict[str, Any]] = []
+    reviews: list[dict[str, Any]] = []
+
+    def propose(*args: Any, **kwargs: Any) -> str:
+        data = json.loads(args[3])
+        if args[2] == worker.AUTHOR:
+            proposals.append(data)
+            return json.dumps(
+                {
+                    "question": question,
+                    "content": answer,
+                    "format": "Short",
+                    "evidence": ["A1", "B1"],
+                }
+            )
+        assert args[2] == worker.VALIDATE
+        reviews.append(data)
+        return '{"valid":true}'
+
+    monkeypatch.setattr(generation, "complete", propose)
+    assert worker.process()
+    report = owner.get(job).raise_for_status().json()["job"]
+    assert report["processed"] == int(accepted)
+    assert len(reviews) == int(accepted)
+    assert len(proposals) == 1
+    assert {s["title"] for s in proposals[0]["sources"]} == {"Shipping TRK-42", "Dock"}
+    if not accepted:
+        assert report["status"] == "running"
+        assert owner.post(job + "/stop").is_success
+    else:
+        exported = owner.get(path).raise_for_status().json()
+        assert {d["title"] for d in exported["documents"].values()} == {
+            "TMP-42 · Shipping TRK-42",
+            "FLO-18 · Dock",
+        }
+        assert exported["questions"][0]["question"] == question
+        assert any(
+            "TRK-42" in ref["quote"] for ref in exported["questions"][0]["references"]
+        )

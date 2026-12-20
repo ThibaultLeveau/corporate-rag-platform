@@ -38,7 +38,9 @@ Use concrete names and the distinguishing operational terms that actually appear
 Do not invent figures, prices, dates, deadlines, measurements or identifiers. A hypothetical
 business situation can be described in words. Do not construct an artificial word problem.
 Never mention excerpts, sources, files, documents, publications, their number, labels or the act
-of searching. No answer clues, deictic references, artificial exam instructions or quoted headings.
+of searching. Omit catalogue codes in both the question and answer. Keep identifiers for real
+business entities such as shipments. No answer clues, vague references, artificial exam
+instructions or quoted headings.
 direct: ask for one explicit, useful fact, not a document code or its author.
 multi: find a shared business scenario. Ask for ONE decision, comparison or outcome that depends
 on BOTH facts. A colleague should need to break the problem down, e.g. determine whether an
@@ -258,11 +260,15 @@ def author(db: Session, job: Job, item: store.Stored) -> m.EvaluationQuestion:
     sources = []
     choices = []
     refs = []
+    labels: set[str] = set()
     for prefix, (code, position, section, body) in zip("AB", selected, strict=False):
         options = excerpts(body, prefix)
+        title, label = evaluation_sources.author_title(item.documents[code].title)
+        if label:
+            labels.add(label)
         sources.append(
             {
-                "title": item.documents[code].title,
+                "title": title,
                 "section": section,
                 "excerpts": options,
             }
@@ -290,6 +296,8 @@ def author(db: Session, job: Job, item: store.Stored) -> m.EvaluationQuestion:
         len(question.evidence) != len(refs)
         or not m.normalized(question.question)
         or evaluation_sources.META.search(question.question)
+        or evaluation_sources.mentions_label(question.question, labels)
+        or evaluation_sources.mentions_label(question.content, labels)
         or any(
             m.normalized(q.question) == m.normalized(question.question)
             for q in item.questions
@@ -297,10 +305,10 @@ def author(db: Session, job: Job, item: store.Stored) -> m.EvaluationQuestion:
     ):
         raise Problem("evaluation_evidence", 409)
     for options, ref in zip(choices, refs, strict=True):
-        labels = options.keys() & question.evidence
-        if len(labels) != 1:
+        selected_ids = options.keys() & question.evidence
+        if len(selected_ids) != 1:
             raise Problem("evaluation_evidence", 409)
-        ref.quote = options[labels.pop()]
+        ref.quote = options[selected_ids.pop()]
     nearby: list[str] = []
     if kind == "abstention":
 

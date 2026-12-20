@@ -2,12 +2,13 @@
 
 import random
 import re
+import unicodedata
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from service import evaluation_store as store
-from service import library
+from service import evidence, library
 from service import schemas as s
 from service.errors import Problem
 from service.visibility import Visibility
@@ -48,6 +49,24 @@ META = re.compile(
     r"excerpts?|files?|texts?|textes?)\b|\b(?:A|B)\d+\b",
     re.IGNORECASE,
 )
+
+
+def author_title(title: str) -> tuple[str, str | None]:
+    # A catalogue entry can be labelled "OPS-12 · Weekend deliveries".
+    # Preserve the subject and identifiers in it, such as a shipment number.
+    prefix, separator, subject = title.partition(" · ")
+    if (
+        separator
+        and subject.strip()
+        and re.fullmatch(r"[A-Za-z][A-Za-z0-9]*[-_]\d+", prefix)
+    ):
+        return subject.strip(), prefix.casefold()
+    return title, None
+
+
+def mentions_label(value: str, labels: set[str]) -> bool:
+    normalized = unicodedata.normalize("NFKC", value).replace("‐", "-")
+    return bool(labels & evidence.identifiers(normalized))
 
 
 def select(
