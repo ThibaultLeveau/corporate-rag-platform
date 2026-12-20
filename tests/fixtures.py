@@ -48,8 +48,10 @@ async def research_response(
     system: str, prompt: dict[str, Any]
 ) -> dict[str, Any] | None:
     from service import research_plan as contract
-    from service.evaluation_worker import AUTHOR, JUDGE
+    from service.evaluation_worker import AUTHOR, JUDGE, VALIDATE
 
+    if system == VALIDATE:
+        return {"valid": True}
     if system == AUTHOR:
         english = prompt["language"] == "en"
         query = {
@@ -59,8 +61,8 @@ async def research_response(
                 "When is the response due for a P1 reported at 9 am?",
             ),
             "multi": (
-                "Comparer les délais P1 des deux procédures ?",
-                "Compare the two P1 response times?",
+                "Pour un incident P1, l’escalade peut-elle attendre la fin du délai de prise en charge ?",
+                "Can escalation for a P1 incident wait until the response deadline?",
             ),
             "abstention": ("Quel est le nom du directeur ?", "Who is the director?"),
         }[prompt["task"]][int(english)]
@@ -73,6 +75,12 @@ async def research_response(
             if prompt["task"] == "abstention"
             else "09:15 (09:00 + 15 minutes)"
             if prompt["task"] == "reasoning"
+            else (
+                "Yes, both deadlines are 15 minutes."
+                if english
+                else "Oui, les deux délais sont de 15 minutes."
+            )
+            if prompt["task"] == "multi"
             else "15 minutes",
             "format": "One sentence" if english else "Une phrase",
         }

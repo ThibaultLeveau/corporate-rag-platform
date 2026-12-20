@@ -261,6 +261,8 @@ def test_generate_exactly_200_and_round_trip(
     def synthetic(
         db: object, org: object, system: str, prompt: str, *, max_tokens: int
     ) -> str:
+        if system == worker.VALIDATE:
+            return json.dumps({"valid": True})
         data = json.loads(prompt)
         if len(prompts) == 32 and len(rejected) < 3:
             rejected.append(data["task"])
@@ -447,6 +449,8 @@ def test_retry_preserves_progress_and_resolves_only_supplied_evidence(
     def interrupted(
         db: object, org: object, system: str, prompt: str, *, max_tokens: int
     ) -> str:
+        if system == worker.VALIDATE:
+            return json.dumps({"valid": True})
         data = json.loads(prompt)
         calls.append(data)
         attempt = data["attempt"]
@@ -586,3 +590,106 @@ def test_evidence_keeps_original_characters_and_bounds() -> None:
     assert "".join("".join(choices.values()).split()) == "".join(body.split())
     with pytest.raises(Problem, match="evaluation_evidence"):
         worker.excerpts(" \t", "A")
+
+
+def test_grade_checks_reference_text_without_hidden_format(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    entry = owner.post(
+        url, json=PLAN | {"total": 1, "reasoning": 0, "abstention": 0, "multi": 0}
+    ).json()
+    path = url + "/" + entry["id"]
+    complete(owner, path, entry["jobs"][0]["id"])
+    payload = owner.get(path).json()
+    q = payload["questions"][0]
+    q["expected_answer"]["format"] = "One bare integer without units or citations"
+    q["expected_answer"]["content"] = "The response time in the excerpt"
+    path = url + "/" + owner.post(url + "/import", json=payload).json()["id"]
+    original = generation.complete
+    calls: list[dict[str, Any]] = []
+
+    def spy(*args: Any, **kwargs: Any) -> str:
+        data = json.loads(args[3])
+        if args[2] == worker.JUDGE:
+            calls.append(data)
+            return json.dumps(
+                {"correct": True, "format_ok": False, "feedback": "Covered"}
+            )
+        assert "criteria" not in data and "reference_evidence" not in data
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(generation, "complete", spy)
+    job = owner.post(path + "/jobs", json={"mode": "fast", "label": "Test"}).json()
+    result = complete(owner, path, job["id"])["results"][0]
+    assert result["correct"] and not result["format_ok"]
+    assert calls and "format" not in calls[0]["criteria"]
+    assert q["references"][0]["quote"] in calls[0]["reference_evidence"]
+    assert "15 minutes" in str(calls[0]["cited_evidence"])
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Cherche dans 2 docs les délais d’escalade et de prise en charge.",
+        "Selon les deux extraits, quels délais pour un P1 ?",
+        "Look in both documents for the two response times.",
+        "What do the two sources say about escalation?",
+    ],
+)
+def test_reject_meta_question(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, prompt: str
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    entry = owner.post(
+        url, json=PLAN | {"total": 1, "direct": 0, "reasoning": 0, "abstention": 0}
+    ).json()
+    path = url + "/" + entry["id"]
+    original = generation.complete
+
+    def forced(*args: Any, **kwargs: Any) -> str:
+        raw = original(*args, **kwargs)
+        if args[2] == worker.AUTHOR:
+            return json.dumps(json.loads(raw) | {"question": prompt})
+        return raw
+
+    monkeypatch.setattr(generation, "complete", forced)
+    assert worker.process()
+    report = owner.get(path + "/jobs/" + entry["jobs"][0]["id"]).json()["job"]
+    assert report["processed"] == 0 and report["status"] == "running"
+    assert owner.post(path + "/jobs/" + entry["jobs"][0]["id"] + "/stop").is_success
+
+
+@pytest.mark.parametrize("kind", ["direct", "reasoning", "multi", "abstention"])
+def test_failed_editorial_review_cannot_publish(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    counts = {k: int(kind == k) for k in ("direct", "reasoning", "multi", "abstention")}
+    entry = owner.post(url, json=PLAN | counts | {"total": 1}).raise_for_status().json()
+    path = url + "/" + entry["id"]
+    original = generation.complete
+    seen = []
+
+    def reject(*args: Any, **kwargs: Any) -> str:
+        if args[2] == worker.VALIDATE:
+            data = json.loads(args[3])
+            assert data["task"] == kind and len(data["evidence"]) == (
+                2 if kind == "multi" else 1
+            )
+            assert isinstance(data["search_results"], list)
+            if kind != "abstention":
+                assert not data["search_results"]
+            seen.append(data["task"])
+            return '{"valid":false}'
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(generation, "complete", reject)
+    assert worker.process()
+    assert seen == [kind]
+    report = owner.get(path + "/jobs/" + entry["jobs"][0]["id"]).json()["job"]
+    assert report["processed"] == 0 and report["status"] == "running"
+    assert owner.post(path + "/jobs/" + entry["jobs"][0]["id"] + "/stop").is_success
