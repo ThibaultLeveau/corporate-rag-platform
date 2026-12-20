@@ -16,7 +16,11 @@ from service.visibility import Visibility
 # a minimum size for small catalogs. A heading alone never establishes a fact.
 PASSAGES = (
     "SELECT d.id,p.position+1 AS position,p.section,left(p.body,3400) AS body,"
-    "p.embedding, length(p.body)>=100 AS substantive"
+    # A paragraph can carry its own subject, condition and outcome. A table
+    # coordinate can still be useful when the catalog contains only cells.
+    "p.embedding, CASE WHEN length(p.body)>=120"
+    " AND p.location->>'kind'='section' AND coalesce(p.location->>'role','')<>'heading'"
+    " THEN 2 WHEN length(p.body)>=100 THEN 1 ELSE 0 END AS substantive"
     + library.ACTIVE
     + " AND (coalesce(p.location->>'role','') <> 'heading'"
     + " OR length(btrim(substring(p.body FROM strpos(p.body,chr(10))+1)))>=60"
