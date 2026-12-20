@@ -795,3 +795,117 @@ def test_one_record_decision_or_missing_detail(
             assert proposal + " [1]" in turn["answer"]
         else:
             assert "couldn’t confirm" in turn["answer"]
+
+
+@pytest.mark.parametrize("scenario", ["complete", "tight_budget", "rephrase", "reject"])
+def test_joint_review_recovers_a_missed_fact_without_expanding_scope(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, scenario: str
+) -> None:
+    owner, org = setup(operator)
+    if scenario == "tight_budget":
+        monkeypatch.setenv("RESEARCH_LIMITS", '{"calls":7}')
+    request = (
+        "Given the minimum duration of the afternoon repair at the library, "
+        "can we finish during the opening window of the main hall?"
+    )
+    facts = [
+        "The repair requires at least 50 minutes.",
+        "The main hall opens for 40 minutes.",
+    ]
+    chosen = [
+        publish(owner, org, "Workshop", facts[0].encode()),
+        publish(owner, org, "Times", facts[1].encode(), "md"),
+    ]
+    publish(owner, org, "Unused", b"The main hall opens for 90 minutes.")
+    drain()
+    decision = "No, the opening window is too short."
+    draft = (
+        "No, the window is 40 minutes."
+        if scenario in ("rephrase", "reject")
+        else decision
+    )
+    reviewed: list[str] = []
+
+    def reply(*args: Any, **kwargs: Any) -> str:
+        instruction, payload = args[2], json.loads(args[3])
+        assert "90 minutes" not in args[3]
+        if instruction == research_plan.PLAN:
+            return json.dumps(
+                {
+                    "intent": "decision",
+                    "missions": [
+                        {
+                            "query": q,
+                            "question": q,
+                            "expected": "Duration",
+                            "sources": "Records",
+                            "priority": "essential",
+                            "depends_on": [],
+                        }
+                        for q in ["repair minimum duration", "main hall opening window"]
+                    ],
+                }
+            )
+        if instruction == research_plan.EXTRACT:
+            if "repair" not in payload["question"]:
+                return '{"claims":[]}'
+            src = next(
+                p["source"] for p in payload["passages"] if p["text"] == facts[0]
+            )
+            return json.dumps(
+                {"claims": [{"source": src, "text": facts[0], "quote": facts[0]}]}
+            )
+        if instruction == research_plan.CHECK:
+            ok = {f["quote"] for f in payload["findings"]} == set(facts)
+            return json.dumps(
+                {
+                    "supported": [f["number"] for f in payload["findings"]],
+                    "covered": [1, 2] if ok else [1],
+                    "conflicts": [],
+                    "refine": [],
+                    "decision": draft if ok else None,
+                }
+            )
+        if instruction == research_plan.CONCLUDE:
+            assert scenario in ("rephrase", "reject")
+            assert draft not in args[3]
+            assert {f["quote"] for f in payload["findings"]} == set(facts)
+            return json.dumps({"decision": decision})
+        if instruction == research_plan.VERIFY_DECISION:
+            assert {f["quote"] for f in payload["findings"]} == set(facts)
+            reviewed.append(payload["decision"])
+            return json.dumps({"valid": scenario != "reject"})
+        assert scenario != "tight_budget"
+        assert payload["question"] == request
+        records = payload["passages"]
+        if "known" not in payload:
+            assert {p["text"] for p in records} == set(facts)
+            return json.dumps({"sources": [p["source"] for p in records]})
+        assert [p["text"] for p in records] == facts[1:]
+        return json.dumps(
+            {"claims": [{"source": 1, "text": facts[1], "quote": facts[1]}]}
+        )
+
+    response = owner.post(
+        org + "/answers",
+        json={"mode": "deep_think", "question": request, "document_ids": chosen},
+    ).raise_for_status()
+    with patch.object(generation, "complete", side_effect=reply):
+        data = run(owner, response.headers["Location"])
+    turn = data["result"]["turns"][0]
+    if scenario == "tight_budget":
+        assert data["journal"]["phase"] == "partial"
+        assert data["journal"]["calls"] == 6
+        assert facts[0] in turn["answer"] and decision not in turn["answer"]
+        return
+    assert reviewed == [decision]
+    if scenario == "reject":
+        assert data["journal"]["phase"] == "partial"
+        assert decision not in turn["answer"] and draft not in turn["answer"]
+    else:
+        assert data["journal"]["phase"] == "completed"
+        assert decision in turn["answer"]
+    assert {
+        owner.get(org + "/citations/" + pid).json()["document_id"]
+        for pid in turn["citations"]
+    } == set(chosen)

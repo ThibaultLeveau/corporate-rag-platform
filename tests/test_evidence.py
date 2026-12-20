@@ -1480,3 +1480,226 @@ def test_joint_prompt_limits_citations_without_truncating_the_answer() -> None:
     with pytest.raises(Problem) as failure:
         synthesis.resolve("{}", "Where?", passages, {}, "en", complete)
     assert failure.value.code == "provider_failed"
+
+
+@pytest.mark.parametrize(
+    ("responses", "accepted"),
+    [
+        (['{"sources":[1,1]}'], False),
+        (['{"sources":[1,3]}'], False),
+        (['{"sources":[1,2]}', '{"sources":[1],"answer":"Oui."}'], False),
+        (
+            [
+                '{"sources":[1,2]}',
+                '{"sources":[2,1],"answer":"Non, 15 kg dépassent 12 kg."}',
+                '{"valid":true,"supported":[1,1]}',
+            ],
+            False,
+        ),
+        (
+            [
+                '{"sources":[1,2]}',
+                '{"sources":[2,1],"answer":"Non, 15 kg dépassent 12 kg."}',
+                '{"valid":true}',
+            ],
+            False,
+        ),
+        (
+            [
+                '{"sources":[1,2]}',
+                '{"sources":[1,2],"answer":"Oui, le colis pèse 17 kg."}',
+                '{"valid":true,"supported":[2,1]}',
+            ],
+            False,
+        ),
+        (
+            [
+                '{"sources":[1,2]}',
+                '{"sources":[1,2],"answer":"Oui."}',
+                '{"valid":false,"correction":{"answer":"Non.","sources":[1]}}',
+            ],
+            False,
+        ),
+        (
+            [
+                '{"sources":[1,2]}',
+                '{"sources":[2,1],"answer":"Oui."}',
+                '{"valid":false,"correction":{"answer":"Non, 15 kg dépassent 12 kg.","sources":[1,2]}}',
+                '{"valid":true,"supported":[2,1]}',
+            ],
+            True,
+        ),
+    ],
+)
+def test_joint_review_checks_selection_quantities_and_corrections(
+    responses: list[str], accepted: bool
+) -> None:
+    from uuid import uuid4
+
+    from service.schemas import Passage
+
+    question = (
+        "Compte tenu du poids annoncé pour le colis de fournitures, "
+        "peut-on confier sa livraison au coursier à vélo sans dépasser sa limite ?"
+    )
+    passages = [
+        Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            title="Private",
+            version=1,
+            page=None,
+            section=None,
+            body=text,
+        )
+        for text in [
+            "Le colis pèse 15 kg.",
+            "Le coursier à vélo accepte au plus 12 kg.",
+        ]
+    ]
+    outputs = iter(responses)
+
+    def complete(instruction: str, prompt: str) -> str:
+        data = json.loads(prompt)
+        if data.get("answer", "").startswith("Non"):
+            assert data["evidence"] == [p.body for p in reversed(passages)]
+        return next(outputs)
+
+    result = assistant.compose(question, "fr", passages, {}, [], complete)
+    assert next(outputs, None) is None
+    if accepted:
+        assert result == (
+            "Non, 15 kg dépassent 12 kg. [1] [2]",
+            [p.id for p in reversed(passages)],
+        )
+    else:
+        assert result == (assistant.ABSTAIN["fr"], [])
+
+
+def test_decision_reselects_and_binds_both_sides_before_verification() -> None:
+    from uuid import uuid4
+
+    from service.schemas import Passage
+
+    question = (
+        "Given the minimum duration of the afternoon repair at the library, "
+        "can we finish during the opening window of the main hall?"
+    )
+    texts = [
+        "Repair duration is at least 50 minutes.",
+        "The side hall opens for 90 minutes.",
+        "The main hall opens for 40 minutes.",
+    ]
+    passages = [
+        Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            title="Private",
+            version=1,
+            page=None,
+            section=None,
+            body=text,
+        )
+        for text in texts
+    ]
+    calls: list[str] = []
+    answer = "No. The main hall allows 40 minutes and repairs need at least 50 minutes."
+
+    def reply(instruction: str, prompt: str) -> str:
+        data = json.loads(prompt)
+        calls.append(instruction)
+        assert "Private" not in prompt
+        if len(calls) == 1:
+            assert [p["text"] for p in data["passages"]] == texts
+            return '{"sources":[3,1]}'
+        assert "side hall" not in prompt
+        if len(calls) == 2:
+            assert [(p["source"], p["text"]) for p in data["evidence"]] == [
+                (1, texts[2]),
+                (2, texts[0]),
+            ]
+            return json.dumps({"answer": answer, "sources": [2, 1]})
+        assert data["answer"] == answer
+        assert data["evidence"] == [texts[0], texts[2]]
+        return '{"valid":true,"supported":[2,1]}'
+
+    result = assistant.compose(question, "en", passages, {}, [], reply)
+    assert result == (answer + " [1] [2]", [passages[0].id, passages[2].id])
+    assert len(calls) == 3
+
+
+@pytest.mark.parametrize("revoke", [False, True])
+def test_multisource_cell_and_text_recheck_before_drafting(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, revoke: bool
+) -> None:
+    from service import selection, synthesis
+
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    monkeypatch.setattr(generation, "request_provider", fixtures.reply)
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    author = add(owner, org)
+    branch = create(owner, org, "branches", "Library")
+    team = create(owner, org, "teams", "Books", branch)
+    sibling = create(owner, org, "teams", "Music", branch)
+    assign(owner, org, author, [team])
+    books = publish(
+        author,
+        org,
+        "Books",
+        b"Destination,Weight (kg)\nNorth,15\nSouth,11",
+        "csv",
+        team_id=team,
+    )
+    rule = publish(
+        author,
+        org,
+        "Limit",
+        b"The bicycle courier accepts at most 12 kg.",
+        team_id=team,
+    )
+    colleague = add(owner, org)
+    assign(owner, org, colleague, [sibling])
+    publish(
+        colleague, org, "Limit", b"The bicycle courier accepts 90 kg.", team_id=sibling
+    )
+    drain()
+    question = (
+        "Given the weight of the book shipment to the North destination, "
+        "can the bicycle courier deliver it without exceeding the weight limit?"
+    )
+    answer = "No. The shipment weighs 15 kg and the courier limit is 12 kg."
+
+    def reply(*args: object, **kwargs: object) -> str:
+        instruction, prompt = args[2], str(args[3])
+        data = json.loads(prompt)
+        assert "90 kg" not in prompt
+        if instruction == selection.CHOOSE:
+            items = data["passages"]
+            row = next(p for p in items if p.get("cell", {}).get("value") == "15")
+            limit = next(p for p in items if "12 kg" in p["text"])
+            if revoke:
+                assign(owner, org, author, [])
+            return json.dumps({"sources": [row["source"], limit["source"]]})
+        assert "South" not in prompt
+        if instruction == synthesis.AUDIT:
+            assert data["context"][0]["cell"]["label"] == "North"
+            assert data["context"][0]["cell"]["heading"] == "Weight (kg)"
+            return '{"valid":true,"supported":[2,1]}'
+        assert data["evidence"][0]["cell"]["value"] == "15"
+        return json.dumps({"sources": [1, 2], "answer": answer})
+
+    with patch.object(generation, "complete", side_effect=reply) as sent:
+        response = author.post(
+            org + "/answers", json={"team_id": team, "question": question}
+        )
+    if revoke:
+        assert response.status_code == 404 and sent.call_count == 1
+        assert "courier" not in response.text
+        return
+    turn = response.raise_for_status().json()["turns"][0]
+    assert turn["answer"] == answer + " [1] [2]"
+    assert [
+        author.get(org + "/citations/" + pid).json()["document_id"]
+        for pid in turn["citations"]
+    ] == [books, rule]

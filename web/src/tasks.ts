@@ -78,7 +78,7 @@ export const fr: Task[] = [
       "Appuyez sur Entrée ou choisissez Envoyer la question. Pour un saut de ligne, utilisez Maj + Entrée.",
     caption: "Réponse sur le délai P1 avec référence numérotée",
     result:
-      "Le délai de 15 minutes est suivi de [1]. Pour une décision, indiquez la situation et la contrainte à respecter. Une réponse peut regrouper plusieurs références. Ouvrez-les pour vérifier chaque fait. En cas de désaccord, comparez les deux valeurs et leurs références.",
+      "Le délai de 15 minutes est suivi de [1]. Pour une décision, indiquez la situation et la contrainte à respecter. Ouvrez chaque référence pour vérifier le fait qu’elle apporte. Par exemple, comparez la durée des travaux et les horaires d’ouverture avant de retenir un créneau. En cas de désaccord, comparez les deux valeurs et leurs références.",
     fix: "Si le modèle est indisponible, conservez la question et réessayez. Pour un modèle non configuré, contactez le responsable de l’organisation.",
   },
   {
@@ -92,7 +92,7 @@ export const fr: Task[] = [
     caption:
       "Deux agents vérifient les délais P1 et P2 dans le périmètre choisi.",
     result:
-      "La ligne se met à jour et revient repliée après rechargement. Ouvrez [1] pour vérifier le délai P1. Pour chaque délai cité, vérifiez la publication et sa version. Si votre question contient une plage horaire ou un seuil, vérifiez que le passage cité reprend la condition complète. Pour une comparaison, indiquez le lieu, la période ou le projet à côté de chaque option. Ouvrez les citations et vérifiez que chaque condition concerne la bonne option. Pour une décision, vérifiez aussi la conclusion. Une réponse partielle peut donner les faits sans trancher. Si vous demandez un seul détail et que la preuve manque, l’assistant peut s’abstenir même s’il a trouvé le bon dossier. Une recommandation publique renvoie au site de l’éditeur. Les règles internes priment.",
+      "La ligne se met à jour et revient repliée après rechargement. Ouvrez [1] pour vérifier le délai P1. Pour chaque délai cité, vérifiez la publication et sa version. Si votre question contient une plage horaire ou un seuil, vérifiez que le passage cité reprend la condition complète. Pour une comparaison, indiquez le lieu, la période ou le projet à côté de chaque option. Ouvrez les citations et vérifiez que chaque condition concerne la bonne option. Vérifiez que la conclusion tient compte des exceptions. Si la réponse reste partielle, précisez la condition manquante ou ajoutez le document qui la décrit à votre sélection. Si vous demandez un seul détail et que la preuve manque, l’assistant peut s’abstenir même s’il a trouvé le bon dossier. Une recommandation publique renvoie au site de l’éditeur. Les règles internes priment.",
     fix: "Si le journal indique une reprise, laissez la recherche continuer sans renvoyer la question. Si un délai reste à vérifier, précisez la procédure ou la version recherchée. Une source publique indisponible est signalée. Si Auto ne peut pas choisir, le chat utilise Fast.",
   },
   {
@@ -2932,7 +2932,7 @@ export const en: Task[] = [
       "Press Enter or select Send question. Use Shift + Enter for a line break.",
     caption: "P1 response time with a numbered reference",
     result:
-      "The 15-minute response time is followed by [1]. For a decision, describe the situation and the constraint you need to meet. An answer can group several references together. Open each one to check the facts. If two sources disagree, compare both values and their references.",
+      "The 15-minute response time is followed by [1]. For a decision, describe the situation and the constraint you need to meet. Open each reference to check the fact it supports. For example, compare the repair duration with the opening hours before choosing a time slot. If two sources disagree, compare both values and their references.",
     fix: "If the model is unavailable, keep your question and retry. If it is not configured, contact your organization owner.",
   },
   {
@@ -2945,7 +2945,7 @@ export const en: Task[] = [
       "Click the Deep Think line or press Enter. Review the plan, each agent’s attempts and sources. Cancel research stops an ongoing search.",
     caption: "Two agents check P1 and P2 response times in the selected scope.",
     result:
-      "The line updates in place and returns collapsed on reload. Open [1] to check the P1 response time. Check the publication and version for each cited response time. If your question includes a time range or threshold, check that the cited passage covers the full condition. For a comparison, give the location, period or project alongside each option. Open the citations and check that each condition applies to the correct option. For a decision, check the conclusion too. A partial answer may give the facts without reaching a decision. If you ask for one specific detail and the evidence is missing, the assistant may abstain even if it found the right record. Public guidance links to the publisher. Internal rules take precedence.",
+      "The line updates in place and returns collapsed on reload. Open [1] to check the P1 response time. Check the publication and version for each cited response time. If your question includes a time range or threshold, check that the cited passage covers the full condition. For a comparison, give the location, period or project alongside each option. Open the citations and check that each condition applies to the correct option. Check that the conclusion accounts for exceptions. If the answer remains partial, specify the missing condition or add the document that describes it to your selection. If you ask for one specific detail and the evidence is missing, the assistant may abstain even if it found the right record. Public guidance links to the publisher. Internal rules take precedence.",
     fix: "If the log shows a retry, let the search continue without resending the question. If a response time remains open, specify the policy or edition. Unavailable public sources are flagged. If Auto cannot decide, the chat uses Fast.",
   },
   {

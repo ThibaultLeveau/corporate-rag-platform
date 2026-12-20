@@ -628,12 +628,24 @@ def search(
                 hits = [p for p in hits if p.id in matched]
         results.append(hits)
     if supplemental:
-        # A focused lookup can bring in a second subject. Promote its best
-        # match once, then retain the whole-question ranking before adding
-        # further context from either side.
+        # Keep the first five stable. A repeated main subject must not
+        # fill the remaining slots before a second hit for each constraint.
         whole = results[0]
         leaders = [group[0] for group in results if group]
-        ordered = [*leaders, *whole, *interleave(results[1:], 16)]
+        primary = list({p.id: p for p in (*leaders, *whole)}.values())
+        # Don't promote a new publication on a weak clause match alone.
+        subjects = {p.document_id for p in primary[:5]}
+        supporting = [
+            group[1]
+            for group in results[1:]
+            if len(group) > 1 and group[1].document_id in subjects
+        ]
+        ordered = [
+            *primary[:5],
+            *supporting,
+            *primary[5:],
+            *interleave(results[1:], 16),
+        ]
         return list({p.id: p for p in ordered}.values())[: 32 if for_answer else 8]
     return interleave(results, 16 * len(questions) if for_answer else 8)
 

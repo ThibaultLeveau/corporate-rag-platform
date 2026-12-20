@@ -359,6 +359,62 @@ def compose(
     joint = synthesis.applicable(question, previous, matches)
     documents: dict[UUID, int] = {}
     parts = retrieval.probes(question)
+    records: list[dict[str, object]] = [
+        {
+            "source": i,
+            **(
+                {
+                    "document": documents.setdefault(p.document_id, len(documents) + 1),
+                    "section": p.section,
+                }
+                if joint
+                else {}
+            ),
+            "text": p.body,
+            **(
+                {
+                    "cell": synthesis.cell_data(p)
+                    if joint
+                    else p.location.model_dump(
+                        include={"label", "heading", "value"}, exclude_none=True
+                    )
+                }
+                if isinstance(p.location, Cell)
+                else {}
+            ),
+            **(
+                {
+                    "mail": p.location.mail.model_dump(
+                        include={
+                            "message",
+                            "part",
+                            "subject",
+                            "attachment",
+                        },
+                        exclude_none=True,
+                    )
+                }
+                if p.location and p.location.mail
+                else {}
+            ),
+            **(
+                {"section": p.location.path}
+                if isinstance(p.location, Section) and p.location.path
+                else {}
+            ),
+            **(
+                {"element": p.location.element}
+                if isinstance(p.location, Section) and p.location.element
+                else {}
+            ),
+            **(
+                {"address": p.location.data.model_dump(exclude_none=True)}
+                if isinstance(p.location, Section) and p.location.data
+                else {}
+            ),
+        }
+        for i, p in enumerate(passages, 1)
+    ]
     prompt = json.dumps(
         {
             "question": question,
@@ -369,72 +425,25 @@ def compose(
                 if matches
                 else {}
             ),
-            "passages": [
-                {
-                    "source": i,
-                    **(
-                        {
-                            "document": documents.setdefault(
-                                p.document_id, len(documents) + 1
-                            ),
-                            "section": p.section,
-                        }
-                        if joint
-                        else {}
-                    ),
-                    "text": p.body,
-                    **(
-                        {
-                            "cell": synthesis.cell_data(p)
-                            if joint
-                            else p.location.model_dump(
-                                include={"label", "heading", "value"}, exclude_none=True
-                            )
-                        }
-                        if isinstance(p.location, Cell)
-                        else {}
-                    ),
-                    **(
-                        {
-                            "mail": p.location.mail.model_dump(
-                                include={
-                                    "message",
-                                    "part",
-                                    "subject",
-                                    "attachment",
-                                },
-                                exclude_none=True,
-                            )
-                        }
-                        if p.location and p.location.mail
-                        else {}
-                    ),
-                    **(
-                        {"section": p.location.path}
-                        if isinstance(p.location, Section) and p.location.path
-                        else {}
-                    ),
-                    **(
-                        {"element": p.location.element}
-                        if isinstance(p.location, Section) and p.location.element
-                        else {}
-                    ),
-                    **(
-                        {"address": p.location.data.model_dump(exclude_none=True)}
-                        if isinstance(p.location, Section) and p.location.data
-                        else {}
-                    ),
-                }
-                for i, p in enumerate(passages, 1)
-            ],
+            "passages": records,
         },
         ensure_ascii=False,
         separators=(",", ":"),
     )
     language_name = "French" if lang == "fr" else "English"
     if joint:
+        candidates = (
+            records[:8]
+            if (
+                not matches
+                and len(question) >= 110
+                and len({p.document_id for p in passages[:8]}) > 1
+                and retrieval.search_parts(question)
+            )
+            else None
+        )
         return synthesis.resolve(
-            prompt, question, passages, matches, lang, complete
+            prompt, question, passages, matches, lang, complete, candidates=candidates
         ) or (
             ABSTAIN[lang],
             [],
