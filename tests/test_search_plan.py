@@ -705,3 +705,32 @@ def test_dotted_quantities_and_versions_match_the_search_dictionary(
             assert hits and str(hits[0].document_id) == selected
             assert {p.document_id for p in hits} <= set(query.document_ids or [])
     assert retrieval.query_terms(release + ".")["terms"] == release
+
+
+def test_repeated_heading_templates_leave_room_for_other_evidence(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    headings = "\n\n".join(f"## Vacances vacances REF-{n}" for n in range(310, 326))
+    manual = publish(owner, org, "Calendrier", headings.encode(), "md")
+    rule = publish(owner, org, "Policy", b"All holiday requests require approval.")
+    publish(owner, org, "Excluded", b"Vacances vacances vacances REF-319")
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        scope = [UUID(manual), UUID(rule)]
+        query = Search(question="Vacances", document_ids=scope)
+        hits = retrieval.search(db, rights, query)
+        # Keep a heading in front, then allow an English synonym through
+        # even when every numbered heading also matches the literal term.
+        assert hits[0].document_id == UUID(manual)
+        assert UUID(rule) in {p.document_id for p in hits[:5]}
+        assert {p.document_id for p in hits} <= set(scope)
+        assert len({p.id for p in hits}) == 8
+        for hybrid in (False, True):
+            literal = Search(question="REF-319", document_ids=scope)
+            match = retrieval.search(db, rights, literal, hybrid=hybrid)
+            assert match[0].document_id == UUID(manual)
+            assert "REF-319" in match[0].body

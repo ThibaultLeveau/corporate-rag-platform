@@ -279,6 +279,19 @@ SEARCH_SPACE = text(
     + ") binding WHERE profiles.fingerprints IS NOT NULL"
 )
 
+# Use the fused score for the first two hits from a repeated heading.
+# A numbered template should not occupy the whole page ahead of a
+# paragraph from another source. Keep literal identifier votes intact.
+DIVERSIFIED_ORDER = """
+ ORDER BY r.score * CASE WHEN p.location->>'role'='heading' AND r.score<1
+     AND row_number() OVER (
+       PARTITION BY p.document_id,
+         CASE WHEN p.location->>'role'='heading'
+              THEN regexp_replace(lower(p.body),'[0-9]+','#','g') END
+       ORDER BY r.score DESC,p.id
+     ) > 2 THEN 0.25 ELSE 1 END DESC,p.id LIMIT :hit_limit"""
+
+
 RANKING = {
     (subtree, structured): text(
         candidates(folder=subtree, structured=structured)
@@ -287,7 +300,7 @@ RANKING = {
         + ACTIVE_FROM
         + " JOIN ranked r ON r.id=p.id WHERE "
         + (TREE_VISIBLE if subtree else VISIBLE)
-        + " ORDER BY r.score DESC,p.id LIMIT :hit_limit"
+        + DIVERSIFIED_ORDER
     ).bindparams(hit_limit=8)
     for subtree in (False, True)
     for structured in (False, True)
