@@ -288,6 +288,144 @@ function verdict(t: Messages, r: Result) {
   }[r.reason];
 }
 
+function statusLabel(t: Messages, r: Result) {
+  if (r.reason !== "error")
+    return (r.override ?? r.correct) ? t.evCorrect : t.evWrong;
+  if (r.error_stage === "judge") return t.evJudgeError;
+  if (r.error_stage === "answer") return t.evAnswerError;
+  return t.evError;
+}
+
+type EvidenceQuestion = Pick<
+  Model["EvaluationQuestion"],
+  "id" | "expected_document_ids" | "answerable"
+>;
+
+export function EvaluationVerdict({
+  question,
+  result,
+}: {
+  question: EvidenceQuestion;
+  result: Result;
+}) {
+  const { t, number } = useText();
+  if (result.reason === "error") return null;
+  const search = question.answerable ? result.retrieval : null;
+  const expected = question.expected_document_ids;
+  const cited = result.cited_document_ids;
+  const alternative =
+    result.reason === "missing_source" &&
+    result.override == null &&
+    expected.some((id) => !cited.includes(id)) &&
+    cited.some((id) => !expected.includes(id));
+  return (
+    <div>
+      <p>
+        {verdict(t, result)}{" "}
+        {result.format_ok != null &&
+          (result.format_ok ? t.evMatches : t.evDiffers)}
+      </p>
+      {alternative && <p>{t.evEquivalentSource}</p>}
+      {search && search.documents_expected > 0 && (
+        <small>
+          {t.evTopFive} · {t.evExpectedDocs} {number(search.documents_found)} /{" "}
+          {number(search.documents_expected)}
+          {search.passages_expected != null &&
+            search.passages_expected > 0 &&
+            search.passages_found != null && (
+              <>
+                {" "}
+                · {t.evLocated} {number(search.passages_found)} /{" "}
+                {number(search.passages_expected)}
+              </>
+            )}
+        </small>
+      )}
+    </div>
+  );
+}
+
+function evidenceScores(
+  questions: EvidenceQuestion[],
+  results: ReadonlyMap<string, Result>,
+) {
+  const answers = { found: 0, total: 0 };
+  const documents = { found: 0, total: 0 };
+  const complete = { found: 0, total: 0 };
+  const passages = { found: 0, total: 0 };
+  const citations = { found: 0, total: 0 };
+  for (const q of questions) {
+    const r = results.get(q.id);
+    if (!r || r.reason === "error") continue;
+    answers.total++;
+    if (r.override ?? r.correct) answers.found++;
+    if (!q.answerable) continue;
+
+    const cited = new Set(r.cited_document_ids);
+    for (const id of new Set(q.expected_document_ids)) {
+      citations.total++;
+      if (cited.has(id)) citations.found++;
+    }
+
+    // Older reports have citations but no retrieval record. Count only
+    // measured ranks, and keep positional recall separate from document recall.
+    const search = r.retrieval;
+    if (!search || !search.documents_expected) continue;
+    documents.found += search.documents_found;
+    documents.total += search.documents_expected;
+    complete.total++;
+    if (search.documents_found === search.documents_expected) complete.found++;
+    if (search.passages_expected && search.passages_found != null) {
+      passages.found += search.passages_found;
+      passages.total += search.passages_expected;
+    }
+  }
+  return { answers, documents, complete, passages, citations };
+}
+
+export function EvaluationMetrics({
+  questions,
+  results,
+}: {
+  questions: EvidenceQuestion[];
+  results: ReadonlyMap<string, Result>;
+}) {
+  const { t, lang, number } = useText();
+  const scores = evidenceScores(questions, results);
+  const rows: [string, { found: number; total: number }][] = [
+    [t.evAnswerScore, scores.answers],
+    [t.evDocumentRecall, scores.documents],
+    [t.evCompleteRecall, scores.complete],
+    [t.evPassageRecall, scores.passages],
+    [t.evCitationRecall, scores.citations],
+  ];
+  return (
+    <section className="box padded evMetrics" aria-label={t.evMetrics}>
+      <h2>{t.evMetrics}</h2>
+      <p>{t.evRecallInfo}</p>
+      <dl aria-live="polite">
+        {rows.map(([label, { found, total }]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              {total ? (
+                <>
+                  <span>
+                    {number(found)} / {number(total)}
+                  </span>
+                  <strong>{percent(found, total, lang)}</strong>
+                </>
+              ) : (
+                t.evNotMeasured
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function Reader({
   org,
   suite,
@@ -320,12 +458,10 @@ function Reader({
   const { file, report } = data.value;
   const results = new Map(report?.results.map((r) => [r.question_id, r]));
   const questions = file.questions.filter((q) => !report || results.has(q.id));
-  const matches = questions.filter((q) => {
+  const selected = questions.filter((q) => !task || task === category(q));
+  const matches = selected.filter((q) => {
     const r = results.get(q.id);
-    return (
-      (!task || task === category(q)) &&
-      (!failed || !r || !(r.override ?? r.correct))
-    );
+    return !failed || !r || !(r.override ?? r.correct);
   });
   const pages = Math.max(1, Math.ceil(matches.length / 10)),
     current = Math.min(page, pages - 1);
@@ -394,7 +530,10 @@ function Reader({
             ))}
           </select>
         </label>
-        {report && (
+      </div>
+      {report && (
+        <>
+          <EvaluationMetrics questions={selected} results={results} />
           <label className="check">
             <input
               type="checkbox"
@@ -406,10 +545,12 @@ function Reader({
             />
             {t.evFailureFilter}
           </label>
-        )}
-      </div>
+        </>
+      )}
       <Feedback work={work} />
-      {!matches.length && <p>{t.evNoFailures}</p>}
+      {!matches.length && (
+        <p>{selected.length ? t.evNoFailures : t.evNoMatches}</p>
+      )}
       {matches.slice(current * 10, current * 10 + 10).map((q) => {
         const r = results.get(q.id),
           correct = r?.override ?? r?.correct;
@@ -425,14 +566,7 @@ function Reader({
               <>
                 <div className={correct ? "ok" : "error"}>
                   {correct && <CheckCircle2 />}
-                  <strong>
-                    {r.reason === "error"
-                      ? t.evError
-                      : correct
-                        ? t.evCorrect
-                        : t.evWrong}
-                  </strong>{" "}
-                  · {modeName(t, r.mode)}
+                  <strong>{statusLabel(t, r)}</strong> · {modeName(t, r.mode)}
                 </div>
                 {r.answer && (
                   <div>
@@ -446,13 +580,7 @@ function Reader({
                     </small>
                   </div>
                 )}
-                {r.reason !== "error" && (
-                  <p>
-                    {verdict(t, r)}{" "}
-                    {r.format_ok != null &&
-                      (r.format_ok ? t.evMatches : t.evDiffers)}
-                  </p>
-                )}
+                <EvaluationVerdict question={q} result={r} />
               </>
             )}
             <div>

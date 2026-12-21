@@ -230,6 +230,7 @@ test("the evaluation guides cover all owner and operator actions", () => {
       "evaluation-access",
       "evaluation-create",
       "evaluation-score",
+      "evaluation-metrics",
     ]);
     for (const task of help) expect(task.role).toBe("owner_or_operator");
   }

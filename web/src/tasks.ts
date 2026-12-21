@@ -1337,6 +1337,20 @@ export const fr: Task[] = [
     fix: "Un changement de documents ou de droits peut masquer le jeu ou bloquer la relance. Créez alors un nouveau jeu de référence. Supprimer le jeu supprime aussi ses mesures.",
   },
   {
+    id: "evaluation-metrics",
+    role: "owner_or_operator",
+    title: "Distinguer la recherche, les citations et la réponse",
+    first:
+      "Dans Évaluation RAG, ouvrez le Jeu de questions puis choisissez Voir les réponses dans Historique des mesures. Dans Répartition par type, gardez Tous les types ou sélectionnez une catégorie. Échecs uniquement filtre la liste sans changer les taux.",
+    second:
+      "Dans Réponses et preuves, comparez les documents retrouvés dans les cinq premiers passages, les passages au bon emplacement dans le document et les documents cités. Prenons la question « Le vol nord est-il plus rapide que le vol sud ? ». Si la recherche retrouve un seul des deux documents nécessaires, le rappel vaut 50 % et il manque une preuve.",
+    caption:
+      "Pour la question multisource sélectionnée, les deux passages attendus figurent parmi les cinq premiers résultats et la réponse cite les deux publications.",
+    result:
+      "La réussite hors erreurs techniques tient compte des corrections et des abstentions justifiées. Les taux de recherche et de citation excluent aussi les questions sans réponse attendue. Un même document compte une fois par question. Pour chaque réponse, comparez les chiffres de « Parmi les 5 premiers passages » aux documents cités et aux références du jeu. Si une autre publication établit le même fait, vérifiez-la avant de choisir Corriger la note. Les preuves mesurées restent inchangées.",
+    fix: "Indisponible signifie que la mesure manque ou qu’aucun cas ne s’applique. Relancez un ancien test pour mesurer les cinq premiers passages. Des numéros de ligne seuls ne permettent pas de vérifier la position. En cas d’erreur technique pendant la notation, la réponse reste consultable. Vérifiez le fournisseur avant de relancer le test.",
+  },
+  {
     id: "probe-create",
     role: "contributor",
     title: "Tester la recherche avec une question témoin",
@@ -4173,6 +4187,20 @@ export const en: Task[] = [
     result:
       "The score divides correct answers by the total question count. Correct abstentions count as successes. Technical errors remain in the denominator. Only formatting requested in the question receives a separate assessment. Check some successful answers too. Does exceeding a threshold actually require action? Does another publication support the same answer? To understand a failure, check the question for ambiguity, then check the original publication, cited passages and any calculation or conclusion. For tables, check the time and unit in the row label and the column heading. For calculations, check the duration, rate and unit of the result. A limit of fewer than 10 parcels allows at most 9 parcels.",
     fix: "Changes to publications or permissions can hide the set or prevent a replay. Create a fresh baseline in that case. Deleting the set also deletes its runs.",
+  },
+  {
+    id: "evaluation-metrics",
+    role: "owner_or_operator",
+    title: "Distinguish retrieval, citations and answer quality",
+    first:
+      "In RAG evaluation, open your Question set and choose View answers in Run history. Under Distribution by type, keep All types or select a category. Failures only filters the list without changing the rates.",
+    second:
+      "In Answers and evidence, compare documents retrieved in the first five passages, passages found at the expected document location and documents cited in the answer. Consider “Is the northbound flight faster than the southbound flight?” Retrieving one of two required documents gives 50% document recall and leaves one piece of evidence missing.",
+    caption:
+      "For the selected multi-source question, both expected passages are in the first five results and the answer cites both publications.",
+    result:
+      "Success excluding technical errors accounts for manual overrides and correct abstentions. Retrieval and citation rates also exclude questions that require abstention. Each document counts once per question. For each answer, compare the counts under “Among the first 5 passages” with the cited documents and set references. If another publication supports the same fact, verify it before choosing Override verdict. Evidence counts stay unchanged.",
+    fix: "Unavailable means the measurement is missing or no cases apply. Replay an older run to measure the first five passages. Line numbers alone cannot establish passage position. If grading fails, the answer remains available. Check the provider before running the test again.",
   },
   {
     id: "probe-create",

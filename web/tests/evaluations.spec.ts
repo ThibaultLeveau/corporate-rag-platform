@@ -146,6 +146,26 @@ test("Organization owner generates a private suite, reviews the score, compares 
       await expect(page.locator(".evBreakdown > div")).toHaveCount(4);
       for (const name of counts)
         await expect(page.locator(".evBreakdown")).toContainText(name);
+      const metrics = page.getByRole("region", { name: t.evMetrics });
+      const values = metrics.locator("dd");
+      await expect(values).toHaveCount(5);
+      await expect(values.nth(1)).toContainText("4 / 4");
+      await expect(values.nth(2)).toContainText("3 / 3");
+      await expect(values.nth(3)).toContainText("4 / 4");
+      await filter.selectOption({ label: t.evAbsent });
+      await expect(metrics.getByText(t.evNotMeasured)).toHaveCount(4);
+      await filter.selectOption({ label: t.evMulti });
+      await expect(values.nth(1)).toContainText("2 / 2");
+      const start = mobile
+        ? filter
+        : page.getByRole("heading", { name: t.evBreakdown, exact: true });
+      await start.evaluate((el) => {
+        el.scrollIntoView({ block: "start" });
+        window.scrollBy(0, -42);
+      });
+      await capture("evaluation-metrics");
+      await filter.selectOption({ label: t.evAll });
+      await expect(values.nth(1)).toContainText("4 / 4");
       await page
         .getByRole("button", {
           name: t.evReview + " · " + t.evWrong,
