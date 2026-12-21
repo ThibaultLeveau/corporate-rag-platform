@@ -288,12 +288,20 @@ def compute(
         if index is None:
             return None
         i = index
-    if x == y and u == v and i == j and calculation.operation == "add":
-        # Equal quantities must be established independently.
+    if (
+        x == y
+        and u == v
+        and i == j
+        and i < len(claims)
+        and calculation.operation in ("add", "subtract", "percent", "divide")
+    ):
+        # Both lookups bind the first occurrence. Require a second cited
+        # measurement for a zero difference, a unit ratio or a repeated addend.
         for other_index, (fact, citation) in enumerate(claims):
             if (
-                i < len(claims)
-                and citation != claims[i][1]
+                citation != claims[i][1]
+                and " ".join(fact.casefold().split())
+                != " ".join(facts[i].casefold().split())
                 and operand(calculation.right, [fact])
             ):
                 j = other_index

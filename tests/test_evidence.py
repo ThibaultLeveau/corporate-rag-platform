@@ -1733,3 +1733,28 @@ def test_multisource_cell_and_text_recheck_before_drafting(
         author.get(org + "/citations/" + pid).json()["document_id"]
         for pid in turn["citations"]
     ] == [books, rule]
+
+
+@pytest.mark.parametrize(
+    ("operation", "expected"),
+    [("subtract", "0 kg"), ("percent", "100 %"), ("divide", "1")],
+)
+def test_equal_measurements_require_independent_evidence(
+    operation: str, expected: str
+) -> None:
+    from service import calculations
+
+    step = calculations.Calculation.model_validate(
+        {"left": "16 kg", "operation": operation, "right": "16 kg"}
+    )
+    left = ("The steel sample weighs 16 kg.", 1)
+    right = ("The copper sample weighs 16 kg.", 2)
+    result = calculations.render(step, [left, right], "", "en")
+    assert result.endswith(expected + " [1] [2]")
+    for records in (
+        [left],
+        [left, (right[0], 1)],
+        [left, (left[0], 2)],
+        [left, ("The copper sample measures 16 m.", 2)],
+    ):
+        assert not calculations.render(step, records, "Also 16 kg?", "en")
