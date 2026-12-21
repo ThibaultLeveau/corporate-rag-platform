@@ -81,14 +81,6 @@ def dimensions(body: str) -> set[str]:
     return {unit for _, unit in synthesis.values(body) if unit and unit != "conflict"}
 
 
-def subjects(body: str) -> set[str]:
-    return {
-        term
-        for term in retrieval.query_terms(body)["terms"].split(" | ")
-        if len(term) >= 4 and term.isalpha()
-    }
-
-
 def select(
     db: Session,
     rights: Visibility,
@@ -132,13 +124,13 @@ def select(
         # second fact. Prefer a shared identifier, measure and subject, then
         # keep vector order on ties. Only the reviewer can establish applicability.
         ids = evidence.identifiers(anchor.body)
-        units, terms = dimensions(anchor.body), subjects(anchor.body)
+        units, terms = dimensions(anchor.body), retrieval.subject_terms(anchor.body)
         ranked = sorted(
             neighbors,
             key=lambda row: (
                 bool(ids & evidence.identifiers(row.body)),
                 bool(units & dimensions(row.body)),
-                len(terms & subjects(row.body)),
+                len(terms & retrieval.subject_terms(row.body)),
             ),
             reverse=True,
         )

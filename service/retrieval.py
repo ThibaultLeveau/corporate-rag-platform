@@ -347,16 +347,27 @@ STOP = {
 }
 
 
-def query_terms(question: str) -> dict[str, str]:
-    tokens = list(
+# PostgreSQL's simple dictionary keeps dotted versions and decimal
+# measurements as single lexemes. A trailing full stop is punctuation.
+WORDS = re.compile(r"\b[0-9]+(?:\.[0-9]+)+\b|[^\W_]+")
+
+
+def keywords(value: str) -> list[str]:
+    return list(
         dict.fromkeys(
-            w
-            for w in re.findall(
-                r"[^\W_]+", unicodedata.normalize("NFC", question.lower())
-            )
-            if w not in STOP and len(w.encode()) <= 256
+            word
+            for word in WORDS.findall(unicodedata.normalize("NFC", value.lower()))
+            if word not in STOP and len(word.encode()) <= 256
         )
     )
+
+
+def subject_terms(value: str) -> set[str]:
+    return {word for word in keywords(value) if len(word) >= 4 and word.isalpha()}
+
+
+def query_terms(question: str) -> dict[str, str]:
+    tokens = keywords(question)
     return {
         "question": question,
         "long_question": "yes" if len(tokens) >= 5 else "no",
@@ -406,6 +417,8 @@ BOUNDARY = re.compile(
 # Split at a comparison before considering a comma in the shared preamble.
 COMPARISON = re.compile(
     r"\s+(?=(?P<link>par rapport à|au lieu de|plutôt que|compared (?:to|with)|"
+    r"diff[èe]r(?:e|ent)(?:-t-(?:il|elle)|-(?:ils|elles))? (?:du|des|de)|"
+    r"differs? (?:from|between)|compares? (?:to|with)|"
     rf"than(?!\s+(?:[+-]?\d|{quantities.PART}))|versus|vs|instead of|"
     r"(?P<que>que) (?:le|la|les|l['’]|celui|celle|ceux|celles))\b)",
     re.IGNORECASE,
@@ -448,14 +461,7 @@ def context_probes(question: str) -> list[str]:
             COMPARE_REQUEST.sub("", question[: match.start()]),
             question[match.end("link") :],
         )
-        left, right = (
-            {
-                term
-                for term in query_terms(part)["terms"].split(" | ")
-                if len(term) >= 4 and term.isalpha()
-            }
-            for part in subjects
-        )
+        left, right = map(subject_terms, subjects)
         return len(left - right) >= 2 and len(right - left) >= 2
 
     # Keep both ends of a numeric interval in the same lookup. A French
@@ -850,6 +856,49 @@ def with_continuations(hits: list[Passage]) -> list[Passage]:
     return [*leaders, *paired.values(), *(p for p in hits[5:] if p.id not in paired)]
 
 
+def balanced_context(question: str, passages: list[Passage]) -> list[Passage]:
+    """Recover a clause leader that fusion left outside the selector's eight slots."""
+    if len(passages) <= 8 or not (parts := search_parts(question)):
+        return passages
+    left, right = map(subject_terms, parts)
+    sides = (left - right, right - left)
+    if max(map(len, sides)) < 2:
+        return passages
+
+    # Break ties with the other subject, then keep the original ranking.
+    # This can bring forward a passage that supplies a condition shared by
+    # both subjects. Never displace the first five hits or their continuations.
+    words = {p.id: subject_terms(p.body) for p in passages}
+    strongest: dict[UUID, Passage] = {}
+    for primary, secondary in (sides, sides[::-1]):
+        if len(primary) < 2:
+            continue
+        best = max(
+            passages,
+            key=lambda p: (
+                len(words[p.id] & primary),
+                len(words[p.id] & secondary),
+            ),
+        )
+        if len(words[best.id] & primary) >= 2:
+            strongest[best.id] = best
+
+    present = {p.id for p in passages[:8]}
+    missing = [p for p in strongest.values() if p.id not in present]
+    if not missing:
+        return passages
+
+    # Keep an existing leader even if it occupies the eighth slot.
+    protected = [
+        p
+        for p in passages[5:8]
+        if p.id in strongest or any(continuation(seed, p) for seed in passages[:5])
+    ]
+    promoted = [*protected, *missing[: 3 - len(protected)]]
+    chosen = {p.id for p in promoted}
+    return [*passages[:5], *promoted, *(p for p in passages[5:] if p.id not in chosen)]
+
+
 def answer_sources(
     db: Session, rights: Visibility, query: Search, hits: list[Passage]
 ) -> tuple[list[Passage], list[str], dict[UUID, list[str]]]:
@@ -862,7 +911,7 @@ def answer_sources(
         hits = focus(hits)
     nearby = neighbors(db, rights, query, hits, 8)
     if not references:
-        nearby = with_continuations(nearby)
+        nearby = balanced_context(query.question, with_continuations(nearby))
     for hit in nearby:
         if len(hit.body) <= remaining:
             passages.append(hit)

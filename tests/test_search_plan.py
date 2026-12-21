@@ -654,3 +654,54 @@ def test_compact_match_survives_repetitions_and_semantic_neighbors(
                 )
             )
         assert ranks == [1, 1]
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        (
+            "En quoi le tarif du stationnement résidentiel diffère-t-il du forfait de livraison professionnelle ?",
+            "diffère-t-il du",
+        ),
+        (
+            "La règle de maintenance diffère-t-elle de la garantie standard ?",
+            "diffère-t-elle de",
+        ),
+        ("How does the office rental differ from the workshop deposit?", "differ from"),
+        (
+            "The annual storage rate differs from the seasonal transport fee.",
+            "differs from",
+        ),
+    ],
+)
+def test_difference_keeps_two_independent_subjects(
+    question: str, expected: str
+) -> None:
+    first, second = retrieval.context_probes(question)
+    assert second.startswith(expected)
+    assert question == first + " " + second
+
+
+@pytest.mark.parametrize("release", ["16.8", "17.3.2"])
+def test_dotted_quantities_and_versions_match_the_search_dictionary(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, release: str
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    selected = publish(
+        owner, org, "Forecast", f"Station orange {release} accepted.".encode()
+    )
+    partial = publish(owner, org, "Others", b"16 8 17 3 2 16 8 17 3 2.")
+    publish(owner, org, "Excluded", f"{release} {release} {release}".encode())
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        query = Search(
+            question=release + " ?", document_ids=[UUID(selected), UUID(partial)]
+        )
+        for hybrid in (False, True):
+            hits = retrieval.search(db, rights, query, hybrid=hybrid)
+            assert hits and str(hits[0].document_id) == selected
+            assert {p.document_id for p in hits} <= set(query.document_ids or [])
+    assert retrieval.query_terms(release + ".")["terms"] == release

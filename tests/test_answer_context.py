@@ -206,3 +206,33 @@ def test_a_dominated_clause_match_does_not_override_a_single_selection() -> None
     assert comparison.complementary(
         parts, first, passage("Winter ceremony courtyard garden heating.")
     )
+
+
+def test_second_clause_can_recover_a_stronger_record_in_the_tail() -> None:
+    def source(body: str) -> Passage:
+        return Passage(
+            id=uuid4(),
+            document_id=uuid4(),
+            version=1,
+            title="Records",
+            body=body,
+            page=None,
+            section=None,
+        )
+
+    request = "Compare the municipal theatre rental with the seasonal garden budget."
+    leaders = [source("Municipal theatre rental"), source("Seasonal garden opening")]
+    tail = [source(f"Garden equipment {i}.") for i in range(10)]
+    target = source("The garden budget for seasonal planting is available in March.")
+    hits = [*leaders, *tail, target]
+    pool = retrieval.balanced_context(request, hits)
+    assert pool[:5] == hits[:5] and target in pool[:8]
+    assert len({p.id for p in pool}) == len(hits)
+    assert retrieval.balanced_context(request, pool) == pool
+    assert retrieval.balanced_context("Annual report", hits) == hits
+    # Recovering the second clause must not evict the other clause's
+    # strongest result from the selector's last available position.
+    late = [*tail[:7], leaders[0], *tail[7:], target]
+    both = retrieval.balanced_context(request, late)
+    assert both[:5] == late[:5] and leaders[0] in both[:8] and target in both[:8]
+    assert retrieval.balanced_context(request, [*leaders, *tail]) == [*leaders, *tail]

@@ -114,15 +114,8 @@ def aligned(parts: list[str], first: s.Passage, second: s.Passage) -> bool:
     if len(parts) != 2 or first.document_id == second.document_id:
         return False
 
-    def terms(value: str) -> set[str]:
-        return {
-            word
-            for word in retrieval.query_terms(value)["terms"].split(" | ")
-            if len(word) >= 4 and word.isalpha()
-        }
-
-    left, right = map(terms, parts)
-    a, b = terms(first.body), terms(second.body)
+    left, right = map(retrieval.subject_terms, parts)
+    a, b = map(retrieval.subject_terms, (first.body, second.body))
 
     # A shared heading or a single extra word cannot introduce a second
     # source. Each side needs distinctive terms missing from the other hit.
