@@ -89,6 +89,10 @@ For a decision, name each subject with its own constraints. Compare the first fi
 
 `tests/test_reference_search.py` · Avant et après 0092 / Before and after 0092 · Recall@5 lexical 83.3 %, hybride / hybrid 100 %, 4 citations, 9 refus / denials, 4 abstentions.
 
+Sur quatre cas supplémentaires en français et anglais dans `tests/test_search_plan.py`, deux recherches courtes et deux comparaisons demandent six passages. Avec les mêmes données et droits, le Recall@5 passe de 2/6 à 6/6 en recherche lexicale et hybride, avec les vecteurs de test et avec MiniLM local. Rejouez les tests PostgreSQL avec `make check-core`. La mesure porte sur les passages retrouvés avant génération. Pour vérifier les réponses, ouvrez aussi chaque citation et contrôlez que la conclusion tient compte des conditions.
+
+Four additional English and French cases in `tests/test_search_plan.py` require six passages across two short lookups and two comparisons. With the same data and permissions, Recall@5 rises from 2/6 to 6/6 for lexical and hybrid search with fixture vectors and local MiniLM. Run the PostgreSQL tests with `make check-core`. This measures retrieved passages before generation. To check the answers, also open each citation and verify that the conclusion accounts for the conditions.
+
 ### Indexation et première réponse / Indexing and first answer
 
 **0085.** Après une coupure, renvoyer la même question dans la même fenêtre. Avec `Idempotency-Key`, une réponse enregistrée reste récupérable sans nouvelle génération si ses sources restent lisibles. Le chat, la recherche et les questions témoins libèrent PostgreSQL pendant les appels aux modèles. Après un arrêt brutal, la réservation expire sous deux minutes. Vérifier `tests/test_answer_requests.py` et `web/tests/assistant.spec.ts`. À l’arrêt, sauvegarder base et fichiers ensemble avant `alembic upgrade head`. Après le premier reçu, restaurer cette paire et les images de 0084 pour revenir en arrière.

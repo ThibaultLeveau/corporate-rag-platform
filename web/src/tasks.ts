@@ -78,7 +78,7 @@ export const fr: Task[] = [
       "Appuyez sur Entrée ou choisissez Envoyer la question. Pour un saut de ligne, utilisez Maj + Entrée.",
     caption: "Réponse sur le délai P1 avec référence numérotée",
     result:
-      "Le délai de 15 minutes est suivi de [1]. Pour une décision, indiquez la situation et la contrainte à respecter. Quand la réponse compare plusieurs faits, ouvrez la référence de chacun. Pour choisir un créneau, vérifiez la durée des travaux puis la plage d’ouverture de la salle. Si les durées sont identiques, vérifiez si la règle autorise de finir à l’heure de fermeture. En cas de désaccord, comparez les deux valeurs et leurs références.",
+      "Le délai de 15 minutes est suivi de [1]. Pour une décision, indiquez la situation et la contrainte à respecter. Pour comparer deux offres, précisez chaque nom et le montant à comparer. Si une phrase se poursuit dans une autre citation, ouvrez les deux. Quand la réponse compare plusieurs faits, ouvrez la référence de chacun. Pour choisir un créneau, vérifiez la durée des travaux puis la plage d’ouverture de la salle. Si les durées sont identiques, vérifiez si la règle autorise de finir à l’heure de fermeture. En cas de désaccord, comparez les deux valeurs et leurs références.",
     fix: "Si le modèle est indisponible, conservez la question et réessayez. Pour un modèle non configuré, contactez le responsable de l’organisation.",
   },
   {
@@ -1316,7 +1316,7 @@ export const fr: Task[] = [
     first:
       "Dans Évaluation RAG, choisissez Nouveau jeu. Saisissez un titre et le Nombre de questions (1 à 500). Choisissez la langue. Le total est réparti entre quatre types. Ajustez les quantités si nécessaire. Une question directe simple demande un fait explicite. Une question complexe multisource pose un seul problème, par exemple « Si la tournée part à 8 h, arrivera-t-elle avant la fermeture du quai ? » Il faut connaître la durée du trajet et l’heure de fermeture. Une question de raisonnement exige de déduire la réponse d’un document. Pour une question sans réponse, les sources ne suffisent pas.",
     second:
-      "Sélectionnez Générer le jeu. Une fois la génération terminée, choisissez Consulter les questions. Vérifiez les faits, les valeurs utilisées pour les calculs et leurs unités dans les extraits. Dans les questions, conservez les références métier utiles comme le numéro de livraison et évitez les codes de classement des publications. Pour une question multisource, masquez mentalement chaque extrait à tour de rôle. Les deux doivent être nécessaires. Pour une abstention, vérifiez que la réponse manque dans tout le corpus. Exporter le JSON permet de conserver ou de corriger les attendus avant de choisir Importer un JSON.",
+      "Sélectionnez Générer le jeu. Une fois la génération terminée, choisissez Consulter les questions. Vérifiez les faits, les valeurs utilisées pour les calculs et leurs unités dans les extraits. Dans les questions, conservez les références métier utiles comme le numéro de livraison et évitez les codes de classement des publications. Pour une question multisource, masquez mentalement chaque extrait à tour de rôle. Les deux doivent être nécessaires. Pour une abstention, recherchez aussi le détail demandé plus loin dans la publication et dans les autres documents. Une fonction peut être nommée avant la personne qui l’exerce. Exporter le JSON permet de conserver ou de corriger les attendus avant de choisir Importer un JSON.",
     caption: "Le compteur affiche 200 / 200 avec 50 questions de chaque type.",
     result:
       "Le jeu privé reprend toutes vos publications lisibles dans Global. La génération et les tests peuvent entraîner des frais. Protégez le fichier exporté comme les documents concernés.",
@@ -1333,7 +1333,7 @@ export const fr: Task[] = [
     caption:
       "Le dernier pourcentage est comparé à la mesure précédente, avec un écart en points.",
     result:
-      "Le score divise les réponses correctes par le total des questions. Les abstentions justifiées comptent comme réussites. Les erreurs techniques restent au dénominateur. Seule la forme demandée dans la question fait l’objet d’un avis séparé. Pour comprendre un échec, vérifiez la précision de la question, puis la publication d’origine, les passages cités et enfin le calcul ou la conclusion. Dans un tableau, vérifiez l’heure et l’unité sur la ligne et dans l’en-tête de colonne. Pour un calcul, contrôlez la durée, la cadence et l’unité du résultat. Un seuil de moins de 10 colis autorise au maximum 9 colis.",
+      "Le score divise les réponses correctes par le total des questions. Les abstentions justifiées comptent comme réussites. Les erreurs techniques restent au dénominateur. Seule la forme demandée dans la question fait l’objet d’un avis séparé. Contrôlez aussi quelques réussites. Un seuil dépassé impose-t-il réellement une action ? Une autre publication justifie-t-elle la même réponse ? Pour comprendre un échec, vérifiez la précision de la question, puis la publication d’origine, les passages cités et enfin le calcul ou la conclusion. Dans un tableau, vérifiez l’heure et l’unité sur la ligne et dans l’en-tête de colonne. Pour un calcul, contrôlez la durée, la cadence et l’unité du résultat. Un seuil de moins de 10 colis autorise au maximum 9 colis.",
     fix: "Un changement de documents ou de droits peut masquer le jeu ou bloquer la relance. Créez alors un nouveau jeu de référence. Supprimer le jeu supprime aussi ses mesures.",
   },
   {
@@ -2932,7 +2932,7 @@ export const en: Task[] = [
       "Press Enter or select Send question. Use Shift + Enter for a line break.",
     caption: "P1 response time with a numbered reference",
     result:
-      "The 15-minute response time is followed by [1]. For a decision, describe the situation and the constraint you need to meet. When the answer compares several facts, open the reference for each one. To choose a time slot, check the repair duration and then the opening window of the room. If the durations match, check whether the rule allows work to end at closing time. If two sources disagree, compare both values and their references.",
+      "The 15-minute response time is followed by [1]. For a decision, describe the situation and the constraint you need to meet. To compare offers, name each one and specify the amount to compare. If a sentence continues in another citation, open both. When the answer compares several facts, open the reference for each one. To choose a time slot, check the repair duration and then the opening window of the room. If the durations match, check whether the rule allows work to end at closing time. If two sources disagree, compare both values and their references.",
     fix: "If the model is unavailable, keep your question and retry. If it is not configured, contact your organization owner.",
   },
   {
@@ -4154,7 +4154,7 @@ export const en: Task[] = [
     first:
       "In RAG evaluation, choose New set. Enter a title and set Question count (1 to 500). Choose a language. The total is split across four types. Adjust the counts as needed. Simple direct questions ask for an explicit fact. A complex multi-source question poses one problem, such as “If the truck leaves at 8 am, will it arrive before the dock closes?” You need both the travel time and the closing time. Reasoning questions require an inference from one document. Questions without an answer lack sufficient evidence.",
     second:
-      "Select Generate set. Once complete, choose View questions. Check facts, calculation inputs and their units against the excerpts. Keep useful business references such as shipment numbers in the questions and avoid publication catalogue codes. For a multi-source question, consider each excerpt in isolation. Both must be necessary. For an abstention, check that the entire corpus lacks the answer. Use Export JSON to save or edit expectations before choosing Import JSON.",
+      "Select Generate set. Once complete, choose View questions. Check facts, calculation inputs and their units against the excerpts. Keep useful business references such as shipment numbers in the questions and avoid publication catalogue codes. For a multi-source question, consider each excerpt in isolation. Both must be necessary. For an abstention, look for the requested detail later in the publication and in other documents. A role may appear before the person assigned to it. Use Export JSON to save or edit expectations before choosing Import JSON.",
     caption: "The counter shows 200 / 200 with 50 questions of each type.",
     result:
       "Your private set covers all publications you can read in Global. Generation and tests may incur charges. Protect the exported file like the original documents.",
@@ -4171,7 +4171,7 @@ export const en: Task[] = [
     caption:
       "The latest percentage is compared with the previous run in percentage points.",
     result:
-      "The score divides correct answers by the total question count. Correct abstentions count as successes. Technical errors remain in the denominator. Only formatting requested in the question receives a separate assessment. To understand a failure, check the question for ambiguity, then check the original publication, cited passages and any calculation or conclusion. For tables, check the time and unit in the row label and the column heading. For calculations, check the duration, rate and unit of the result. A limit of fewer than 10 parcels allows at most 9 parcels.",
+      "The score divides correct answers by the total question count. Correct abstentions count as successes. Technical errors remain in the denominator. Only formatting requested in the question receives a separate assessment. Check some successful answers too. Does exceeding a threshold actually require action? Does another publication support the same answer? To understand a failure, check the question for ambiguity, then check the original publication, cited passages and any calculation or conclusion. For tables, check the time and unit in the row label and the column heading. For calculations, check the duration, rate and unit of the result. A limit of fewer than 10 parcels allows at most 9 parcels.",
     fix: "Changes to publications or permissions can hide the set or prevent a replay. Create a fresh baseline in that case. Deleting the set also deletes its runs.",
   },
   {
