@@ -734,3 +734,229 @@ def test_repeated_heading_templates_leave_room_for_other_evidence(
             match = retrieval.search(db, rights, literal, hybrid=hybrid)
             assert match[0].document_id == UUID(manual)
             assert "REF-319" in match[0].body
+
+
+@pytest.mark.parametrize(
+    ("question", "schedule", "hours", "words", "same_document"),
+    [
+        (
+            "Le train touristique matinal de la ligne des cascades arrive-t-il avant la fermeture du jardin ?",
+            "Le train touristique matinal de la ligne des cascades arrive à 16 h 30.",
+            "La fermeture du jardin est fixée à 16 h.",
+            ("fermeture", "jardin"),
+            False,
+        ),
+        (
+            "Will the scenic morning train on the waterfall route arrive before the garden closes?",
+            "The scenic morning train on the waterfall route will arrive at 16:30.",
+            "The garden closes at 16:00.",
+            ("garden", "closes"),
+            True,
+        ),
+    ],
+)
+def test_unsegmented_constraint_survives_crowded_rankings(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    schedule: str,
+    hours: str,
+    words: tuple[str, str],
+    same_document: bool,
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    assert retrieval.search_parts(question) == []
+    owner, org = organization(operator)
+    # More than 30 entries match the first subject. Each word of the
+    # constraint is frequent, but only one passage establishes both.
+    entries = [f"## Transport\n\n{schedule}"] * 35
+    entries.extend(f"## {i}\n\n{word} {i}." for i in range(20) for word in words)
+    selected = []
+    if same_document:
+        entries.append(f"## Access\n\n{hours}")
+    else:
+        selected.append(UUID(publish(owner, org, "Access", hours.encode())))
+    manual = publish(owner, org, "Routes RTE-567", "\n\n".join(entries).encode(), "md")
+    selected.append(UUID(manual))
+    publish(owner, org, "Outside", (question + " " + hours).encode())
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        query = Search(question=question, document_ids=selected)
+        ranks = []
+        for hybrid in (False, True):
+            hits = retrieval.search(db, rights, query, hybrid=hybrid)
+            assert {p.document_id for p in hits} <= set(selected)
+            assert len({p.id for p in hits}) == len(hits) == 8
+            assert schedule in hits[0].body
+            ranks.append(
+                next((i for i, p in enumerate(hits, 1) if hours in p.body), None)
+            )
+        assert ranks == [5, 5]
+        hits = retrieval.search(db, rights, query, for_answer=True)
+        pool, _, _ = retrieval.answer_sources(db, rights, query, hits)
+        assert any(hours in p.body for p in pool[:8])
+        assert {p.document_id for p in pool} <= set(selected)
+        if not same_document:
+            for restricted in (
+                Search(question=question, document_ids=[UUID(manual)]),
+                Search(question="RTE-567 " + question, document_ids=selected),
+            ):
+                hits = retrieval.search(db, rights, restricted)
+                assert {p.document_id for p in hits} == {UUID(manual)}
+                assert all(schedule in p.body for p in hits[:5])
+
+
+@pytest.mark.usefixtures("fixture_encoder")
+@pytest.mark.parametrize("fmt", ["md", "csv"])
+def test_distinct_fifth_fact_survives_another_uncovered_constraint(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, fmt: str
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    root = folder(owner, org, "Travel")
+    question = "Will the city museum morning shuttle reach the winter exhibition before the gallery closes?"
+    # All five leading passages match the same query words. The fifth
+    # adds a qualification, or comes from a distinct cell on another day.
+    schedule = (
+        "The city museum morning shuttle will reach the winter exhibition at 16:00."
+    )
+    exception = schedule + " During strikes it runs one hour later."
+    closing = "The gallery closes at 16:45."
+    distractors = [f"{word} {i}." for i in range(10) for word in ("gallery", "closes")]
+    if fmt == "md":
+        rows = [
+            f"## {day}\n\n{schedule} Shuttle stop {i}."
+            for i, day in enumerate(("Monday", "Tuesday", "Wednesday", "Thursday"))
+        ]
+        rows.append(f"## Service changes\n\n{exception}")
+        rows.extend(f"## {i}\n\n{row}" for i, row in enumerate(distractors))
+        rows.append(f"## Access\n\n{closing}")
+        content = "\n\n".join(rows)
+    else:
+        rows = [schedule] * 5 + distractors + [closing]
+        content = "Trip,Notice,Day\n" + "\n".join(
+            f"River,{row},{i}" for i, row in enumerate(rows)
+        )
+    publish(owner, org, "Routes", content.encode(), fmt, folder_id=root)
+    publish(owner, org, "Outside", (question + " " + closing).encode())
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        query = Search(question=question, folder_id=UUID(root))
+        for hybrid in (False, True):
+            hits = retrieval.search(db, rights, query, hybrid=hybrid)
+            assert all(schedule in p.body for p in hits[:4])
+            assert (exception if fmt == "md" else schedule) in hits[4].body
+            assert closing in hits[5].body
+            assert {p.title for p in hits} == {"Routes"}
+
+
+@pytest.mark.parametrize(
+    ("question", "first", "second", "observation"),
+    [
+        (
+            "Le devis de rénovation énergétique du musée municipal DEV-731 respecte-t-il le plafond BUD-522 ?",
+            "DEV-731",
+            "BUD-522",
+            "Le devis de rénovation énergétique du musée municipal DEV-731 est de 920 euros.",
+        ),
+        (
+            "Is the winter greenhouse heating load ZONE_LOAD within MAX_POWER?",
+            "ZONE_LOAD",
+            "MAX_POWER",
+            "The winter greenhouse heating load ZONE_LOAD is 920 W.",
+        ),
+    ],
+)
+def test_repeated_exact_reference_cannot_displace_the_other_one(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    first: str,
+    second: str,
+    observation: str,
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    repeated = "\n\n".join(f"## {i}\n\n{observation}" for i in range(35))
+    project = publish(owner, org, "Measurements", repeated.encode(), "md")
+    limit = publish(owner, org, second, b"Maximum: 950.")
+    publish(owner, org, "ALT-999", observation.encode())
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        allowed = [UUID(project), UUID(limit)]
+        query = Search(question=question, document_ids=allowed)
+        for hybrid in (False, True):
+            hits = retrieval.search(db, rights, query, hybrid=hybrid)
+            assert {p.document_id for p in hits[:2]} == set(allowed)
+            assert len({p.id for p in hits}) == len(hits) == 8
+        hits = retrieval.search(db, rights, query, for_answer=True)
+        pool, references, matches = retrieval.answer_sources(db, rights, query, hits)
+        assert set(references) == {first.lower(), second.lower()}
+        assert {p.document_id for p in pool[:2]} == set(allowed)
+        assert all(matches[p.id] for p in pool)
+        denied = Search(
+            question=question.replace(second, "ALT-999"), document_ids=allowed
+        )
+        hits = retrieval.search(db, rights, denied, for_answer=True)
+        assert not retrieval.answer_sources(db, rights, denied, hits)[0]
+
+
+@pytest.mark.parametrize(
+    ("question", "answer"),
+    [
+        ("Factures clients", "Une facture client exige un justificatif."),
+        ("Permis saisonnier", "Les permis saisonniers expirent en octobre."),
+        ("Shipping labels", "Print the shipping label at reception."),
+        ("Rental contract", "Rental contracts are valid for one month."),
+    ],
+)
+def test_short_plural_lookup_can_recover_the_whole_phrase(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, question: str, answer: str
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    # The complete title cannot supply the term missing from a paragraph.
+    lead = question.split()[0]
+    repeated = "\n\n".join(f"## {lead} {lead} {i}" for i in range(35))
+    manual = UUID(publish(owner, org, question, repeated.encode(), "md"))
+    target = UUID(publish(owner, org, "Form", answer.encode()))
+    literal = UUID(publish(owner, org, "Notice", (question + ".").encode()))
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        for hybrid in (False, True):
+            for scope, expected in (
+                ([manual, target], target),
+                ([manual, target, literal], literal),
+            ):
+                hits = retrieval.search(
+                    db,
+                    rights,
+                    Search(question=question, document_ids=scope),
+                    hybrid=hybrid,
+                )
+                assert {p.document_id for p in hits} <= set(scope)
+                assert hits[0].document_id == expected
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "personnel",
+        "Réservations ABC-656",
+        "STAT client_code",
+        "title 12.3.8",
+        "Rooms room",
+        "table aux 12 h",
+        "short query containing many separate keywords",
+    ],
+)
+def test_plural_expansion_requires_a_short_word_phrase(question: str) -> None:
+    assert not retrieval.query_terms(question)["plurals"]

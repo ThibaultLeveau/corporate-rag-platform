@@ -164,6 +164,7 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
         + """ AND v.profile=:profile
 ), q AS (SELECT to_tsquery('simple',search_fold(:terms)) AS query,technical_ids(:question) AS ids,
                  to_tsquery('simple',search_fold(:required)) AS required,
+                 to_tsquery('simple',search_fold(NULLIF(:plurals,''))) AS variants,
                  tsvector_to_array(to_tsvector('simple',search_fold(:terms))) AS keywords,
                  to_tsvector('simple',search_fold(:question)) AS question_words
 ), eligible AS MATERIALIZED (
@@ -180,6 +181,10 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
         -- cannot supply the missing part of the match.
         CASE WHEN :long_question='no' AND cardinality(q.keywords)>1 AND p.words @@ q.required
              THEN ts_rank_cd(ts_filter(p.words,'{D}'),q.required) ELSE 0 END AS proximity,
+        -- Keep a complete literal match ahead of a regular plural variant.
+        -- The latter also requires every term in the body of this passage.
+        CASE WHEN q.variants IS NOT NULL AND cardinality(q.ids)=0 AND p.words @@ q.variants
+             THEN ts_rank_cd(ts_filter(p.words,'{D}'),q.variants) ELSE 0 END AS variant,
         p.identifiers||d.title_ids AS identifiers,CASE WHEN :hybrid THEN p.embedding END AS embedding,
 """
         + (STRUCTURED_FIELDS if structured else "")
@@ -189,7 +194,7 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
  FROM allowed d JOIN passages p ON (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
  CROSS JOIN q
 ), exact_matches AS (
- SELECT id, count(*) AS hits FROM eligible,q,
+ SELECT id,count(*) AS hits,array_agg(term) AS codes FROM eligible,q,
    LATERAL unnest(q.ids) AS term WHERE term=ANY(identifiers) GROUP BY id
 ), occurrences AS (
  -- Count each matching word once per eligible passage. An uncommon
@@ -200,10 +205,11 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
 ), overlap AS (
  SELECT id,count(*) AS matches,sum(1.0/ln(1+frequency)) AS rarity FROM occurrences GROUP BY id
 ), lexical AS (
- SELECT id,coalesce(matches,0) AS matches,proximity,
-        row_number() OVER (ORDER BY rarity DESC NULLS LAST,proximity DESC,
+ SELECT id,coalesce(matches,0) AS matches,greatest(proximity,variant) AS proximity,
+        row_number() OVER (ORDER BY rarity DESC NULLS LAST,proximity DESC,variant DESC,
         ts_rank_cd(coalesce(content_words,words),query) DESC,id) AS position
- FROM eligible LEFT JOIN overlap USING(id),q WHERE words @@ query ORDER BY position LIMIT 30
+ FROM eligible LEFT JOIN overlap USING(id),q
+ WHERE words @@ query OR variant>0 ORDER BY position LIMIT 30
 """
         + (STRUCTURED_MATCHES if structured else "")
         + """), vectors AS (
@@ -259,6 +265,13 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
         + """   UNION ALL SELECT id,1.0/(60+position) FROM vocabulary
    UNION ALL SELECT id,hits FROM exact_matches
  ) results GROUP BY id
+), reference_leaders AS (
+ -- Reserve the best fused hit per explicit reference before taking
+ -- repeated hits for one code. Keep the existing score between leaders.
+ SELECT DISTINCT ON (code) m.id FROM exact_matches m JOIN ranked USING(id),q,
+    LATERAL unnest(m.codes) AS code
+ WHERE cardinality(q.ids)>1 AND code ~ '[-_/]'
+ ORDER BY code,score DESC,m.id
 )
 """
     )
@@ -282,28 +295,102 @@ SEARCH_SPACE = text(
 # Use the fused score for the first two hits from a repeated heading.
 # A numbered template should not occupy the whole page ahead of a
 # paragraph from another source. Keep literal identifier votes intact.
-DIVERSIFIED_ORDER = """
- ORDER BY r.score * CASE WHEN p.location->>'role'='heading' AND r.score<1
+DIVERSIFIED_SCORE = """
+ r.score * CASE WHEN p.location->>'role'='heading' AND r.score<1
      AND row_number() OVER (
        PARTITION BY p.document_id,
          CASE WHEN p.location->>'role'='heading'
               THEN regexp_replace(lower(p.body),'[0-9]+','#','g') END
        ORDER BY r.score DESC,p.id
-     ) > 2 THEN 0.25 ELSE 1 END DESC,p.id LIMIT :hit_limit"""
+     ) > 2 THEN 0.25 ELSE 1 END"""
 
 
-RANKING = {
-    (subtree, structured): text(
-        candidates(folder=subtree, structured=structured)
+# A single unsplit request may cover several subjects. A repeated procedure
+# can occupy all 30 slots in both rankings. Reuse the authorized occurrences
+# from before those cutoffs, without querying or embedding a guessed clause.
+COMPLEMENT = """
+), page AS (
+ SELECT initial.*,row_number() OVER (ORDER BY leader DESC,score DESC,id) AS position FROM initial
+), covered AS MATERIALIZED (
+ -- Compute coverage once. A nested loop can otherwise repeat this
+ -- aggregate for every occurrence in a lexical-only search.
+ -- Require a cluster from one publication, not just a single match.
+ SELECT array_agg(token) AS terms FROM (
+    SELECT token,count(*) AS hits FROM page JOIN occurrences USING(id)
+    WHERE position<=5 GROUP BY token
+ ) tally
+ HAVING count(*) FILTER (WHERE hits>=4 AND token ~ '^[[:alpha:]]{4,}$')>=2
+    AND (SELECT count(DISTINCT document_id) FROM page WHERE position<=4)=1
+    AND (SELECT cardinality(ids) FROM q)=0
+), complement AS (
+ -- Two uncovered words must co-occur in one body. Prefer the strongest
+ -- match, then the original fused order. Titles and tags do not count.
+ SELECT o.id FROM covered c CROSS JOIN occurrences o LEFT JOIN ranked r USING(id)
+ WHERE o.token<>ALL(c.terms) AND o.token ~ '^[[:alpha:]]{4,}$'
+ GROUP BY o.id HAVING count(*)>=2
+ ORDER BY count(*) DESC,sum(1.0/ln(1+o.frequency)) DESC,max(r.score) DESC NULLS LAST,o.id
+ LIMIT 1
+), selected AS (
+ SELECT id,min(position) AS position FROM (
+   SELECT id,position FROM page
+   -- Keep every distinct top-five fact. Ignore repeated paragraph
+   -- offsets, but preserve cell coordinates, message and section paths.
+   UNION ALL SELECT id,CASE WHEN EXISTS(
+     SELECT FROM page a JOIN page b USING(document_id,body)
+     WHERE a.position<5 AND b.position=5
+       AND a.page IS NOT DISTINCT FROM b.page AND a.section IS NOT DISTINCT FROM b.section
+       AND a.attachment_id IS NOT DISTINCT FROM b.attachment_id
+       AND (a.location IS NOT DISTINCT FROM b.location OR (
+         a.location->>'kind'='section' AND a.location-ARRAY['block','heading','lines']
+                                          =b.location-ARRAY['block','heading','lines']))
+   ) THEN 4.5 ELSE 5.5 END FROM complement
+ ) choices GROUP BY id
+)
+"""
+
+
+def ranking(*, folder: bool, structured: bool, complement: bool) -> str:
+    visible = TREE_VISIBLE if folder else VISIBLE
+    base = candidates(folder=folder, structured=structured)
+    source = ACTIVE_FROM + " JOIN ranked r ON r.id=p.id WHERE " + visible
+    leader = "p.id IN (SELECT id FROM reference_leaders)"
+    if not complement:
+        return (
+            base
+            + "SELECT "
+            + PASSAGE
+            + source
+            + " ORDER BY "
+            + leader
+            + " DESC,"
+            + DIVERSIFIED_SCORE
+            + " DESC,p.id LIMIT :hit_limit"
+        )
+    return (
+        base
+        + ", initial AS (SELECT p.id,p.document_id,p.body,p.page,p.section,p.attachment_id,p.location,"
+        + leader
+        + " AS leader,"
+        + DIVERSIFIED_SCORE
+        + " AS score "
+        + source
+        + " ORDER BY leader DESC,score DESC,p.id LIMIT :hit_limit"
+        + COMPLEMENT
         + "SELECT "
         + PASSAGE
         + ACTIVE_FROM
-        + " JOIN ranked r ON r.id=p.id WHERE "
-        + (TREE_VISIBLE if subtree else VISIBLE)
-        + DIVERSIFIED_ORDER
+        + " JOIN selected s ON s.id=p.id WHERE "
+        + visible
+        + " ORDER BY s.position LIMIT :hit_limit"
+    )
+
+
+RANKING = {
+    (subtree, structured, complement): text(
+        ranking(folder=subtree, structured=structured, complement=complement)
     ).bindparams(hit_limit=8)
     for subtree in (False, True)
-    for structured in (False, True)
+    for structured, complement in ((False, False), (True, False), (True, True))
 }
 
 STOP = {
@@ -379,6 +466,27 @@ def subject_terms(value: str) -> set[str]:
     return {word for word in keywords(value) if len(word) >= 4 and word.isalpha()}
 
 
+def plural_phrases(question: str, tokens: list[str]) -> str:
+    """Alternate only a final plural s in a short, all-word lookup."""
+    if not 2 <= len(tokens) <= 4 or re.search(r"[-_/]", question):
+        return ""
+    alternatives: dict[str, str] = {}
+    for word in tokens:
+        if not word.isalpha():
+            return ""
+        stem = word.removesuffix("s")
+        if len(stem) < 4 or word.endswith(("ss", "is", "us")):
+            alternatives[word] = word
+        else:
+            alternatives[stem] = f"({stem} | {stem}s)"
+    # A singular and its plural in the request are not two distinct terms.
+    if len(alternatives) != len(tokens) or not any(
+        "|" in part for part in alternatives.values()
+    ):
+        return ""
+    return " & ".join(alternatives.values())
+
+
 def query_terms(question: str) -> dict[str, str]:
     tokens = keywords(question)
     return {
@@ -388,6 +496,7 @@ def query_terms(question: str) -> dict[str, str]:
         "pattern": short_pattern(question),
         "terms": " | ".join(tokens),
         "required": " & ".join(tokens),
+        "plurals": plural_phrases(question, tokens),
         **cell_terms(tokens),
     }
 
@@ -675,7 +784,9 @@ def search(
             hit_limit=16 if for_answer and terms["long_question"] == "yes" else 8,
             **terms,
         )
-        rows = db.execute(RANKING[subtree, needs_structure(terms["terms"])], params)
+        structured = needs_structure(terms["terms"])
+        complement = len(questions) == 1 and terms["long_question"] == "yes"
+        rows = db.execute(RANKING[subtree, structured, complement], params)
         hits = [Passage.model_validate(row) for row in rows.mappings()]
         if for_answer and len(questions) > 1 and not supplemental:
             # One request may name a ticket and ask a separate policy question.
