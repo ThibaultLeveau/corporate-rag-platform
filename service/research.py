@@ -34,10 +34,11 @@ from service.research_plan import (
     PLAN,
     RECONCILE,
     VERIFY_DECISION,
-    Conclusion,
+    VERIFY_DIRECT,
     DecisionCheck,
     Job,
     Plan,
+    Reconsideration,
     Review,
 )
 
@@ -183,6 +184,7 @@ class Investigator:
                     matches = retrieval.reference_matches(
                         db, current, scoped, hits, codes
                     )
+                    admitted = [p for p in hits if not codes or p.id in matches]
                     return [
                         evidence.Extract(
                             s.ResearchSource(
@@ -198,8 +200,7 @@ class Investigator:
                             tuple(matches.get(p.id, [])),
                             p.location if isinstance(p.location, Cell) else None,
                         )
-                        for p in hits
-                        if not codes or p.id in matches
+                        for p in retrieval.with_continuations(admitted)
                     ]
         finally:
             generation.deadline.reset(token)
@@ -329,6 +330,7 @@ class Investigator:
         question = self.job.query.question
         data = {
             "question": question,
+            "hints": retrieval.search_parts(question),
             "passages": evidence.passages([p for _, p in pool]),
         }
         # Keep room to check the existing evidence and the outcome. The
@@ -344,11 +346,13 @@ class Investigator:
             return
         chosen = self.model(selection.CHOOSE, data, selection.Selection, 160)
         known = {f.source.passage_id for f in self.state.findings}
-        missing = [
-            pool[i]
-            for i in chosen.positions(len(pool))
-            if pool[i][1].source.passage_id not in known
-        ]
+        selected = [pool[i] for i in chosen.positions(len(pool))]
+        missing = [item for item in selected if item[1].source.passage_id not in known]
+        if not missing:
+            # Distinct needs can share a record. Re-read it only for a mission
+            # that retrieved it and still has no finding of its own.
+            served = {f.action for f in self.state.findings}
+            missing = [item for item in selected if item[0] not in served]
         if not missing:
             return
         records = evidence.passages([p for _, p in missing])
@@ -421,7 +425,7 @@ class Investigator:
         self.checkpoint()
 
     def conclude(self, proposal: str | None) -> None:
-        if not proposal or not evidence.ready_to_decide(self.state):
+        if not evidence.ready_to_decide(self.state):
             return
         data = evidence.review_input(self.state, self.job.query.question)
         # Planning questions are search aids. The final verifier must assess
@@ -430,24 +434,33 @@ class Investigator:
         if self.state.intent == "decision" and not evidence.joint_decision(
             self.state, proposal
         ):
-            # A draft repeating numbers or identifiers cannot be rendered.
-            # Discard it. A fresh qualitative outcome still needs a separate check.
+            # A missing or unrenderable draft can leave a complete set of
+            # findings without an outcome. Keep the independent final check.
             summary = {
                 "question": self.job.query.question,
                 "findings": [
                     {"claim": f.text, "quote": f.quote} for f in self.state.findings
                 ],
             }
-            cost = (
-                self.request(CONCLUDE, summary, 160)[1]
-                + self.request(VERIFY_DECISION, data, 160)[1]
+            cost = self.request(CONCLUDE, summary, 160)[1] + max(
+                self.request(instruction, data, 160)[1]
+                for instruction in (VERIFY_DECISION, VERIFY_DIRECT)
             )
             if (
                 self.limits.calls - self.journal.calls < 2
                 or self.limits.tokens - self.journal.reserved_tokens < cost
             ):
                 return
-            proposal = self.model(CONCLUDE, summary, Conclusion, 160).decision
+            result = self.model(CONCLUDE, summary, Reconsideration, 160)
+            if result.direct:
+                # A stated procedure may have been mistaken for a request
+                # to make a decision. A real decision must never be waived.
+                if not result.decision and not self.state.calculation:
+                    data.pop("intent")
+                    if self.model(VERIFY_DIRECT, data, DecisionCheck, 160).valid:
+                        self.state.intent = "lookup"
+                return
+            proposal = result.decision
         if evidence.joint_decision(self.state, proposal):
             data["decision"] = proposal
             if self.model(VERIFY_DECISION, data, DecisionCheck, 160).valid:

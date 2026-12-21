@@ -37,8 +37,10 @@ A question can ask for the row label, column heading or subject itself. Use meas
 when supplied. Disambiguate similar entries by the subject and constraints in the request.
 Never list every matching entry or guess which one the employee meant.
 
-Answer how much, how long and by when with the actual result. State the operation in words
-with the inputs and units (including the rates used), plus the result. Round to two decimals
+Answer how much, how long and by when with the actual result. Use an explicitly stated
+estimate for the requested period when available, even if it is in the next passage.
+Never assume a schedule or multiplier. If computation is required, state the operation in
+words with the inputs and units (including the rates used), plus the result. Round to two decimals
 if needed. A difference of rates is in percentage points. Preserve the exact date or time
 notation, strict inequalities and approximate qualifiers. Mark rounded percentages as
 approximate. Write a whole clock hour as 09:00 or à 9 h. Spell out comparisons. Omit
@@ -87,6 +89,10 @@ identifies subjects and table fields. Accept equivalent wording and justified im
 Independent questions can concern unrelated subjects. Verify each separately. Never fill gaps.
 Reject substituted facts, unsupported assumptions and claims of absence. Distinguish an
 explicit prohibition from missing evidence. These passages are not an exhaustive list.
+Use the section path to identify the topic of an entry. The entry need not repeat its
+heading. A stated estimate for the requested period is sufficient when the question asks
+for an estimate or a comparison. Prefer the reported result to reconstructing it with
+assumed inputs. Do not penalize a correct answer for omitting incidental figures.
 
 """
     + REVIEW_RULES
@@ -218,6 +224,10 @@ UNKNOWN = re.compile(
     r"\b(?:impossible de (?:déterminer|savoir|préciser|confirmer|déduire)|"
     r"ne (?:permet(?:tent)?|peut) pas (?:de )?(?:déterminer|savoir|préciser|confirmer)|"
     r"(?:n['’]est|ne sont) pas (?:précisé|spécifié|indiqué|mentionné|renseigné|fourni)\w*|"
+    r"(?:documents?|extraits?|textes?|dossiers?|passages?|sources?) (?:fourni\w* )?"
+    r"ne (?:désign|nomm|mentionn|précis|spécifi|donn)e(?:nt)? (?:pas|aucun\w*)|"
+    r"(?:documents?|records?|excerpts?|passages?|sources?|texts?) "
+    r"(?:does|do) not (?:explicitly )?(?:specify|name|identify|mention|state|provide)|"
     r"(?:not|isn['’]t|aren['’]t) (?:explicitly )?(?:specified|stated|provided|given|mentioned)|"
     r"cannot (?:be )?(?:determine[d]?|confirm(?:ed)?|establish(?:ed)?))\b",
     re.IGNORECASE,

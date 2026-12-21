@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from itertools import zip_longest
 from uuid import UUID
 
-from service import assistant, calculations, evidence
+from service import assistant, calculations, evidence, synthesis
 from service import schemas as s
 from service.blocks import Cell
 from service.research_plan import Checkpoint, Finding, Review
@@ -71,11 +71,15 @@ def resolve(
         if not 1 <= claim.source <= len(extracts):
             continue
         passage = extracts[claim.source - 1]
-        quote = claim.quote.strip()
-        if not claim.text.strip() or re.search(r"[\[\]\x00]|https?://", claim.text):
+        text, quote = evidence.source_text(passage.body, claim.text, claim.quote)
+        if (
+            not text
+            or re.search(r"[\[\]\x00]|https?://", text)
+            or (synthesis.UNKNOWN.search(text) and text not in quote)
+        ):
             continue
         if not evidence.supported(
-            claim.text,
+            text,
             quote,
             passage.body,
             references=passage.matches,
@@ -88,7 +92,7 @@ def resolve(
             Finding(
                 action=action,
                 source=passage.source,
-                text=claim.text.strip(),
+                text=text,
                 quote=quote,
                 context=passage.body[max(start - 200, 0) : start + len(quote) + 200],
             )
@@ -116,17 +120,27 @@ def complementary(
     if len(represented) > 1 and covered.issuperset(candidates):
         return []
     pool: dict[UUID, tuple[int, Extract]] = {}
-    # At equal rank, credit the mission still missing evidence. Never
-    # assign a passage to an action that did not actually retrieve it.
+    # Keep the best rank but read a shared passage for a mission still
+    # missing evidence. Only that mission's own extract is admissible.
     order = sorted(candidates, key=lambda i: (i in covered, i))
     for row in zip_longest(*(candidates[i] for i in order)):
         for index, part in zip(order, row, strict=True):
-            if part and part.source.passage_id:
-                pool.setdefault(part.source.passage_id, (index, part))
-        if len(pool) >= 8:
-            break
-    selected = list(pool.values())[:8]
-    if len({p.source.document_id for _, p in selected}) < 2:
+            if part and (pid := part.source.passage_id):
+                current = pool.get(pid)
+                if current is None or (current[0] in covered and index not in covered):
+                    pool[pid] = (index, part)
+    ranked = list(pool.values())
+    selected = ranked[:8]
+    documents = {p.source.document_id for _, p in selected}
+    if len(documents) == 1:
+        # A long publication can occupy every slot. Reserve the last slot
+        # for the next distinct publication already found by a mission.
+        for item in ranked[8:]:
+            if item[1].source.document_id not in documents:
+                selected[-1] = item
+                return selected
+    # The missing fact can also be another clause in the same record.
+    if len(documents) == 1 and covered.issuperset(candidates):
         return []
     return selected
 
@@ -238,6 +252,7 @@ def joint_decision(state: Checkpoint, proposal: str | None) -> bool:
         and proposal.strip()
         and not re.search(r"[\d\[\]<>\x00\r\n]|https?://", proposal, re.IGNORECASE)
         and not evidence.identifiers(proposal)
+        and not synthesis.UNKNOWN.search(proposal)
         and ready_to_decide(state)
     )
 

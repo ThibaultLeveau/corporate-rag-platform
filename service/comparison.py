@@ -72,6 +72,13 @@ answer. A possible outcome is not a guarantee. Never add a hypothetical alternat
 assume an exception. For comparisons use exactly the requested measures, including
 the specified basis or period. If asked by how much, give the difference and direction."""
 
+CONDITIONS = """
+For each action in the decision, identify the condition and the consequence actually
+supported by the corresponding record. An evaluation criterion alone does not prescribe
+an action. Do not apply a consequence from one record to a different subject. An example
+of a failure under different operating conditions is not evidence that this case fails.
+Do not silently treat different denominators, populations or events as interchangeable."""
+
 
 class Fact(s.Payload):
     source: StrictInt
@@ -114,10 +121,16 @@ def complementary(parts: list[str], first: s.Passage, second: s.Passage) -> bool
 
     left, right = map(terms, parts)
     a, b = terms(first.body), terms(second.body)
+
     # A shared heading or a single extra word cannot introduce a second
     # source. Each side needs distinctive terms missing from the other hit.
+    def stronger(side: set[str], x: set[str], y: set[str]) -> bool:
+        # A stray publication can add a couple of words yet match both
+        # subjects less closely than the one the selector already chose.
+        return len(side & (x - y)) >= 2 and len(side & x) > len(side & y)
+
     for x, y in ((a, b), (b, a)):
-        if len((left - right) & (x - y)) >= 2 and len((right - left) & (y - x)) >= 2:
+        if stronger(left - right, x, y) and stronger(right - left, y, x):
             return True
     return False
 
@@ -228,7 +241,7 @@ def review(
     ]
     # A comparison alone needs no arithmetic. Reserve calculation
     # instructions for a decision that actually introduces a new quantity.
-    instruction = AUDIT
+    instruction = AUDIT + CONDITIONS
     if derived:
         instruction += (
             '\nInclude "calculations":[{"left":"8 kg","operation":"subtract","right":"3 kg"}] '
@@ -246,6 +259,11 @@ def review(
             "units, time period and scope are comparable and apply strict boundaries."
         )
         data["numeric_order"] = {"first_relative_to_second": order}
+        if order in ("equal", "same clock time"):
+            instruction += (
+                " Equal is not before, after, less than or greater than. "
+                "It satisfies an inclusive boundary, never a strict one."
+            )
     return request(complete, Audit, instruction, data)
 
 
