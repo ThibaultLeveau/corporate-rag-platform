@@ -1482,52 +1482,63 @@ def test_joint_prompt_limits_citations_without_truncating_the_answer() -> None:
     assert failure.value.code == "provider_failed"
 
 
+def shipment(decision: str, *, incomplete: bool = False) -> str:
+    facts = [
+        {"source": 2, "text": "Le coursier accepte au plus 12 kg."},
+        {"source": 1, "text": "Le colis pèse 15 kg."},
+    ]
+    return json.dumps(
+        {"decision": decision, "facts": facts[:1] if incomplete else facts}
+    )
+
+
+SHORTLIST = '{"sources":[1,2]}'
+APPROVAL = (
+    '{"valid":true,"checks":[{"source":2,"correct":true},{"source":1,"correct":true}]}'
+)
+REJECTION = APPROVAL.replace('"valid":true', '"valid":false,"correction":"Non."')
+
+
 @pytest.mark.parametrize(
     ("responses", "accepted"),
     [
         (['{"sources":[1,1]}'], False),
         (['{"sources":[1,3]}'], False),
-        (['{"sources":[1,2]}', '{"sources":[1],"answer":"Oui."}'], False),
+        ([SHORTLIST, shipment("Oui.", incomplete=True)], False),
+        (
+            [SHORTLIST, shipment("Non."), APPROVAL.replace('"source":2', '"source":1')],
+            False,
+        ),
+        ([SHORTLIST, shipment("Non."), '{"valid":true}'], False),
         (
             [
-                '{"sources":[1,2]}',
-                '{"sources":[2,1],"answer":"Non, 15 kg dépassent 12 kg."}',
-                '{"valid":true,"supported":[1,1]}',
+                SHORTLIST,
+                shipment("Non."),
+                APPROVAL.replace('"correct":true', '"correct":false', 1),
+            ],
+            False,
+        ),
+        ([SHORTLIST, shipment("Oui, le colis pèse 17 kg."), APPROVAL], False),
+        (
+            [
+                SHORTLIST,
+                shipment("Oui."),
+                REJECTION.replace('"source":2', '"source":1'),
             ],
             False,
         ),
         (
-            [
-                '{"sources":[1,2]}',
-                '{"sources":[2,1],"answer":"Non, 15 kg dépassent 12 kg."}',
-                '{"valid":true}',
-            ],
-            False,
-        ),
-        (
-            [
-                '{"sources":[1,2]}',
-                '{"sources":[1,2],"answer":"Oui, le colis pèse 17 kg."}',
-                '{"valid":true,"supported":[2,1]}',
-            ],
-            False,
-        ),
-        (
-            [
-                '{"sources":[1,2]}',
-                '{"sources":[1,2],"answer":"Oui."}',
-                '{"valid":false,"correction":{"answer":"Non.","sources":[1]}}',
-            ],
-            False,
-        ),
-        (
-            [
-                '{"sources":[1,2]}',
-                '{"sources":[2,1],"answer":"Oui."}',
-                '{"valid":false,"correction":{"answer":"Non, 15 kg dépassent 12 kg.","sources":[1,2]}}',
-                '{"valid":true,"supported":[2,1]}',
-            ],
+            [SHORTLIST, shipment("Oui."), REJECTION, APPROVAL],
             True,
+        ),
+        (
+            [
+                SHORTLIST,
+                shipment("Oui."),
+                REJECTION,
+                '{"valid":false}',
+            ],
+            False,
         ),
     ],
 )
@@ -1561,16 +1572,16 @@ def test_joint_review_checks_selection_quantities_and_corrections(
 
     def complete(instruction: str, prompt: str) -> str:
         data = json.loads(prompt)
-        if data.get("answer", "").startswith("Non"):
-            assert data["evidence"] == [p.body for p in reversed(passages)]
+        if data.get("decision", "").startswith("Non"):
+            assert [r["text"] for r in data["evidence"]] == [p.body for p in passages]
         return next(outputs)
 
     result = assistant.compose(question, "fr", passages, {}, [], complete)
     assert next(outputs, None) is None
     if accepted:
         assert result == (
-            "Non, 15 kg dépassent 12 kg. [1] [2]",
-            [p.id for p in reversed(passages)],
+            "Non. Le colis pèse 15 kg. [1] Le coursier accepte au plus 12 kg. [2]",
+            [p.id for p in passages],
         )
     else:
         assert result == (assistant.ABSTAIN["fr"], [])
@@ -1603,7 +1614,7 @@ def test_decision_reselects_and_binds_both_sides_before_verification() -> None:
         for text in texts
     ]
     calls: list[str] = []
-    answer = "No. The main hall allows 40 minutes and repairs need at least 50 minutes."
+    answer = "No. The repair needs more time than the main hall allows."
 
     def reply(instruction: str, prompt: str) -> str:
         data = json.loads(prompt)
@@ -1618,13 +1629,24 @@ def test_decision_reselects_and_binds_both_sides_before_verification() -> None:
                 (1, texts[2]),
                 (2, texts[0]),
             ]
-            return json.dumps({"answer": answer, "sources": [2, 1]})
-        assert data["answer"] == answer
-        assert data["evidence"] == [texts[0], texts[2]]
-        return '{"valid":true,"supported":[2,1]}'
+            return json.dumps(
+                {
+                    "decision": answer,
+                    "facts": [
+                        {"source": 2, "text": texts[0]},
+                        {"source": 1, "text": texts[2]},
+                    ],
+                }
+            )
+        assert data["decision"] == answer
+        assert [r["text"] for r in data["evidence"]] == [texts[2], texts[0]]
+        return APPROVAL
 
     result = assistant.compose(question, "en", passages, {}, [], reply)
-    assert result == (answer + " [1] [2]", [passages[0].id, passages[2].id])
+    assert result == (
+        f"{answer} {texts[2]} [1] {texts[0]} [2]",
+        [passages[2].id, passages[0].id],
+    )
     assert len(calls) == 3
 
 
@@ -1632,7 +1654,7 @@ def test_decision_reselects_and_binds_both_sides_before_verification() -> None:
 def test_multisource_cell_and_text_recheck_before_drafting(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch, revoke: bool
 ) -> None:
-    from service import selection, synthesis
+    from service import comparison, selection
 
     monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
     monkeypatch.setattr(generation, "request_provider", fixtures.reply)
@@ -1668,7 +1690,9 @@ def test_multisource_cell_and_text_recheck_before_drafting(
         "Given the weight of the book shipment to the North destination, "
         "can the bicycle courier deliver it without exceeding the weight limit?"
     )
-    answer = "No. The shipment weighs 15 kg and the courier limit is 12 kg."
+    answer = "No. The shipment exceeds the courier limit."
+    weight = "The shipment weighs 15 kg."
+    limit_text = "The courier limit is 12 kg."
 
     def reply(*args: object, **kwargs: object) -> str:
         instruction, prompt = args[2], str(args[3])
@@ -1682,12 +1706,20 @@ def test_multisource_cell_and_text_recheck_before_drafting(
                 assign(owner, org, author, [])
             return json.dumps({"sources": [row["source"], limit["source"]]})
         assert "South" not in prompt
-        if instruction == synthesis.AUDIT:
-            assert data["context"][0]["cell"]["label"] == "North"
-            assert data["context"][0]["cell"]["heading"] == "Weight (kg)"
-            return '{"valid":true,"supported":[2,1]}'
+        if str(instruction).startswith(comparison.AUDIT):
+            assert data["evidence"][0]["cell"]["label"] == "North"
+            assert data["evidence"][0]["cell"]["heading"] == "Weight (kg)"
+            return APPROVAL
         assert data["evidence"][0]["cell"]["value"] == "15"
-        return json.dumps({"sources": [1, 2], "answer": answer})
+        return json.dumps(
+            {
+                "decision": answer,
+                "facts": [
+                    {"source": 1, "text": weight},
+                    {"source": 2, "text": limit_text},
+                ],
+            }
+        )
 
     with patch.object(generation, "complete", side_effect=reply) as sent:
         response = author.post(
@@ -1698,7 +1730,7 @@ def test_multisource_cell_and_text_recheck_before_drafting(
         assert "courier" not in response.text
         return
     turn = response.raise_for_status().json()["turns"][0]
-    assert turn["answer"] == answer + " [1] [2]"
+    assert turn["answer"] == f"{answer} {weight} [1] {limit_text} [2]"
     assert [
         author.get(org + "/citations/" + pid).json()["document_id"]
         for pid in turn["citations"]

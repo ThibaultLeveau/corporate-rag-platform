@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from service import (
     answer_requests,
     calculations,
+    comparison,
     conversations,
     evidence,
     generation,
@@ -415,6 +416,28 @@ def compose(
         }
         for i, p in enumerate(passages, 1)
     ]
+    indices = None
+    if joint:
+        indices = comparison.shortlist(
+            question, passages[:8], records[:8], matches, complete
+        )
+        if indices is not None:
+            if not indices:
+                return ABSTAIN[lang], []
+            if len({passages[i].document_id for i in indices}) > 1:
+                return comparison.resolve(
+                    question,
+                    lang,
+                    [passages[i] for i in indices],
+                    [records[i] for i in indices],
+                    matches,
+                    complete,
+                ) or (ABSTAIN[lang], [])
+            if len(indices) > 1:
+                # The selector isolated several entries in one publication.
+                # Compare only those entries. A single hit may need its neighbours.
+                passages = [passages[i] for i in indices]
+                records = [records[i] | {"source": j} for j, i in enumerate(indices, 1)]
     prompt = json.dumps(
         {
             "question": question,
@@ -432,22 +455,15 @@ def compose(
     )
     language_name = "French" if lang == "fr" else "English"
     if joint:
-        candidates = (
-            records[:8]
-            if (
-                not matches
-                and len(question) >= 110
-                and len({p.document_id for p in passages[:8]}) > 1
-                and retrieval.search_parts(question)
-            )
-            else None
-        )
         return synthesis.resolve(
-            prompt, question, passages, matches, lang, complete, candidates=candidates
-        ) or (
-            ABSTAIN[lang],
-            [],
-        )
+            prompt,
+            question,
+            passages,
+            matches,
+            lang,
+            complete,
+            shortlisted=indices is not None,
+        ) or (ABSTAIN[lang], [])
     instructions = (
         INSTRUCTIONS.format(language=language_name) + "\n" + calculations.INSTRUCTIONS
     )

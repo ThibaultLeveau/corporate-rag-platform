@@ -78,7 +78,7 @@ export const fr: Task[] = [
       "Appuyez sur Entrée ou choisissez Envoyer la question. Pour un saut de ligne, utilisez Maj + Entrée.",
     caption: "Réponse sur le délai P1 avec référence numérotée",
     result:
-      "Le délai de 15 minutes est suivi de [1]. Pour une décision, indiquez la situation et la contrainte à respecter. Ouvrez chaque référence pour vérifier le fait qu’elle apporte. Par exemple, comparez la durée des travaux et les horaires d’ouverture avant de retenir un créneau. En cas de désaccord, comparez les deux valeurs et leurs références.",
+      "Le délai de 15 minutes est suivi de [1]. Pour une décision, indiquez la situation et la contrainte à respecter. Quand la réponse compare plusieurs faits, ouvrez la référence de chacun. Pour choisir un créneau, vérifiez la durée des travaux puis la plage d’ouverture de la salle. Si les durées sont identiques, vérifiez si la règle autorise de finir à l’heure de fermeture. En cas de désaccord, comparez les deux valeurs et leurs références.",
     fix: "Si le modèle est indisponible, conservez la question et réessayez. Pour un modèle non configuré, contactez le responsable de l’organisation.",
   },
   {
@@ -2932,7 +2932,7 @@ export const en: Task[] = [
       "Press Enter or select Send question. Use Shift + Enter for a line break.",
     caption: "P1 response time with a numbered reference",
     result:
-      "The 15-minute response time is followed by [1]. For a decision, describe the situation and the constraint you need to meet. Open each reference to check the fact it supports. For example, compare the repair duration with the opening hours before choosing a time slot. If two sources disagree, compare both values and their references.",
+      "The 15-minute response time is followed by [1]. For a decision, describe the situation and the constraint you need to meet. When the answer compares several facts, open the reference for each one. To choose a time slot, check the repair duration and then the opening window of the room. If the durations match, check whether the rule allows work to end at closing time. If two sources disagree, compare both values and their references.",
     fix: "If the model is unavailable, keep your question and retry. If it is not configured, contact your organization owner.",
   },
   {
