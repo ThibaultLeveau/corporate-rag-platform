@@ -27,6 +27,7 @@ from service import schemas as s
 from service.blocks import Cell
 from service.db import engine
 from service.errors import Problem
+from service.evaluation_models import EvaluationOutput
 from service.research_plan import (
     CHECK,
     CONCLUDE,
@@ -145,7 +146,9 @@ class Investigator:
     def single_lookup(self) -> bool:
         return self.state.intent == "lookup" and len(self.journal.actions) == 1
 
-    def search(self, query: str, original: str, initial: str) -> list[evidence.Extract]:
+    def search(
+        self, query: str, original: str, initial: str, index: int
+    ) -> list[evidence.Extract]:
         # A short query fits one encoder batch even with the smallest window.
         query = query[:420]
         # A single broad mission or a tie can otherwise suppress both
@@ -176,6 +179,10 @@ class Investigator:
                     retrieval.verify(
                         db, current, scoped, {(p.document_id, p.version) for p in hits}
                     )
+                    if self.job.evaluation_id and self.journal.passes == 0:
+                        self.state.evaluation_ranks.setdefault(
+                            index, [p.id for p in hits[:5]]
+                        )
                     hits = retrieval.neighbors(db, current, scoped, hits, 5)
                     codes = retrieval.requested_references(db, query)
                     # A refinement may add words to a standalone short code
@@ -223,7 +230,8 @@ class Investigator:
         finally:
             generation.deadline.reset(token)
 
-    def retrieve(self, action: s.ResearchAction, query: str) -> list[evidence.Extract]:
+    def retrieve(self, index: int, query: str) -> list[evidence.Extract]:
+        action = self.journal.actions[index - 1]
         if not action.public_topic:
             # A planner can paraphrase away the one term that identifies a row.
             # Retrieve the original clause alongside the planned lookup.
@@ -247,7 +255,7 @@ class Investigator:
                     original = part
                 elif self.state.intent != "decision":
                     original = mission.question
-            return self.search(query, original, action.mission.query)
+            return self.search(query, original, action.mission.query, index)
         topic = action.public_topic
         remaining = self.checkpoint(1)
         source, body = asyncio.run(research_web.fetch(topic, remaining))
@@ -273,7 +281,7 @@ class Investigator:
             attempt = s.Attempt(query=query, state="searching")
             action.attempts.append(attempt)
         try:
-            extracts = self.retrieve(action, query)
+            extracts = self.retrieve(index, query)
             with self.lock:
                 for part in extracts:
                     src = part.source
@@ -584,15 +592,14 @@ class Investigator:
                     {
                         **self.job.params(),
                         "evaluation": self.job.evaluation_id,
-                        "data": json.dumps(
-                            {
-                                "answer": answer,
-                                "citations": [str(c) for c in citations],
-                                "mode": "deep_think",
-                                "phase": journal.phase,
-                                "issues": journal.issues,
-                            }
-                        ),
+                        "data": EvaluationOutput(
+                            answer=answer,
+                            citations=citations,
+                            ranked=state.first_pass(),
+                            mode="deep_think",
+                            phase=journal.phase,
+                            issues=journal.issues,
+                        ).model_dump_json(),
                     },
                 )
             else:

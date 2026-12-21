@@ -303,6 +303,7 @@ def fast_response(
     query: s.Ask,
     *,
     before_read: Callable[[], None] | None = None,
+    on_ranked: Callable[[list[UUID]], None] | None = None,
 ) -> tuple[str, list[UUID], set[retrieval.Dependency]]:
     """One production Fast path. The caller chooses where to persist the result."""
     rights = visibility(db, org, actor)
@@ -314,6 +315,8 @@ def fast_response(
     passages = retrieval.interactive(
         db, rights, actor, query, before_read=before_read, for_answer=True
     )
+    if on_ranked:
+        on_ranked([p.id for p in passages[:5]])
     passages, references, matches = retrieval.answer_sources(
         db, rights, query, passages
     )

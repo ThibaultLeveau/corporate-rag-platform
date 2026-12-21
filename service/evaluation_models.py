@@ -193,6 +193,43 @@ class EvaluationSet(BaseModel):
     jobs: list[EvaluationJob]
 
 
+class EvaluationOutput(BaseModel):
+    answer: str
+    citations: list[UUID]
+    mode: Literal["fast", "deep_think"]
+    ranked: list[UUID] | None = Field(default=None, max_length=5)
+    phase: str = "completed"
+    issues: list[str] = Field(default_factory=list)
+
+
+class EvaluationRetrieval(BaseModel):
+    """Evidence covered by the first five ranked passages, before generation."""
+
+    documents_found: int
+    documents_expected: int
+    passages_found: int | None
+    passages_expected: int | None
+
+    @classmethod
+    def measure(
+        cls, question: EvaluationQuestion, ranked: list[tuple[str, int | None]]
+    ) -> Self | None:
+        if not question.answerable:
+            return None
+        top = ranked[:5]
+        documents = set(question.expected_document_ids)
+        positions = {(r.document_id, r.position) for r in question.references}
+        # Older imports can identify only lines. Don't silently score the
+        # subset with known passage positions as if it were the entire key.
+        located = all(position is not None for _, position in positions)
+        return cls(
+            documents_found=len(documents.intersection(doc for doc, _ in top)),
+            documents_expected=len(documents),
+            passages_found=len(positions.intersection(top)) if located else None,
+            passages_expected=len(positions) if located else None,
+        )
+
+
 class EvaluationResult(BaseModel):
     question_id: Code
     mode: s.AnswerMode
@@ -211,6 +248,8 @@ class EvaluationResult(BaseModel):
     feedback: str = ""
     format_ok: bool | None = None
     override: bool | None = None
+    retrieval: EvaluationRetrieval | None = None
+    error_stage: Literal["answer", "judge"] | None = None
 
     def passed(self) -> bool:
         return self.correct if self.override is None else self.override

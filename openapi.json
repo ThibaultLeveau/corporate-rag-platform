@@ -4793,6 +4793,21 @@
             "title": "Correct",
             "type": "boolean"
           },
+          "error_stage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "answer",
+                  "judge"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Stage"
+          },
           "feedback": {
             "default": "",
             "title": "Feedback",
@@ -4845,6 +4860,16 @@
             ],
             "title": "Reason",
             "type": "string"
+          },
+          "retrieval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationRetrieval"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4857,6 +4882,49 @@
           "reason"
         ],
         "title": "EvaluationResult",
+        "type": "object"
+      },
+      "EvaluationRetrieval": {
+        "description": "Evidence covered by the first five ranked passages, before generation.",
+        "properties": {
+          "documents_expected": {
+            "title": "Documents Expected",
+            "type": "integer"
+          },
+          "documents_found": {
+            "title": "Documents Found",
+            "type": "integer"
+          },
+          "passages_expected": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passages Expected"
+          },
+          "passages_found": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passages Found"
+          }
+        },
+        "required": [
+          "documents_found",
+          "documents_expected",
+          "passages_found",
+          "passages_expected"
+        ],
+        "title": "EvaluationRetrieval",
         "type": "object"
       },
       "EvaluationReview": {
