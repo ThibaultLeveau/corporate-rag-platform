@@ -237,3 +237,36 @@ def test_recompute_claimed_difference_from_both_publications(difference: int) ->
         assert answer.startswith(decision) and ids == [p.id for p in docs]
     else:
         assert (answer, ids) == (assistant.ABSTAIN["en"], [])
+
+
+@pytest.mark.parametrize("use_calculation", [True, False])
+def test_decision_cannot_borrow_a_measurement_from_an_unrelated_booking(
+    use_calculation: bool,
+) -> None:
+    docs = sources()
+    docs[1].body += " The evening rehearsal takes 70 minutes."
+    decision = (
+        "The rehearsal exceeds the slot by 30 minutes."
+        if use_calculation
+        else "No. The morning rehearsal needs 70 minutes."
+    )
+    operation = {"left": "70 minutes", "operation": "subtract", "right": "40 minutes"}
+    replies = iter(
+        [
+            {"sources": [1, 2]},
+            proposal(decision=decision),
+            {
+                "valid": True,
+                "checks": [{"source": i, "correct": True} for i in (1, 2)],
+                "calculations": [operation] if use_calculation else [],
+            },
+        ]
+    )
+    assert assistant.compose(
+        QUESTION + " By how much?",
+        "en",
+        docs,
+        {},
+        [],
+        lambda *_: json.dumps(next(replies)),
+    ) == (assistant.ABSTAIN["en"], [])

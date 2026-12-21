@@ -511,8 +511,24 @@ def backed(
     steps: list[Calculation],
     lang: str,
 ) -> bool:
-    # Never use coordinates as operands. A verified result can feed a later step.
-    facts = [(quantities(p), i) for i, p in enumerate(selected, 1)]
+    return supported_values(
+        without_locators(answer, question, selected),
+        question,
+        [quantities(p) for p in selected],
+        steps,
+        lang,
+    )
+
+
+def supported_values(
+    answer: str,
+    question: str,
+    inputs: list[str],
+    steps: list[Calculation],
+    lang: str,
+) -> bool:
+    # Each input is a separate source. A verified result can feed a later step.
+    facts = [(value, i) for i, value in enumerate(inputs, 1)]
     rates: set[Decimal] = set()
     for step in steps:
         result = compute(step, facts, question, lang)
@@ -534,7 +550,6 @@ def backed(
             answer,
             flags=re.IGNORECASE,
         )
-    answer = without_locators(answer, question, selected)
     allowed = values(question).union(*(values(t) for t, _ in facts))
     return all(
         unit != "conflict" and (value, unit) in allowed

@@ -64,7 +64,13 @@ If every fact is correct but the conclusion is wrong, set valid to false and inc
 "correction" as a short replacement conclusion in the same language. Keep checks for each
 source. State the outcome and reason without repeating facts or counting sources. Omit
 numbers from the correction unless the employee requests a computed value. Never rewrite
-a fact or repair missing evidence."""
+a fact or repair missing evidence.
+
+Test only the scenario actually given. For a question about sufficiency, check whether
+the stated facts meet every prerequisite. An unmet requirement can justify a negative
+answer. A possible outcome is not a guarantee. Never add a hypothetical alternative or
+assume an exception. For comparisons use exactly the requested measures, including
+the specified basis or period. If asked by how much, give the difference and direction."""
 
 
 class Fact(s.Payload):
@@ -225,7 +231,9 @@ def review(
     instruction = AUDIT
     if derived:
         instruction += (
-            "\nInclude calculations for derived quantities.\n" + synthesis.ARITHMETIC
+            '\nInclude "calculations":[{"left":"8 kg","operation":"subtract","right":"3 kg"}] '
+            "using the actual operands when verifying a new quantity.\n"
+            + synthesis.ARITHMETIC
         )
     data: dict[str, object] = {
         "question": question,
@@ -284,7 +292,13 @@ def resolve(
             not synthesis.backed(fact, question, [p], [], lang) for fact, p in unbound
         ):
             return None
-        derived = not synthesis.backed(decision, question, passages, [], lang)
+        # A passage can describe several bookings, offers or periods. A
+        # decision may use only the measurements attributed to its subjects.
+        inputs = [
+            synthesis.without_axes(fact, [p])
+            for fact, p in zip(facts, passages, strict=True)
+        ]
+        derived = not synthesis.supported_values(decision, question, inputs, [], lang)
         if unbound or (
             not attempt
             and derived
@@ -310,6 +324,9 @@ def resolve(
         if (
             audit.valid
             and not audit.correction
+            and synthesis.supported_values(
+                decision, question, inputs, audit.calculations, lang
+            )
             and synthesis.backed(answer, question, passages, audit.calculations, lang)
         ):
             cited = " ".join(f"{fact} [{n}]" for n, fact in enumerate(facts, 1))
