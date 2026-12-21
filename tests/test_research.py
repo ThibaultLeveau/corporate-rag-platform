@@ -7,6 +7,7 @@ from threading import Barrier, Event
 from time import perf_counter
 from typing import Any
 from unittest.mock import patch
+from uuid import uuid4
 
 import httpx2
 import pytest
@@ -14,14 +15,17 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from service import (
+    assistant,
     embeddings,
     generation,
     research,
+    research_evidence,
     research_plan,
     research_store,
     research_web,
     retrieval,
 )
+from service import schemas as s
 from service.db import engine
 from service.errors import Problem
 from tests import fixtures
@@ -609,6 +613,9 @@ def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier
                     ]
                 }
             )
+        if instruction == research_plan.CONCLUDE:
+            # The unrelated measurements still do not support a decision.
+            return '{"decision":null}'
         assert instruction == research_plan.CHECK
         assert {f["quote"] for f in payload["findings"]} == set(facts)
         return json.dumps(
@@ -797,7 +804,17 @@ def test_one_record_decision_or_missing_detail(
             assert "couldn’t confirm" in turn["answer"]
 
 
-@pytest.mark.parametrize("scenario", ["complete", "tight_budget", "rephrase", "reject"])
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "complete",
+        "tight_budget",
+        "rephrase",
+        "reject",
+        "same_record",
+        "same_publication",
+    ],
+)
 def test_joint_review_recovers_a_missed_fact_without_expanding_scope(
     operator: TestClient, monkeypatch: pytest.MonkeyPatch, scenario: str
 ) -> None:
@@ -812,10 +829,14 @@ def test_joint_review_recovers_a_missed_fact_without_expanding_scope(
         "The repair requires at least 50 minutes.",
         "The main hall opens for 40 minutes.",
     ]
-    chosen = [
-        publish(owner, org, "Workshop", facts[0].encode()),
-        publish(owner, org, "Times", facts[1].encode(), "md"),
-    ]
+    if scenario in ("same_record", "same_publication"):
+        separator = " " if scenario == "same_record" else "\n\n"
+        chosen = [publish(owner, org, "Workshop", separator.join(facts).encode(), "md")]
+    else:
+        chosen = [
+            publish(owner, org, "Workshop", facts[0].encode()),
+            publish(owner, org, "Times", facts[1].encode(), "md"),
+        ]
     publish(owner, org, "Unused", b"The main hall opens for 90 minutes.")
     drain()
     decision = "No, the opening window is too short."
@@ -850,7 +871,7 @@ def test_joint_review_recovers_a_missed_fact_without_expanding_scope(
             if "repair" not in payload["question"]:
                 return '{"claims":[]}'
             src = next(
-                p["source"] for p in payload["passages"] if p["text"] == facts[0]
+                p["source"] for p in payload["passages"] if facts[0] in p["text"]
             )
             return json.dumps(
                 {"claims": [{"source": src, "text": facts[0], "quote": facts[0]}]}
@@ -883,11 +904,16 @@ def test_joint_review_recovers_a_missed_fact_without_expanding_scope(
         assert payload["question"] == request
         records = payload["passages"]
         if instruction != research_plan.RECONCILE:
-            assert {p["text"] for p in records} == set(facts)
+            assert {p["text"] for p in records} == (
+                {" ".join(facts)} if scenario == "same_record" else set(facts)
+            )
             return json.dumps({"sources": [p["source"] for p in records]})
-        assert [p["text"] for p in records] == facts[1:]
+        assert [p["text"] for p in records] == (
+            [" ".join(facts)] if scenario == "same_record" else facts[1:]
+        )
         assert records[0]["lookup"] == "main hall opening window"
-        assert facts[0] not in args[3]
+        if scenario != "same_record":
+            assert facts[0] not in args[3]
         return json.dumps(
             {"claims": [{"source": 1, "text": facts[1], "quote": facts[1]}]}
         )
@@ -915,3 +941,176 @@ def test_joint_review_recovers_a_missed_fact_without_expanding_scope(
         owner.get(org + "/citations/" + pid).json()["document_id"]
         for pid in turn["citations"]
     } == set(chosen)
+    if scenario == "same_record":
+        assert len(turn["citations"]) == 1
+    elif scenario == "same_publication":
+        assert len(turn["citations"]) == 2
+
+
+@pytest.mark.parametrize(
+    "scenario", ["consequence", "direct", "veto", "budget", "missing"]
+)
+def test_revisit_only_complete_facts_without_an_outcome(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, scenario: str
+) -> None:
+    owner, org = setup(operator)
+    if scenario == "budget":
+        monkeypatch.setenv("RESEARCH_LIMITS", '{"calls":5}')
+    fact = "Dès que la sirène retentit, la ventilation doit être coupée."
+    publish(owner, org, "Sécurité", fact.encode())
+    drain()
+    request = (
+        "Que prévoit le protocole lorsque la sirène retentit ?"
+        if scenario == "direct"
+        else "La sirène retentit, puis-je laisser la ventilation en marche ?"
+    )
+    decision = "Non, la sirène impose de couper la ventilation."
+    checks = []
+
+    def reply(*args: Any, **kwargs: Any) -> str:
+        instruction, payload = args[2], json.loads(args[3])
+        if instruction == research_plan.PLAN:
+            return json.dumps(
+                {
+                    "intent": "decision",
+                    "missions": [
+                        {
+                            "question": "Quelle consigne de sécurité ?",
+                            "query": "sirène ventilation",
+                            "expected": "Mesure à prendre",
+                            "priority": "essential",
+                            "depends_on": [],
+                            "sources": "Consignes",
+                        }
+                    ],
+                }
+            )
+        if instruction == research_plan.EXTRACT:
+            assert payload["passages"][0]["text"] == fact
+            return json.dumps({"claims": [{"text": fact, "quote": fact, "source": 1}]})
+        if instruction == research_plan.CHECK:
+            return json.dumps(
+                {
+                    "supported": [1],
+                    "covered": [] if scenario == "missing" else [1],
+                    "conflicts": [],
+                    "decision": None,
+                    "refine": [],
+                }
+            )
+        assert payload["question"] == request and "missions" not in payload
+        assert [f["quote"] for f in payload["findings"]] == [fact]
+        if instruction == research_plan.CONCLUDE:
+            if scenario in ("direct", "veto"):
+                return '{"decision":null,"direct":true}'
+            return json.dumps({"decision": decision})
+        if scenario == "consequence":
+            assert instruction == research_plan.VERIFY_DECISION
+            assert payload["decision"] == decision
+        else:
+            assert instruction == research_plan.VERIFY_DIRECT
+        checks.append(instruction)
+        return json.dumps({"valid": scenario != "veto"})
+
+    with patch.object(generation, "complete", side_effect=reply):
+        data = run(owner, start(owner, org, request))
+    answer = data["result"]["turns"][0]["answer"]
+    assert fact + " [1]" in answer
+    assert (decision in answer) == (scenario == "consequence")
+    assert len(checks) == (0 if scenario in ("budget", "missing") else 1)
+    assert data["journal"]["calls"] == (4 if not checks else 6)
+    completed = scenario in ("direct", "consequence")
+    assert (data["journal"]["phase"] == "completed") == completed
+    assert ("pas pu confirmer" in answer) != completed
+    assert ("Point ouvert" in answer) == (scenario == "missing")
+
+
+def test_reconciliation_keeps_a_distinct_publication_when_the_first_dominates() -> None:
+    state = research_plan.Checkpoint(
+        journal=s.ResearchJournal(id=uuid4()),
+        limits=research_plan.Limits(),
+        lang="en",
+        history=[],
+        used=set(),
+        provider="Alpha",
+        model="alpha",
+    )
+    first, other = uuid4(), uuid4()
+    hits = [
+        research_evidence.Extract(
+            s.ResearchSource(
+                document_id=doc, version=1, title="Schedule", passage_id=uuid4()
+            ),
+            "Time",
+        )
+        for doc in [first] * 8 + [other]
+    ]
+    pool = research_evidence.complementary(state, {1: hits[:8], 2: hits[4:]})
+    assert len(pool) == len({p.source.passage_id for _, p in pool}) == 8
+    assert (2, hits[-1]) in pool
+    state.findings = [
+        research_plan.Finding(
+            action=1, source=hits[0].source, text="Time", quote="Time", context="Time"
+        )
+    ]
+    # A shared entry can rank first for an already served mission and lower
+    # for the one that still needs a second fact from it.
+    pool = research_evidence.complementary(
+        state, {1: hits[:2], 2: [hits[2], hits[-1], hits[0]]}
+    )
+    assert pool[:2] == [(2, hits[2]), (2, hits[0])]
+    assert (1, hits[1]) in pool  # never retrieved by the second mission
+
+
+@pytest.mark.parametrize(
+    ("claim", "quote", "body", "accepted"),
+    [
+        (
+            "Le texte ne désigne aucun responsable.",
+            "Réserver le quai.",
+            "Réserver le quai.",
+            False,
+        ),
+        (
+            "The record does not name an operator.",
+            "Book the pier.",
+            "Book the pier.",
+            False,
+        ),
+        (
+            "No extra space was booked.",
+            "No extra space was booked.",
+            "No extra space was booked.",
+            True,
+        ),
+        (
+            "L'usine produit 1 800 unités.",
+            "L'usine produit 1 800 unités.",
+            "L’usine produit 1\u202f800 unités.",
+            True,
+        ),
+        (
+            "L'usine produit 1 801 unités.",
+            "L'usine produit 1 801 unités.",
+            "L’usine produit 1\u202f800 unités.",
+            False,
+        ),
+        (
+            "1 800 unités",
+            "1 800 unités",
+            "Nord : 1\u202f800 unités. Sud : 1\u00a0800 unités.",
+            False,
+        ),
+    ],
+)
+def test_resolve_keeps_only_unambiguous_source_text(
+    claim: str, quote: str, body: str, accepted: bool
+) -> None:
+    excerpt = research_evidence.Extract(s.ResearchSource(title="Log"), body)
+    response = assistant.Response(
+        claims=[assistant.Claim(text=claim, quote=quote, source=1)]
+    )
+    findings = research_evidence.resolve(1, "Status?", [excerpt], response)
+    assert bool(findings) == accepted
+    if accepted:
+        assert findings[0].quote == body

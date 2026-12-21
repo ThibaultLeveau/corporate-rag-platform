@@ -241,6 +241,54 @@ def required_labels(
     return labels
 
 
+TYPOGRAPHY = str.maketrans({"\u00a0": " ", "\u202f": " ", "’": "'"})
+
+
+def original_quote(body: str, quote: str) -> str:
+    """Restore a unique source substring after typographic substitutions only."""
+    if quote in body:
+        return quote
+    # One code point for one code point. Never join lines, remove a
+    # separator, change case or guess between similar entries.
+    needle = quote.translate(TYPOGRAPHY)
+    normalized = body.translate(TYPOGRAPHY)
+    start = normalized.find(needle)
+    if start < 0 or normalized.find(needle, start + 1) >= 0:
+        return ""
+    return body[start : start + len(quote)]
+
+
+def source_text(body: str, text: str, quote: str) -> tuple[str, str]:
+    original = original_quote(body, quote.strip())
+    return (original if text.strip() == quote.strip() else text.strip(), original)
+
+
+COMPARATIVE_JOIN = re.compile(
+    r", (?:contre|par rapport [àa]|compared (?:to|with)|versus|against) ", re.IGNORECASE
+)
+
+
+def verbatim_comparison(quote: str, body: str, required: list[Amount]) -> bool:
+    # Commas usually separate unrelated entries. Only keep both sides of
+    # a *whole copied sentence* with a single, explicit comparison. Never
+    # make the second value available to a paraphrase of the first side.
+    if (
+        len(required) != 2
+        or not required[0].unit
+        or required[0].unit != required[1].unit
+        or not quote.endswith((".", "!", "?"))
+        or re.search(r"[.!?](?:\s|$)|[;|\n\t]", quote[:-1])
+    ):
+        return False
+    join = COMPARATIVE_JOIN.search(quote)
+    if not join or not (required[0].end <= join.start() < required[1].start):
+        return False
+    start = body.index(quote)
+    return (
+        not body[:start].strip() or body[:start].rstrip().endswith((".", "!", "?"))
+    ) and (start + len(quote) == len(body) or body[start + len(quote)].isspace())
+
+
 def supported(
     claim: str,
     quote: str,
@@ -287,6 +335,14 @@ def supported(
                 for match in quotes
             )
         return False
+    if (
+        not cell
+        and claim == quote
+        and len(labels) == 1
+        and labels == identifiers(quote)
+        and verbatim_comparison(quote, body, required)
+    ):
+        return True
     heading: set[str] = set()
     for start, end in entries(body):
         entry = body[start:end].strip()

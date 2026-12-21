@@ -10,7 +10,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import embeddings, identity, windows
+from service import embeddings, identity, quantities, windows
 from service.errors import Problem
 from service.library import ACTIVE, ACTIVE_FROM, PASSAGE
 from service.schemas import Passage, Scope, Search, SearchCheck
@@ -162,6 +162,10 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
  WHERE """
         + (TREE_VISIBLE if folder else VISIBLE)
         + """ AND v.profile=:profile
+), q AS (SELECT to_tsquery('simple',search_fold(:terms)) AS query,technical_ids(:question) AS ids,
+                 to_tsquery('simple',search_fold(:required)) AS required,
+                 tsvector_to_array(to_tsvector('simple',search_fold(:terms))) AS keywords,
+                 to_tsvector('simple',search_fold(:question)) AS question_words
 ), eligible AS MATERIALIZED (
  SELECT p.org_id,p.document_id,p.id,p.position,
         -- Keep a tag-only row available to the one-per-document vote.
@@ -171,6 +175,11 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
         -- The stored vector separates body (D) from section (C). Reuse it
         -- rather than tokenizing every passage again for each sub-question.
         CASE WHEN :long_question='yes' THEN ts_filter(p.words,'{D}') END AS content_words,
+        -- For a short lookup, repeated mentions of one word should not bury
+        -- a paragraph containing all terms together. A title, heading or tag
+        -- cannot supply the missing part of the match.
+        CASE WHEN :long_question='no' AND cardinality(q.keywords)>1 AND p.words @@ q.required
+             THEN ts_rank_cd(ts_filter(p.words,'{D}'),q.required) ELSE 0 END AS proximity,
         p.identifiers||d.title_ids AS identifiers,CASE WHEN :hybrid THEN p.embedding END AS embedding,
 """
         + (STRUCTURED_FIELDS if structured else "")
@@ -178,11 +187,8 @@ def candidates(*, folder: bool, structured: bool = True) -> str:
            THEN length(p.words)<=3 AND p.body !~ '[[:digit:]]'
            ELSE false END AS possible_cover
  FROM allowed d JOIN passages p ON (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published)
-), q AS (SELECT to_tsquery('simple',search_fold(:terms)) AS query,technical_ids(:question) AS ids,
-                 to_tsquery('simple',search_fold(:required)) AS required,
-                 tsvector_to_array(to_tsvector('simple',search_fold(:terms))) AS keywords,
-                 to_tsvector('simple',search_fold(:question)) AS question_words),
-exact_matches AS (
+ CROSS JOIN q
+), exact_matches AS (
  SELECT id, count(*) AS hits FROM eligible,q,
    LATERAL unnest(q.ids) AS term WHERE term=ANY(identifiers) GROUP BY id
 ), occurrences AS (
@@ -194,7 +200,8 @@ exact_matches AS (
 ), overlap AS (
  SELECT id,count(*) AS matches,sum(1.0/ln(1+frequency)) AS rarity FROM occurrences GROUP BY id
 ), lexical AS (
- SELECT id,coalesce(matches,0) AS matches,row_number() OVER (ORDER BY rarity DESC NULLS LAST,
+ SELECT id,coalesce(matches,0) AS matches,proximity,
+        row_number() OVER (ORDER BY rarity DESC NULLS LAST,proximity DESC,
         ts_rank_cd(coalesce(content_words,words),query) DESC,id) AS position
  FROM eligible LEFT JOIN overlap USING(id),q WHERE words @@ query ORDER BY position LIMIT 30
 """
@@ -243,7 +250,8 @@ exact_matches AS (
    -- Back it with one extra vote without lifting the whole lexical tail.
    SELECT id,CASE WHEN :long_question='yes'
                   THEN (CASE WHEN position=1 AND matches>=4 THEN 2.0 ELSE 1.0 END)/(20+position)
-                  ELSE 1.0/(60+position) END AS score FROM lexical
+                  ELSE (CASE WHEN position=1 AND proximity>0 THEN 2.0 ELSE 1.0 END)/(60+position)
+             END AS score FROM lexical
    UNION ALL SELECT id,CASE WHEN :long_question='yes' THEN 1.5/(20+position)
                             ELSE 1.0/(60+position) END FROM semantic
 """
@@ -271,6 +279,19 @@ SEARCH_SPACE = text(
     + ") binding WHERE profiles.fingerprints IS NOT NULL"
 )
 
+# Use the fused score for the first two hits from a repeated heading.
+# A numbered template should not occupy the whole page ahead of a
+# paragraph from another source. Keep literal identifier votes intact.
+DIVERSIFIED_ORDER = """
+ ORDER BY r.score * CASE WHEN p.location->>'role'='heading' AND r.score<1
+     AND row_number() OVER (
+       PARTITION BY p.document_id,
+         CASE WHEN p.location->>'role'='heading'
+              THEN regexp_replace(lower(p.body),'[0-9]+','#','g') END
+       ORDER BY r.score DESC,p.id
+     ) > 2 THEN 0.25 ELSE 1 END DESC,p.id LIMIT :hit_limit"""
+
+
 RANKING = {
     (subtree, structured): text(
         candidates(folder=subtree, structured=structured)
@@ -279,7 +300,7 @@ RANKING = {
         + ACTIVE_FROM
         + " JOIN ranked r ON r.id=p.id WHERE "
         + (TREE_VISIBLE if subtree else VISIBLE)
-        + " ORDER BY r.score DESC,p.id LIMIT :hit_limit"
+        + DIVERSIFIED_ORDER
     ).bindparams(hit_limit=8)
     for subtree in (False, True)
     for structured in (False, True)
@@ -339,16 +360,27 @@ STOP = {
 }
 
 
-def query_terms(question: str) -> dict[str, str]:
-    tokens = list(
+# PostgreSQL's simple dictionary keeps dotted versions and decimal
+# measurements as single lexemes. A trailing full stop is punctuation.
+WORDS = re.compile(r"\b[0-9]+(?:\.[0-9]+)+\b|[^\W_]+")
+
+
+def keywords(value: str) -> list[str]:
+    return list(
         dict.fromkeys(
-            w
-            for w in re.findall(
-                r"[^\W_]+", unicodedata.normalize("NFC", question.lower())
-            )
-            if w not in STOP and len(w.encode()) <= 256
+            word
+            for word in WORDS.findall(unicodedata.normalize("NFC", value.lower()))
+            if word not in STOP and len(word.encode()) <= 256
         )
     )
+
+
+def subject_terms(value: str) -> set[str]:
+    return {word for word in keywords(value) if len(word) >= 4 and word.isalpha()}
+
+
+def query_terms(question: str) -> dict[str, str]:
+    tokens = keywords(question)
     return {
         "question": question,
         "long_question": "yes" if len(tokens) >= 5 else "no",
@@ -397,11 +429,17 @@ BOUNDARY = re.compile(
 
 # Split at a comparison before considering a comma in the shared preamble.
 COMPARISON = re.compile(
-    r"\s+(?=(?:par rapport à|au lieu de|plutôt que|compared (?:to|with)|"
-    r"than(?!\s+[+-]?\d)|versus|instead of|"
+    r"\s+(?=(?P<link>par rapport à|au lieu de|plutôt que|compared (?:to|with)|"
+    r"diff[èe]r(?:e|ent)(?:-t-(?:il|elle)|-(?:ils|elles))? (?:du|des|de)|"
+    r"differs? (?:from|between)|compares? (?:to|with)|"
+    rf"than(?!\s+(?:[+-]?\d|{quantities.PART}))|versus|vs|instead of|"
     r"(?P<que>que) (?:le|la|les|l['’]|celui|celle|ceux|celles))\b)",
     re.IGNORECASE,
 )
+COMPARE_REQUEST = re.compile(
+    r"^(?:(?:please|veuillez)\s+)?compare(?:z|r)?\b", re.IGNORECASE
+)
+COMPARE_PAIR = re.compile(r"\s+(?=(?P<link>et|avec|and|with|to)\b)", re.IGNORECASE)
 COMPARATIVE = re.compile(
     r"\b(?:plus|moins|davantage|autant|aussi|mieux|pire|meilleur\w*)\b[^.,;?!]*$",
     re.IGNORECASE,
@@ -417,8 +455,7 @@ INTERVAL = re.compile(
 
 
 def context_probes(question: str) -> list[str]:
-    if len(question) < 110:
-        return []
+    short = len(question) < 110
 
     def useful(part: str) -> bool:
         if len(part) >= 34:
@@ -430,18 +467,38 @@ def context_probes(question: str) -> list[str]:
         terms = query_terms(part)["terms"].split(" | ")
         return sum(len(term) >= 4 for term in terms) >= 2
 
+    def distinct(match: re.Match[str]) -> bool:
+        # A short comparison needs a distinct subject on each side.
+        # Ignore the connector itself, e.g. "compared with".
+        subjects = (
+            COMPARE_REQUEST.sub("", question[: match.start()]),
+            question[match.end("link") :],
+        )
+        left, right = map(subject_terms, subjects)
+        return len(left - right) >= 2 and len(right - left) >= 2
+
     # Keep both ends of a numeric interval in the same lookup. A French
     # conjunction such as "dès que" also belongs to the triggering condition.
     joins = {m.start("join") for m in INTERVAL.finditer(question)}
-    for pattern in (COMPARISON, BOUNDARY):
+    patterns = [COMPARISON]
+    if COMPARE_REQUEST.search(question):
+        patterns.append(COMPARE_PAIR)
+    if not short:
+        patterns.append(BOUNDARY)
+    for pattern in patterns:
         boundaries = [
             match
             for match in pattern.finditer(question)
             if match.start() not in joins
-            and useful(question[: match.start()])
-            and useful(question[match.end() :])
             and (
-                match.lastgroup != "que"
+                distinct(match)
+                if short
+                else useful(question[: match.start()])
+                and useful(question[match.end() :])
+            )
+            and (
+                pattern is not COMPARISON
+                or not match.group("que")
                 or (
                     COMPARATIVE.search(question[: match.start()])
                     and not CONJUNCTION_PREFIX.search(question[: match.start()])
@@ -588,6 +645,10 @@ def search(
         supplemental = []
     questions.extend(supplemental)
     inputs = [windows.split(model, q) for q in questions] if hybrid else []
+    # Keep both optional sides or neither. An oversized batch should cost
+    # no more calls than the original request alone.
+    if supplemental and sum(map(len, inputs)) > windows.BATCH_SIZE:
+        questions, inputs, supplemental = questions[:1], inputs[:1], []
     # Each research attempt reserves one embedding call. Keep complete
     # queries only, dropping optional hints first if a window is small.
     if alternatives:
@@ -674,12 +735,13 @@ def neighbors(
     rows = db.execute(
         text(
             """WITH seeds AS MATERIALIZED (
-            SELECT p.document_id,p.version,p.position,p.section,p.location,p.attachment_id,
+            SELECT p.document_id,p.version,p.position,p.section,p.location,p.attachment_id,p.block_id,
                    array_position(CAST(:seeds AS uuid[]),p.id) AS priority"""
             + ACTIVE
             + """ AND p.id=ANY(CAST(:seeds AS uuid[]))
         ), nearby AS (
-            SELECT p.id,min(s.priority+abs(p.position-s.position)) AS distance"""
+            SELECT p.id,min(s.priority+abs(p.position-s.position)) AS distance,
+                   bool_or(p.block_id=s.block_id AND abs(p.position-s.position)=1) AS continuation"""
             + ACTIVE_FROM
             + """ JOIN seeds s ON (p.document_id,p.version)=(s.document_id,s.version)
                 AND p.position BETWEEN s.position-5 AND s.position+5
@@ -706,7 +768,7 @@ def neighbors(
             + ACTIVE_FROM
             + " JOIN nearby n ON n.id=p.id WHERE "
             + VISIBLE
-            + " ORDER BY n.distance,p.id LIMIT :limit"
+            + " ORDER BY n.continuation DESC NULLS LAST,n.distance,p.id LIMIT :limit"
         ),
         {
             **rights.filter(db, scope),
@@ -782,6 +844,74 @@ def focus(hits: list[Passage]) -> list[Passage]:
     return selected
 
 
+def continuation(seed: Passage, part: Passage) -> bool:
+    return bool(
+        seed.origin
+        and seed.origin.kind in ("section", "paragraph")
+        and part.origin
+        and seed.position
+        and part.position
+        and part.document_id == seed.document_id
+        and part.version == seed.version
+        and part.origin.block_id == seed.origin.block_id
+        and abs(part.position - seed.position) == 1
+    )
+
+
+def with_continuations(hits: list[Passage]) -> list[Passage]:
+    """Keep the leading hits and bring their split paragraphs into the selector."""
+    leaders = hits[:5]
+    paired: dict[UUID, Passage] = {}
+    for seed in leaders:
+        for part in hits[5:]:
+            if continuation(seed, part):
+                paired[part.id] = part
+    return [*leaders, *paired.values(), *(p for p in hits[5:] if p.id not in paired)]
+
+
+def balanced_context(question: str, passages: list[Passage]) -> list[Passage]:
+    """Recover a clause leader that fusion left outside the selector's eight slots."""
+    if len(passages) <= 8 or not (parts := search_parts(question)):
+        return passages
+    left, right = map(subject_terms, parts)
+    sides = (left - right, right - left)
+    if max(map(len, sides)) < 2:
+        return passages
+
+    # Break ties with the other subject, then keep the original ranking.
+    # This can bring forward a passage that supplies a condition shared by
+    # both subjects. Never displace the first five hits or their continuations.
+    words = {p.id: subject_terms(p.body) for p in passages}
+    strongest: dict[UUID, Passage] = {}
+    for primary, secondary in (sides, sides[::-1]):
+        if len(primary) < 2:
+            continue
+        best = max(
+            passages,
+            key=lambda p: (
+                len(words[p.id] & primary),
+                len(words[p.id] & secondary),
+            ),
+        )
+        if len(words[best.id] & primary) >= 2:
+            strongest[best.id] = best
+
+    present = {p.id for p in passages[:8]}
+    missing = [p for p in strongest.values() if p.id not in present]
+    if not missing:
+        return passages
+
+    # Keep an existing leader even if it occupies the eighth slot.
+    protected = [
+        p
+        for p in passages[5:8]
+        if p.id in strongest or any(continuation(seed, p) for seed in passages[:5])
+    ]
+    promoted = [*protected, *missing[: 3 - len(protected)]]
+    chosen = {p.id for p in promoted}
+    return [*passages[:5], *promoted, *(p for p in passages[5:] if p.id not in chosen)]
+
+
 def answer_sources(
     db: Session, rights: Visibility, query: Search, hits: list[Passage]
 ) -> tuple[list[Passage], list[str], dict[UUID, list[str]]]:
@@ -792,7 +922,10 @@ def answer_sources(
     references = requested_references(db, query.question)
     if not references:
         hits = focus(hits)
-    for hit in neighbors(db, rights, query, hits, 8):
+    nearby = neighbors(db, rights, query, hits, 8)
+    if not references:
+        nearby = balanced_context(query.question, with_continuations(nearby))
+    for hit in nearby:
         if len(hit.body) <= remaining:
             passages.append(hit)
             remaining -= len(hit.body)

@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, text
 from sqlalchemy.orm import Session
 
-from service import embeddings, generation, identity, retrieval
+from service import embeddings, generation, identity, retrieval, windows
 from service.db import engine
 from service.schemas import Search
 from service.visibility import visibility
@@ -517,3 +517,220 @@ def test_secondary_clause_keeps_a_second_hit_after_a_repeated_heading(
     )
     assert len(hits) == 8
     assert any("Fridays" in hit["body"] for hit in hits)
+
+
+@pytest.mark.parametrize(
+    ("question", "estimate", "allocation"),
+    [
+        (
+            "Le devis de rénovation énergétique du centre nautique est-il plus élevé que le budget municipal ?",
+            "Le budget de rénovation énergétique du centre nautique est estimé par devis à 920 euros.",
+            "Le budget municipal est de 870 euros.",
+        ),
+        (
+            "Is the solar heating estimate for the indoor pool higher than the council budget?",
+            "The budget estimate for solar heating of the indoor pool is 920 euros.",
+            "The council budget is 870 euros.",
+        ),
+    ],
+)
+def test_short_comparison_preserves_both_subjects_in_a_single_batch(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    estimate: str,
+    allocation: str,
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    repeated = "\n\n".join(f"## {i}\n\n{estimate}" for i in range(10))
+    project = publish(owner, org, "Project", repeated.encode(), "md")
+    limit = publish(owner, org, "Finance", allocation.encode())
+    publish(owner, org, "Excluded", (question + " " + allocation).encode())
+    drain()
+    selected = [UUID(project), UUID(limit)]
+    scope = Search(question=question, document_ids=selected)
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        ranks = []
+        with patch.object(embeddings, "encode", wraps=embeddings.encode) as encode:
+            for hybrid in (False, True):
+                hits = retrieval.search(db, rights, scope, hybrid=hybrid)
+                assert {p.document_id for p in hits} <= set(selected)
+                ranks.append(
+                    next(
+                        (i for i, p in enumerate(hits, 1) if p.body == allocation), None
+                    )
+                )
+                assert any(estimate in p.body for p in hits[:5])
+            assert ranks == [2, 2]
+            encode.assert_called_once()
+            assert encode.call_args.args[3] == [
+                question,
+                *retrieval.search_parts(question),
+            ]
+            # Optional hints must not consume a second embedding call or
+            # compete for the last available slot with each other.
+            with patch.object(windows, "BATCH_SIZE", 2):
+                encode.reset_mock()
+                retrieval.search(db, rights, scope)
+                encode.assert_called_once()
+                assert encode.call_args.args[3] == [question]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Compare les coûts du chauffage et le budget du lycée.",
+        "Compare winter heating costs with the council budget.",
+        "Budget annuel du lycée vs. dépenses de chauffage",
+    ],
+)
+def test_comparison_commands_keep_original_wording(question: str) -> None:
+    parts = retrieval.context_probes(question)
+    assert len(parts) == 2 and " ".join(parts) == question
+    assert retrieval.mission_probe(question, parts[1]) == parts[1]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Compare P1 and P2",
+        "Compare les délais entre 12 h 30 et 14 h 30.",
+        "Compare our offers with other offers.",
+        "Does the east gate need more than two vehicles in January?",
+        "Is the parking limit higher than 3 hours on weekends?",
+        "Faut-il prévoir plus de renforts dès que la sortie ferme ?",
+    ],
+)
+def test_compact_lookups_keep_ranges_and_shared_subjects(question: str) -> None:
+    assert retrieval.context_probes(question) == []
+
+
+@pytest.mark.parametrize(
+    ("question", "word", "answer"),
+    [
+        (
+            "Annuaire maritime",
+            "Annuaire",
+            "Annuaire maritime : contactez l’assureur pour le contrat.",
+        ),
+        (
+            "Maritime directory",
+            "Directory",
+            "Maritime directory: contact the insurer about a contract.",
+        ),
+    ],
+)
+def test_compact_match_survives_repetitions_and_semantic_neighbors(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    word: str,
+    answer: str,
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    # Each heading has a perfect vector match with the fixture encoder.
+    # Only the paragraph addresses both parts of the lookup.
+    repeated = "\n\n".join(f"## {word} {word} {word} {i}" for i in range(35))
+    # Even a title containing the full phrase cannot complete a partial body.
+    publish(owner, org, question, repeated.encode(), "md")
+    source = publish(owner, org, "Insurance", answer.encode())
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        ranks = []
+        for hybrid in (False, True):
+            hits = retrieval.search(
+                db, rights, Search(question=question), hybrid=hybrid
+            )
+            ranks.append(
+                next(
+                    (i for i, p in enumerate(hits, 1) if str(p.document_id) == source),
+                    None,
+                )
+            )
+        assert ranks == [1, 1]
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        (
+            "En quoi le tarif du stationnement résidentiel diffère-t-il du forfait de livraison professionnelle ?",
+            "diffère-t-il du",
+        ),
+        (
+            "La règle de maintenance diffère-t-elle de la garantie standard ?",
+            "diffère-t-elle de",
+        ),
+        ("How does the office rental differ from the workshop deposit?", "differ from"),
+        (
+            "The annual storage rate differs from the seasonal transport fee.",
+            "differs from",
+        ),
+    ],
+)
+def test_difference_keeps_two_independent_subjects(
+    question: str, expected: str
+) -> None:
+    first, second = retrieval.context_probes(question)
+    assert second.startswith(expected)
+    assert question == first + " " + second
+
+
+@pytest.mark.parametrize("release", ["16.8", "17.3.2"])
+def test_dotted_quantities_and_versions_match_the_search_dictionary(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, release: str
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    selected = publish(
+        owner, org, "Forecast", f"Station orange {release} accepted.".encode()
+    )
+    partial = publish(owner, org, "Others", b"16 8 17 3 2 16 8 17 3 2.")
+    publish(owner, org, "Excluded", f"{release} {release} {release}".encode())
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        query = Search(
+            question=release + " ?", document_ids=[UUID(selected), UUID(partial)]
+        )
+        for hybrid in (False, True):
+            hits = retrieval.search(db, rights, query, hybrid=hybrid)
+            assert hits and str(hits[0].document_id) == selected
+            assert {p.document_id for p in hits} <= set(query.document_ids or [])
+    assert retrieval.query_terms(release + ".")["terms"] == release
+
+
+def test_repeated_heading_templates_leave_room_for_other_evidence(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    headings = "\n\n".join(f"## Vacances vacances REF-{n}" for n in range(310, 326))
+    manual = publish(owner, org, "Calendrier", headings.encode(), "md")
+    rule = publish(owner, org, "Policy", b"All holiday requests require approval.")
+    publish(owner, org, "Excluded", b"Vacances vacances vacances REF-319")
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        scope = [UUID(manual), UUID(rule)]
+        query = Search(question="Vacances", document_ids=scope)
+        hits = retrieval.search(db, rights, query)
+        # Keep a heading in front, then allow an English synonym through
+        # even when every numbered heading also matches the literal term.
+        assert hits[0].document_id == UUID(manual)
+        assert UUID(rule) in {p.document_id for p in hits[:5]}
+        assert {p.document_id for p in hits} <= set(scope)
+        assert len({p.id for p in hits}) == 8
+        for hybrid in (False, True):
+            literal = Search(question="REF-319", document_ids=scope)
+            match = retrieval.search(db, rights, literal, hybrid=hybrid)
+            assert match[0].document_id == UUID(manual)
+            assert "REF-319" in match[0].body

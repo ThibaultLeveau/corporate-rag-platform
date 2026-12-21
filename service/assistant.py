@@ -196,24 +196,24 @@ def resolve(
         if not 1 <= claim.source <= len(passages):
             return ABSTAIN[lang], []
         passage = passages[claim.source - 1]
-        quote = claim.quote.strip()
+        fact, quote = evidence.source_text(passage.body, claim.text, claim.quote)
         if (
             not quote
+            or (synthesis.UNKNOWN.search(fact) and fact not in quote)
             or not evidence.supported(
-                claim.text,
+                fact,
                 quote,
                 passage.body,
                 references=tuple((matches or {}).get(passage.id, [])),
                 question=question,
                 cell=passage.location if isinstance(passage.location, Cell) else None,
             )
-            or not claim.text.strip()
-            or re.search(r"[\[\]\x00]|https?://", claim.text)
+            or not fact
+            or re.search(r"[\[\]\x00]|https?://", fact)
         ):
             return ABSTAIN[lang], []
         if passage.id not in references:
             references.append(passage.id)
-        fact = claim.text.strip()
         if isinstance(passage.location, Cell):
             fact = evidence.cell_fact(passage.location, fact, passage.body)
         lines.append(f"{fact} [{references.index(passage.id) + 1}]")
@@ -433,11 +433,17 @@ def compose(
                     matches,
                     complete,
                 ) or (ABSTAIN[lang], [])
-            if len(indices) > 1:
-                # The selector isolated several entries in one publication.
-                # Compare only those entries. A single hit may need its neighbours.
-                passages = [passages[i] for i in indices]
-                records = [records[i] | {"source": j} for j, i in enumerate(indices, 1)]
+            if len(indices) == 1:
+                # Keep just the selected entry and any adjacent pieces of
+                # that paragraph, each with its own citation position.
+                chosen = passages[indices[0]]
+                indices += [
+                    i
+                    for i, p in enumerate(passages)
+                    if retrieval.continuation(chosen, p)
+                ]
+            passages = [passages[i] for i in indices]
+            records = [records[i] | {"source": j} for j, i in enumerate(indices, 1)]
     prompt = json.dumps(
         {
             "question": question,

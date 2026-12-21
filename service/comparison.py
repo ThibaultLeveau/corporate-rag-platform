@@ -4,6 +4,7 @@ import json
 import re
 from collections.abc import Callable
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import Field, StrictBool, StrictInt, ValidationError
@@ -72,6 +73,13 @@ answer. A possible outcome is not a guarantee. Never add a hypothetical alternat
 assume an exception. For comparisons use exactly the requested measures, including
 the specified basis or period. If asked by how much, give the difference and direction."""
 
+CONDITIONS = """
+For each action in the decision, identify the condition and the consequence actually
+supported by the corresponding record. An evaluation criterion alone does not prescribe
+an action. Do not apply a consequence from one record to a different subject. An example
+of a failure under different operating conditions is not evidence that this case fails.
+Do not silently treat different denominators, populations or events as interchangeable."""
+
 
 class Fact(s.Payload):
     source: StrictInt
@@ -89,6 +97,7 @@ class Check(s.Payload):
 
 
 class Audit(s.Payload):
+    relation: Literal["comparison", "applicable", "missing"] | None = None
     checks: list[Check] = Field(default_factory=list, max_length=8)
     valid: StrictBool
     calculations: list[Calculation] = Field(default_factory=list, max_length=8)
@@ -100,26 +109,27 @@ class Audit(s.Payload):
         ) == list(range(1, count + 1))
 
 
-def complementary(parts: list[str], first: s.Passage, second: s.Passage) -> bool:
-    """Protect distinct clause leaders from a single-record selection."""
+def aligned(parts: list[str], first: s.Passage, second: s.Passage) -> bool:
+    """Check that the two records match distinct clauses in request order."""
     if len(parts) != 2 or first.document_id == second.document_id:
         return False
 
-    def terms(value: str) -> set[str]:
-        return {
-            word
-            for word in retrieval.query_terms(value)["terms"].split(" | ")
-            if len(word) >= 4 and word.isalpha()
-        }
+    left, right = map(retrieval.subject_terms, parts)
+    a, b = map(retrieval.subject_terms, (first.body, second.body))
 
-    left, right = map(terms, parts)
-    a, b = terms(first.body), terms(second.body)
     # A shared heading or a single extra word cannot introduce a second
     # source. Each side needs distinctive terms missing from the other hit.
-    for x, y in ((a, b), (b, a)):
-        if len((left - right) & (x - y)) >= 2 and len((right - left) & (y - x)) >= 2:
-            return True
-    return False
+    def stronger(side: set[str], x: set[str], y: set[str]) -> bool:
+        # A stray publication can add a couple of words yet match both
+        # subjects less closely than the one the selector already chose.
+        return len(side & (x - y)) >= 2 and len(side & x) > len(side & y)
+
+    return stronger(left - right, a, b) and stronger(right - left, b, a)
+
+
+def complementary(parts: list[str], first: s.Passage, second: s.Passage) -> bool:
+    """Protect distinct clause leaders from a single-record selection."""
+    return aligned(parts, first, second) or aligned(parts, second, first)
 
 
 def shortlist(
@@ -147,7 +157,13 @@ def shortlist(
         {"question": question, "hints": parts, "passages": records},
     ).positions(len(records))
     if selected in ([0], [1]) and complementary(parts, passages[0], passages[1]):
-        return [0, 1]
+        selected = [0, 1]
+    if len(selected) == 2 and retrieval.COMPARISON.search(question):
+        a, b = selected
+        if aligned(parts, passages[b], passages[a]):
+            # Put the subjects of an explicit comparison in reading order
+            # before assigning citation numbers for drafting and review.
+            return [b, a]
     return selected
 
 
@@ -228,7 +244,7 @@ def review(
     ]
     # A comparison alone needs no arithmetic. Reserve calculation
     # instructions for a decision that actually introduces a new quantity.
-    instruction = AUDIT
+    instruction = AUDIT + CONDITIONS
     if derived:
         instruction += (
             '\nInclude "calculations":[{"left":"8 kg","operation":"subtract","right":"3 kg"}] '
@@ -246,7 +262,24 @@ def review(
             "units, time period and scope are comparable and apply strict boundaries."
         )
         data["numeric_order"] = {"first_relative_to_second": order}
-    return request(complete, Audit, instruction, data)
+        if order in ("equal", "same clock time"):
+            instruction += (
+                " Equal is not before, after, less than or greater than. "
+                "It satisfies an inclusive boundary, never a strict one."
+            )
+        instruction += (
+            '\nFor this pair of measurements include "relation" in the JSON before the '
+            'checks. Use "comparison" if the employee is comparing alternatives. Use '
+            '"applicable" if a rule is being applied and the evidence establishes that '
+            'it governs the case. Otherwise use "missing". A rule belonging to a '
+            "different site, team or product cannot determine an action here, even if "
+            "the proposed decision points out that mismatch. In that case return "
+            '{"relation":"missing","valid":false} without correction.'
+        )
+    audit = request(complete, Audit, instruction, data)
+    if audit.relation == "missing" or (order and not audit.relation):
+        return Audit(valid=False)
+    return audit
 
 
 def resolve(
@@ -261,10 +294,20 @@ def resolve(
     # numbers are grouping hints, never valid citation positions.
     rows = [r | {"source": i} for i, r in enumerate(records, 1)]
     language = "French" if lang == "fr" else "English"
+    instruction = COMPARE.replace("{language}", language)
+    if numeric_order([synthesis.quantities(p) for p in passages]):
+        # A numerical comparison alone never establishes applicability.
+        instruction += (
+            "\nIf asked to apply a rule to a case but the only rule is specific to "
+            "a different site, team or product, return empty facts. Different entities "
+            "are appropriate when comparing alternatives. For a simple comparison put "
+            "the named subjects and direction in the decision and the measurements in "
+            "the facts. Do not repeat the operands."
+        )
     proposal = request(
         complete,
         Comparison,
-        COMPARE.replace("{language}", language),
+        instruction,
         {"question": question, "evidence": rows},
     )
     for attempt in range(2):
