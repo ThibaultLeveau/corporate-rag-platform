@@ -30,10 +30,7 @@ RELATIVE = re.compile(
 )
 
 
-def label_words(value: str) -> set[str]:
-    return {
-        word for word in retrieval.keywords(value) if word.isalpha() and len(word) >= 3
-    }
+label_words = retrieval.label_words
 
 
 def compact_comparison(question: str) -> list[str]:

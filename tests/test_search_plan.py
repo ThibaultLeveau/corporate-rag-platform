@@ -585,6 +585,8 @@ def test_short_comparison_preserves_both_subjects_in_a_single_batch(
         "Compare les coûts du chauffage et le budget du lycée.",
         "Compare winter heating costs with the council budget.",
         "Budget annuel du lycée vs. dépenses de chauffage",
+        "Compare les tarifs annuels et les tarifs mensuels.",
+        "Compare the blue bus with the red bus.",
     ],
 )
 def test_comparison_commands_keep_original_wording(question: str) -> None:
@@ -594,11 +596,93 @@ def test_comparison_commands_keep_original_wording(question: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("left", "right", "a", "b"),
+    [
+        ("Le vol nord est-il plus rapide", "que le vol sud ?", "vol nord", "vol sud"),
+        ("Is the red bus faster", "than the tan bus?", "red bus", "tan bus"),
+    ],
+)
+def test_shared_label_missions_keep_even_short_qualifiers(
+    left: str, right: str, a: str, b: str
+) -> None:
+    request = f"{left} {right}"
+    assert retrieval.mission_probe(request, a, peers=[b], decision=True) == left
+    assert retrieval.mission_probe(request, b, peers=[a], decision=True) == right
+    assert retrieval.mission_probe(request, a, peers=[a], decision=True) is None
+
+
+@pytest.mark.parametrize(
+    ("template", "first", "second", "repeated", "target", "noise"),
+    [
+        (
+            "Le {} est-il plus rapide que le {} ?",
+            "vol nord",
+            "vol sud",
+            "Le vol nord dure 15 minutes.",
+            "Le vol sud dure 25 minutes.",
+            "Sud",
+        ),
+        (
+            "Is the {} faster than the {}?",
+            "summer ferry",
+            "winter ferry",
+            "The summer ferry takes 35 minutes.",
+            "The winter ferry takes 45 minutes.",
+            "Winter",
+        ),
+    ],
+)
+def test_shared_noun_comparison_recovers_both_qualifiers(
+    operator: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    template: str,
+    first: str,
+    second: str,
+    repeated: str,
+    target: str,
+    noise: str,
+) -> None:
+    monkeypatch.setattr(embeddings, "remote", fixtures.vectors)
+    owner, org = organization(operator)
+    # One subject can fill both top-30 lists. The other qualifier is
+    # frequent elsewhere, but only one passage joins it to the shared noun.
+    schedule = "\n\n".join([repeated] * 35)
+    labels = "\n\n".join(f"{noise} {i}." for i in range(45))
+    selected = [
+        UUID(publish(owner, org, "Schedule", schedule.encode())),
+        UUID(publish(owner, org, "Update", target.encode())),
+        UUID(publish(owner, org, "Index", labels.encode())),
+    ]
+    publish(owner, org, "Outside", (repeated + " " + target).encode())
+    drain()
+    with Session(engine) as db:
+        actor = identity.identify(db, owner.cookies["corporate"])
+        rights = visibility(db, UUID(org.split("/")[-1]), actor)
+        expected = {repeated, target}
+        for a, b in ((first, second), (second, first)):
+            query = Search(question=template.format(a, b), document_ids=selected)
+            with patch.object(embeddings, "encode", wraps=embeddings.encode) as encode:
+                for hybrid in (False, True):
+                    hits = retrieval.search(db, rights, query, hybrid=hybrid)
+                    assert {p.document_id for p in hits} <= set(selected)
+                    assert len({p.id for p in hits}) == len(hits) == 8
+                    assert expected <= {p.body for p in hits[:5]}
+                encode.assert_called_once()
+            hits = retrieval.search(db, rights, query, for_answer=True)
+            context, _, _ = retrieval.answer_sources(db, rights, query, hits)
+            assert {p.document_id for p in context} <= set(selected)
+            assert expected <= {p.body for p in context[:8]}
+
+
+@pytest.mark.parametrize(
     "question",
     [
         "Compare P1 and P2",
         "Compare les délais entre 12 h 30 et 14 h 30.",
         "Compare our offers with other offers.",
+        "Compare this offer with that offer.",
+        "Comparer nos offres avec les autres offres.",
+        "Compare the first plan with the first plan.",
         "Does the east gate need more than two vehicles in January?",
         "Is the parking limit higher than 3 hours on weekends?",
         "Faut-il prévoir plus de renforts dès que la sortie ferme ?",
