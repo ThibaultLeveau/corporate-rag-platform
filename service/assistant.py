@@ -432,6 +432,7 @@ def compose(
                     [records[i] for i in indices],
                     matches,
                     complete,
+                    unchecked=comparison.omitted_terms(question, passages[:8], indices),
                 ) or (ABSTAIN[lang], [])
             if len(indices) == 1:
                 # Keep just the selected entry and any adjacent pieces of
