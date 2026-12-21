@@ -102,9 +102,12 @@ def resolve(
 
 def merge(state: Checkpoint, items: list[Finding]) -> None:
     for finding in items:
+        # A single sentence can supply two different operands. Each claim
+        # must pass its own label and quantity checks before reaching here.
         if not any(
             f.source == finding.source
             and f.quote == finding.quote
+            and f.text == finding.text
             and f.action == finding.action
             for f in state.findings
         ):
@@ -257,6 +260,17 @@ def joint_decision(state: Checkpoint, proposal: str | None) -> bool:
     )
 
 
+def compute(state: Checkpoint, question: str) -> calculations.Result | None:
+    """Use exactly the verified internal evidence in displayed citation order."""
+    numbers: dict[UUID, int] = {}
+    claims = [
+        (f.text, numbers.setdefault(f.source.passage_id, len(numbers) + 1))
+        for f in sorted(state.findings, key=lambda f: f.action)
+        if f.verified and f.source.passage_id and not f.source.public
+    ]
+    return calculations.compute(state.calculation, claims, question, state.lang)
+
+
 def safe_note(value: str) -> str:
     return re.sub(r"[\[\]\0]", "", value)[:500]
 
@@ -308,19 +322,13 @@ def render(state: Checkpoint, question: str = "") -> tuple[str, list[s.ResearchS
     if not sources:
         lines.append(assistant.ABSTAIN[state.lang])
     elif not journal.conflicts and state.reviewed and not state.pending:
-        result = calculations.render(
-            state.calculation,
-            [
-                (f.text, sources.index(f.source) + 1)
-                for f in state.findings
-                if f.verified and f.source in sources and not f.source.public
-            ],
-            question,
-            state.lang,
-        )
-        if result:
-            lines.append(result)
-        if state.decision and joint_decision(state, state.decision):
+        confirmed = joint_decision(state, state.decision)
+        result = compute(state, question)
+        # For a decision the proposed operation and the conclusion are
+        # checked together. Do not retain one when the other was rejected.
+        if result and (state.intent != "decision" or confirmed):
+            lines.append(result.equation)
+        if state.decision and confirmed and (not state.calculation or result):
             markers = " ".join(f"[{n}]" for n in range(1, len(sources) + 1))
             lines.append(f"{state.decision.strip()} {markers}")
     if journal.conflicts:

@@ -8,7 +8,7 @@ from uuid import UUID
 
 from pydantic import Field, StrictBool, StrictInt, ValidationError
 
-from service import evidence, retrieval
+from service import evidence, retrieval, selection
 from service import schemas as s
 from service.blocks import Cell
 from service.calculations import Calculation, compute
@@ -125,7 +125,9 @@ def applicable(
     question: str, previous: list[s.Turn], matches: dict[UUID, list[str]]
 ) -> bool:
     # Keep compact labels and code symbols on the per-entry lookup path.
-    if previous or len(question) < 75:
+    if previous:
+        return False
+    if len(question) < 75 and (matches or not selection.compact_comparison(question)):
         return False
     if not matches:
         return not evidence.identifiers(CLOCK.sub(" ", question))
@@ -357,8 +359,17 @@ def verify(
     complete: Callable[[str, str], str],
 ) -> Review:
     documents: dict[UUID, int] = {}
+    instruction = VERIFY + ("\n" + REFERENCES if matches else "")
+    if len(selected) >= 3 and len({p.document_id for p in selected}) > 1:
+        instruction += (
+            "\nList the necessary inputs before checking a combined outcome. "
+            "Never assume a conditional waiver, discount or exception applies "
+            "without evidence for the qualifying condition. A missing amount or "
+            "duration is unknown, not zero. Reject a conditional answer if it "
+            "leaves the requested case unresolved. Do not repair a missing premise."
+        )
     raw = complete(
-        VERIFY + ("\n" + REFERENCES if matches else ""),
+        instruction,
         json.dumps(
             {
                 "question": question,

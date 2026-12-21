@@ -1,4 +1,4 @@
-"""Conservative checks on numeric tokens in a provider's verbatim citation."""
+"""Check identifiers and quantities in a provider's verbatim citation."""
 
 import re
 from collections.abc import Iterator
@@ -177,7 +177,7 @@ def ambiguous(labels: set[str]) -> bool:
     return len({family(label) for label in labels}) != len(labels)
 
 
-def entries(body: str) -> Iterator[tuple[int, int]]:
+def entries(body: str, *, text_rows: bool = False) -> Iterator[tuple[int, int]]:
     boundaries = [
         0,
         *(delimiter.end() for delimiter in BREAK.finditer(body)),
@@ -189,8 +189,7 @@ def entries(body: str) -> Iterator[tuple[int, int]]:
             if (
                 identifiers(left)
                 and identifiers(right)
-                and any(amounts(left))
-                and any(amounts(right))
+                and (text_rows or (any(amounts(left)) and any(amounts(right))))
             ):
                 yield start, join.start()
                 start = join.end()
@@ -203,7 +202,7 @@ def entries(body: str) -> Iterator[tuple[int, int]]:
                 continue
             if body[token.end() : end].lstrip().startswith((":", "=")):
                 before = body[start : token.start()]
-                if identifiers(before) and any(amounts(before)):
+                if identifiers(before) and (text_rows or any(amounts(before))):
                     yield start, token.start()
                     start = token.start()
         yield start, end
@@ -303,11 +302,24 @@ def supported(
     required = list(amounts(claim))
     if any(item.unit == "conflict" for item in required):
         return False
+    present = identifiers(body)
+    # A passage match does not bind a status to the right row. A single
+    # requested code in the body must also disambiguate sibling entries.
+    # A title-only match does not impose a new constraint on source text.
+    target = references[0] if len(references) == 1 else None
+    if (
+        not target
+        or target not in present
+        or not any(family(label) == family(target) for label in present - {target})
+    ):
+        target = None
     labels = required_labels(
-        claim, question if required else None, identifiers(body), references
+        claim, question if required else target, present, references
     )
     if labels is None:
         return False
+    if target:
+        labels.add(target)
     if not required and not labels:
         return True
     evidence = list(amounts(body))
@@ -343,8 +355,9 @@ def supported(
         and verbatim_comparison(quote, body, required)
     ):
         return True
+    text_rows = bool(target and not required)
     heading: set[str] = set()
-    for start, end in entries(body):
+    for start, end in entries(body, text_rows=text_rows):
         entry = body[start:end].strip()
         if not entry:
             continue
@@ -363,13 +376,23 @@ def supported(
         # Only the immediately preceding short, value-free heading may
         # supply a missing row label. Two competing labels are ambiguous.
         heading = direct if len(entry) <= 96 and not any(amounts(entry)) else set()
-        if not labels <= local or (required and ambiguous(local)):
+        if not labels <= local or ((required or text_rows) and ambiguous(local)):
             continue
         for match in quotes:
             left = max(start, match.start())
             right = min(end, match.end())
             if left >= right:
                 continue
+            if text_rows:
+                # With competing codes, a correct quote alone cannot
+                # establish a status copied from the neighbouring row.
+                phrase = claim.strip().rstrip(".!?")
+                if not phrase or not re.search(
+                    rf"(?<!\w){re.escape(phrase)}(?!\w)",
+                    body[left:right],
+                    re.IGNORECASE,
+                ):
+                    continue
             if all(
                 any(
                     left <= item.start

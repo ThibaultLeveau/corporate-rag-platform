@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 
 from service import assistant, comparison
+from service.blocks import Cell
 from service.schemas import Passage
 
 QUESTION = (
@@ -73,7 +74,26 @@ def test_facts_follow_their_own_records_before_the_conclusion_is_accepted() -> N
         ("12,50 kg", "12.5 kilogrammes", "equal"),
         ("-6 °C", "-9 °C", "greater"),
         ("9 h 30", "11:00", "earlier clock time"),
-        ("3 hours", "200 min", None),
+        ("3 hours", "200 min", "less"),
+        ("75 minutes", "une heure", "greater"),
+        ("1,5 heure", "5 400 secondes", "equal"),
+        ("2 years", "24 mois", "equal"),
+        ("1 day", "24 hours", None),
+        ("1 month", "30 days", None),
+        ("1 month", "60 seconds", None),
+        ("Le départ est à 9 h.", "Arrivée prévue à 09:00.", "same clock time"),
+        ("Départ à 17:05", "Arrival at 17:04", "later clock time"),
+        ("09:00 UTC", "09:00 CET", None),
+        ("1 h 30 min", "2 h 15 min", None),
+        ("48 % environ", "48 %", None),
+        ("30 € per hour", "50 € per day", None),
+        ("Rate per hour: 30 €", "Fee per day: 50 €", None),
+        ("10 per cent", "13 %", "less"),
+        ("10 km/h", "11 km", None),
+        ("East: 10 kg, west: 10 kg", "20 kg", None),
+        ("9:00 and 09:00", "09:00", None),
+        ("less than 10 kg", "10 kg", None),
+        ("15 kg", "au moins 15 kg", None),
         ("5 %", "6 percentage points", None),
         ("1.234 kg", "2 kg", None),
         ("15 seats", "20 tickets", None),
@@ -85,6 +105,141 @@ def test_order_requires_a_single_unambiguous_common_unit(
 ) -> None:
     assert comparison.numeric_order([left, right]) == order
     assert comparison.numeric_order([left, right, right]) is None
+
+
+@pytest.mark.parametrize(
+    ("source", "incorrect"),
+    [
+        (
+            "The reservation lasts < 40 minutes.",
+            "The reservation lasts at most 40 minutes.",
+        ),
+        (
+            "Durée de réservation : au moins 40 minutes.",
+            "Réservation de moins de 40 minutes.",
+        ),
+        ("Slot HR-61: 40 minutes. Slot HR-62: 90 minutes.", "Slot HR-61: 90 minutes."),
+        ("Train ST-39 à 09:00. Train ST-58 à 12:00.", "Train ST-39 à 12:00."),
+        (
+            "The reservation lasts no more than 40 minutes.",
+            "The reservation lasts more than 40 minutes.",
+        ),
+        ("Réservation de 40 minutes au maximum.", "Réservation de plus de 40 minutes."),
+    ],
+)
+def test_fact_cannot_change_an_explicit_bound_or_reassign_a_measurement(
+    source: str, incorrect: str
+) -> None:
+    docs = sources()
+    docs[0].body = source
+
+    def reply(instruction: str, prompt: str) -> str:
+        if instruction.startswith(comparison.AUDIT):
+            return '{"valid":true,"relation":"applicable","checks":[{"source":1,"correct":true},{"source":2,"correct":true}]}'
+        return json.dumps(proposal(slot=incorrect))
+
+    assert (
+        comparison.resolve(
+            QUESTION, "en", docs, [{"text": p.body} for p in docs], {}, reply
+        )
+        is None
+    )
+
+
+@pytest.mark.parametrize("rule_source", [1, 2])
+@pytest.mark.parametrize(
+    ("limit", "satisfied"),
+    [
+        ("<", False),
+        ("au plus", True),
+        ("more than", False),
+        ("at least", True),
+        ("not less than", True),
+    ],
+)
+def test_boundary_applies_to_the_observation_even_when_sources_are_reversed(
+    rule_source: int,
+    limit: str,
+    satisfied: bool,
+) -> None:
+    docs = sources()
+    rule = docs[rule_source - 1]
+    observation = docs[2 - rule_source]
+    rule.body = f"Reservation: {limit} 1 hour."
+    observation.body = "Week 3 · Rehearsal (minutes)\n60"
+    observation.location = Cell(
+        address="B4", label="Week 3", heading="Rehearsal (minutes)", value="60"
+    )
+    duration = "The rehearsal in Week 3 lasts 60 minutes."
+    question = "Does the week 3 rehearsal meet the reservation's duration requirement?"
+    decision = "Yes." if satisfied else "No."
+    calls = []
+
+    def reply(instruction: str, prompt: str) -> str:
+        calls.append(instruction)
+        if len(calls) == 1:
+            left, right = (
+                (rule.body, duration) if rule_source == 1 else (duration, rule.body)
+            )
+            return json.dumps(proposal(left, right, decision))
+        data = json.loads(prompt)
+        assert data["boundary_check"] == {
+            "rule_source": rule_source,
+            "value_source": 3 - rule_source,
+            "satisfied": satisfied,
+        }
+        assert "numeric_order" not in data
+        assert data["evidence"][2 - rule_source]["fact"] == duration
+        return '{"valid":true,"relation":"applicable","checks":[{"source":1,"correct":true},{"source":2,"correct":true}]}'
+
+    result = comparison.resolve(
+        question, "en", docs, [{"text": p.body} for p in docs], {}, reply
+    )
+    assert (
+        result and result[0].startswith(decision) and result[1] == [p.id for p in docs]
+    )
+    assert len(calls) == 2
+
+
+def test_values_stay_with_their_technical_entry_across_languages() -> None:
+    docs = sources()
+    docs[0].body = "Départ ST-41 à 11 h 15. Départ ST-48 à 10 h 00."
+    claim = "Train ST-41 leaves at 11:15."
+    assert comparison.attributed(claim, docs[0])
+    assert not comparison.attributed("Train ST-41 leaves at 10:00.", docs[0])
+
+
+@pytest.mark.parametrize("relation", ["comparison", "missing", None])
+def test_omitted_rate_period_cannot_supply_a_numeric_order(
+    relation: str | None,
+) -> None:
+    docs = sources()
+    docs[0].body = "Studio: €40 per hour."
+    docs[1].body = "Gallery: €55 per day."
+    request = "Can we compare the hourly charges for the studio and gallery directly?"
+    decision = "No. The billing periods differ."
+    calls = []
+
+    def reply(instruction: str, prompt: str) -> str:
+        calls.append(instruction)
+        if len(calls) == 1:
+            return json.dumps(proposal("Studio: €40.", "Gallery: €55.", decision))
+        data = json.loads(prompt)
+        assert "numeric_order" not in data and "boundary_check" not in data
+        assert "relation" in instruction
+        return json.dumps(
+            {
+                "relation": relation,
+                "valid": True,
+                "checks": [{"source": i, "correct": True} for i in (1, 2)],
+            }
+        )
+
+    result = comparison.resolve(
+        request, "en", docs, [{"text": p.body} for p in docs], {}, reply
+    )
+    assert len(calls) == 2
+    assert bool(result) == (relation == "comparison")
 
 
 @pytest.mark.parametrize(
@@ -327,3 +482,43 @@ def test_comparison_preserves_subject_order_when_second_subject_ranks_first() ->
     answer, ids = assistant.compose(question, "fr", docs, {}, [], complete)
     assert ids == [p.id for p in records]
     assert answer == f"{decision} {records[0].body} [1] {records[1].body} [2]"
+
+
+@pytest.mark.parametrize(
+    ("unit_price", "count", "valid"),
+    [("6 euros", "18", True), ("6", "18", False), ("6 euros", "19", False)],
+)
+def test_employee_count_can_multiply_only_the_cited_unit_price(
+    unit_price: str, count: str, valid: bool
+) -> None:
+    docs = sources()
+    docs[0].body = "Standard admission costs 6 euros per person."
+    docs[1].body = "The maximum party size is 25 people."
+    outcome = "Yes, the group can enter for 108 euros."
+    replies = iter(
+        [
+            {"sources": [1, 2]},
+            proposal(docs[0].body, docs[1].body, outcome),
+            {
+                "valid": True,
+                "relation": "applicable",
+                "checks": [{"source": i, "correct": True} for i in (1, 2)],
+                "calculations": [
+                    {"left": unit_price, "operation": "multiply", "right": count}
+                ],
+            },
+        ]
+    )
+    result, cited = assistant.compose(
+        "Given the standard admission price and the maximum party size at the museum, "
+        "can 18 people enter together for less than 130 euros?",
+        "en",
+        docs,
+        {},
+        [],
+        lambda *_: json.dumps(next(replies)),
+    )
+    if valid:
+        assert result.startswith(outcome) and cited == [p.id for p in docs]
+    else:
+        assert (result, cited) == (assistant.ABSTAIN["en"], [])

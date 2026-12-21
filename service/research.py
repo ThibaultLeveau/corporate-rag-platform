@@ -37,9 +37,11 @@ from service.research_plan import (
     VERIFY_DIRECT,
     DecisionCheck,
     Job,
+    OutcomeCheck,
     Plan,
     Reconsideration,
     Review,
+    search_hints,
 )
 
 log = logging.getLogger(__name__)
@@ -139,15 +141,20 @@ class Investigator:
             if remaining <= 0:
                 raise Exhausted
 
+    @property
+    def single_lookup(self) -> bool:
+        return self.state.intent == "lookup" and len(self.journal.actions) == 1
+
     def search(self, query: str, original: str, initial: str) -> list[evidence.Extract]:
         # A short query fits one encoder batch even with the smallest window.
         query = query[:420]
-        original = original[:420]
-        alternatives: tuple[str, ...] = (original,)
         # A single broad mission or a tie can otherwise suppress both
         # clause rankings that a direct search would have performed.
-        if self.state.intent == "decision" and original == self.job.query.question:
-            alternatives += tuple(retrieval.search_parts(original))
+        alternatives = search_hints(
+            original,
+            split=self.state.intent == "decision"
+            and original == self.job.query.question,
+        )
         size = sum(len(t.encode()) for t in (query, *alternatives))
         remaining = self.checkpoint(1, 2 * size + 128)
         scoped = self.job.query.model_copy(update={"question": query})
@@ -181,6 +188,17 @@ class Investigator:
                             return []
                         codes = required
                         scoped = scoped.model_copy(update={"question": initial})
+                    if self.single_lookup:
+                        # The planner may paraphrase away the employee's exact
+                        # reference. Never substitute its own record instead.
+                        requested = retrieval.requested_references(
+                            db, self.job.query.question
+                        )
+                        if len(requested) == 1:
+                            if not set(codes).issubset(requested):
+                                return []
+                            codes = requested
+                            scoped = self.job.query
                     matches = retrieval.reference_matches(
                         db, current, scoped, hits, codes
                     )
@@ -292,7 +310,10 @@ class Investigator:
                     assistant.Response,
                     900,
                 )
-                findings = evidence.resolve(index, mission.question, extracts, response)
+                subject = (
+                    self.job.query.question if self.single_lookup else mission.question
+                )
+                findings = evidence.resolve(index, subject, extracts, response)
                 with self.lock:
                     evidence.merge(self.state, findings)
             with self.lock:
@@ -348,11 +369,10 @@ class Investigator:
         known = {f.source.passage_id for f in self.state.findings}
         selected = [pool[i] for i in chosen.positions(len(pool))]
         missing = [item for item in selected if item[1].source.passage_id not in known]
-        if not missing:
-            # Distinct needs can share a record. Re-read it only for a mission
-            # that retrieved it and still has no finding of its own.
-            served = {f.action for f in self.state.findings}
-            missing = [item for item in selected if item[0] not in served]
+        # A new passage for one mission must not prevent another mission
+        # from reading a second fact in a record it shares with a third.
+        served = {f.action for f in self.state.findings} | {i for i, _ in missing}
+        missing.extend(item for item in selected if item[0] not in served)
         if not missing:
             return
         records = evidence.passages([p for _, p in missing])
@@ -431,17 +451,26 @@ class Investigator:
         # Planning questions are search aids. The final verifier must assess
         # the employee's request against the checked findings and their context.
         data.pop("missions")
+        if self.state.calculation:
+            calculated = evidence.compute(self.state, self.job.query.question)
+            if not calculated:
+                return
+            data["calculation"] = self.state.calculation.model_dump() | {
+                "result": calculated.value
+            }
         if self.state.intent == "decision" and not evidence.joint_decision(
             self.state, proposal
         ):
             # A missing or unrenderable draft can leave a complete set of
             # findings without an outcome. Keep the independent final check.
-            summary = {
+            summary: dict[str, object] = {
                 "question": self.job.query.question,
                 "findings": [
                     {"claim": f.text, "quote": f.quote} for f in self.state.findings
                 ],
             }
+            if "calculation" in data:
+                summary["calculation"] = data["calculation"]
             cost = self.request(CONCLUDE, summary, 160)[1] + max(
                 self.request(instruction, data, 160)[1]
                 for instruction in (VERIFY_DECISION, VERIFY_DIRECT)
@@ -461,10 +490,26 @@ class Investigator:
                         self.state.intent = "lookup"
                 return
             proposal = result.decision
-        if evidence.joint_decision(self.state, proposal):
+        # One proposed correction may change only the qualitative outcome.
+        # It must pass an independent check against the same facts and math.
+        for attempt in range(2):
+            if not evidence.joint_decision(self.state, proposal):
+                return
             data["decision"] = proposal
-            if self.model(VERIFY_DECISION, data, DecisionCheck, 160).valid:
-                self.state.decision = proposal
+            if attempt and (
+                self.journal.calls >= self.limits.calls
+                or self.request(VERIFY_DECISION, data, 160)[1]
+                > self.limits.tokens - self.journal.reserved_tokens
+            ):
+                return
+            check = self.model(VERIFY_DECISION, data, OutcomeCheck, 160)
+            if check.valid:
+                if check.correction is None:
+                    self.state.decision = proposal
+                return
+            if self.state.intent != "decision" or check.correction == proposal:
+                return
+            proposal = check.correction
 
     def finish(self) -> None:
         state = self.state

@@ -546,7 +546,7 @@ def test_time_limit_and_one_search_at_a_time(
 
 @pytest.mark.parametrize(
     ("plan", "batch_size"),
-    [("separate", 16), ("collapsed", 16), ("single", 16), ("single", 2)],
+    [("separate", 16), ("collapsed", 16), ("single", 16), ("single", 2), ("long", 16)],
 )
 def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier(
     operator: TestClient,
@@ -559,6 +559,16 @@ def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier
     owner, org = setup(operator)
     left = "Is the rent for the greenhouse in Lyon next season higher"
     right = "than the monthly budget of the Nantes warehouse on project Riverside?"
+    if plan == "long":
+        left = (
+            "The greenhouse project includes security, water and heating. "
+            "Our managers need to estimate the full cost of operating the building "
+            "and compare it with another site in a different part of the country. "
+            "We want to assess the rental expense separately, ignoring temporary "
+            "rebates, one-time purchases and maintenance contracts for the moment. "
+            "Other sites in our network will be considered at the next meeting. " + left
+        )
+        assert len(left) > 420
     request = f"{left} {right}"
     facts = ["Lyon greenhouse rent is low.", "Nantes warehouse budget is high."]
     selected = [
@@ -572,6 +582,7 @@ def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier
         "separate": [f"{common} warehouse Nantes", f"{common} greenhouse Lyon"],
         "collapsed": [f"{common} warehouse", f"{common} Nantes"],
         "single": [common],
+        "long": ["greenhouse rent Lyon"],
     }[plan]
     monkeypatch.setattr(windows, "BATCH_SIZE", batch_size)
 
@@ -641,7 +652,16 @@ def test_decision_search_preserves_constraints_when_the_plan_repeats_a_qualifier
         if plan == "separate"
         else [[query, request, left, right][:batch_size] for query in queries]
     )
-    assert sorted(call.args[3] for call in encode.call_args_list) == sorted(expected)
+    if plan == "long":
+        assert encode.call_count == 1
+        inputs = encode.call_args.args[3]
+        assert len(inputs) <= 4 and all(len(v) <= 420 for v in inputs)
+        assert any(v.startswith("The greenhouse project") for v in inputs)
+        assert any(v.endswith(right) for v in inputs)
+    else:
+        assert sorted(call.args[3] for call in encode.call_args_list) == sorted(
+            expected
+        )
     turn = data["result"]["turns"][0]
     assert len(turn["citations"]) == 2
     assert data["journal"]["phase"] == "partial"
@@ -1114,3 +1134,307 @@ def test_resolve_keeps_only_unambiguous_source_text(
     assert bool(findings) == accepted
     if accepted:
         assert findings[0].quote == body
+
+
+def test_retain_distinct_facts_bound_to_the_same_quote() -> None:
+    quote = "P1 : 15 minutes | P2 : 30 minutes"
+    passage = research_evidence.Extract(
+        s.ResearchSource(title="Support", passage_id=uuid4()), quote
+    )
+    state = research_plan.Checkpoint(
+        journal=s.ResearchJournal(id=uuid4()),
+        limits=research_plan.Limits(),
+        lang="fr",
+        history=[],
+        used=set(),
+        provider="Alpha",
+        model="alpha",
+    )
+    facts = ["P1 : 15 minutes", "P2 : 30 minutes"]
+    response = assistant.Response(
+        claims=[
+            assistant.Claim(text=text, quote=quote, source=1)
+            for text in [*facts, facts[0], "P1 : 30 minutes"]
+        ]
+    )
+    findings = research_evidence.resolve(1, "Comparer P1 et P2", [passage], response)
+    research_evidence.merge(state, findings)
+    assert [f.text for f in state.findings] == facts
+
+
+def test_recover_shared_and_new_passages_for_separate_missions() -> None:
+    from service import selection
+
+    shared = research_evidence.Extract(
+        s.ResearchSource(
+            title="Stage", document_id=uuid4(), passage_id=uuid4(), version=1
+        ),
+        "The opening lasts 10 minutes. The play lasts 50 minutes.",
+    )
+    closing = research_evidence.Extract(
+        s.ResearchSource(
+            title="Hall", document_id=uuid4(), passage_id=uuid4(), version=1
+        ),
+        "The hall is available for 75 minutes.",
+    )
+    request = "Can the opening and the play both finish before the hall closes?"
+    missions = [
+        s.Mission(
+            question=topic,
+            query=topic,
+            sources="Programme",
+            expected="Duration",
+            depends_on=[],
+            priority="essential",
+        )
+        for topic in ["Opening", "Play", "Hall"]
+    ]
+    state = research_plan.Checkpoint(
+        journal=s.ResearchJournal(id=uuid4()),
+        limits=research_plan.Limits(),
+        lang="en",
+        history=[],
+        used=set(),
+        provider="Alpha",
+        model="alpha",
+    )
+    state.install(research_plan.Plan(intent="decision", missions=missions), request)
+    first, second = shared.body.split(". ", 1)
+    state.findings = [
+        research_plan.Finding(
+            action=1, source=shared.source, text=first, quote=first, context=shared.body
+        )
+    ]
+    agent = research.Investigator(
+        research_plan.Job(
+            org=uuid4(),
+            user=uuid4(),
+            id=uuid4(),
+            lease=uuid4(),
+            session_hash="fixture",
+            query=s.Ask(question=request),
+            checkpoint=state,
+        )
+    )
+    agent.candidates = {1: [shared], 2: [shared], 3: [closing]}
+
+    def model(instruction: str, data: dict[str, Any], *args: Any) -> Any:
+        if instruction == selection.CHOOSE:
+            return selection.Selection(sources=[1, 2])
+        assert instruction == research_plan.RECONCILE
+        assert {p["lookup"] for p in data["passages"]} == {"Play", "Hall"}
+        return assistant.Response(
+            claims=[
+                assistant.Claim(source=record["source"], text=fact, quote=fact)
+                for record in data["passages"]
+                for fact in [second if record["lookup"] == "Play" else closing.body]
+            ]
+        )
+
+    with patch.object(agent, "model", side_effect=model):
+        agent.reconcile()
+    assert {f.action: f.quote for f in state.findings} == {
+        1: first,
+        2: second,
+        3: closing.body,
+    }
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "valid",
+        "incompatible",
+        "invented",
+        "incomplete",
+        "veto",
+        "correct",
+        "refuse",
+        "budget",
+        "revoked",
+    ],
+)
+def test_check_the_computed_result_before_confirming_a_decision(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, scenario: str
+) -> None:
+    owner, org = setup(operator)
+    if scenario == "budget":
+        monkeypatch.setenv("RESEARCH_LIMITS", '{"calls":7}')
+    second = "30 kg" if scenario == "incompatible" else "30 minutes"
+    documents = [
+        publish(owner, org, "First", b"P1 : 15 minutes."),
+        publish(owner, org, "Second", f"P2 : {second}.".encode()),
+    ]
+    publish(owner, org, "Unselected", b"P2 : 99 minutes.")
+    drain()
+    request = (
+        "Quel est le total des durées P1 et P2 et reste-t-il inférieur à une heure ?"
+    )
+    decision = "Oui, les durées cumulées restent sous la limite."
+    wrong = "Non, les durées cumulées dépassent la limite."
+    repair = scenario in ("correct", "refuse", "budget", "revoked")
+    complete = scenario in ("valid", "correct")
+    observed: list[dict[str, Any]] = []
+    original = generation.complete
+
+    def reply(*args: Any, **kwargs: Any) -> str:
+        instruction, payload = args[2], json.loads(args[3])
+        assert "99 minutes" not in args[3]
+        if instruction == research_plan.PLAN:
+            return json.dumps(
+                json.loads(original(*args, **kwargs)) | {"intent": "decision"}
+            )
+        if instruction == research_plan.EXTRACT:
+            passage = payload["passages"][0]
+            text = passage["text"]
+            return json.dumps(
+                {"claims": [{"source": passage["source"], "text": text, "quote": text}]}
+            )
+        if instruction == research_plan.CHECK:
+            return json.dumps(
+                {
+                    "supported": [1, 2],
+                    "covered": [1] if scenario == "incomplete" else [1, 2],
+                    "conflicts": [],
+                    "refine": [],
+                    "calculation": {
+                        "left": "15 minutes",
+                        "right": "31 minutes" if scenario == "invented" else second,
+                        "operation": "add",
+                    },
+                    "decision": wrong if repair else decision,
+                }
+            )
+        assert instruction == research_plan.VERIFY_DECISION
+        observed.append(payload)
+        if repair and len(observed) == 1:
+            if scenario == "revoked":
+                owner.delete(org + "/documents/" + documents[0]).raise_for_status()
+            return json.dumps({"valid": False, "correction": decision})
+        return json.dumps({"valid": scenario not in ("veto", "refuse")})
+
+    url = (
+        owner.post(
+            org + "/answers",
+            json={"mode": "deep_think", "question": request, "document_ids": documents},
+        )
+        .raise_for_status()
+        .headers["Location"]
+    )
+    with patch.object(generation, "complete", side_effect=reply):
+        if scenario == "revoked":
+            assert research.process()
+            assert len(observed) == 1 and owner.get(url).status_code == 404
+            return
+        data = run(owner, url)
+    turn = data["result"]["turns"][0]
+    assert len(turn["citations"]) == 2 and wrong not in turn["answer"]
+    assert (decision in turn["answer"]) == complete
+    assert (
+        "15 minutes + 30 minutes = 45 minutes [1] [2]" in turn["answer"]
+    ) == complete
+    assert (data["journal"]["phase"] == "completed") == complete
+    assert data["journal"]["calls"] == 6 + len(observed)
+    if scenario in ("incompatible", "invented", "incomplete"):
+        assert not observed
+    else:
+        expected = (
+            [wrong]
+            if scenario == "budget"
+            else [wrong, decision]
+            if repair
+            else [decision]
+        )
+        assert [p["decision"] for p in observed] == expected
+        assert all(p["calculation"]["result"] == "45 minutes" for p in observed)
+        if len(observed) == 2:
+            assert observed[1] == observed[0] | {"decision": decision}
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "omitted",
+        "substituted",
+        "missing",
+        "other_row",
+        "status",
+        "wide",
+        "bare",
+        "cell",
+        "overlap",
+    ],
+)
+def test_a_direct_lookup_cannot_change_the_employees_reference(
+    operator: TestClient, scenario: str
+) -> None:
+    owner, org = setup(operator)
+    flat = scenario in ("bare", "cell", "overlap")
+    status = flat or scenario in ("status", "wide")
+    correct = "JOB-641: paused." if status else "JOB-641: 20 minutes."
+    other = "JOB-642: finished." if status else "JOB-642: 90 minutes."
+    if flat:
+        publish(owner, org, "Schedule", b"JOB-641: paused JOB-642: finished")
+    elif scenario == "other_row" or status:
+        publish(owner, org, "Schedule", f"{correct} {other}".encode())
+    else:
+        if scenario != "missing":
+            publish(owner, org, "Initial run", correct.encode())
+        publish(owner, org, "Another run", other.encode())
+    drain()
+    request = (
+        "What is the status of JOB-641?" if status else "How long did JOB-641 run?"
+    )
+    sent: list[str] = []
+
+    def reply(*args: Any, **kwargs: Any) -> str:
+        instruction, payload = args[2], json.loads(args[3])
+        if instruction == research_plan.PLAN:
+            return json.dumps(
+                {
+                    "intent": "lookup",
+                    "missions": [
+                        {
+                            "query": "JOB-642"
+                            if scenario == "substituted"
+                            else "job run",
+                            "question": "Run details?",
+                            "priority": "essential",
+                            "depends_on": [],
+                            "sources": "Job history",
+                            "expected": "Details",
+                        }
+                    ],
+                }
+            )
+        if instruction == research_plan.EXTRACT:
+            passages = payload["passages"]
+            sent.extend(p["text"] for p in passages)
+            # Even a permissive reviewer must not be able to substitute a
+            # different identifier, including within a single table.
+            source = next((p for p in passages if other in p["text"]), passages[0])
+            text = other if other in source["text"] else correct
+            if flat:
+                text = "paused" if scenario == "cell" else "finished"
+            quote = source["text"] if scenario == "wide" else text
+            if scenario == "overlap":
+                quote = "paused JOB-642: finished"
+            return json.dumps(
+                {"claims": [{"source": source["source"], "text": text, "quote": quote}]}
+            )
+        assert instruction == research_plan.CHECK
+        return '{"supported":[1],"covered":[1],"conflicts":[],"refine":[]}'
+
+    with patch.object(generation, "complete", side_effect=reply):
+        data = run(owner, start(owner, org, request))
+    turn = data["result"]["turns"][0]
+    assert other not in turn["answer"]
+    if scenario == "omitted":
+        assert sent == [correct]
+        assert correct in turn["answer"] and len(turn["citations"]) == 1
+    elif scenario == "cell":
+        assert turn["answer"] == "paused [1]" and len(turn["citations"]) == 1
+    else:
+        assert turn["abstained"] and not turn["citations"]
+        if scenario in ("substituted", "missing"):
+            assert not sent
