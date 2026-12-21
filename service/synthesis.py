@@ -29,6 +29,9 @@ for one decision combine the facts and give the explicit outcome with its justif
 Use one short sentence per finding and make the attribution unambiguous. Satisfy every
 explicit requirement, including requests to justify or compare.
 
+For a request to apply a rule give the outcome first, followed by the specific rule
+and why it applies. Omit any side issue not needed for this decision. An exception can
+override a general rule without overriding every other responsibility.
 For a lookup copy the complete requested field, even when it is a title, section name, date,
 identifier or short label. Preserve exact wording, codes and units. A publication identifier
 can appear at the beginning of a heading or table description. A table entry gives the

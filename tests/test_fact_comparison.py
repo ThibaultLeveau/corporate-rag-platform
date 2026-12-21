@@ -58,7 +58,7 @@ def test_facts_follow_their_own_records_before_the_conclusion_is_accepted() -> N
             (1, SLOT, SLOT),
             (2, DURATION, DURATION),
         ]
-        return '{"checks":[{"source":2,"correct":true},{"source":1,"correct":true}],"valid":true}'
+        return '{"relation":"applicable","checks":[{"source":2,"correct":true},{"source":1,"correct":true}],"valid":true}'
 
     assert assistant.compose(QUESTION, "en", docs, {}, [], complete) == (
         f"{OUTCOME} {SLOT} [1] {DURATION} [2]",
@@ -128,7 +128,7 @@ def test_scenario_quantity_cannot_be_attributed_to_a_publication(
             assert instruction.startswith("Answer in English")
             return json.dumps(mistake if repeat_mistake else proposal())
         assert instruction.startswith(comparison.AUDIT)
-        return '{"checks":[{"source":1,"correct":true},{"source":2,"correct":true}],"valid":true}'
+        return '{"relation":"applicable","checks":[{"source":1,"correct":true},{"source":2,"correct":true}],"valid":true}'
 
     answer, ids = assistant.compose(request, "en", docs, {}, [], complete)
     if repeat_mistake:
@@ -163,7 +163,11 @@ def test_shared_identifier_requires_consistent_matches_and_numbers() -> None:
         [
             {"sources": [1, 2]},
             proposal(),
-            {"valid": True, "checks": [{"source": i, "correct": True} for i in (1, 2)]},
+            {
+                "valid": True,
+                "relation": "applicable",
+                "checks": [{"source": i, "correct": True} for i in (1, 2)],
+            },
         ]
     )
     answer, ids = assistant.compose(
@@ -214,6 +218,7 @@ def test_recompute_claimed_difference_from_both_publications(difference: int) ->
             proposal(decision=decision),
             {
                 "valid": True,
+                "relation": "applicable",
                 "checks": [{"source": i, "correct": True} for i in (1, 2)],
                 "calculations": [
                     {
@@ -257,6 +262,7 @@ def test_decision_cannot_borrow_a_measurement_from_an_unrelated_booking(
             proposal(decision=decision),
             {
                 "valid": True,
+                "relation": "applicable",
                 "checks": [{"source": i, "correct": True} for i in (1, 2)],
                 "calculations": [operation] if use_calculation else [],
             },
@@ -270,3 +276,54 @@ def test_decision_cannot_borrow_a_measurement_from_an_unrelated_booking(
         [],
         lambda *_: json.dumps(next(replies)),
     ) == (assistant.ABSTAIN["en"], [])
+
+
+@pytest.mark.parametrize("relation", [None, "missing", "applicable"])
+def test_correct_measurements_do_not_prove_a_rule_governs_the_case(
+    relation: str | None,
+) -> None:
+    docs = sources()
+    checks = [{"source": i, "correct": True} for i in (1, 2)]
+    review: dict[str, object] = {"valid": True, "checks": checks}
+    if relation:
+        review["relation"] = relation
+    replies = iter([{"sources": [1, 2]}, proposal(), review])
+    result = assistant.compose(
+        QUESTION, "en", docs, {}, [], lambda *_: json.dumps(next(replies))
+    )
+    if relation == "applicable":
+        assert result[1] == [p.id for p in docs]
+    else:
+        assert result == (assistant.ABSTAIN["en"], [])
+
+
+def test_comparison_preserves_subject_order_when_second_subject_ranks_first() -> None:
+    docs = sources()
+    docs[0].body = "Le réseau central de chauffage nécessite 920 euros."
+    docs[1].body = "Le forage géothermique coûte 870 euros."
+    question = (
+        "Pour les travaux de cet hiver, le forage géothermique est-il plus cher "
+        "que le réseau central de chauffage de notre résidence ?"
+    )
+    decision = "Non, le forage est moins cher."
+    records = [docs[1], docs[0]]
+
+    def complete(instruction: str, prompt: str) -> str:
+        data = json.loads(prompt)
+        if "passages" in data:
+            return '{"sources":[1,2]}'
+        assert [p["text"] for p in data["evidence"]] == [p.body for p in records]
+        if "decision" not in data:
+            return json.dumps(proposal(records[0].body, records[1].body, decision))
+        assert data["numeric_order"]["first_relative_to_second"] == "less"
+        return json.dumps(
+            {
+                "relation": "comparison",
+                "valid": True,
+                "checks": [{"source": i, "correct": True} for i in (1, 2)],
+            }
+        )
+
+    answer, ids = assistant.compose(question, "fr", docs, {}, [], complete)
+    assert ids == [p.id for p in records]
+    assert answer == f"{decision} {records[0].body} [1] {records[1].body} [2]"

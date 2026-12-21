@@ -1493,9 +1493,7 @@ def shipment(decision: str, *, incomplete: bool = False) -> str:
 
 
 SHORTLIST = '{"sources":[1,2]}'
-APPROVAL = (
-    '{"valid":true,"checks":[{"source":2,"correct":true},{"source":1,"correct":true}]}'
-)
+APPROVAL = '{"valid":true,"relation":"applicable","checks":[{"source":2,"correct":true},{"source":1,"correct":true}]}'
 REJECTION = APPROVAL.replace('"valid":true', '"valid":false,"correction":"Non."')
 
 
