@@ -51,14 +51,27 @@ async def research_response(
     from service.evaluation_worker import AUTHOR, JUDGE, VALIDATE
 
     if system == VALIDATE:
+        if prompt["task"] == "multi":
+            return {"valid": True, "required_for_answer": [True, True]}
+        if prompt["task"] == "reasoning":
+            minutes = prompt["content"].split(",")[0]
+            return {
+                "valid": True,
+                "calculations": [
+                    {"left": minutes, "operation": "convert", "right": "seconds"}
+                ],
+            }
         return {"valid": True}
     if system == AUTHOR:
         english = prompt["language"] == "en"
+        excerpt = next(iter(prompt["sources"][0]["excerpts"].values()))
+        minutes = re.search(r"(\d+) minutes", excerpt)
+        assert minutes
         query = {
             "direct": ("Quel est le délai P1 ?", "What is the P1 response time?"),
             "reasoning": (
-                "Un incident P1 signalé à 9 h doit être pris en charge avant quelle heure ?",
-                "When is the response due for a P1 reported at 9 am?",
+                "Combien de secondes avons-nous pour prendre en charge un incident P1 ?",
+                "How many seconds do we have to respond to a P1 incident?",
             ),
             "multi": (
                 "Pour un incident P1, l’escalade peut-elle attendre la fin du délai de prise en charge ?",
@@ -68,20 +81,22 @@ async def research_response(
         }[prompt["task"]][int(english)]
         return {
             "question": query,
+            "detail_query": "director" if english else "directeur",
             "evidence": [
-                next(iter(source["excerpts"])) for source in prompt["sources"]
+                next(iter(source["excerpts"])) for source in prompt["sources"][:2]
             ],
             "content": ("Unknown" if english else "Information absente")
             if prompt["task"] == "abstention"
-            else "09:15 (09:00 + 15 minutes)"
+            else f"{minutes[0]}, {int(minutes[1]) * 60} "
+            + ("seconds" if english else "secondes")
             if prompt["task"] == "reasoning"
             else (
                 "Yes, both deadlines are 15 minutes."
                 if english
-                else "Oui, les deux délais sont de 15 minutes."
+                else "Oui, chaque délai est de 15 minutes."
             )
             if prompt["task"] == "multi"
-            else "15 minutes",
+            else minutes[0],
             "format": "One sentence" if english else "Une phrase",
         }
     if system == JUDGE:

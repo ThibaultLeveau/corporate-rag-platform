@@ -2,14 +2,16 @@
 
 import json
 from collections import Counter
+from string import ascii_uppercase
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from service import embeddings, generation, research
+from service import embeddings, generation, research, retrieval
 from service import evaluation_worker as worker
+from service import schemas as s
 from service.db import engine
 from service.errors import Problem
 from tests import fixtures
@@ -261,9 +263,9 @@ def test_generate_exactly_200_and_round_trip(
     def synthetic(
         db: object, org: object, system: str, prompt: str, *, max_tokens: int
     ) -> str:
-        if system == worker.VALIDATE:
-            return json.dumps({"valid": True})
         data = json.loads(prompt)
+        if system == worker.VALIDATE:
+            return json.dumps({"valid": True, "required_for_answer": [True, True]})
         if len(prompts) == 32 and len(rejected) < 3:
             rejected.append(data["task"])
             return json.dumps(
@@ -275,10 +277,12 @@ def test_generate_exactly_200_and_round_trip(
                 }
             )
         prompts.append(data["task"])
+        a, b = divmod(len(prompts), 26)
         return json.dumps(
             {
-                "question": f"Case {len(prompts)}?",
-                "content": "15 minutes",
+                "question": f"Case {ascii_uppercase[a]}{ascii_uppercase[b]}?",
+                "content": "Unknown" if data["task"] == "abstention" else "15 minutes",
+                "detail_query": "director",
                 "format": "short",
                 "evidence": [next(iter(v["excerpts"])) for v in data["sources"]],
             }
@@ -450,7 +454,7 @@ def test_retry_preserves_progress_and_resolves_only_supplied_evidence(
         db: object, org: object, system: str, prompt: str, *, max_tokens: int
     ) -> str:
         if system == worker.VALIDATE:
-            return json.dumps({"valid": True})
+            return json.dumps({"valid": True, "required_for_answer": [True, True]})
         data = json.loads(prompt)
         calls.append(data)
         attempt = data["attempt"]
@@ -677,6 +681,7 @@ def test_failed_editorial_review_cannot_publish(
     def reject(*args: Any, **kwargs: Any) -> str:
         if args[2] == worker.VALIDATE:
             data = json.loads(args[3])
+            assert data["language"] == "fr"
             assert data["task"] == kind and len(data["evidence"]) == (
                 2 if kind == "multi" else 1
             )
@@ -693,6 +698,278 @@ def test_failed_editorial_review_cannot_publish(
     report = owner.get(path + "/jobs/" + entry["jobs"][0]["id"]).json()["job"]
     assert report["processed"] == 0 and report["status"] == "running"
     assert owner.post(path + "/jobs/" + entry["jobs"][0]["id"] + "/stop").is_success
+
+
+def test_author_checks_operands_even_after_editorial_approval(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    publish(
+        owner,
+        org,
+        "Expédition",
+        b"Le lot TE-26 comprend quatre colis de 25 kg chacun. Le trajet dure sept jours.",
+    )
+    drain()
+    url = org + "/evaluations"
+    entry = owner.post(
+        url, json=PLAN | {"total": 1, "direct": 0, "multi": 0, "abstention": 0}
+    ).json()
+    path = url + "/" + entry["id"]
+    job = path + "/jobs/" + entry["jobs"][0]["id"]
+    question = "Combien pèse au total le lot TE-26 ?"
+    cases = [
+        ("Combien pèsent les cinq colis du lot TE-26 ?", "125 kg"),
+        ("Quel poids pour le lot TE-27 ?", "100 kg"),
+        ("Le lot TE-26 dépasse-t-il 7 kg ?", "Oui."),
+        (question, "125 kg pour cinq colis."),
+        (question, "110 kg."),
+        (question, "100 kg."),
+    ]
+    reviews: list[int] = []
+
+    def propose(*args: Any, **kwargs: Any) -> str:
+        if args[2] == worker.AUTHOR:
+            prompt, answer = cases[index]
+            return json.dumps(
+                {
+                    "question": prompt,
+                    "content": answer,
+                    "format": "Court",
+                    "evidence": ["A1"],
+                }
+            )
+        assert args[2] == worker.VALIDATE
+        reviews.append(index)
+        if index < 3:
+            return '{"valid":true}'
+        return json.dumps(
+            {
+                "valid": True,
+                "calculations": [
+                    {
+                        "left": "25 kg",
+                        "operation": "multiply",
+                        "right": "5" if index == 3 else "4",
+                    }
+                ],
+            }
+        )
+
+    monkeypatch.setattr(generation, "complete", propose)
+    for index in range(len(cases)):
+        ready()
+        assert worker.process()
+        assert owner.get(job).json()["job"]["processed"] == int(index == len(cases) - 1)
+    assert reviews == [3, 4, 5]
+    saved = owner.get(path).json()["questions"][0]
+    assert saved["expected_answer"]["content"] == "100 kg."
+    assert "calculations" not in saved
+
+
+def test_multi_requires_two_indispensable_facts(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    entry = owner.post(
+        url,
+        json=PLAN
+        | {"language": "en", "total": 1, "direct": 0, "reasoning": 0, "abstention": 0},
+    ).json()
+    path = url + "/" + entry["id"]
+    job = path + "/jobs/" + entry["jobs"][0]["id"]
+    original = generation.complete
+    decisions: list[dict[str, object]] = [
+        {},
+        {"required_for_answer": [True]},
+        {"required_for_answer": [True, False]},
+        {"required_for_answer": [False, True]},
+        {"required_for_answer": [False, False]},
+        {"required_for_answer": [1, 1]},
+        {"required_for_answer": [True, True]},
+    ]
+
+    def propose(*args: Any, **kwargs: Any) -> str:
+        if args[2] == worker.VALIDATE:
+            return json.dumps({"valid": True, **decision})
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(generation, "complete", propose)
+    for index, decision in enumerate(decisions):
+        ready()
+        assert worker.process()
+        assert owner.get(job).json()["job"]["processed"] == int(
+            index == len(decisions) - 1
+        )
+    assert owner.get(path).json()["questions"][0]["document_scope"] == "multi"
+
+
+def test_author_can_pick_one_related_pair_without_adding_context(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    for location, unit in (
+        ("Coast", "kg"),
+        ("Harbor", "kg"),
+        ("Forest", "km"),
+        ("Hills", "km"),
+    ):
+        # Repeated procedures in a single manual must not take all five slots.
+        body = (
+            f"The {location} service limit is 24 {unit}. "
+            "A separate rule applies to express orders.\n\n"
+        ) * 7
+        publish(owner, org, location, body.encode())
+    drain()
+    url = org + "/evaluations"
+    entry = owner.post(
+        url,
+        json=PLAN
+        | {"language": "en", "total": 1, "direct": 0, "reasoning": 0, "abstention": 0},
+    ).json()
+    path = url + "/" + entry["id"]
+    job = path + "/jobs/" + entry["jobs"][0]["id"]
+    options: list[dict[str, Any]] = []
+    checked: list[str] = []
+
+    def propose(*args: Any, **kwargs: Any) -> str:
+        data = json.loads(args[3])
+        if args[2] == worker.AUTHOR:
+            options[:] = data["sources"]
+            left, right = (source["title"] for source in options[-2:])
+            return json.dumps(
+                {
+                    "question": f"Do {left} and {right} impose the same service limit?",
+                    "content": "The limits match.",
+                    "format": "Short",
+                    "evidence": labels,
+                }
+            )
+        assert args[2] == worker.VALIDATE
+        checked.extend(data["evidence"])
+        return '{"valid":true,"required_for_answer":[true,true]}'
+
+    monkeypatch.setattr(generation, "complete", propose)
+    for labels in (["A1", "A2"], ["B1", "D99"], ["D1", "C1"]):
+        ready()
+        assert worker.process()
+        assert len(options) == 4
+        assert (
+            sum(
+                len(excerpt)
+                for source in options
+                for excerpt in source["excerpts"].values()
+            )
+            <= 6800
+        )
+        assert owner.get(job).json()["job"]["processed"] == int(labels == ["D1", "C1"])
+    matching = ({"Coast", "Harbor"}, {"Forest", "Hills"})
+    assert {s["title"] for s in options[:2]} in matching
+    assert checked == [options[2]["excerpts"]["C1"], options[3]["excerpts"]["D1"]]
+    saved = owner.get(path).json()
+    question = saved["questions"][0]
+    assert {
+        saved["documents"][key]["title"] for key in question["expected_document_ids"]
+    } == {s["title"] for s in options[2:]}
+    assert [r["quote"] for r in question["references"]] == checked
+    assert owner.post(url + "/import", json=saved).status_code == 201
+
+
+@pytest.mark.parametrize("revoke", [False, True])
+def test_abstention_searches_for_the_missing_role_in_the_same_publication(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, revoke: bool
+) -> None:
+    owner, org = organization(operator)
+    configured(owner, org, "fixture")
+    introduction = (
+        "The Echo submarine will undergo corrosion testing in a salt chamber. "
+        "Testing is mandatory before the first departure from the shipyard."
+    )
+    appointment = "Laboratory manager responsible for the test: Sam Avery."
+    sections = [
+        introduction,
+        *(
+            f"Echo submarine corrosion testing, phase {i}: surface preparation."
+            for i in range(12)
+        ),
+        appointment,
+    ]
+    document = publish(owner, org, "Shipyard", "\n\n".join(sections).encode(), "md")
+    other, elsewhere = organization(operator)
+    publish(other, elsewhere, "Shipyard", b"Laboratory manager: PRIVATE.")
+    drain()
+    question = "Who oversees the corrosion testing of the Echo submarine?"
+    broad = (
+        owner.post(org + "/search", json={"question": question})
+        .raise_for_status()
+        .json()
+    )
+    assert len(broad) == 8 and all(appointment not in p["body"] for p in broad)
+    url = org + "/evaluations"
+    entry = owner.post(
+        url,
+        json=PLAN
+        | {"language": "en", "total": 1, "direct": 0, "reasoning": 0, "multi": 0},
+    ).json()
+    path = url + "/" + entry["id"]
+    job = path + "/jobs/" + entry["jobs"][0]["id"]
+    seen: list[str] = []
+    encoded: list[str] = []
+    focused: list[s.Search] = []
+    search = retrieval.search
+    user = profile(owner)["id"]
+
+    def observe(*args: Any, **kwargs: Any) -> list[s.Passage]:
+        passages = search(*args, **kwargs)
+        if kwargs.get("hybrid") is False:
+            focused.append(args[2])
+            if revoke:
+                set_owner_role(user, org, "admin")
+        return passages
+
+    def encode(model: str, inputs: list[str]) -> list[list[float]]:
+        encoded.extend(inputs)
+        return fixtures.vectors(model, inputs)
+
+    def propose(*args: Any, **kwargs: Any) -> str:
+        data = json.loads(args[3])
+        if args[2] == worker.AUTHOR:
+            assert data["sources"][0]["excerpts"]["A1"] == introduction
+            return json.dumps(
+                {
+                    "question": question,
+                    "content": "The person in charge is unknown.",
+                    "format": "Short",
+                    "evidence": ["A1"],
+                    "detail_query": "laboratory manager",
+                }
+            )
+        assert args[2] == worker.VALIDATE
+        assert data["language"] == "en"
+        seen.extend(data["search_results"])
+        return json.dumps({"valid": appointment not in seen})
+
+    monkeypatch.setattr(retrieval, "search", observe)
+    monkeypatch.setattr(embeddings, "remote", encode)
+    monkeypatch.setattr(generation, "complete", propose)
+    assert worker.process()
+    assert encoded == [question]
+    assert len(focused) == 1 and focused[0].document_ids
+    assert [str(key) for key in focused[0].document_ids] == [document]
+    if revoke:
+        assert seen == [] and owner.get(job).status_code == 404
+        set_owner_role(user, org, "owner")
+        assert owner.get(job).json()["job"]["status"] == "failed"
+        return
+    assert appointment in seen and any("Echo submarine" in body for body in seen)
+    assert len(seen) <= 8 and all(
+        len(body) <= 1200 and "PRIVATE" not in body for body in seen
+    )
+    assert owner.get(job).json()["job"]["processed"] == 0
+    assert owner.post(job + "/stop").is_success
 
 
 @pytest.mark.parametrize(
@@ -750,7 +1027,7 @@ def test_author_avoids_publication_labels_before_review(
             )
         assert args[2] == worker.VALIDATE
         reviews.append(data)
-        return '{"valid":true}'
+        return '{"valid":true,"required_for_answer":[true,true]}'
 
     monkeypatch.setattr(generation, "complete", propose)
     assert worker.process()
