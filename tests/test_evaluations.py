@@ -1083,9 +1083,10 @@ def test_author_avoids_publication_labels_before_review(
         )
 
 
+@pytest.mark.parametrize("code", ["provider_failed", "provider_limit", "rate_limit"])
 @pytest.mark.parametrize("failures", [1, 3])
 def test_judge_retries_keep_the_same_answer(
-    operator: TestClient, monkeypatch: pytest.MonkeyPatch, failures: int
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, failures: int, code: str
 ) -> None:
     owner, org, _ = setup(operator)
     url = org + "/evaluations"
@@ -1100,15 +1101,44 @@ def test_judge_retries_keep_the_same_answer(
 
     def spy(*args: Any, **kwargs: Any) -> str:
         if args[2] == worker.JUDGE:
+            with engine.connect() as conn:
+                assert conn.scalar(
+                    text(
+                        "SELECT pending_grade IS NOT NULL FROM evaluation_jobs WHERE id=:job"
+                    ),
+                    {"job": run["id"]},
+                )
             calls.append(json.loads(args[3]))
             if len(calls) <= failures:
+                if code != "provider_failed":
+                    raise Problem(code, 429)
                 return "bad verdict"
         return original(*args, **kwargs)
 
     monkeypatch.setattr(generation, "complete", spy)
 
     with patch.object(worker, "answer", wraps=worker.answer) as answer:
+        assert worker.process()
+        waiting = owner.get(path + "/jobs/" + run["id"]).json()
+        assert waiting["results"] == [] and waiting["job"]["processed"] == 0
+        assert "pending_grade" not in waiting["job"]
+        with engine.connect() as conn:
+            saved, delay = conn.execute(
+                text("""SELECT pending_grade IS NOT NULL, extract(epoch FROM available-now())
+                        FROM evaluation_jobs WHERE id=:job AND lease IS NULL"""),
+                {"job": run["id"]},
+            ).one()
+        assert saved
+        if code == "provider_failed":
+            assert delay <= 2
+        else:
+            assert 50 < delay <= 61
         report = complete(owner, path, run["id"])
+    with engine.connect() as conn:
+        assert conn.scalar(
+            text("SELECT pending_grade IS NULL FROM evaluation_jobs WHERE id=:job"),
+            {"job": run["id"]},
+        )
     assert answer.call_count == 1
     assert len(calls) == min(failures + 1, 3)
     assert all(c == calls[0] for c in calls)
@@ -1128,6 +1158,47 @@ def test_judge_retries_keep_the_same_answer(
             "passages_found": 1,
         }
     )
+
+
+@pytest.mark.parametrize("reason", ["revoked", "stopped"])
+def test_pending_grade_requires_live_access(operator: TestClient, reason: str) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    entry = owner.post(
+        url, json=PLAN | {"total": 1, "reasoning": 0, "abstention": 0, "multi": 0}
+    ).json()
+    path = url + "/" + entry["id"]
+    complete(owner, path, entry["jobs"][0]["id"])
+    run = owner.post(path + "/jobs", json={"label": "Test", "mode": "fast"}).json()
+    job = path + "/jobs/" + run["id"]
+    user = profile(owner)["id"]
+    # Expiry after answering must not consume another provider call.
+    with patch.object(worker, "generate", wraps=worker.generate) as generate:
+        with patch.object(worker, "monotonic", side_effect=[0, 96]):
+            assert worker.process()
+        with engine.connect() as conn:
+            assert conn.scalar(
+                text(
+                    "SELECT pending_grade IS NOT NULL FROM evaluation_jobs WHERE id=:job"
+                ),
+                {"job": run["id"]},
+            )
+        if reason == "stopped":
+            assert owner.post(job + "/stop").is_success
+        else:
+            set_owner_role(user, org, "admin")
+            ready()
+            assert worker.process()
+            set_owner_role(user, org, "owner")
+        generate.assert_not_called()
+    report = owner.get(job).json()
+    assert report["results"] == []
+    assert report["job"]["status"] == ("stopped" if reason == "stopped" else "failed")
+    with engine.connect() as conn:
+        assert conn.scalar(
+            text("SELECT pending_grade IS NULL FROM evaluation_jobs WHERE id=:job"),
+            {"job": run["id"]},
+        )
 
 
 def test_initial_ranking_and_passage_recall_are_not_citation_counts() -> None:

@@ -491,7 +491,7 @@ def judge(
     q: m.EvaluationQuestion,
     answer: str,
     citations: list[s.Passage],
-) -> Verdict | None:
+) -> Verdict:
     prompt: dict[str, object] = {
         "language": language,
         "question": q.question,
@@ -512,17 +512,31 @@ def judge(
         ],
         "answer": answer,
     }
-    # A malformed verdict must not generate a different answer. Reuse
-    # only this question's remaining attempts and original deadline.
-    for _ in range(job.attempts, job.max_attempts + 1):
-        try:
-            return generate(db, job, JUDGE, prompt, Verdict)
-        except Problem as exc:
-            if exc.code in ("provider_limit", "rate_limit"):
-                break
-            if exc.code != "provider_failed":
-                raise
-    return None
+    expires = generation.deadline.get()
+    if expires is not None and expires <= monotonic():
+        raise Problem("provider_failed", 502)
+    return generate(db, job, JUDGE, prompt, Verdict)
+
+
+def save_for_grading(db: Session, job: Job, out: m.EvaluationOutput) -> None:
+    # Preserve the exact answer across leases, including after a worker restart.
+    db.rollback()
+    visibility(db, job.org, job.actor(), lock=True)
+    job.check(db)
+    if not db.scalar(
+        text(
+            "UPDATE evaluation_jobs SET pending_grade=CAST(:data AS jsonb) WHERE "
+            + FENCE
+            + " AND processed=:index RETURNING id"
+        ),
+        {
+            **job.keys(),
+            "index": job.processed,
+            "data": out.model_dump_json(),
+        },
+    ):
+        raise Problem()
+    db.commit()
 
 
 def grade(
@@ -588,15 +602,21 @@ def grade(
     elif not set(q.expected_document_ids).issubset(cited):
         result.reason = "missing_source"
     else:
-        verdict = judge(
-            db,
-            job,
-            item.plan.language,
-            q,
-            out.answer,
-            [passages[pid] for pid in out.citations],
-        )
-        if verdict is None:
+        try:
+            verdict = judge(
+                db,
+                job,
+                item.plan.language,
+                q,
+                out.answer,
+                [passages[pid] for pid in out.citations],
+            )
+        except Problem as exc:
+            if exc.code not in ("provider_failed", "rate_limit", "provider_limit"):
+                raise
+            if job.attempts < job.max_attempts:
+                raise
+            db.rollback()
             result.error_stage = "judge"
             return result
         result.correct = verdict.correct
@@ -628,7 +648,7 @@ def finish(
     result = entry if isinstance(entry, m.EvaluationResult) else None
     if not db.scalar(
         text(
-            """UPDATE evaluation_jobs SET attempts=0,lease=NULL,available=clock_timestamp(),
+            """UPDATE evaluation_jobs SET attempts=0,lease=NULL,pending_grade=NULL,available=clock_timestamp(),
         processed=processed+1,status=CASE WHEN processed+1=:total THEN 'completed' ELSE 'running' END,
         results=results||CAST(:results AS jsonb),correct=correct+:correct,errors=errors+:errors
         WHERE """
@@ -667,7 +687,19 @@ def step(db: Session, job: Job) -> None:
         return
     q = item.questions[job.processed]
     try:
-        output = answer(db, job, q)
+        pending = db.execute(
+            text(
+                "SELECT pending_grade FROM evaluation_jobs WHERE "
+                + FENCE
+                + " AND processed=:index"
+            ),
+            {**job.keys(), "index": job.processed},
+        ).scalar_one()
+        output = (
+            m.EvaluationOutput.model_validate(pending)
+            if pending is not None
+            else answer(db, job, q)
+        )
         if output is None:
             if not db.scalar(
                 text(
@@ -681,6 +713,8 @@ def step(db: Session, job: Job) -> None:
                 raise Problem()
             db.commit()
             return
+        if pending is None and q.answerable and output.citations:
+            save_for_grading(db, job, output)
         result = grade(db, job, item, q, output)
     except Problem as exc:
         if (
@@ -729,6 +763,7 @@ def process() -> bool:
             updated = db.scalar(
                 text(
                     """UPDATE evaluation_jobs SET status=:status,error=:error,lease=NULL,
+                pending_grade=CASE WHEN :status='failed' THEN NULL ELSE pending_grade END,
                 available=clock_timestamp()+:delay*interval '1 second' WHERE """
                     + FENCE
                     + " RETURNING id"
