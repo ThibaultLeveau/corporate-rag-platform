@@ -4,12 +4,22 @@ import json
 from collections import Counter
 from string import ascii_uppercase
 from typing import Any
+from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from service import embeddings, generation, research, retrieval
+from service import (
+    assistant,
+    embeddings,
+    generation,
+    research,
+    research_plan,
+    retrieval,
+)
+from service import evaluation_models as m
 from service import evaluation_worker as worker
 from service import schemas as s
 from service.db import engine
@@ -144,7 +154,25 @@ def test_generate_replay_score_and_revoke(operator: TestClient) -> None:
         )
         report = complete(owner, path, run["id"])
         assert report["job"]["processed"] == 4 and report["job"]["errors"] == 0, report
-        assert report["job"]["correct"] >= 2, report
+        if mode == "fast":
+            assert report["job"]["correct"] == 4, report
+        else:
+            assert report["job"]["correct"] >= 2, report
+        for result in report["results"]:
+            q = next(
+                q for q in payload["questions"] if q["id"] == result["question_id"]
+            )
+            count = len(q["expected_document_ids"])
+            assert result["retrieval"] == (
+                {
+                    "documents_expected": count,
+                    "documents_found": count,
+                    "passages_expected": count,
+                    "passages_found": count,
+                }
+                if count
+                else None
+            )
         assert owner.get(org + "/conversations").json() == []
     assert (
         len(next(e for e in owner.get(url).json() if e["id"] == entry["id"])["jobs"])
@@ -390,6 +418,8 @@ def test_error_is_never_an_abstention_and_new_publication_blocks_replay(
     outcome = complete(owner, path, job["id"])
     assert outcome["job"]["correct"] == 0 and outcome["job"]["errors"] == 1
     assert outcome["results"][0]["abstained"] is False
+    assert outcome["results"][0]["error_stage"] == "answer"
+    assert outcome["results"][0]["retrieval"] is None
     review = {"question_id": "Q001", "correct": True}
     assert (
         owner.put(path + "/jobs/" + job["id"] + "/review", json=review).status_code
@@ -631,6 +661,8 @@ def test_grade_checks_reference_text_without_hidden_format(
     assert calls and "format" not in calls[0]["criteria"]
     assert q["references"][0]["quote"] in calls[0]["reference_evidence"]
     assert "15 minutes" in str(calls[0]["cited_evidence"])
+    assert "section" in calls[0]["cited_evidence"][0]
+    assert "ranked" not in calls[0] and "retrieval" not in calls[0]
 
 
 @pytest.mark.parametrize(
@@ -1049,3 +1081,209 @@ def test_author_avoids_publication_labels_before_review(
         assert any(
             "TRK-42" in ref["quote"] for ref in exported["questions"][0]["references"]
         )
+
+
+@pytest.mark.parametrize("code", ["provider_failed", "provider_limit", "rate_limit"])
+@pytest.mark.parametrize("failures", [1, 3])
+def test_judge_retries_keep_the_same_answer(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch, failures: int, code: str
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    entry = owner.post(
+        url, json=PLAN | {"total": 1, "reasoning": 0, "abstention": 0, "multi": 0}
+    ).json()
+    path = url + "/" + entry["id"]
+    complete(owner, path, entry["jobs"][0]["id"])
+    run = owner.post(path + "/jobs", json={"label": "Test", "mode": "fast"}).json()
+    original = generation.complete
+    calls: list[dict[str, Any]] = []
+
+    def spy(*args: Any, **kwargs: Any) -> str:
+        if args[2] == worker.JUDGE:
+            with engine.connect() as conn:
+                assert conn.scalar(
+                    text(
+                        "SELECT pending_grade IS NOT NULL FROM evaluation_jobs WHERE id=:job"
+                    ),
+                    {"job": run["id"]},
+                )
+            calls.append(json.loads(args[3]))
+            if len(calls) <= failures:
+                if code != "provider_failed":
+                    raise Problem(code, 429)
+                return "bad verdict"
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(generation, "complete", spy)
+
+    with patch.object(worker, "answer", wraps=worker.answer) as answer:
+        assert worker.process()
+        waiting = owner.get(path + "/jobs/" + run["id"]).json()
+        assert waiting["results"] == [] and waiting["job"]["processed"] == 0
+        assert "pending_grade" not in waiting["job"]
+        with engine.connect() as conn:
+            saved, delay = conn.execute(
+                text("""SELECT pending_grade IS NOT NULL, extract(epoch FROM available-now())
+                        FROM evaluation_jobs WHERE id=:job AND lease IS NULL"""),
+                {"job": run["id"]},
+            ).one()
+        assert saved
+        if code == "provider_failed":
+            assert delay <= 2
+        else:
+            assert 50 < delay <= 61
+        report = complete(owner, path, run["id"])
+    with engine.connect() as conn:
+        assert conn.scalar(
+            text("SELECT pending_grade IS NULL FROM evaluation_jobs WHERE id=:job"),
+            {"job": run["id"]},
+        )
+    assert answer.call_count == 1
+    assert len(calls) == min(failures + 1, 3)
+    assert all(c == calls[0] for c in calls)
+    result = report["results"][0]
+    assert result["answer"] and result["answer"] == calls[0]["answer"]
+    assert result["cited_document_ids"] and not result["abstained"]
+    assert report["job"]["errors"] == int(failures == 3)
+    assert result["error_stage"] == ("judge" if failures == 3 else None)
+    assert result["reason"] == ("error" if failures == 3 else "judged")
+    assert result["retrieval"] == (
+        None
+        if failures == 3
+        else {
+            "documents_expected": 1,
+            "documents_found": 1,
+            "passages_expected": 1,
+            "passages_found": 1,
+        }
+    )
+
+
+@pytest.mark.parametrize("reason", ["revoked", "stopped"])
+def test_pending_grade_requires_live_access(operator: TestClient, reason: str) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    entry = owner.post(
+        url, json=PLAN | {"total": 1, "reasoning": 0, "abstention": 0, "multi": 0}
+    ).json()
+    path = url + "/" + entry["id"]
+    complete(owner, path, entry["jobs"][0]["id"])
+    run = owner.post(path + "/jobs", json={"label": "Test", "mode": "fast"}).json()
+    job = path + "/jobs/" + run["id"]
+    user = profile(owner)["id"]
+    # Expiry after answering must not consume another provider call.
+    with patch.object(worker, "generate", wraps=worker.generate) as generate:
+        with patch.object(worker, "monotonic", side_effect=[0, 96]):
+            assert worker.process()
+        with engine.connect() as conn:
+            assert conn.scalar(
+                text(
+                    "SELECT pending_grade IS NOT NULL FROM evaluation_jobs WHERE id=:job"
+                ),
+                {"job": run["id"]},
+            )
+        if reason == "stopped":
+            assert owner.post(job + "/stop").is_success
+        else:
+            set_owner_role(user, org, "admin")
+            ready()
+            assert worker.process()
+            set_owner_role(user, org, "owner")
+        generate.assert_not_called()
+    report = owner.get(job).json()
+    assert report["results"] == []
+    assert report["job"]["status"] == ("stopped" if reason == "stopped" else "failed")
+    with engine.connect() as conn:
+        assert conn.scalar(
+            text("SELECT pending_grade IS NULL FROM evaluation_jobs WHERE id=:job"),
+            {"job": run["id"]},
+        )
+
+
+def test_initial_ranking_and_passage_recall_are_not_citation_counts() -> None:
+    a, b, c, d, e, f = [uuid4() for _ in range(6)]
+    state = research_plan.Checkpoint(
+        journal=s.ResearchJournal(id=uuid4()),
+        limits=research_plan.Limits(),
+        lang="en",
+        history=[],
+        used=set(),
+        provider="Alpha",
+        model="alpha",
+    )
+    assert state.first_pass() is None
+    state.evaluation_ranks[2] = []
+    assert state.first_pass() == []
+    state.evaluation_ranks = {2: [b, a, d, f], 1: [a, c, e]}
+    resumed = research_plan.Checkpoint.model_validate_json(state.model_dump_json())
+    assert resumed.first_pass() == [a, b, c, e, d]
+
+    question = m.EvaluationQuestion(
+        id="multi",
+        question="Which service closes first?",
+        difficulty="complex",
+        document_scope="multi",
+        task="retrieval",
+        answerable=True,
+        expected_answer=m.ExpectedAnswer(content="First", format="Short"),
+        expected_document_ids=["A", "B"],
+        references=[
+            m.EvaluationReference(document_id=doc, position=pos)
+            for doc, pos in [("A", 3), ("A", 3), ("A", 4), ("B", 1)]
+        ],
+    )
+    # Repeated documents consume slots, a different position is not a match
+    # and the sixth passage must never increase either recall.
+    ranked: list[tuple[str, int | None]] = [
+        ("A", 1),
+        ("A", 2),
+        ("A", 3),
+        ("A", 5),
+        ("A", 6),
+        ("B", 1),
+    ]
+    assert m.EvaluationRetrieval.measure(question, ranked) == m.EvaluationRetrieval(
+        documents_found=1, documents_expected=2, passages_found=1, passages_expected=3
+    )
+    question.references[-1] = m.EvaluationReference(document_id="B", lines=[9])
+    assert m.EvaluationRetrieval.measure(question, []) == m.EvaluationRetrieval(
+        documents_found=0,
+        documents_expected=2,
+        passages_found=None,
+        passages_expected=None,
+    )
+    old = m.EvaluationResult.model_validate(
+        {
+            "question_id": question.id,
+            "mode": "fast",
+            "correct": True,
+            "answer": "First",
+            "abstained": False,
+            "cited_document_ids": ["A", "B"],
+            "reason": "judged",
+        }
+    )
+    assert old.retrieval is None and old.error_stage is None
+
+
+def test_a_missing_citation_does_not_erase_a_retrieved_passage(
+    operator: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org, _ = setup(operator)
+    url = org + "/evaluations"
+    entry = owner.post(
+        url, json=PLAN | {"total": 1, "reasoning": 0, "direct": 0, "abstention": 0}
+    ).json()
+    path = url + "/" + entry["id"]
+    complete(owner, path, entry["jobs"][0]["id"])
+    run = owner.post(path + "/jobs", json={"label": "Test", "mode": "fast"}).json()
+    monkeypatch.setattr(assistant, "compose", lambda *args: ("No evidence.", []))
+    result = complete(owner, path, run["id"])["results"][0]
+    assert result["reason"] == "missing_answer" and result["cited_document_ids"] == []
+    assert result["retrieval"] == {
+        "documents_found": 2,
+        "documents_expected": 2,
+        "passages_found": 2,
+        "passages_expected": 2,
+    }

@@ -81,7 +81,57 @@ def check_reader_upgrade(
     command.upgrade(config, revision)
 
 
-def check_symbol_upgrade(config: Config) -> None:
+def check_pending_grade_upgrade(config: Config, org: UUID, user: UUID) -> None:
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").status_code == 503
+    params = {"org": org, "user": user, "set": uuid4(), "job": uuid4()}
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO evaluation_sets(org_id,user_id,id,plan,documents)
+                    VALUES(:org,:user,:set,'{}','[]')"""),
+            params,
+        )
+        conn.execute(
+            text("""INSERT INTO evaluation_jobs(org_id,user_id,set_id,id,session_hash,
+                         config,mode,processed,correct,results)
+                    VALUES(:org,:user,:set,:job,'fixture','{}','fast',1,1,'[{"correct": true}]')"""),
+            params,
+        )
+    command.upgrade(config, "0094")
+    read = text("""SELECT pending_grade,processed,correct,results FROM evaluation_jobs
+                   WHERE org_id=:org AND user_id=:user AND id=:job""")
+    write = text("""UPDATE evaluation_jobs SET pending_grade=CAST(:data AS jsonb)
+                    WHERE org_id=:org AND user_id=:user AND id=:job""")
+    history = (1, 1, [{"correct": True}])
+    with engine.connect() as conn:
+        assert conn.execute(read, params).one() == (None, *history)
+    for data in ("[]", "null", "false", "0", '"invalid"'):
+        with (
+            pytest.raises(DBAPIError, match="evaluation_pending_grade_object"),
+            engine.begin() as conn,
+        ):
+            conn.execute(write, {**params, "data": data})
+    pending = {"answer": "Atlas"}
+    with engine.begin() as conn:
+        conn.execute(write, {**params, "data": json.dumps(pending)})
+    with pytest.raises(DBAPIError, match="pending grading"):
+        command.downgrade(config, "0093")
+    with engine.begin() as conn:
+        assert conn.execute(read, params).one() == (pending, *history)
+        conn.execute(write, {**params, "data": None})
+    command.downgrade(config, "0093")
+    command.upgrade(config, "0094")
+    with engine.begin() as conn:
+        assert conn.execute(read, params).one() == (None, *history)
+        conn.execute(
+            text(
+                "DELETE FROM evaluation_sets WHERE org_id=:org AND user_id=:user AND id=:set"
+            ),
+            params,
+        )
+
+
+def check_symbol_upgrade(config: Config, org: UUID, user: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     with engine.begin() as conn:
@@ -119,6 +169,7 @@ def check_symbol_upgrade(config: Config) -> None:
     command.upgrade(config, "0093")
     command.downgrade(config, "0092")
     command.upgrade(config, "0093")
+    check_pending_grade_upgrade(config, org, user)
     with engine.connect() as conn:
         assert conn.execute(query, params).one() == (True, True, True, original.vector)
     with TestClient(app) as client:
@@ -158,7 +209,7 @@ def check_import_bounds(config: Config, org: UUID, user: UUID) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 503
     command.upgrade(config, "0090")
-    check_symbol_upgrade(config)
+    check_symbol_upgrade(config, org, user)
     with engine.connect() as conn:
         assert conn.scalar(
             text(

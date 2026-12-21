@@ -466,6 +466,39 @@ def subject_terms(value: str) -> set[str]:
     return {word for word in keywords(value) if len(word) >= 4 and word.isalpha()}
 
 
+# Generic determiners cannot distinguish two labels. Preserve them in the
+# original text submitted for ranking and generation.
+GENERIC_LABELS = {
+    "our",
+    "your",
+    "their",
+    "other",
+    "another",
+    "this",
+    "that",
+    "these",
+    "those",
+    "nos",
+    "vos",
+    "leurs",
+    "notre",
+    "votre",
+    "leur",
+    "autre",
+    "autres",
+    "cet",
+    "cette",
+}
+
+
+def label_words(value: str) -> set[str]:
+    return {
+        word
+        for word in keywords(value)
+        if word.isalpha() and len(word) >= 3 and word not in GENERIC_LABELS
+    }
+
+
 def plural_phrases(question: str, tokens: list[str]) -> str:
     """Alternate only a final plural s in a short, all-word lookup."""
     if not 2 <= len(tokens) <= 4 or re.search(r"[-_/]", question):
@@ -583,8 +616,12 @@ def context_probes(question: str) -> list[str]:
             COMPARE_REQUEST.sub("", question[: match.start()]),
             question[match.end("link") :],
         )
-        left, right = map(subject_terms, subjects)
-        return len(left - right) >= 2 and len(right - left) >= 2
+        left, right = map(label_words, subjects)
+        # A shared label (e.g. "vol nord" and "vol sud") needs just one
+        # distinguishing word per side. Otherwise require two strong terms.
+        if left & right:
+            return bool(left - right and right - left)
+        return all(sum(len(word) >= 4 for word in side) >= 2 for side in (left, right))
 
     # Keep both ends of a numeric interval in the same lookup. A French
     # conjunction such as "dès que" also belongs to the triggering condition.
@@ -634,11 +671,12 @@ def mission_probe(
     if not parts:
         return None
 
+    shared = len(request) < 110 and bool(label_words(parts[0]) & label_words(parts[1]))
+    words = label_words if shared else subject_terms
+
     def terms(value: str) -> set[str]:
-        return {
-            t
-            for t in query_terms(value)["terms"].split(" | ")
-            if len(t) >= 4 or any(c.isdigit() for c in t)
+        return words(value) | {
+            t for t in keywords(value) if any(c.isdigit() for c in t)
         }
 
     # A planner may copy one option's project or date into both lookups.

@@ -3,6 +3,7 @@
 import json
 import os
 import re
+from itertools import zip_longest
 from typing import Literal
 from uuid import UUID
 
@@ -310,11 +311,21 @@ class Checkpoint(BaseModel):
     findings: list[Finding] = Field(default_factory=list)
     pending: dict[int, str] = Field(default_factory=dict)
     completed: set[int] = Field(default_factory=set)
+    evaluation_ranks: dict[int, list[UUID]] = Field(default_factory=dict)
     previous_count: int = 0
     planned: bool = False
     reviewed: bool = False
     provider: str
     model: str
+
+    def first_pass(self) -> list[UUID] | None:
+        """Interleave unique passages in plan order, independent of thread timing."""
+        if not self.evaluation_ranks:
+            return None
+        groups = [self.evaluation_ranks[i] for i in sorted(self.evaluation_ranks)]
+        return list(
+            dict.fromkeys(pid for row in zip_longest(*groups) for pid in row if pid)
+        )[:5]
 
     def issue(self, code: str) -> None:
         if code not in self.journal.issues:

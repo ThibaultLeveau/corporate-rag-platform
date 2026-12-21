@@ -4016,6 +4016,8 @@ export interface components {
       cited_document_ids: string[];
       /** Correct */
       correct: boolean;
+      /** Error Stage */
+      error_stage?: ("answer" | "judge") | null;
       /**
        * Feedback
        * @default
@@ -4043,6 +4045,21 @@ export interface components {
         | "unexpected_answer"
         | "missing_source"
         | "error";
+      retrieval?: components["schemas"]["EvaluationRetrieval"] | null;
+    };
+    /**
+     * EvaluationRetrieval
+     * @description Evidence covered by the first five ranked passages, before generation.
+     */
+    EvaluationRetrieval: {
+      /** Documents Expected */
+      documents_expected: number;
+      /** Documents Found */
+      documents_found: number;
+      /** Passages Expected */
+      passages_expected: number | null;
+      /** Passages Found */
+      passages_found: number | null;
     };
     /** EvaluationReview */
     EvaluationReview: {

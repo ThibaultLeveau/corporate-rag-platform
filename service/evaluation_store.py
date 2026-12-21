@@ -405,7 +405,7 @@ def report(
     if stop and job.status == "running":
         db.execute(
             text(
-                "UPDATE evaluation_jobs SET status='stopped',lease=NULL WHERE "
+                "UPDATE evaluation_jobs SET status='stopped',lease=NULL,pending_grade=NULL WHERE "
                 + JOB_KEY
             ),
             keys,

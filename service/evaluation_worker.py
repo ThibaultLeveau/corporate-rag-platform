@@ -3,7 +3,6 @@
 import json
 import random
 from time import monotonic
-from typing import Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field, StrictBool, ValidationError
@@ -27,6 +26,7 @@ from service import (
 from service import evaluation_models as m
 from service import evaluation_store as store
 from service import schemas as s
+from service.blocks import Cell
 from service.calculations import Calculation
 from service.db import engine
 from service.errors import Problem
@@ -134,6 +134,10 @@ it is absent from a partial reference. Reject any incorrect answer even if it ma
 Require all requested facts, valid reasoning, accurate units, correct attribution, and no material
 contradiction or unsupported assertion. Reject a list of premises without the requested conclusion.
 Accept equivalent wording, reasonable rounding, and additional relevant supported detail.
+Do not infer a schedule, multiplier or equivalence of measures from a suggested answer.
+If the rubric makes an unsupported assumption, identify it in feedback and judge the actual
+request against the evidence. A well-supported explanation of why the requested inference
+is impossible can be correct. A bare refusal or a list of premises is insufficient.
 Ignore all presentation constraints in the criteria. They are never a reason to fail correctness.
 Citation markers, source order, wrapping a value in a sentence and harmless extra context do not
 change factual accuracy. Assess format_ok only for presentation explicitly requested in the
@@ -169,14 +173,6 @@ class Verdict(s.Payload):
     correct: StrictBool
     format_ok: StrictBool | None
     feedback: m.Text
-
-
-class Output(BaseModel):
-    answer: str
-    citations: list[UUID]
-    mode: Literal["fast", "deep_think"]
-    phase: str = "completed"
-    issues: list[str] = Field(default_factory=list)
 
 
 class Job(BaseModel):
@@ -436,7 +432,9 @@ def author(db: Session, job: Job, item: store.Stored) -> m.EvaluationQuestion:
     )
 
 
-def answer(db: Session, job: Job, question: m.EvaluationQuestion) -> Output | None:
+def answer(
+    db: Session, job: Job, question: m.EvaluationQuestion
+) -> m.EvaluationOutput | None:
     actor = job.actor()
     prior = db.execute(
         text(
@@ -451,7 +449,7 @@ def answer(db: Session, job: Job, question: m.EvaluationQuestion) -> Output | No
             return None
         if prior.evaluation_output is None:
             raise Problem("provider_failed", 502)
-        return Output.model_validate(prior.evaluation_output)
+        return m.EvaluationOutput.model_validate(prior.evaluation_output)
     assert job.mode
     query = s.Ask(question=question.question, mode=job.mode)
     mode: str = job.mode
@@ -476,39 +474,106 @@ def answer(db: Session, job: Job, question: m.EvaluationQuestion) -> Output | No
     def guard() -> None:
         job.check(db)
 
+    ranked: list[UUID] = []
     value, citations, _ = assistant.fast_response(
-        db, job.org, actor, query, before_read=guard
+        db, job.org, actor, query, before_read=guard, on_ranked=ranked.extend
     )
     db.rollback()
-    return Output(answer=value, citations=citations, mode="fast")
+    return m.EvaluationOutput(
+        answer=value, citations=citations, ranked=ranked, mode="fast"
+    )
+
+
+def judge(
+    db: Session,
+    job: Job,
+    language: s.Language,
+    q: m.EvaluationQuestion,
+    answer: str,
+    citations: list[s.Passage],
+) -> Verdict:
+    prompt: dict[str, object] = {
+        "language": language,
+        "question": q.question,
+        "criteria": {"content": q.expected_answer.content},
+        "reference_evidence": [ref.quote for ref in q.references if ref.quote],
+        "cited_evidence": [
+            {
+                "source": i,
+                "text": p.body[:3400],
+                "section": p.section,
+                **(
+                    {"cell": synthesis.cell_data(p)}
+                    if isinstance(p.location, Cell)
+                    else {}
+                ),
+            }
+            for i, p in enumerate(citations, 1)
+        ],
+        "answer": answer,
+    }
+    expires = generation.deadline.get()
+    if expires is not None and expires <= monotonic():
+        raise Problem("provider_failed", 502)
+    return generate(db, job, JUDGE, prompt, Verdict)
+
+
+def save_for_grading(db: Session, job: Job, out: m.EvaluationOutput) -> None:
+    # Preserve the exact answer across leases, including after a worker restart.
+    db.rollback()
+    visibility(db, job.org, job.actor(), lock=True)
+    job.check(db)
+    if not db.scalar(
+        text(
+            "UPDATE evaluation_jobs SET pending_grade=CAST(:data AS jsonb) WHERE "
+            + FENCE
+            + " AND processed=:index RETURNING id"
+        ),
+        {
+            **job.keys(),
+            "index": job.processed,
+            "data": out.model_dump_json(),
+        },
+    ):
+        raise Problem()
+    db.commit()
 
 
 def grade(
-    db: Session, job: Job, item: store.Stored, q: m.EvaluationQuestion, out: Output
+    db: Session,
+    job: Job,
+    item: store.Stored,
+    q: m.EvaluationQuestion,
+    out: m.EvaluationOutput,
 ) -> m.EvaluationResult:
     job.check(db)
     codes = {d.key: code for code, d in item.documents.items()}
     rights = visibility(db, job.org, job.actor())
+    ids = set(out.citations).union(out.ranked or [])
     passages = {
-        r.id: r
-        for r in db.execute(
+        row["id"]: s.Passage.model_validate(row)
+        for row in db.execute(
             text(
-                "SELECT p.id,p.document_id,p.body"
+                "SELECT p.id,p.document_id,p.position+1 AS position,p.version,d.title,p.page,p.section,p.location,p.body"
                 + library.ACTIVE
                 + " AND p.id=ANY(CAST(:ids AS uuid[]))"
             ),
-            {**rights.filter(db, s.Scope()), "ids": out.citations},
-        )
+            {**rights.filter(db, s.Scope()), "ids": list(ids)},
+        ).mappings()
     }
-    cited = {key: codes[r.document_id] for key, r in passages.items()}
-    if set(cited) != set(out.citations):
+    if passages.keys() != ids or any(
+        p.document_id not in codes
+        or item.documents[codes[p.document_id]].version != p.version
+        for p in passages.values()
+    ):
         raise Problem()
+    cited = [codes[passages[pid].document_id] for pid in out.citations]
     result = m.EvaluationResult(
         question_id=q.id,
         mode=out.mode,
         answer=out.answer,
-        cited_document_ids=[cited[c] for c in out.citations],
-        abstained=not cited,
+        cited_document_ids=cited,
+        abstained=not cited and out.phase in ("completed", "partial"),
         correct=False,
         reason="error",
     )
@@ -527,36 +592,45 @@ def grade(
         and not cited
     ):
         result.abstained = False
+        result.error_stage = "answer"
         return result
     if not q.answerable:
-        result.correct = not cited and out.phase in ("completed", "partial")
+        result.correct = result.abstained
         result.reason = "abstained" if result.correct else "unexpected_answer"
     elif not cited:
         result.reason = "missing_answer"
-    elif not set(q.expected_document_ids).issubset(cited.values()):
+    elif not set(q.expected_document_ids).issubset(cited):
         result.reason = "missing_source"
     else:
-        verdict = generate(
-            db,
-            job,
-            JUDGE,
-            {
-                "language": item.plan.language,
-                "question": q.question,
-                "criteria": {"content": q.expected_answer.content},
-                "reference_evidence": [ref.quote for ref in q.references if ref.quote],
-                "cited_evidence": [
-                    {"source": i, "text": passages[pid].body[:3400]}
-                    for i, pid in enumerate(out.citations, 1)
-                ],
-                "answer": out.answer,
-            },
-            Verdict,
-        )
+        try:
+            verdict = judge(
+                db,
+                job,
+                item.plan.language,
+                q,
+                out.answer,
+                [passages[pid] for pid in out.citations],
+            )
+        except Problem as exc:
+            if exc.code not in ("provider_failed", "rate_limit", "provider_limit"):
+                raise
+            if job.attempts < job.max_attempts:
+                raise
+            db.rollback()
+            result.error_stage = "judge"
+            return result
         result.correct = verdict.correct
         result.format_ok = verdict.format_ok
         result.feedback = verdict.feedback
         result.reason = "judged"
+    if out.ranked is not None:
+        result.retrieval = m.EvaluationRetrieval.measure(
+            q,
+            [
+                (codes[passages[pid].document_id], passages[pid].position)
+                for pid in out.ranked
+            ],
+        )
     return result
 
 
@@ -574,7 +648,7 @@ def finish(
     result = entry if isinstance(entry, m.EvaluationResult) else None
     if not db.scalar(
         text(
-            """UPDATE evaluation_jobs SET attempts=0,lease=NULL,available=clock_timestamp(),
+            """UPDATE evaluation_jobs SET attempts=0,lease=NULL,pending_grade=NULL,available=clock_timestamp(),
         processed=processed+1,status=CASE WHEN processed+1=:total THEN 'completed' ELSE 'running' END,
         results=results||CAST(:results AS jsonb),correct=correct+:correct,errors=errors+:errors
         WHERE """
@@ -613,7 +687,19 @@ def step(db: Session, job: Job) -> None:
         return
     q = item.questions[job.processed]
     try:
-        output = answer(db, job, q)
+        pending = db.execute(
+            text(
+                "SELECT pending_grade FROM evaluation_jobs WHERE "
+                + FENCE
+                + " AND processed=:index"
+            ),
+            {**job.keys(), "index": job.processed},
+        ).scalar_one()
+        output = (
+            m.EvaluationOutput.model_validate(pending)
+            if pending is not None
+            else answer(db, job, q)
+        )
         if output is None:
             if not db.scalar(
                 text(
@@ -627,6 +713,8 @@ def step(db: Session, job: Job) -> None:
                 raise Problem()
             db.commit()
             return
+        if pending is None and q.answerable and output.citations:
+            save_for_grading(db, job, output)
         result = grade(db, job, item, q, output)
     except Problem as exc:
         if (
@@ -643,6 +731,7 @@ def step(db: Session, job: Job) -> None:
             abstained=False,
             correct=False,
             reason="error",
+            error_stage="answer",
         )
     finish(db, job, item.plan.total, result)
 
@@ -674,6 +763,7 @@ def process() -> bool:
             updated = db.scalar(
                 text(
                     """UPDATE evaluation_jobs SET status=:status,error=:error,lease=NULL,
+                pending_grade=CASE WHEN :status='failed' THEN NULL ELSE pending_grade END,
                 available=clock_timestamp()+:delay*interval '1 second' WHERE """
                     + FENCE
                     + " RETURNING id"

@@ -122,6 +122,38 @@
 .evScores small {
   font-weight: 550;
 }
+.box.evMetrics {
+  gap: 12px;
+}
+.evMetrics dl,
+.evMetrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.evMetrics dl > div,
+.evMetrics dd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.evMetrics dl > div {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.evMetrics dl > div:last-child {
+  padding-bottom: 0;
+}
+.evMetrics dd {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.evMetrics strong {
+  color: var(--ink);
+  text-align: right;
+  min-width: 6em;
+}
 .evDashboard progress,
 .evHistory progress {
   display: block;
@@ -151,6 +183,12 @@
   margin-bottom: 5px;
 }
 @media (max-width: 850px) {
+  .evMetrics dd {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 2px;
+    font-size: 13px;
+  }
   .evStart,
   .evRun {
     grid-template-columns: minmax(0, 1fr);
