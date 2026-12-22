@@ -168,3 +168,89 @@ def test_inventory(
         )
     )
     pilot.action("purge", confirm=str(pilot.id))
+
+
+def test_scanned_attachment(
+    operator: TestClient, sn: Simulator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Parse only the simulated attachment in the actual isolated OCR worker image."""
+    import os
+    import subprocess
+    from io import BytesIO
+
+    from pypdf import PdfReader, PdfWriter
+
+    from service import originals, page_jobs
+    from service.blocks import CaptureSettings, ExtractedPage
+    from tests.ocr_checks import encode, page
+
+    image = os.environ["SN_OCR_IMAGE"]
+    pilot = Pilot(operator, files=True)
+    original = page_jobs.parse_page
+
+    def parse(
+        raw: originals.Original, policy: CaptureSettings, number: int, used: int
+    ) -> ExtractedPage:
+        data = (
+            raw
+            if isinstance(raw, bytes)
+            else originals.read(raw.path, raw.size, raw.digest)
+        )
+        if data != sn.file:
+            return original(raw, policy, number, used)
+        program = """import sys
+from service.page_jobs import parse_page
+from service.blocks import CaptureSettings
+page=parse_page(sys.stdin.buffer.read(),CaptureSettings.model_validate_json(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]))
+print(page.model_dump_json())"""
+        result = subprocess.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "-i",
+                "--network",
+                "none",
+                image,
+                "python",
+                "-c",
+                program,
+                policy.model_dump_json(),
+                str(number),
+                str(used),
+            ],
+            input=data,
+            capture_output=True,
+            timeout=60,
+            check=True,
+        )
+        return ExtractedPage.model_validate_json(result.stdout)
+
+    def scanned(value: str) -> bytes:
+        writer = PdfWriter()
+        for content in ["Documentation Atlas", "VPN 809 " + value]:
+            writer.add_page(PdfReader(BytesIO(encode(page(content), "PDF"))).pages[0])
+        stream = BytesIO()
+        writer.write(stream)
+        return stream.getvalue()
+
+    monkeypatch.setattr(page_jobs, "parse_page", parse)
+    for code in ("ORANGE", "INDIGO"):
+        sn.file = scanned(code)
+        pilot.sync()
+        visible = [hit for hit in pilot.search(pilot.owner) if code in hit["body"]]
+        assert visible and visible[0]["page"] == 2
+        assert not any(code in hit["body"] for hit in pilot.search(pilot.reader))
+        citation = pilot.org + "/citations/" + visible[0]["id"]
+        assert pilot.owner.get(citation).status_code == 200
+        assert pilot.reader.get(citation).status_code == 404
+        sn.file = b""
+        assert pilot.owner.get(citation).status_code == 404
+    pilot.action("sync")
+    assert worker.process("sync") and pilot.row()["sync_error"] == "sn_incomplete"
+    report = pilot.action("simulate")
+    assert report["missing"] == 1 and report["confirmation"]
+    pilot.action("purge_missing", confirm=report["confirmation"])
+    assert pilot.item["documents"] == 1
+    assert not any("INDIGO" in hit["body"] for hit in pilot.search(pilot.owner))
+    pilot.action("purge", confirm=str(pilot.id))
