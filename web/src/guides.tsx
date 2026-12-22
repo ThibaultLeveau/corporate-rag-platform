@@ -1003,6 +1003,38 @@ export IMAGE_SHA256=$(openssl dgst -sha256 -r "$IMAGE_FILE" | cut -d ' ' -f1)`,
       ],
     },
     {
+      id: "guide-servicenow",
+      title: s.operationGroups.integrations,
+      sections: [
+        {
+          text:
+            lang === "fr"
+              ? [
+                  "Le responsable crée un brouillon (201) ou le modifie (200) avec la dernière revision. Un membre reçoit 403. Une révision dépassée renvoie 409. Les secrets ne figurent jamais dans la réponse. Fournir uniquement ceux à remplacer, puis refaire les tests.",
+                  "Utilisez simulate, test_index ou test_search. Vérifiez error dans le rapport avant enable_index ou enable_search. Les opérations portent sur une connexion à la fois. Pour purge, confirm doit être son UUID. Chaque membre utilise start, complete ou unlink pour sa propre association OAuth.",
+                  "En mode privé, le worker réclame les demandes dans ServiceNow. En mode direct, seul le profil REST serveur présente son identifiant et son secret via le fichier netrc privé. Le corps contient uniquement installation et request_id. Un profil invalide reçoit 401. Le serveur récupère lui-même le demandeur, le profil et la question. Le panneau obtient une référence temporaire, puis les preuves après un nouveau contrôle.",
+                  "Dans une pile jetable avec BASE_URL, EMAIL et PASSWORD configurés pour l’opérateur fictif, vérifiez la création, le refus pour un membre, la simulation puis la suppression. Les exemples cURL de chaque opération figurent ci-dessous.",
+                ]
+              : [
+                  "Owners create drafts (201) or edit them (200) with the latest revision. Members receive 403. A stale revision returns 409. Secrets are never returned. Submit only replacements, then repeat the checks.",
+                  "Use simulate, test_index or test_search. Inspect error in the report before enable_index or enable_search. Commands apply to one connection at a time. For purge, confirm must equal its UUID. Each member uses start, complete or unlink for their own OAuth link.",
+                  "In private mode the worker claims requests in ServiceNow. In direct mode the server REST profile alone presents credentials using a private netrc file. The body contains only installation and request_id. An invalid profile receives 401. The server fetches the requester, profile and question itself. The panel receives a temporary reference, then the evidence after a fresh check.",
+                  "On a disposable stack with BASE_URL, EMAIL and PASSWORD set for the synthetic operator, verify creation, member denial, simulation and removal. Each operation below includes a cURL example.",
+                ],
+          code: "python -m examples.servicenow",
+        },
+      ],
+      links: [
+        "integrations",
+        "install_servicenow",
+        "update_servicenow",
+        "manage_servicenow",
+        "servicenow_accounts",
+        "link_servicenow",
+        "dispatch_servicenow",
+      ],
+    },
+    {
       id: "guide-evaluations",
       title: s.operationGroups.list_evaluations,
       sections: [{ text: c.evaluations }],

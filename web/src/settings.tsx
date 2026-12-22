@@ -1,3 +1,4 @@
+import { Integrations, PersonalLinks } from "./servicenow";
 import { ImportPolicy } from "./import-controls";
 import { CapturePolicy } from "./review";
 import { useState, useRef, useEffect } from "react";
@@ -93,6 +94,8 @@ export function Settings({
       ),
     });
   }, [state.value]);
+  const [store, showStore] = useState(false);
+  if (store) return <Integrations org={org} close={() => showStore(false)} />;
   const enabled =
     state.value &&
     index.value &&
@@ -104,6 +107,10 @@ export function Settings({
   return (
     <>
       <Header title={t.settings}>
+        <button onClick={() => showStore(true)}>
+          <Plug />
+          {t.integrations}
+        </button>
         {enabled && (
           <button className="primary" onClick={() => open(null)}>
             <Cable />
@@ -576,6 +583,7 @@ export function Account({
             </Form>
           )}
         </section>
+        {org && <PersonalLinks org={org} />}
         <section className="box padded">
           <h2>
             <ShieldCheck />

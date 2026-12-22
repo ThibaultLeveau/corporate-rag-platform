@@ -1296,6 +1296,32 @@ export const fr: Task[] = [
     fix: "Si une pièce est écartée, demandez une copie lisible. Pour un message uniquement en texte enrichi, exportez son corps en RTF ou en texte. Retirez les éléments confidentiels avant tout import.",
   },
   {
+    id: "servicenow",
+    title: "Préparer une connexion ServiceNow",
+    first:
+      "Ouvrez Paramètres, puis Intégrations. Dans Catalogue, lisez les prérequis ServiceNow.",
+    second:
+      "Sélectionnez Installer. Si la connexion existe déjà, ouvrez Mes connexions puis Gérer.",
+    caption: "Catalogue des intégrations et prérequis de ServiceNow",
+    result:
+      "L’assistant propose l’indexation, la recherche depuis ServiceNow ou les deux. Chaque sens peut être activé séparément.",
+    fix: "Si Intégrations est absent, vérifiez l’organisation active et votre rôle de responsable.",
+    role: "owner",
+  },
+  {
+    id: "servicenow-setup",
+    title: "Configurer les deux sens",
+    first:
+      "Choisissez Les deux. Saisissez le nom, l’environnement et l’origine HTTPS de l’instance puis sélectionnez Suivant pour enregistrer le brouillon.",
+    second:
+      "Dans Connecter, copiez la fiche pour l’administrateur. Une fois le paquet installé et l’origine autorisée, renseignez les clients distincts. Testez la lecture, sélectionnez une petite base et le dossier de destination. Choisissez les dossiers consultables et les sources du profil.",
+    caption: "Choix des usages et de l’instance de test avant tout échange",
+    result:
+      "Dans Vérifier et activer, simulez l’impact, testez chaque trajet et activez les usages voulus. Chaque lecteur choisit Associer mon compte. Depuis un incident, ouvrez Corporate RAG, relisez « VPN, erreur 809 », lancez la recherche et ouvrez chaque preuve. Le ticket reste intact.",
+    fix: "En cas d’échec, vérifiez le journal et l’association du lecteur. Un test de transport réussi doit encore être confirmé dans le formulaire. Désactiver la connexion coupe les deux sens. Désinstaller et purger efface les copies locales.",
+    role: "owner",
+  },
+  {
     id: "evaluation-access",
     role: "owner_or_operator",
     title: "Trouver Évaluation RAG et son API",
@@ -4146,6 +4172,32 @@ export const en: Task[] = [
     result:
       "The body has its own location. A readable attachment shows a number and name.",
     fix: "If an attachment was skipped, ask for a readable copy. For a rich text only message, export the body to RTF or plain text. Remove confidential material before uploading.",
+  },
+  {
+    id: "servicenow",
+    title: "Prepare a ServiceNow connection",
+    first:
+      "Open Settings and select Integrations. In Catalogue, review the ServiceNow prerequisites.",
+    second:
+      "Select Install. For an existing connection, open My connections and select Manage.",
+    caption: "Integration catalogue with ServiceNow prerequisites",
+    result:
+      "The wizard offers indexing, search from ServiceNow or both. You can enable each direction independently.",
+    fix: "If Integrations is missing, check your active organization and your owner role.",
+    role: "owner",
+  },
+  {
+    id: "servicenow-setup",
+    title: "Configure both directions",
+    first:
+      "Choose Both. Enter the name, environment and HTTPS instance origin. Select Next to save a draft.",
+    second:
+      "Under Connect, copy the administrator handout. Once the package is installed and the origin is approved, enter separate clients. Test access, select a small knowledge base and a destination folder. Choose searchable folders and sources for the profile.",
+    caption: "Usage and test instance selection before any exchange",
+    result:
+      "In Verify and activate, simulate the impact, test each route and enable the required directions. Each reader selects Link my account. From an incident, open Corporate RAG, review “VPN, error 809”, run the search and open each source. The ticket stays unchanged.",
+    fix: "If a check fails, review the activity log and the reader link. Confirm a successful transport check in the incident form. Disabling the connection stops both directions. Uninstalling and purging removes local copies.",
+    role: "owner",
   },
   {
     id: "evaluation-access",

@@ -1,0 +1,198 @@
+.sn {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sn .pageTitle {
+  max-width: none;
+}
+.snTabs,
+.snButtons,
+.snChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.snTabs {
+  border-bottom: 1px solid var(--line);
+  gap: 20px;
+}
+.snTabs button {
+  border: none;
+  background: none;
+  border-radius: 0;
+  color: var(--muted);
+  padding: 10px 0;
+  border-bottom: 3px solid transparent;
+}
+.snTabs [aria-pressed="true"] {
+  color: var(--accent);
+  border-bottom-color: currentColor;
+}
+.snIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--faint);
+  border-radius: 12px;
+  color: var(--accent);
+}
+.snUse,
+.snNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.snUse svg,
+.snNote svg {
+  color: var(--accent);
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.snNote {
+  background: var(--faint);
+  padding: 14px;
+  border-radius: var(--radius);
+}
+.snNote p + p {
+  margin-top: 6px;
+}
+.snSteps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.snSteps li {
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+}
+.snSteps span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.snSteps [aria-current] {
+  color: var(--accent);
+}
+.snSteps [aria-current] span {
+  background: var(--accent);
+  color: white;
+}
+.sn :is(form, fieldset, .snList, .snHealth) {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sn fieldset {
+  margin: 0;
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: var(--radius);
+}
+.sn legend {
+  font-weight: 650;
+  padding: 0 6px;
+}
+.sn :is(label, select, button, input, details, .row > div) {
+  min-width: 0;
+  max-width: 100%;
+}
+.sn :is(button, .row) {
+  white-space: normal;
+  flex-wrap: wrap;
+  height: auto;
+}
+.sn .snChoices label {
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.sn .snChoices label:has(:checked) {
+  background: var(--faint);
+  border-color: var(--accent);
+}
+.sn .check {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.sn .check input {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.snList {
+  max-height: 220px;
+  overflow: auto;
+  padding: 5px;
+}
+.sn summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.sn details > * + * {
+  margin-top: 12px;
+}
+.sn pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #f4f7f8;
+  padding: 14px;
+  font: 13px/1.6 inherit;
+}
+.snLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+.snLine p {
+  flex-basis: 100%;
+}
+.snHealth {
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
+  gap: 10px;
+}
+.sn .actions {
+  flex-wrap: wrap;
+}
+.sn h2:focus {
+  outline: none;
+}
+@media (max-width: 650px) {
+  .snSteps {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sn .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sn .box.padded {
+    padding: 16px;
+    gap: 16px;
+  }
+  .sn .snButtons button {
+    flex-grow: 1;
+  }
+  .sn .snChoices {
+    display: grid;
+  }
+}

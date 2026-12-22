@@ -297,7 +297,7 @@ export function Source({
   scope: Model["Selection"];
   close: Close;
 }) {
-  const { t, number } = useText();
+  const { t, number, date } = useText();
   const state = useLoad(
     () =>
       read(
@@ -317,6 +317,23 @@ export function Source({
             <FileText />
             <div>
               <h3>{source.title}</h3>
+              {source.servicenow && (
+                <p>
+                  ServiceNow · {source.servicenow.number} · v
+                  {source.servicenow.revision} ·{" "}
+                  {source.servicenow.language.toUpperCase()}
+                  <br />
+                  {t.snSynced} · {date(source.servicenow.synced)}
+                  <br />
+                  <a
+                    href={source.servicenow.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t.snOpen}
+                  </a>
+                </p>
+              )}
               <small>
                 {t.version} {number(source.version)}
                 {source.origin &&
