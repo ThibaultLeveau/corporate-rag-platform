@@ -25,6 +25,7 @@ lint:
 	npm --prefix web run check
 	npm --prefix servicenow test
 	npm --prefix servicenow run build
+	.venv/bin/python -m scripts.verify_servicenow
 	git diff --exit-code -- servicenow/src/fluent/generated/keys.ts
 	.venv/bin/python -m tests.python_groups inventory
 	node web/check-browser-groups.js

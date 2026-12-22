@@ -39,10 +39,12 @@ function fixture() {
     }
     addNullQuery(key) {this.filters.push(row => row[key] == null);}
     orderBy(key) {this.sort = key;}
+    orderByDesc(key) {this.sort = key;this.desc = true;}
     setLimit(count) {this.limit = count;}
     query() {
       this.selected = [...rows.values()].filter(row => this.filters.every(match => match(row)));
       if(this.sort) this.selected.sort((a,b) => a[this.sort].localeCompare(b[this.sort]));
+      if(this.desc) this.selected.reverse();
       if(this.limit) this.selected = this.selected.slice(0, this.limit);
     }
     next() {this.data = this.selected.shift();return !!this.data;}
@@ -54,12 +56,12 @@ function fixture() {
     updateMultiple() {this.query();for(const row of this.selected) Object.assign(row,this.data);}
   }
   class Secure {
-    constructor(table) {assert.equal(table, 'incident');}
+    constructor(table) {this.table=table;assert.ok(['incident','problem'].includes(table));}
     get(id) {return id === incident;}
     canRead() {return true;}
-    isValidField(field) {return field === 'short_description';}
+    isValidField(field) {return ['short_description','state','sys_updated_on'].includes(field);}
     getElement() {return this;}
-    getValue() {return 'VPN 809 test@example.org password=redacted 0123456789';}
+    getValue(field) {if(field==='state')return '9';if(field==='sys_updated_on')return '2026-01-01 10:00:00';return 'VPN 809 test@example.org password=redacted 0123456789';}
   }
   const context = {
     Class: { create: () => function() {this.initialize();} },
@@ -136,4 +138,124 @@ test('reclaims abandoned leases, cancels and purges expired requests', () => {
   advance(61);
   assert.equal(bridge.claim({}).ticket,null);
   bridge.purge();assert.equal(rows.size,0);
+});
+
+test('advanced answers require opt-in and stop after cancellation', () => {
+  const {bridge, incident, advance} = fixture();
+  bridge.config.answers=true;
+  const input={incident,action:'answer',question:'VPN',mode:'deep_think'};
+  assert.throws(() => bridge.panel(input));
+  bridge.config.advanced_answers=true;
+  assert.throws(() => bridge.panel({...input,mode:'unknown'}));
+  const {id}=bridge.panel(input);
+  const {ticket}=bridge.claim({id});
+  assert.equal(ticket.mode,'deep_think');
+  advance(21);
+  assert.equal(bridge.progress(ticket).active,true);
+  assert.equal(bridge.progress({...ticket,subject:'forged'}).active,false);
+  bridge.panel({incident,action:'cancel',id});
+  assert.equal(bridge.progress(ticket).active,false);
+  assert.throws(() => bridge.deliver({...ticket,payload:{}}));
+});
+
+test('workflow actions keep content out of the flow and reject unconfirmed use', () => {
+  const {bridge, incident, guid} = fixture();
+  const start = () => bridge.workflow('retrieve',incident,'confirmed');
+  assert.throws(start);
+  bridge.config.workflow_verified=true;
+  assert.throws(() => bridge.workflow('retrieve',incident,'no'));
+  const scheduled=start();
+  assert.equal(scheduled.state,'waiting');
+  assert.equal(JSON.stringify(scheduled).includes('VPN'),false);
+  assert.throws(() => bridge.workflow('status',guid(),scheduled.id));
+  const {ticket}=bridge.claim({});
+  bridge.deliver({...ticket,payload:{status:'ready',reference:guid()}});
+  assert.equal(bridge.workflow('status',incident,scheduled.id).state,'ready');
+  assert.equal(bridge.workflow('cancel',incident,scheduled.id).state,'cancelled');
+  assert.throws(() => bridge.workflow('status',incident,scheduled.id));
+});
+
+test('metadata-only signals expire, are not tickets and need explicit enablement', () => {
+  const {bridge, rows, advance}=fixture();
+  const attachment={getTableName:()=> 'sys_attachment',getValue:()=> 'incident'};
+  bridge.config.knowledge_verified=true;
+  assert.throws(()=>bridge.window({events:true}));
+  bridge.signal(attachment);
+  bridge.config.events_verified=true;
+  bridge.signal(attachment);
+  assert.equal(rows.size,0);
+  bridge.signal({getTableName:()=> 'kb_knowledge'});
+  bridge.user=bridge.config.index_user;
+  const signal=bridge.window({events:true}).signal;
+  assert.ok(signal.id);
+  assert.deepEqual(Object.keys(signal),['id','changed']);
+  assert.equal(bridge.claim({}).ticket,null);
+  assert.equal(bridge.window({events:true}).signal.id,signal.id);
+  advance(601);bridge.purge();
+  assert.equal(bridge.window({events:true}).signal,null);
+  assert.equal(rows.size,0);
+});
+
+test('derived content is bound to an approved record and the reviewed timestamp',()=>{
+  const {bridge, incident, guid}=fixture();
+  const base=guid(),root=guid(),child=guid();
+  const fields={u_crag_source_id:incident,u_crag_approved:'1',u_crag_reviewed_by:guid(),valid_to:'2029-01-01',u_crag_source_updated:'2026-01-01 10:00:00'};
+  const article={isValidField:f=>f in fields,getValue:f=>fields[f],getElement:()=>({canRead:()=>true})};
+  bridge.config.publications={[base]:{verified:false,table:'incident',states:['9']}};
+  assert.equal(bridge.kind(base),null);
+  const rule=bridge.config.publications[base];
+  rule.verified=true;
+  assert.equal(bridge.reviewed(article,base,'incident'),incident);
+  fields.u_crag_source_updated='2026-01-01 09:59:59';
+  assert.equal(bridge.reviewed(article,base,'incident'),null);
+  rule.table='task';
+  assert.equal(bridge.kind(base),null);
+  assert.throws(()=>bridge.reviewed(article,base,'task'));
+  bridge.choices=()=>[{id:root,parent:base},{id:child,parent:root}];
+  const selection={base,categories:[root]};
+  assert.deepEqual([...bridge.selected(selection)],[root]);
+  assert.deepEqual([...bridge.selected({...selection,descendants:true})],[root,child]);
+  assert.throws(()=>bridge.selected({...selection,base:guid()}));
+  assert.throws(()=>bridge.ancestors(child,base,{[child]:root,[root]:child}));
+});
+
+test('optional forms, diagnostics, private portal and licensed channels fail closed',()=>{
+  const {bridge,incident,rows,advance}=fixture();
+  assert.equal(bridge.diagnostics().recent,false);
+  const user=bridge.user;bridge.user=bridge.config.queue_user;bridge.heartbeat();bridge.user=user;
+  assert.equal(bridge.diagnostics().recent,true);
+  advance(1801);bridge.purge();assert.equal(bridge.diagnostics().recent,false);
+  const init=form=>bridge.panel({action:'init',form,incident});
+  assert.throws(()=>init('problem'));
+  bridge.config.forms={problem:'short_description',task:'short_description'};
+  assert.throws(()=>init('task'));
+  assert.ok(init('problem').summary.startsWith('VPN'));
+  const childContext={CorporateBridge: function(){return bridge;},query:'VPN 809',vaVars:{},vaInputs:{question:'VPN 809',confirmed:true}};
+  const run=name=>vm.runInNewContext(fs.readFileSync('adapters/'+name+'.js','utf8'),childContext);
+  assert.equal(run('zing').length,0);
+  run('virtual-agent');assert.equal(childContext.vaVars.private_panel,'');
+  assert.equal(rows.size,0);
+  bridge.config.portal=bridge.config.zing_verified=bridge.config.virtual_agent_verified=true;
+  const result=run('zing')[0];
+  assert.ok(result.url.startsWith('/x_crag_bridge_panel.do?portal=1&request='));
+  assert.equal(JSON.stringify(result).includes('VPN'),false);
+  run('virtual-agent');
+  assert.ok(childContext.vaVars.private_panel.includes('request='));
+  assert.notEqual(result.url,childContext.vaVars.private_panel);
+  assert.equal(rows.size,2);
+  assert.equal(bridge.claim({}).ticket.action,'retrieve');
+  assert.throws(()=>bridge.selfService('zing','secret=forbidden'));
+  assert.throws(()=>bridge.selfService('untrusted','VPN 809'));
+});
+
+test('workspace form adapter only opens a frame for a saved incident',()=>{
+  const {incident}=fixture();const frames=[];
+  const script=fs.readFileSync('adapters/workspace.js','utf8');
+  function open(table,id) {
+    vm.runInNewContext(script+'\nonClick(g_form)',{g_form:{getUniqueValue:()=>id,getTableName:()=>table},g_modal:{showFrame:opts=>frames.push(opts)}});
+  }
+  open('problem',incident);open('incident','');open('incident','?user=someone');
+  assert.equal(frames.length,0);
+  open('incident',incident);
+  assert.equal(frames[0].url,'/x_crag_bridge_panel.do?incident='+incident);
 });
