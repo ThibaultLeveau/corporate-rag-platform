@@ -1,0 +1,14 @@
+<j:jelly xmlns:j="jelly:core">
+  <main id="crag" style="max-width:760px;margin:20px auto;padding:16px;font:16px/1.5 system-ui;color:#172734">
+    <h1>Corporate RAG</h1>
+    <form id="crag-form">
+      <label id="crag-label" for="crag-question"></label>
+      <textarea id="crag-question" rows="3" required="required" maxlength="1500" style="display:block;width:100%;margin:12px 0"></textarea>
+      <button id="crag-search" type="submit" class="btn btn-primary" disabled="disabled"></button>
+      <button id="crag-answer" type="button" class="btn btn-default" hidden="hidden"></button>
+      <button id="crag-cancel" type="button" class="btn btn-default" hidden="hidden"></button>
+    </form>
+    <p id="crag-status" role="status"></p>
+    <div id="crag-results"></div>
+  </main>
+</j:jelly>

@@ -1,0 +1,4 @@
+.now/
+target/
+dist/
+node_modules/

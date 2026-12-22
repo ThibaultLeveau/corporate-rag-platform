@@ -1,0 +1,21 @@
+{
+  "name": "corporate-rag-servicenow",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "now-sdk build && now-sdk pack",
+    "test": "node --test test/*.test.cjs"
+  },
+  "devDependencies": {
+    "@servicenow/sdk": "4.15.0"
+  },
+  "overrides": {
+    "fast-xml-parser": "5.12.1",
+    "joi": "17.13.9",
+    "minimatch@>=7": "11.0.21",
+    "glob@>=9": "15.0.9",
+    "semver": "7.8.6",
+    "undici@7": "7.30.5",
+    "zod": "4.6.7"
+  }
+}
