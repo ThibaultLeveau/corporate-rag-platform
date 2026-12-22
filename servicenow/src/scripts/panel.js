@@ -9,7 +9,7 @@
     var child=document.createElement(tag);child.textContent=value;parent.appendChild(child);return child;
   }
   async function send(data){
-    data.incident=incident;
+    data.incident=incident;data.form=new URLSearchParams(location.search).get('form')||'incident';
     var response=await fetch('/api/x_crag_bridge/bridge/panel',{method:'POST',credentials:'same-origin',cache:'no-store',
       headers:{'Content-Type':'application/json','X-UserToken':window.g_ck},
       signal:AbortSignal.timeout(23000),body:JSON.stringify(data)});
@@ -34,6 +34,7 @@
       var account=node(results,'a',text('Ouvrir Corporate RAG','Open Corporate RAG'));
       account.href=origin+'/';account.target='_blank';account.rel='noopener noreferrer';return;
     }
+    if(data.mode) node(results,'small',text('Mode exécuté · ','Executed mode · ')+(data.mode==='deep_think'?'Deep Think':'Fast'));
     if(data.answer) node(results,'p',data.answer);
     (data.results||[]).forEach(function(hit){
       if(hit.open_url!==origin+'/#citation='+hit.citation_id || !/^[0-9a-f-]{36}$/.test(hit.citation_id)) return;
@@ -52,15 +53,18 @@
       });
     }
   }
-  async function run(data){
+  async function run(data,resume){
     var id=++epoch, until=Date.now()+60000;
     busy(true);
     status.textContent=text('Recherche en cours…','Searching…');
     if(data.action!=='feedback') results.replaceChildren();
     try {
       while(Date.now()<until && epoch===id) {
-        var request=await send(data);
-        if(epoch!==id) return;
+        var request=resume ? {id:resume} : await send(data);resume=null;
+        if(epoch!==id) {
+          if(request.id) send({action:'cancel',id:request.id}).catch(function(){});
+          return;
+        }
         if(!request.id) throw new Error('expired');
         pending=request.id;
         var reply;
@@ -87,11 +91,15 @@
   el('answer').textContent=text('Répondre avec les sources','Answer with sources');
   el('cancel').textContent=text('Annuler','Cancel');
   el('form').onsubmit=function(event){event.preventDefault();run({action:'retrieve',question:field.value});};
-  el('answer').onclick=function(){if(field.reportValidity()) run({action:'answer',question:field.value});};
+  el('answer').onclick=function(){if(field.reportValidity()) run({action:'answer',question:field.value,mode:el('mode').value});};
   el('cancel').onclick=cancel;
   window.addEventListener('pagehide',cancel);
   send({action:'init'}).then(function(config){
+    el('mode-label').textContent=text('Mode de réponse','Answer mode');
+    el('modes').hidden=!(config.answers && config.advanced);
     origin=config.origin;field.value=config.summary;field.focus();busy(false);el('answer').hidden=!config.answers;
     status.textContent='ServiceNow · '+config.version;
+    var request=new URLSearchParams(location.search).get('request');
+    if(request && /^[a-f0-9]{32}$/.test(request)) run({action:'retrieve'},request);
   }).catch(function(){status.textContent=text('Vérifiez les droits et la configuration.','Check access and configuration.');});
 })();

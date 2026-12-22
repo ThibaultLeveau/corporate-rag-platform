@@ -3189,6 +3189,25 @@ export interface components {
        */
       password: string;
     };
+    /** Channels */
+    Channels: {
+      /** Advanced Answers */
+      advanced_answers: boolean;
+      /** Answers */
+      answers: boolean;
+      /** Classic */
+      classic: boolean;
+      /** Portal */
+      portal: boolean;
+      /** Virtual Agent */
+      virtual_agent: boolean;
+      /** Workflow */
+      workflow: boolean;
+      /** Workspace */
+      workspace: boolean;
+      /** Zing */
+      zing: boolean;
+    };
     /** CheckInput */
     CheckInput: {
       /** Branch Id */
@@ -3376,6 +3395,7 @@ export interface components {
         | "stop_search"
         | "disable"
         | "purge"
+        | "purge_missing"
         | "revoke"
         | "cancel";
       /** Confirm */
@@ -3448,7 +3468,7 @@ export interface components {
       origins: string[];
       /**
        * Version
-       * @default 1.0.0
+       * @default 1.1.0
        */
       version: string;
     };
@@ -6347,11 +6367,24 @@ export interface components {
       bases?: components["schemas"]["SelectionOption"][];
       /** Categories */
       categories?: components["schemas"]["SelectionOption"][];
+      channels?: components["schemas"]["Channels"] | null;
+      /** Confirmation */
+      confirmation?: string | null;
       connection?: components["schemas"]["ServiceNowConnection"] | null;
       /** Error */
       error?: string | null;
       /** Estimate */
       estimate?: number | null;
+      /**
+       * Events
+       * @default false
+       */
+      events: boolean;
+      /**
+       * Missing
+       * @default 0
+       */
+      missing: number;
     };
     /** ReportItem */
     ReportItem: {
@@ -6972,6 +7005,19 @@ export interface components {
       label: string;
       /** Parent */
       parent?: string | null;
+      /**
+       * Publication
+       * @default knowledge
+       * @enum {string}
+       */
+      publication:
+        | "knowledge"
+        | "incident"
+        | "problem"
+        | "sc_cat_item"
+        | "change_request"
+        | "sys_template"
+        | "sn_customerservice_case";
     };
     /** ServiceNowConnection */
     ServiceNowConnection: {
@@ -7022,12 +7068,27 @@ export interface components {
     };
     /** ServiceNowPolicy */
     ServiceNowPolicy: {
+      /**
+       * Advanced Answers
+       * @default false
+       */
+      advanced_answers: boolean;
       /** Base */
       base?: string | null;
       /** Categories */
       categories?: string[];
+      /**
+       * Descendants
+       * @default false
+       */
+      descendants: boolean;
       /** Destination */
       destination?: string | null;
+      /**
+       * Events
+       * @default false
+       */
+      events: boolean;
       /**
        * Files
        * @default false
@@ -7045,6 +7106,11 @@ export interface components {
        * @default false
        */
       imported: boolean;
+      /**
+       * Incremental
+       * @default false
+       */
+      incremental: boolean;
       /**
        * Internal
        * @default false
@@ -7074,6 +7140,19 @@ export interface components {
        * @default support-it
        */
       profile: string;
+      /**
+       * Publication
+       * @default knowledge
+       * @enum {string}
+       */
+      publication:
+        | "knowledge"
+        | "incident"
+        | "problem"
+        | "sc_cat_item"
+        | "change_request"
+        | "sys_template"
+        | "sn_customerservice_case";
       /**
        * Transport
        * @default private
@@ -7111,6 +7190,8 @@ export interface components {
       language: string;
       /** Number */
       number: string;
+      /** Related Url */
+      related_url?: string | null;
       /** Revision */
       revision: string;
       /**

@@ -16,6 +16,7 @@ from service.servicenow.links import CALLBACK
 from service.servicenow.models import (
     Accounts,
     Activity,
+    Channels,
     Command,
     Connector,
     MemberConnection,
@@ -145,7 +146,17 @@ def save(
         previous = ServiceNowPolicy.model_validate(row["policy"])
         reset = any(
             getattr(previous, k) != getattr(data.policy, k)
-            for k in ("destination", "base", "categories", "languages", "files")
+            for k in (
+                "destination",
+                "base",
+                "categories",
+                "languages",
+                "files",
+                "publication",
+                "descendants",
+                "events",
+                "incremental",
+            )
         )
     else:
         if (
@@ -198,6 +209,7 @@ def save(
                     "internal",
                     "imported",
                     "generation",
+                    "advanced_answers",
                     "transport",
                 )
             )
@@ -221,7 +233,7 @@ def save(
           read_checked=CASE WHEN NOT :stop_index THEN read_checked END,
           return_checked=CASE WHEN NOT :stop_search THEN return_checked END,
           importing=importing AND NOT :stop_index,searching=searching AND NOT :stop_search,
-          cursor_id='',cycle=gen_random_uuid(),sync_lease=NULL,poll_lease=NULL,
+          cursor_id='',checkpoint=NULL,cycle=gen_random_uuid(),sync_lease=NULL,poll_lease=NULL,
           next_sync=now(),next_poll=now(),sync_error=NULL,poll_error=NULL
           WHERE org_id=:org_id AND id=:id"""),
             {**values, "stop_index": stop_index, "stop_search": stop_search},
@@ -251,13 +263,33 @@ def probe(row: Row, reading: bool) -> Report:
             raise Problem("sn_credentials", 409)
         if result.get("transport") != client.policy.transport:
             raise Problem("sn_network", 502)
-        return Report()
+        channels = Channels.model_validate(result.get("channels"))
+        if (
+            result.get("profile") != client.policy.profile
+            or (client.policy.generation and not channels.answers)
+            or (client.policy.advanced_answers and not channels.advanced_answers)
+        ):
+            raise Problem("sn_profile", 409)
+        return Report(channels=channels)
     choices = TypeAdapter(list[SelectionOption])
     report = Report(
         bases=choices.validate_python(result.get("bases")),
         categories=choices.validate_python(result.get("categories")),
+        events=result.get("events") is True,
     )
     if client.policy.base:
+        if (
+            not any(
+                b.id == client.policy.base
+                and b.publication == client.policy.publication
+                for b in report.bases
+            )
+            or client.policy.events
+            and not report.events
+        ):
+            raise Problem("sn_selection", 409)
+        # A discovery call is independent of any previous in-flight window.
+        client.row = {**client.row, "checkpoint": None}
         page = knowledge.inventory(client)
         if not page.items:
             raise Problem("sn_empty", 409)
@@ -301,6 +333,42 @@ def command(
                 "SELECT count(*) FROM documents WHERE org_id=:org_id AND sn_connection=:id"
             ),
             row,
+        )
+        report.missing = (
+            db.scalar(
+                text("""SELECT count(*) FROM documents WHERE org_id=:org_id
+            AND sn_connection=:id AND sn_generation=0"""),
+                row,
+            )
+            or 0
+        )
+        if report.missing:
+            report.confirmation = row["cycle"]
+    elif action == "purge_missing":
+        # The organization lock serializes us with page commits. A completed
+        # rescan or a changed rule invalidates the simulated set.
+        if (
+            not data.confirm
+            or data.confirm != row["cycle"]
+            or row["cursor_id"]
+            or row["sync_lease"]
+        ):
+            raise Problem("sn_confirm", 409)
+        report.missing = (
+            db.scalar(
+                text("""WITH withdrawn AS (DELETE FROM documents WHERE org_id=:org_id
+            AND sn_connection=:id AND sn_generation=0 RETURNING 1) SELECT count(*) FROM withdrawn"""),
+                row,
+            )
+            or 0
+        )
+        if not report.missing:
+            raise Problem("sn_confirm", 409)
+        changes.update(
+            cycle=uuid4(),
+            sync_error=None
+            if row["sync_error"] == "sn_incomplete"
+            else row["sync_error"],
         )
     elif action == "purge":
         if data.confirm != connection:
@@ -352,10 +420,12 @@ def command(
         if not row["importing"]:
             raise Problem("sn_test", 409)
         changes.update(next_sync=now, suspended=False, failures=0)
+        if not row["cursor_id"]:
+            changes.update(checkpoint=None)
     elif action in ("pause", "cancel"):
         changes.update(suspended=True, sync_lease=None)
         if action == "cancel":
-            changes.update(cycle=uuid4(), cursor_id="")
+            changes.update(cycle=uuid4(), cursor_id="", checkpoint=None)
     elif action == "stop_search":
         changes.update(searching=False, poll_lease=None)
     elif action in ("disable", "revoke"):
@@ -384,6 +454,6 @@ def command(
             ),
             {**row, **changes},
         )
-    log(db, row, action, report.error or "ok", start=start)
+    log(db, row, action, report.error or "ok", amount=report.missing, start=start)
     report.connection = view(db, get(db, org, connection))
     return report

@@ -332,6 +332,18 @@ export function Source({
                   >
                     {t.snOpen}
                   </a>
+                  {source.servicenow.related_url && (
+                    <>
+                      <br />
+                      <a
+                        href={source.servicenow.related_url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {t.snRelated}
+                      </a>
+                    </>
+                  )}
                 </p>
               )}
               <small>

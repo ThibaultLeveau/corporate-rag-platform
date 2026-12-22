@@ -137,6 +137,18 @@ def check_pending_grade_upgrade(config: Config, org: UUID, user: UUID) -> None:
                       VALUES(:org, :set, :user, 'Test', 'https://demo.service-now.com', 'test', '{}')"""),
             params,
         )
+    command.upgrade(config, "0096")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE sn_connections SET importing=true WHERE id=:set"), params
+        )
+    with pytest.raises(DBAPIError, match="Disable connections"):
+        command.downgrade(config, "0095")
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE sn_connections SET importing=false WHERE id=:set"), params
+        )
+    command.downgrade(config, "0095")
     with pytest.raises(DBAPIError, match="purge ServiceNow"):
         command.downgrade(config, "0094")
     with engine.begin() as conn:
@@ -147,7 +159,7 @@ def check_pending_grade_upgrade(config: Config, org: UUID, user: UUID) -> None:
             == 1
         )
     command.downgrade(config, "0094")
-    command.upgrade(config, "0095")
+    command.upgrade(config, "0096")
 
 
 def check_symbol_upgrade(config: Config, org: UUID, user: UUID) -> None:

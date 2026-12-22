@@ -358,6 +358,24 @@ def test_kb_versions_files_and_history(operator: TestClient, sn: Simulator) -> N
     assert worker.process("sync")
     assert not pilot.search(pilot.reader)
     assert pilot.row()["sync_error"] == "sn_incomplete"
+    impact = pilot.action("simulate")
+    assert impact["missing"] == 2
+    pilot.action("sync")
+    assert worker.process("sync")
+    stale = pilot.owner.post(
+        pilot.path + "/actions",
+        json={
+            "action": "purge_missing",
+            "revision": pilot.item["revision"],
+            "confirm": impact["confirmation"],
+        },
+    )
+    assert stale.status_code == 409
+    impact = pilot.action("simulate")
+    pilot.action("purge_missing", confirm=impact["confirmation"])
+    assert pilot.item["documents"] == 0
+    while ingestion.purge():
+        pass
     pilot.action("disable")
     pilot.action("purge", confirm=str(pilot.id))
     assert pilot.search(pilot.owner)[0]["document_id"] == pilot.internal
@@ -556,3 +574,279 @@ def test_two_instances_and_slow_worker(operator: TestClient, sn: Simulator) -> N
     assert [item["id"] for item in connections] == [second["id"]]
     assert not pilot.search(pilot.reader)
     assert pilot.search(pilot.owner)[0]["document_id"] == pilot.internal
+
+
+def test_private_research_with_explicit_grant(
+    operator: TestClient, sn: Simulator
+) -> None:
+    from service import research_plan, research_web
+    from tests.test_knowledge import QUESTION as support_question
+
+    pilot = Pilot(operator)
+    configured(pilot.owner, pilot.org, "fixture")
+    publish(
+        pilot.owner,
+        pilot.org,
+        "Policy",
+        b"Support P1 : 15 minutes.",
+        folder_id=pilot.data["policy"]["folders"][0],
+    )
+    drain()
+
+    def ask(mode: str) -> Row:
+        return pilot.send(
+            sn, sn.request(AGENT, "answer", mode=mode, question=support_question)
+        )
+
+    assert ask("deep_think")["code"] == "sn_profile"
+    assert ask("auto")["code"] == "sn_profile"
+    draft = {
+        **pilot.data,
+        "revision": pilot.item["revision"],
+        "credentials": {},
+        "policy": {**pilot.data["policy"], "advanced_answers": True},
+    }
+    pilot.item = pilot.owner.put(pilot.path, json=draft).raise_for_status().json()
+    assert not pilot.item["searching"] and pilot.item["importing"]
+    pilot.action("test_search")
+    pilot.action("enable_search")
+    with patch.object(research_plan, "route", return_value="fast") as router:
+        fast = ask("auto")
+        assert fast["status"] == "ready", fast
+        response = pilot.send(
+            sn, sn.request(AGENT, "display", reference=fast["reference"])
+        )
+        assert response["mode"] == "fast"
+        router.assert_called_once()
+    with patch.object(research_web, "fetch", side_effect=AssertionError):
+        deep = ask("deep_think")
+        assert deep["status"] == "ready", deep
+        display = pilot.send(
+            sn, sn.request(AGENT, "display", reference=deep["reference"])
+        )
+        assert (
+            display["mode"] == "deep_think"
+            and display["results"]
+            and "15 minutes" in display["answer"]
+        )
+    assert pilot.owner.get(pilot.org + "/conversations").json() == []
+    sn.cancelled = True
+    with patch.object(generation, "complete", side_effect=AssertionError):
+        assert ask("auto")["code"] == "sn_cancelled"
+        assert ask("deep_think")["code"] == "sn_cancelled"
+    pilot.action("purge", confirm=str(pilot.id))
+
+
+def configure_index(pilot: Pilot, **change: object) -> None:
+    draft = {
+        **pilot.data,
+        "revision": pilot.item["revision"],
+        "credentials": {},
+        "policy": {**pilot.data["policy"], **change},
+    }
+    pilot.item = pilot.owner.put(pilot.path, json=draft).raise_for_status().json()
+    assert not pilot.item["importing"]
+    pilot.action("test_index")
+    pilot.action("enable_index")
+    pilot.sync()
+
+
+def test_incremental_inventory_signals_and_clock(
+    operator: TestClient, sn: Simulator
+) -> None:
+    pilot = Pilot(operator)
+    configure_index(pilot, incremental=True, events=True)
+    count = len(sn.windows)
+    previous = pilot.row()["checkpoint"]
+    assert previous["watermark"] and not previous["upper"]
+
+    def process(due: bool = False) -> None:
+        with engine.begin() as conn:
+            if due:
+                conn.execute(
+                    text("""UPDATE sn_connections SET checkpoint=checkpoint-'due'
+                        WHERE id=:id"""),
+                    {"id": pilot.id},
+                )
+            conn.execute(
+                text("UPDATE sn_connections SET next_sync=now() WHERE id=:id"),
+                {"id": pilot.id},
+            )
+        assert worker.process("sync")
+
+    process()
+    assert len(sn.windows) == count
+    process(True)
+    assert len(sn.windows) == count + 1
+    assert sn.windows[-1]["after"] and sn.windows[-1]["through"]
+    assert datetime.fromisoformat(sn.windows[-1]["after"]).replace(
+        tzinfo=UTC
+    ) == datetime.fromisoformat(previous["watermark"]) - timedelta(minutes=2)
+    assert pilot.search(pilot.reader)
+    # A file or block change can leave its parent timestamp untouched.
+    sn.minutes = 5
+    assert not pilot.search(pilot.reader)
+    sn.signal = {
+        "id": uuid4().hex,
+        "changed": datetime.now(UTC).replace(microsecond=0).isoformat(),
+    }
+    process()
+    drain()
+    assert not sn.windows[-1]["after"] and len(sn.windows) == count + 2
+    updated = pilot.search(pilot.reader)
+    assert any("5 minutes" in hit["body"] for hit in updated)
+    assert all("15 minutes" not in hit["body"] for hit in updated)
+    process()
+    assert len(sn.windows) == count + 2
+    # Replayed or old hints cannot invalidate a watermark or purge a reader's proof.
+    sn.signal["changed"] = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    process()
+    assert pilot.row()["sync_error"] == "sn_protocol"
+    assert pilot.search(pilot.reader)
+    sn.signal = None
+    with engine.begin() as conn:
+        conn.execute(
+            text("""UPDATE sn_connections SET checkpoint=jsonb_set(checkpoint,'{watermark}',to_jsonb(now()+interval '1 hour'))
+            WHERE id=:id"""),
+            {"id": pilot.id},
+        )
+    process(True)
+    assert pilot.row()["sync_error"] == "sn_clock"
+    pilot.action("purge", confirm=str(pilot.id))
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "incident",
+        "problem",
+        "change_request",
+        "sc_cat_item",
+        "sys_template",
+        "sn_customerservice_case",
+    ],
+)
+def test_reviewed_publications_need_two_proofs(
+    operator: TestClient, sn: Simulator, kind: str
+) -> None:
+    pilot = Pilot(operator)
+    parent = uuid4().hex
+    sn.record.update(
+        publication=kind,
+        source=uuid4().hex,
+        category=uuid4().hex,
+        ancestors=[parent],
+        until=(datetime.now(UTC) + timedelta(days=2)).isoformat(),
+    )
+    assert not pilot.search(pilot.reader)
+    configure_index(pilot, publication=kind, descendants=True, categories=[parent])
+    assert (
+        pilot.search(pilot.reader)[0]["servicenow"]["related_url"]
+        == INSTANCE + "/" + kind + ".do?sys_id=" + sn.record["source"]
+    )
+    for field, value in (
+        ("source", None),
+        ("ancestors", []),
+        ("until", None),
+        ("publication", "knowledge"),
+    ):
+        old = sn.record[field]
+        sn.record[field] = value
+        assert not pilot.search(pilot.reader)
+        sn.record[field] = old
+    policy = {**pilot.data["policy"], "publication": kind}
+    for invalid in ({"publication": "task"}, {"files": True}):
+        body = {
+            **pilot.data,
+            "policy": {**policy, **invalid},
+            "revision": pilot.item["revision"],
+        }
+        assert pilot.owner.put(pilot.path, json=body).status_code == 422
+    pilot.action("purge", confirm=str(pilot.id))
+
+
+def test_empty_middle_page_and_timestamp_bounds(
+    operator: TestClient, sn: Simulator
+) -> None:
+    pilot = Pilot(operator)
+    client = transport.Client(pilot.row(), "index")
+    cursor = "1" * 32
+    with patch.object(
+        client, "call", return_value={"items": [], "cursor": cursor, "complete": False}
+    ):
+        assert knowledge.inventory(client).cursor == cursor
+        with pytest.raises(Problem):
+            knowledge.inventory(client, cursor)
+    client.row["checkpoint"] = {"upper": "2025-01-01T00:00:00Z"}
+    with pytest.raises(Problem):
+        knowledge.inventory(client)
+    pilot.action("purge", confirm=str(pilot.id))
+
+
+def test_reader_revoked_during_provider_call(
+    operator: TestClient, sn: Simulator
+) -> None:
+    from tests.test_access import profile
+
+    pilot = Pilot(operator)
+    configured(pilot.owner, pilot.org, "fixture")
+    member = profile(pilot.reader)["id"]
+
+    def revoke(db: Session, org: UUID, instruction: str, prompt: str) -> str:
+        assert org == pilot.tenant
+        assert "Support N2" not in prompt and "15 minutes" in prompt
+        evidence = json.loads(prompt)["passages"]
+        proof = next(
+            i for i, record in enumerate(evidence, 1) if "15 minutes" in record["text"]
+        )
+        result = pilot.owner.put(
+            pilot.org + "/members/" + member,
+            json={"role": "member", "teams": [], "grants": {}, "active": False},
+        )
+        assert result.is_success
+        return json.dumps(
+            {"claims": [{"text": "15 minutes", "source": proof, "quote": "15 minutes"}]}
+        )
+
+    with patch.object(generation, "complete", side_effect=revoke) as slow:
+        output = pilot.send(sn, sn.request(EMPLOYEE, "answer", question=QUESTION))
+        assert output["status"] == "error" and "reference" not in output
+        assert "15 minutes" not in json.dumps(output)
+        slow.assert_called_once()
+    assert pilot.reader.get(pilot.org + "/documents").status_code in (403, 404)
+    pilot.action("purge", confirm=str(pilot.id))
+
+
+def test_languages_expiration_and_bad_attachments(
+    operator: TestClient, sn: Simulator
+) -> None:
+    pilot = Pilot(operator, files=True)
+    old = pilot.search(pilot.reader)[0]["id"]
+    sn.record["language"] = "en"
+    assert not pilot.search(pilot.reader)
+    # A translated record with a rendering in another language is inadmissible.
+    with pytest.raises(Problem):
+        knowledge.article(
+            transport.Client(pilot.row(), "index"),
+            knowledge.Record.model_validate(sn.record),
+        )
+    sn.translated = True
+    assert not pilot.search(pilot.reader)
+    pilot.action("sync")
+    assert worker.process("sync")
+    drain()
+    visible = pilot.search(pilot.reader)
+    assert visible and all(p["servicenow"]["language"] == "en" for p in visible)
+    assert pilot.reader.get(pilot.org + "/citations/" + old).status_code == 404
+    sn.record["until"] = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    assert not pilot.search(pilot.reader)
+    sn.record["until"] = None
+    sn.file = b"invalid PDF"
+    pilot.action("sync")
+    assert worker.process("sync")
+    assert pilot.row()["sync_error"] in ("sn_incomplete", "sn_partial")
+    assert all(
+        not (p.get("servicenow") or {}).get("filename")
+        for p in pilot.search(pilot.owner)
+    )
+    pilot.action("purge", confirm=str(pilot.id))

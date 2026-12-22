@@ -1,13 +1,23 @@
 """Private retrieval and one-use display. Neither step accepts a browser identity."""
 
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
+from time import monotonic
+from uuid import UUID, uuid4
 
 from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import assistant, directory, generation, identity, library, retrieval
+from service import (
+    assistant,
+    directory,
+    generation,
+    identity,
+    library,
+    research,
+    research_plan,
+    retrieval,
+)
 from service import schemas as s
 from service.api import origin
 from service.db import engine
@@ -42,6 +52,7 @@ def authorize(
         ticket.profile != policy.profile
         or not policy.folders
         or (ticket.action == "answer" and not policy.generation)
+        or (ticket.mode != "fast" and not policy.advanced_answers)
     ):
         raise Problem("sn_profile", 403)
     user = current["user_id"]
@@ -55,7 +66,115 @@ def authorize(
     )
 
 
+def live(ticket: Ticket, client: Client) -> None:
+    status = client.call(
+        "progress",
+        id=ticket.id,
+        subject=ticket.subject,
+        binding=ticket.binding,
+        lease=ticket.lease,
+    )
+    if status.get("active") is not True:
+        raise Problem("sn_cancelled", 409)
+
+
+def investigate(
+    row: Row,
+    ticket: Ticket,
+    rights: Visibility,
+    settings: s.Settings,
+    expiry: float,
+    client: Client,
+) -> Row:
+    assert ticket.question and settings.model and settings.provider
+    limits = research_plan.Limits.configured()
+    limits.web = False
+    limits.concurrency = 1
+    expiry = min(expiry, monotonic() + limits.seconds)
+    journal = s.ResearchJournal(id=UUID(ticket.id))
+    state = research_plan.Checkpoint(
+        journal=journal,
+        limits=limits,
+        lang=ticket.locale,
+        history=[],
+        used=set(),
+        provider=settings.provider,
+        model=settings.model,
+    )
+    job = research_plan.Job(
+        org=rights.org,
+        user=rights.user,
+        id=journal.id,
+        lease=uuid4(),
+        session_hash="",
+        query=s.Ask(question=ticket.question, mode="deep_think"),
+        checkpoint=state,
+    )
+
+    def guard(db: Session, current: research_plan.Job) -> tuple[Visibility, float]:
+        live(ticket, client)
+        if authorize(db, row, ticket, verify=True) != rights:
+            raise Problem()
+        retrieval.verify(db, rights, current.query, current.checkpoint.used)
+        configured = generation.settings(db, rights.org)
+        if not configured.configured or (configured.provider, configured.model) != (
+            settings.provider,
+            settings.model,
+        ):
+            raise Problem("provider_changed", 409)
+        return rights, expiry - monotonic()
+
+    run = research.PrivateRun(authorize=guard)
+    research.Investigator(job, private=run).execute()
+    if not run.answer:
+        raise Problem("provider_failed", 502)
+    return {
+        "mode": "deep_think",
+        "ids": [str(i) for i in dict.fromkeys(run.citations)],
+        "answer": run.answer,
+        "used": [(str(k), v) for k, v in job.checkpoint.used],
+        "partial": job.checkpoint.journal.phase == "partial",
+    }
+
+
 def lookup(db: Session, row: Row, ticket: Ticket, rights: Visibility) -> Row:
+    if ticket.action != "answer":
+        return fast(db, row, ticket, rights)
+    assert ticket.question
+    settings = generation.settings(db, rights.org)
+    if not settings.configured or not settings.provider or not settings.model:
+        raise Problem("generation_missing", 409)
+    # The request, claim and generation budgets all bound the same call.
+    seconds = min(
+        15 if row["policy"].get("transport") == "direct" else 42,
+        (ticket.deadline - datetime.now(UTC)).total_seconds() - 4,
+    )
+    if seconds <= 0:
+        raise Problem("sn_deadline", 409)
+    expiry = monotonic() + seconds
+    client = Client(row, "queue", budget=seconds + 3)
+    token = generation.deadline.set(expiry)
+    try:
+        live(ticket, client)
+        mode = (
+            research_plan.route(db, rights.org, ticket.question)
+            if ticket.mode == "auto"
+            else ticket.mode
+        )
+        if mode == "deep_think":
+            return investigate(row, ticket, rights, settings, expiry, client)
+        return fast(db, row, ticket, rights, client)
+    finally:
+        generation.deadline.reset(token)
+
+
+def fast(
+    db: Session,
+    row: Row,
+    ticket: Ticket,
+    rights: Visibility,
+    client: Client | None = None,
+) -> Row:
     assert ticket.question
     query = s.Search(question=ticket.question)
     used: set[retrieval.Dependency] = set()
@@ -76,6 +195,8 @@ def lookup(db: Session, row: Row, ticket: Ticket, rights: Visibility) -> Row:
         used.update((p.document_id, p.version) for p in passages)
 
         def complete(instruction: str, prompt: str) -> str:
+            assert client
+            live(ticket, client)
             guard()
             return generation.complete(db, rights.org, instruction, prompt)
 
@@ -91,6 +212,7 @@ def lookup(db: Session, row: Row, ticket: Ticket, rights: Visibility) -> Row:
     used.update((p.document_id, p.version) for p in hits)
     guard()
     return {
+        "mode": "fast" if ticket.action == "answer" else None,
         "ids": [str(p.id) for p in hits],
         "answer": answer,
         "used": [(str(k), v) for k, v in used],
@@ -179,6 +301,7 @@ def execute(row: Row, ticket: Ticket) -> Row:
                 else "empty",
                 "results": [result(p, i) for i, p in enumerate(hits, 1)],
                 "answer": data["answer"],
+                "mode": data.get("mode"),
             }
         identity.limit("sn-search:" + str(rights.user), 20)
         # Reserve the request before inference. A retry may recover an existing

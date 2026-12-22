@@ -34,6 +34,7 @@ import {
 import { useText, message } from "./i18n";
 import { folderTrail, useFolders } from "./folders";
 import { useRefresh } from "./knowledge";
+import { categoryOptions } from "./servicenow-categories";
 import "./servicenow.css";
 
 type Item = Model["ServiceNowConnection"];
@@ -50,10 +51,15 @@ const blank: Policy = {
   mode: "both",
   interval: 15,
   files: false,
+  publication: "knowledge",
+  descendants: false,
+  incremental: false,
+  events: false,
   profile: "support-it",
   internal: false,
   imported: false,
   generation: false,
+  advanced_answers: false,
   transport: "private",
   languages: ["fr", "en"],
 };
@@ -406,8 +412,25 @@ function Wizard({
     stop_search: t.snStopSearch,
     disable: t.snDisable,
     purge: t.snPurge,
+    purge_missing: t.snWithdraw,
     revoke: t.snRevoke,
     cancel: t.cancel,
+  };
+  const operations: Record<string, string> = {
+    ...actions,
+    inventory: t.snInventory,
+    delta: t.snDelta,
+    poll: t.snTransport,
+    feedback: t.snFeedback,
+    retrieve: t.snLookup,
+    answer: t.snAnswer,
+    display: t.snDisplay,
+  };
+  const outcomes: Record<string, string> = {
+    useful: t.snUseful,
+    unhelpful: t.snUnhelpful,
+    stale: t.snStale,
+    missing: t.snAbsent,
   };
   function edit(part: Partial<Policy>) {
     setPolicy({ ...policy, ...part });
@@ -430,7 +453,12 @@ function Wizard({
             body: {
               action,
               revision: item.revision,
-              confirm: action === "purge" ? item.id : null,
+              confirm:
+                action === "purge"
+                  ? item.id
+                  : action === "purge_missing"
+                    ? report?.confirmation
+                    : null,
             },
           },
         ),
@@ -446,7 +474,9 @@ function Wizard({
     });
   }
   function command(action: Action, primary = false) {
-    const danger = ["purge", "disable", "revoke"].includes(action);
+    const danger = ["purge", "purge_missing", "disable", "revoke"].includes(
+      action,
+    );
     return (
       <button
         type="button"
@@ -509,7 +539,15 @@ function Wizard({
       ? values.filter((k) => k !== value)
       : [...(values ?? []), value];
   function option(
-    key: "files" | "internal" | "imported" | "generation",
+    key:
+      | "files"
+      | "descendants"
+      | "incremental"
+      | "events"
+      | "internal"
+      | "imported"
+      | "generation"
+      | "advanced_answers",
     label: string,
   ) {
     return (
@@ -517,7 +555,13 @@ function Wizard({
         <input
           type="checkbox"
           checked={policy[key]}
-          onChange={(e) => edit({ [key]: e.target.checked })}
+          onChange={(e) =>
+            edit(
+              key === "generation" && !e.target.checked
+                ? { generation: false, advanced_answers: false }
+                : { [key]: e.target.checked },
+            )
+          }
         />
         {label}
       </label>
@@ -707,7 +751,15 @@ function Wizard({
                     <select
                       value={policy.base ?? ""}
                       onChange={(e) =>
-                        edit({ base: e.target.value || null, categories: [] })
+                        edit({
+                          base: e.target.value || null,
+                          categories: [],
+                          files: false,
+                          descendants: false,
+                          publication:
+                            report?.bases?.find((b) => b.id === e.target.value)
+                              ?.publication ?? "knowledge",
+                        })
                       }
                     >
                       <option value="">{t.snEmpty}</option>
@@ -728,6 +780,7 @@ function Wizard({
                         {t.snCategory} ·{" "}
                         {policy.categories?.length || t.snAllCategories}
                       </summary>
+                      {option("descendants", t.snDescendants)}
                       <label>
                         {t.snFilter}
                         <input
@@ -737,7 +790,7 @@ function Wizard({
                         />
                       </label>
                       <div className="snList">
-                        {report.categories
+                        {categoryOptions(report.categories, policy.base)
                           .filter((c) =>
                             c.label
                               .toLowerCase()
@@ -798,7 +851,16 @@ function Wizard({
                       </label>
                     ))}
                   </div>
-                  {option("files", t.snFiles)}
+                  {policy.publication && policy.publication !== "knowledge" ? (
+                    <p>
+                      {t.snReviewed} · {policy.publication}
+                    </p>
+                  ) : (
+                    option("files", t.snFiles)
+                  )}
+                  {option("incremental", t.snIncremental)}
+                  {(report?.events || policy.events) &&
+                    option("events", t.snEvents)}
                   <label>
                     {t.snInterval}
                     <input
@@ -852,6 +914,8 @@ function Wizard({
                       />
                     </label>
                     {option("generation", t.snAnswers)}
+                    {policy.generation &&
+                      option("advanced_answers", t.snAdvancedAnswers)}
                   </details>
                 </fieldset>
               )}
@@ -898,6 +962,44 @@ function Wizard({
                     {policy.transport === "private" ? t.snPrivate : t.snDirect}
                   </p>
                   <p>{t.snNoProof}</p>
+                  {report?.channels && (
+                    <div>
+                      <p>{t.snModules}</p>
+                      <ul>
+                        {(
+                          [
+                            "classic",
+                            "workspace",
+                            "portal",
+                            "workflow",
+                            "virtual_agent",
+                            "zing",
+                            "answers",
+                            "advanced_answers",
+                          ] as const
+                        ).map((key) => (
+                          <li key={key}>
+                            {
+                              {
+                                classic: t.snClassic,
+                                workspace: "Configurable Workspace",
+                                portal: "Service Portal",
+                                workflow: "Workflow Studio",
+                                virtual_agent: "Virtual Agent",
+                                zing: "Zing",
+                                answers: "Fast",
+                                advanced_answers: "Auto / Deep Think",
+                              }[key]
+                            }{" "}
+                            ·{" "}
+                            {report.channels?.[key]
+                              ? t.snConfirmed
+                              : t.snUnavailable}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   <div className="snButtons">
                     {command("test_search")}
                     {shown.searching
@@ -917,16 +1019,30 @@ function Wizard({
                   {t.snEstimate} · {number(report.estimate)}
                 </p>
               )}
+              {report?.confirmation && (
+                <div>
+                  <p>
+                    {t.snHidden} · {number(report.missing ?? 0)}
+                  </p>
+                  {command("purge_missing")}
+                </div>
+              )}
               <details>
                 <summary>{t.snHistory}</summary>
                 {shown.activity.map((a) => (
                   <p key={a.id}>
-                    {date(a.created)} ·{" "}
-                    {Object.entries(actions).find(
-                      ([id]) => id === a.action,
-                    )?.[1] ?? a.action}{" "}
-                    · {a.outcome === "ok" ? "OK" : message(t, a.outcome)} ·{" "}
-                    {number(a.milliseconds)} ms
+                    {date(a.created)} · {operations[a.action] ?? t.snTransport}
+                    {["inventory", "delta"].includes(a.action) && (
+                      <>
+                        {" "}
+                        · {t.snChanged} · {number(a.amount)}
+                      </>
+                    )}{" "}
+                    ·{" "}
+                    {a.outcome === "ok"
+                      ? "OK"
+                      : (outcomes[a.outcome] ?? message(t, a.outcome))}{" "}
+                    · {number(a.milliseconds)} ms
                   </p>
                 ))}
               </details>
@@ -966,9 +1082,18 @@ function Wizard({
           title={actions[confirm]}
           description={
             <>
-              {confirm === "purge" ? t.snDelete : t.snDisconnect}
+              {confirm === "purge"
+                ? t.snDelete
+                : confirm === "purge_missing"
+                  ? t.snWithdrawNote
+                  : t.snDisconnect}
               <br />
-              {t.snImpact} · {number(shown.documents)}
+              {t.snImpact} ·{" "}
+              {number(
+                confirm === "purge_missing"
+                  ? (report?.missing ?? 0)
+                  : shown.documents,
+              )}
             </>
           }
           close={() => ask(undefined)}

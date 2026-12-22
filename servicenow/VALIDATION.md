@@ -19,19 +19,19 @@ make measure-servicenow
 | 01 | Catalogue, choix des trois usages, brouillon et refus de gestion. | Playwright in FR/EN and owner API tests. |
 | 02 | VPN 809, PDF et article. Preuves différentes pour deux lecteurs. | Simulated return, Documents and Assistant. Native display pending. |
 | 03 | Génération interdite pendant la recherche. | The test fails on any generation call. |
-| 04 | Deux organisations, deux instances et fichier interdit à un lecteur. | Check native sibling teams and block criteria on the target. |
+| 04 | Deux organisations, deux instances et fichier interdit à un lecteur. | Six reviewed publication types and category ancestry. Check native sibling teams and block criteria on the target. |
 | 05 | Six sources hors profil, deux modes de classement, numéro KB. | Ranking and direct access covered by Python tests. |
-| 06 | Révocation entre récupération et affichage, contenu modifié et historique masqué. | Live permission checks. Native user criteria changes pending. |
+| 06 | Révocation entre récupération et affichage puis pendant la génération, contenu modifié et historique masqué. | Live permission checks. Native user criteria changes pending. |
 | 07 | Profil falsifié, état OAuth réutilisé, sujet absent et clone refusés. | Server credentials cannot set the reader identity. |
-| 08 | Remplacement de 15 par 5 minutes, brouillon refusé et retrait. | Check native release families and date boundaries before enabling. |
-| 09 | PDF réservé et disparition indépendante du parent. | Validate real scanned and inline files on the target. |
-| 10 | Inventaire sur 1 250 pages à horodatage égal et seconde lecture inchangée. | Full comparison with a stable cursor. Verify changes during a native scan. |
+| 08 | Remplacement de 15 par 5 minutes, traduction EN, refus de langue divergente, expiration, brouillon refusé et retrait. | Check native release families and date boundaries before enabling. |
+| 09 | Deux scans successifs, OCR réel de la page 2, refus au second lecteur, masquage puis purge ciblée après simulation. | Real worker OCR in the isolated benchmark. Native file APIs still need validation. |
+| 10 | Inventaire sur 1 250 pages à horodatage égal et seconde lecture inchangée. | UTC overlap, empty intermediate page, repeated and expired hints, clock drift and bounded scans. Native changes still need verification. |
 | 11 | Échec de persistance, reprise et erreurs 401, 403, 404, 429 et 503. | Empty inventory hides copies. No bulk deletion on remote failure. |
 | 12 | File privée, notification directe, annulation, double remise et expiration. | Local protocol and JavaScript tests. No native round trip yet. |
 | 13 | HTML actif exclu, illustration distante ignorée, résumé expurgé. | Check native field and attachment ACLs on the target. |
-| 14 | Fast, abstention, profil interdit, retour à usage unique et séparation des sessions. | Auto and Deep Think are unavailable in this pilot panel. |
+| 14 | Fast, Auto, Deep Think, annulation, abstention, profil interdit, retour à usage unique et séparation des sessions. | A cancelled request cannot start a second call. No shared history or web search. |
 | 15 | Purge concurrente avec lecture, conservation de la deuxième connexion, contrôle des fichiers. | PostgreSQL, disk and delayed-worker tests. |
-| 16 | Schéma vide et mise à niveau 0094 → 0095, retour arrière protégé, rotation et version refusée. | Test actual scoped application upgrade on the target. |
+| 16 | Schéma vide et mise à niveau 0094 → 0095 → 0096, retour arrière protégé, rotation et version refusée. | Test actual scoped application upgrade on the target. |
 
 ## Mesures locales / Local measurements
 
@@ -54,3 +54,19 @@ The worker read 10,000 FR/EN articles and 1,000 PDFs in 1,250 pages. The test ad
 Le corpus de référence du dépôt compte six recherches par mode, quatre citations, neuf refus et quatre abstentions. Ces observations locales ne prédisent ni la latence ni les quotas d’une instance cliente.
 
 The repository reference set has six searches per mode, four citations, nine denials and four abstentions. These local observations cannot predict a customer instance’s latency or quotas.
+
+
+### Protocole 1.1.0 / Protocol 1.1.0
+
+Deuxième passage sur le même volume avec des parcours navigateur en parallèle. Le coût inclut les contrôles du simulateur et les écritures jusqu’à la file durable. Les deux pièces scannées sont contrôlées séparément dans le moteur OCR de l’image, sans réseau. Les chiffres portent sur le Mac et ne définissent pas un engagement de performance.
+
+Second run at the same volume with browser tests running concurrently. This includes simulator checks and writes through the durable queue. Two scanned files are checked separately using the image’s OCR engine with networking disabled. Mac measurements are not performance guarantees.
+
+| Mesure / Measurement | Résultat / Result |
+| --- | --- |
+| 10 000 articles, 1 000 PDF, 1 250 pages | 86.66 s · 115.40 articles/s · 13 500 HTTP |
+| Autre organisation avant / Other tenant before, p50 · p95 | 6.23 · 9.18 ms |
+| Autre organisation pendant / Other tenant during, p50 · p95 | 7.30 · 11.75 ms |
+| Recherche vérifiée / Verified retrieval, p50 · p95 | 10.98 · 13.18 ms · 6 HTTP |
+| Masquage / Hidden | 17.54 ms |
+| Visibilité après lancement manuel / Visible after manual sync | 801.95 ms |

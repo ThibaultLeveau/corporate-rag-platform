@@ -2006,6 +2006,55 @@
         "title": "ChangePassword",
         "type": "object"
       },
+      "Channels": {
+        "additionalProperties": false,
+        "properties": {
+          "advanced_answers": {
+            "title": "Advanced Answers",
+            "type": "boolean"
+          },
+          "answers": {
+            "title": "Answers",
+            "type": "boolean"
+          },
+          "classic": {
+            "title": "Classic",
+            "type": "boolean"
+          },
+          "portal": {
+            "title": "Portal",
+            "type": "boolean"
+          },
+          "virtual_agent": {
+            "title": "Virtual Agent",
+            "type": "boolean"
+          },
+          "workflow": {
+            "title": "Workflow",
+            "type": "boolean"
+          },
+          "workspace": {
+            "title": "Workspace",
+            "type": "boolean"
+          },
+          "zing": {
+            "title": "Zing",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "classic",
+          "workspace",
+          "portal",
+          "workflow",
+          "virtual_agent",
+          "zing",
+          "answers",
+          "advanced_answers"
+        ],
+        "title": "Channels",
+        "type": "object"
+      },
       "CheckInput": {
         "additionalProperties": false,
         "properties": {
@@ -2579,6 +2628,7 @@
               "stop_search",
               "disable",
               "purge",
+              "purge_missing",
               "revoke",
               "cancel"
             ],
@@ -2785,7 +2835,7 @@
             "type": "array"
           },
           "version": {
-            "default": "1.0.0",
+            "default": "1.1.0",
             "title": "Version",
             "type": "string"
           }
@@ -10278,6 +10328,28 @@
             "title": "Categories",
             "type": "array"
           },
+          "channels": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Channels"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation"
+          },
           "connection": {
             "anyOf": [
               {
@@ -10309,6 +10381,16 @@
               }
             ],
             "title": "Estimate"
+          },
+          "events": {
+            "default": false,
+            "title": "Events",
+            "type": "boolean"
+          },
+          "missing": {
+            "default": 0,
+            "title": "Missing",
+            "type": "integer"
           }
         },
         "title": "Report",
@@ -12067,6 +12149,20 @@
               }
             ],
             "title": "Parent"
+          },
+          "publication": {
+            "default": "knowledge",
+            "enum": [
+              "knowledge",
+              "incident",
+              "problem",
+              "sc_cat_item",
+              "change_request",
+              "sys_template",
+              "sn_customerservice_case"
+            ],
+            "title": "Publication",
+            "type": "string"
           }
         },
         "required": [
@@ -12259,6 +12355,11 @@
       "ServiceNowPolicy": {
         "additionalProperties": false,
         "properties": {
+          "advanced_answers": {
+            "default": false,
+            "title": "Advanced Answers",
+            "type": "boolean"
+          },
           "base": {
             "anyOf": [
               {
@@ -12280,6 +12381,11 @@
             "title": "Categories",
             "type": "array"
           },
+          "descendants": {
+            "default": false,
+            "title": "Descendants",
+            "type": "boolean"
+          },
           "destination": {
             "anyOf": [
               {
@@ -12291,6 +12397,11 @@
               }
             ],
             "title": "Destination"
+          },
+          "events": {
+            "default": false,
+            "title": "Events",
+            "type": "boolean"
           },
           "files": {
             "default": false,
@@ -12314,6 +12425,11 @@
           "imported": {
             "default": false,
             "title": "Imported",
+            "type": "boolean"
+          },
+          "incremental": {
+            "default": false,
+            "title": "Incremental",
             "type": "boolean"
           },
           "internal": {
@@ -12361,6 +12477,20 @@
             "minLength": 1,
             "pattern": "^[^\\x00-\\x1f\\x7f]+$",
             "title": "Profile",
+            "type": "string"
+          },
+          "publication": {
+            "default": "knowledge",
+            "enum": [
+              "knowledge",
+              "incident",
+              "problem",
+              "sc_cat_item",
+              "change_request",
+              "sys_template",
+              "sn_customerservice_case"
+            ],
+            "title": "Publication",
             "type": "string"
           },
           "transport": {
@@ -12455,6 +12585,17 @@
           "number": {
             "title": "Number",
             "type": "string"
+          },
+          "related_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Url"
           },
           "revision": {
             "title": "Revision",

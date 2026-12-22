@@ -1562,7 +1562,7 @@
     "en": "Simulate, test, activate, pause or purge a connection",
     "route": "POST /api/v1/organizations/{org_id}/integrations/servicenow/{connection_id}/actions",
     "status": "200",
-    "output": "Report · bases, categories, connection, error, estimate",
+    "output": "Report · bases, categories, channels, confirmation, connection, error, estimate, events, missing",
     "inputs": [
       {
         "name": "org_id",

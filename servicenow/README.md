@@ -1,4 +1,4 @@
-# Corporate RAG for ServiceNow · 1.0.0
+# Corporate RAG for ServiceNow · 1.1.0
 
 ## Français · installation administrateur
 
@@ -32,7 +32,7 @@ The scoped package `x_crag_bridge` targets an authorized development instance. A
 npm ci --ignore-scripts
 npm test
 npm run build
-shasum -a 256 target/corporate_rag_servicenow_1_0_0.zip
+shasum -a 256 target/corporate_rag_servicenow_1_1_0.zip
 ```
 
 ## Instance de développement autorisée uniquement / Authorized development instance only
@@ -57,17 +57,29 @@ npx now-sdk install --auth crag-dev
   "queue_verified": false,
   "knowledge_verified": false,
   "answers": false,
+  "advanced_answers": false,
+  "workspace_verified": false,
+  "workflow_verified": false,
+  "events_verified": false,
+  "virtual_agent_verified": false,
+  "zing_verified": false,
+  "forms": {},
+  "publications": {},
   "portal": false
 }
 ```
 
 | Rôle / Role | Identité / Identity | Accès minimal / Minimum access |
 | --- | --- | --- |
-| x_crag_bridge.index | Client Credentials · index_user | probe, inventory, Knowledge REST, kb_knowledge, kb_category, kb_knowledge_base |
-| x_crag_bridge.queue | Client Credentials · queue_user | ping, claim, deliver |
-| x_crag_bridge.reader | Utilisateur délégué / Delegated user | me, check, Knowledge REST, kb_knowledge |
+| x_crag_bridge.index | Client Credentials · index_user | probe, inventory, window, verify, Knowledge REST, kb_knowledge, kb_category, kb_knowledge_base |
+| x_crag_bridge.queue | Client Credentials · queue_user | ping, claim, progress, deliver |
+| x_crag_bridge.reader | Utilisateur délégué / Delegated user | me, check, Knowledge REST, kb_knowledge, kb_category |
 | x_crag_bridge.agent | Agent interactif / Interactive agent | panel, incident, short_description |
 | x_crag_bridge.portal | Libre-service / Self-service | panel, widget |
+| x_crag_bridge.workflow | Agent interactif / Interactive agent | crag_retrieve, crag_answer, crag_status, crag_cancel |
+| x_crag_bridge.diagnostics | Exploitation / Operations | x_crag_bridge_diagnostics.do, diagnose |
+
+[Réglages facultatifs, essais et restrictions / Optional settings, checks and restrictions](OPTIONS.md)
 
 ## Références par version / Release-specific references
 

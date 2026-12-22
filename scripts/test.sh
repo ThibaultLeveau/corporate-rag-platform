@@ -95,7 +95,8 @@ if [[ "$suite" == reference-* ]]; then
 fi
 alembic upgrade head
 if [[ "$suite" == measure-servicenow ]]; then
-  pytest -q -s tests/measure_servicenow.py
+  stack build worker
+  SN_OCR_IMAGE="rag-check-$$-worker" pytest -q -s tests/measure_servicenow.py
   exit 0
 fi
 if [[ "$suite" == measure-ocr ]]; then

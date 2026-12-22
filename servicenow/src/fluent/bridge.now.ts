@@ -1,5 +1,5 @@
 import {
-    Acl, DateTimeColumn, Password2Column, Property, RestApi, Role, ScheduledScript,
+    Acl, BusinessRule, DateTimeColumn, Password2Column, Property, RestApi, Role, ScheduledScript,
     ScriptInclude, SPWidget, StringColumn, Table, UiAction, UiPage
 } from '@servicenow/sdk/core'
 
@@ -7,6 +7,8 @@ const agent = Role({ name: 'x_crag_bridge.agent', canDelegate: false })
 const reader = Role({ name: 'x_crag_bridge.reader', canDelegate: false })
 const indexer = Role({ name: 'x_crag_bridge.index', canDelegate: false })
 const courier = Role({ name: 'x_crag_bridge.queue', canDelegate: false })
+Role({ name: 'x_crag_bridge.workflow', canDelegate: false })
+const diagnostics = Role({name:'x_crag_bridge.diagnostics',canDelegate:false})
 const portal = Role({ name: 'x_crag_bridge.portal', canDelegate: false })
 
 Property({
@@ -46,6 +48,9 @@ Acl({$id:Now.ID['deny_create'],type:'record',table:'x_crag_bridge_request',opera
 Acl({$id:Now.ID['deny_delete'],type:'record',table:'x_crag_bridge_request',operation:'delete',
     adminOverrides:false,script:'answer = false;'})
 
+const troubleshoot = Acl({$id:Now.ID['rest_diagnose'],type:'rest_endpoint',operation:'execute',
+    name:'x_crag_bridge.diagnose',adminOverrides:false,roles:[diagnostics]})
+
 const member = Acl({$id:Now.ID['rest_member'],type:'rest_endpoint',operation:'execute',
     name:'x_crag_bridge.member',adminOverrides:false,roles:[reader]})
 
@@ -64,6 +69,10 @@ ScriptInclude({$id:Now.ID['bridge'], name:'CorporateBridge', apiName:'x_crag_bri
 RestApi({ $id:Now.ID['api'], name:'Corporate RAG', serviceId:'bridge',consumes:'application/json',
     produces:'application/json',routes:[
 
+    { $id: Now.ID['route_diagnose'], name:'diagnose', path:'/diagnose',method:'POST',
+      authentication:true,authorization:true,enforceAcl:[troubleshoot],
+      script:"(function process(request,response){new CorporateBridge().serve('diagnose',request,response);})(request,response);"},
+
     { $id: Now.ID['route_me'], name:'me', path:'/me',method:'POST',
       authentication:true,authorization:true,enforceAcl:[member],
       script:"(function process(request,response){new CorporateBridge().serve('me',request,response);})(request,response);"},
@@ -76,6 +85,14 @@ RestApi({ $id:Now.ID['api'], name:'Corporate RAG', serviceId:'bridge',consumes:'
       authentication:true,authorization:true,enforceAcl:[sync],
       script:"(function process(request,response){new CorporateBridge().serve('inventory',request,response);})(request,response);"},
 
+    { $id: Now.ID['route_window'], name:'window', path:'/window',method:'POST',
+      authentication:true,authorization:true,enforceAcl:[sync],
+      script:"(function process(request,response){new CorporateBridge().serve('window',request,response);})(request,response);"},
+
+    { $id: Now.ID['route_verify'], name:'verify', path:'/verify',method:'POST',
+      authentication:true,authorization:true,enforceAcl:[sync],
+      script:"(function process(request,response){new CorporateBridge().serve('verify',request,response);})(request,response);"},
+
     { $id: Now.ID['route_probe'], name:'probe', path:'/probe',method:'POST',
       authentication:true,authorization:true,enforceAcl:[sync],
       script:"(function process(request,response){new CorporateBridge().serve('probe',request,response);})(request,response);"},
@@ -87,6 +104,10 @@ RestApi({ $id:Now.ID['api'], name:'Corporate RAG', serviceId:'bridge',consumes:'
     { $id: Now.ID['route_claim'], name:'claim', path:'/claim',method:'POST',
       authentication:true,authorization:true,enforceAcl:[worker],
       script:"(function process(request,response){new CorporateBridge().serve('claim',request,response);})(request,response);"},
+
+    { $id: Now.ID['route_progress'], name:'progress', path:'/progress',method:'POST',
+      authentication:true,authorization:true,enforceAcl:[worker],
+      script:"(function process(request,response){new CorporateBridge().serve('progress',request,response);})(request,response);"},
 
     { $id: Now.ID['route_deliver'], name:'deliver', path:'/deliver',method:'POST',
       authentication:true,authorization:true,enforceAcl:[worker],
@@ -118,3 +139,69 @@ Acl({$id:Now.ID['page_acl'],name:'x_crag_bridge_panel',type:'ui_page',operation:
     adminOverrides:false,roles:[agent,portal]})
 SPWidget({$id:Now.ID['portal'],name:'Corporate RAG',id:'corporate-rag',public:false,roles:[portal],
     htmlTemplate:'<a class="btn btn-default" href="/x_crag_bridge_panel.do?portal=1" target="_blank" rel="noopener noreferrer">Corporate RAG</a>'})
+
+BusinessRule({$id:Now.ID['signal_kb_knowledge'],name:'Corporate RAG - notify kb_knowledge',
+    active:false,table:'kb_knowledge',when:'async',action:['insert','update','delete'],
+    script:'(function executeRule(current){new CorporateBridge().signal(current);})(current);'})
+
+BusinessRule({$id:Now.ID['signal_kb_knowledge_base'],name:'Corporate RAG - notify kb_knowledge_base',
+    active:false,table:'kb_knowledge_base',when:'async',action:['insert','update','delete'],
+    script:'(function executeRule(current){new CorporateBridge().signal(current);})(current);'})
+
+BusinessRule({$id:Now.ID['signal_kb_category'],name:'Corporate RAG - notify kb_category',
+    active:false,table:'kb_category',when:'async',action:['insert','update','delete'],
+    script:'(function executeRule(current){new CorporateBridge().signal(current);})(current);'})
+
+BusinessRule({$id:Now.ID['signal_sys_attachment'],name:'Corporate RAG - notify sys_attachment',
+    active:false,table:'sys_attachment',when:'async',action:['insert','update','delete'],
+    script:'(function executeRule(current){new CorporateBridge().signal(current);})(current);'})
+
+UiPage({$id:Now.ID['diagnostics'],endpoint:'x_crag_bridge_diagnostics.do',
+    category:'general',html:Now.include('../scripts/diagnostics.html'),clientScript:Now.include('../scripts/diagnostics.js')})
+Acl({$id:Now.ID['diag_page_acl'],name:'x_crag_bridge_diagnostics',type:'ui_page',operation:'read',
+    adminOverrides:false,roles:[diagnostics]})
+
+UiAction({$id:Now.ID['optional_problem'],table:'problem',actionName:'corporate_rag_problem',active:false,
+    name:'Corporate RAG',roles:[agent],showInsert:false,showUpdate:true,form:{showButton:true},
+    condition:'current.canRead() && current.short_description.canRead()',
+    client:{isClient:true,onClick:'return openCorporateRag();',isUi16Compatible:true},
+    script:`function openCorporateRag(){
+        window.open('/x_crag_bridge_panel.do?form=problem&incident='+encodeURIComponent(g_form.getUniqueValue()),'_blank','noopener,noreferrer,width=640,height=760');
+        return false;
+    }`})
+
+UiAction({$id:Now.ID['optional_change_request'],table:'change_request',actionName:'corporate_rag_change_request',active:false,
+    name:'Corporate RAG',roles:[agent],showInsert:false,showUpdate:true,form:{showButton:true},
+    condition:'current.canRead() && current.short_description.canRead()',
+    client:{isClient:true,onClick:'return openCorporateRag();',isUi16Compatible:true},
+    script:`function openCorporateRag(){
+        window.open('/x_crag_bridge_panel.do?form=change_request&incident='+encodeURIComponent(g_form.getUniqueValue()),'_blank','noopener,noreferrer,width=640,height=760');
+        return false;
+    }`})
+
+UiAction({$id:Now.ID['optional_sc_request'],table:'sc_request',actionName:'corporate_rag_sc_request',active:false,
+    name:'Corporate RAG',roles:[agent],showInsert:false,showUpdate:true,form:{showButton:true},
+    condition:'current.canRead() && current.short_description.canRead()',
+    client:{isClient:true,onClick:'return openCorporateRag();',isUi16Compatible:true},
+    script:`function openCorporateRag(){
+        window.open('/x_crag_bridge_panel.do?form=sc_request&incident='+encodeURIComponent(g_form.getUniqueValue()),'_blank','noopener,noreferrer,width=640,height=760');
+        return false;
+    }`})
+
+UiAction({$id:Now.ID['optional_sc_task'],table:'sc_task',actionName:'corporate_rag_sc_task',active:false,
+    name:'Corporate RAG',roles:[agent],showInsert:false,showUpdate:true,form:{showButton:true},
+    condition:'current.canRead() && current.short_description.canRead()',
+    client:{isClient:true,onClick:'return openCorporateRag();',isUi16Compatible:true},
+    script:`function openCorporateRag(){
+        window.open('/x_crag_bridge_panel.do?form=sc_task&incident='+encodeURIComponent(g_form.getUniqueValue()),'_blank','noopener,noreferrer,width=640,height=760');
+        return false;
+    }`})
+
+UiAction({$id:Now.ID['optional_sn_customerservice_case'],table:'sn_customerservice_case',actionName:'corporate_rag_sn_customerservice_case',active:false,
+    name:'Corporate RAG',roles:[agent],showInsert:false,showUpdate:true,form:{showButton:true},
+    condition:'current.canRead() && current.short_description.canRead()',
+    client:{isClient:true,onClick:'return openCorporateRag();',isUi16Compatible:true},
+    script:`function openCorporateRag(){
+        window.open('/x_crag_bridge_panel.do?form=sn_customerservice_case&incident='+encodeURIComponent(g_form.getUniqueValue()),'_blank','noopener,noreferrer,width=640,height=760');
+        return false;
+    }`})

@@ -98,6 +98,8 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .sn fieldset {
+  max-height: none;
+  overflow: visible;
   margin: 0;
   border: 1px solid var(--line);
   padding: 16px;

@@ -5,6 +5,14 @@
       <label id="crag-label" for="crag-question"></label>
       <textarea id="crag-question" rows="3" required="required" maxlength="1500" style="display:block;width:100%;margin:12px 0"></textarea>
       <button id="crag-search" type="submit" class="btn btn-primary" disabled="disabled"></button>
+      <label id="crag-modes" hidden="hidden">
+        <span id="crag-mode-label"></span>
+        <select id="crag-mode">
+          <option value="fast">Fast</option>
+          <option value="auto">Auto</option>
+          <option value="deep_think">Deep Think</option>
+        </select>
+      </label>
       <button id="crag-answer" type="button" class="btn btn-default" hidden="hidden"></button>
       <button id="crag-cancel" type="button" class="btn btn-default" hidden="hidden"></button>
     </form>

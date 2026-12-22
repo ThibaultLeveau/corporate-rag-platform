@@ -56,6 +56,23 @@ test("ServiceNow catalogue, keyboard setup, impact and safe purge", async ({
   await expect(label(t.snInternal)).not.toBeChecked();
   await expect(label(t.snImported)).not.toBeChecked();
   await label(t.snInternal).check();
+  await label("Atlas").check();
+  await page
+    .locator("summary")
+    .filter({ hasText: t.snAdvanced })
+    .last()
+    .click();
+  await expect(label(t.snAdvancedAnswers)).toHaveCount(0);
+  await label(t.snAnswers).check();
+  await expect(label(t.snAdvancedAnswers)).not.toBeChecked();
+  await label(t.snAdvancedAnswers).press("Space");
+  await expect(label(t.snAdvancedAnswers)).toBeChecked();
+  await capture("servicenow-answers");
+  await label(t.snAnswers).uncheck();
+  await expect(label(t.snAdvancedAnswers)).toHaveCount(0);
+  await label(t.snAnswers).check();
+  await expect(label(t.snAdvancedAnswers)).not.toBeChecked();
+  await label(t.snAnswers).uncheck();
   await button(t.save).click();
   await button(t.snSimulate).click();
   await expect(page.getByText(t.snEstimate + " · 0")).toBeVisible();

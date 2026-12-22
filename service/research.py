@@ -3,10 +3,12 @@
 import asyncio
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
 from threading import RLock
 from time import monotonic
+from uuid import UUID
 
 from pydantic import BaseModel, ValidationError
 from sqlalchemy import text
@@ -44,6 +46,7 @@ from service.research_plan import (
     Review,
     search_hints,
 )
+from service.visibility import Visibility
 
 log = logging.getLogger(__name__)
 
@@ -52,8 +55,18 @@ class Exhausted(Exception):
     pass
 
 
+@dataclass
+class PrivateRun:
+    """A channel can own an expiring run without creating a web session or a chat."""
+
+    authorize: Callable[[Session, Job], tuple[Visibility, float]]
+    answer: str | None = None
+    citations: list[UUID] = field(default_factory=list)
+
+
 class Investigator:
-    def __init__(self, job: Job) -> None:
+    def __init__(self, job: Job, *, private: PrivateRun | None = None) -> None:
+        self.private = private
         self.job = job
         self.state = job.checkpoint
         self.journal = self.state.journal
@@ -63,11 +76,16 @@ class Investigator:
         # the journal. Only authorized, reference-filtered text can enter it.
         self.candidates: dict[int, list[evidence.Extract]] = {}
 
+    def guard(self, db: Session, *, lock: bool = False) -> tuple[Visibility, float]:
+        if self.private is None:
+            return store.guard(db, self.job, lock=lock)
+        return self.private.authorize(db, self.job)
+
     def checkpoint(self, calls: int = 0, tokens: int = 0) -> float:
         # All sibling agents share one budget. Persist the reservation before
         # I/O so an expired lease cannot refund an uncertain provider call.
         with self.lock, Session(engine) as db, db.begin():
-            _, remaining = store.guard(db, self.job, lock=True)
+            _, remaining = self.guard(db, lock=True)
             journal = self.journal
             if (
                 remaining <= 0
@@ -81,7 +99,8 @@ class Investigator:
                 bool(a.attempts and a.attempts[-1].state in ("searching", "reading"))
                 for a in journal.actions
             )
-            store.save(db, self.job)
+            if self.private is None:
+                store.save(db, self.job)
             return remaining
 
     def request(
@@ -106,7 +125,7 @@ class Investigator:
         try:
             with Session(engine) as db:
                 with self.lock:
-                    store.guard(db, self.job)
+                    self.guard(db)
                 raw = generation.complete(
                     db, self.job.org, instruction, prompt, max_tokens=limit
                 )
@@ -121,14 +140,14 @@ class Investigator:
     def plan(self) -> None:
         self.journal.phase = "planning"
         with Session(engine) as db:
-            rights, _ = store.guard(db, self.job)
+            rights, _ = self.guard(db)
             history, _ = conversations.context(db, rights, self.job.query)
         data: dict[str, object] = {
             "question": self.job.query.question,
             "history": [
                 {"question": t.question, "answer": t.answer[:1200]} for t in history
             ],
-            "catalog": list(research_web.PAGES),
+            "catalog": [] if self.private else list(research_web.PAGES),
         }
         if parts := retrieval.search_parts(self.job.query.question):
             data["search_hints"] = parts
@@ -138,7 +157,7 @@ class Investigator:
 
     def guard_search(self) -> None:
         with self.lock, Session(engine) as db:
-            _, remaining = store.guard(db, self.job)
+            _, remaining = self.guard(db)
             if remaining <= 0:
                 raise Exhausted
 
@@ -165,17 +184,26 @@ class Investigator:
         try:
             with Session(engine) as db:
                 with self.lock:
-                    rights, _ = store.guard(db, self.job)
-                hits = retrieval.interactive(
-                    db,
-                    rights,
-                    self.job.actor(),
-                    scoped,
-                    before_read=self.guard_search,
-                    alternatives=alternatives,
-                )
+                    rights, _ = self.guard(db)
+                if self.private:
+                    hits = retrieval.search(
+                        db,
+                        rights,
+                        scoped,
+                        guard=self.guard_search,
+                        alternatives=alternatives,
+                    )
+                else:
+                    hits = retrieval.interactive(
+                        db,
+                        rights,
+                        self.job.actor(),
+                        scoped,
+                        before_read=self.guard_search,
+                        alternatives=alternatives,
+                    )
                 with self.lock:
-                    current, _ = store.guard(db, self.job)
+                    current, _ = self.guard(db)
                     retrieval.verify(
                         db, current, scoped, {(p.document_id, p.version) for p in hits}
                     )
@@ -256,6 +284,8 @@ class Investigator:
                 elif self.state.intent != "decision":
                     original = mission.question
             return self.search(query, original, action.mission.query, index)
+        if self.private:
+            raise Problem("sn_profile", 403)
         topic = action.public_topic
         remaining = self.checkpoint(1)
         source, body = asyncio.run(research_web.fetch(topic, remaining))
@@ -550,7 +580,7 @@ class Investigator:
         citations = [src.passage_id for src in sources if src.passage_id]
         public = [src.public for src in sources if src.public]
         with Session(engine) as db, db.begin():
-            rights, _ = store.guard(db, self.job, lock=True)
+            rights, _ = self.guard(db, lock=True)
             # Check every referenced ID against the scoped active passages,
             # including exact quotes. Never resolve a model-proposed URL.
             ids = [
@@ -581,6 +611,12 @@ class Investigator:
                     ):
                         raise Problem()
             state.findings.clear()
+            if self.private:
+                if public or len(citations) > 8:
+                    raise Problem("sn_profile", 403)
+                self.private.answer = answer
+                self.private.citations = citations
+                return
             store.save(db, self.job, finish=True)
             if self.job.evaluation_id:
                 db.execute(
@@ -638,7 +674,7 @@ class Investigator:
             ):
                 raise
             with Session(engine) as db:
-                _, remaining = store.guard(db, self.job)
+                _, remaining = self.guard(db)
             if remaining <= 0:
                 self.state.issue("budget")
             elif self.journal.retries >= self.limits.retries and any(

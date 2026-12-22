@@ -18,6 +18,7 @@ from service.errors import Problem
 from service.servicenow import knowledge as km
 from service.servicenow import store
 from service.servicenow.transport import Client, Row
+from service.servicenow.windows import Progress
 from service.visibility import Visibility
 
 
@@ -51,6 +52,13 @@ def copy(
             "sha256": digest.hex(),
             "rendering": km.fingerprint(item),
             "display": s.ServiceNowSource(
+                related_url=client.row["origin"]
+                + "/"
+                + record.publication
+                + ".do?sys_id="
+                + record.source
+                if record.source
+                else None,
                 number=record.number,
                 revision=record.revision,
                 language=record.language,
@@ -117,6 +125,18 @@ def verify_input(db: Session, org: UUID, connection: UUID, source: Row) -> None:
     row = store.get(db, org, connection)
     client = Client(row, "index", budget=8)
     record = km.Record.model_validate(source["record"])
+    check = client.call(
+        "verify",
+        ids=[record.sys_id],
+        publication=client.policy.publication,
+        descendants=client.policy.descendants,
+    )
+    if (
+        len(check.get("items", [])) != 1
+        or km.Record.model_validate(check["items"][0]) != record
+        or not record.eligible(client.policy)
+    ):
+        raise Problem("sn_revision", 409)
     item = km.article(client, record)
     if km.fingerprint(item) != source["rendering"]:
         raise Problem("sn_revision", 409)
@@ -133,6 +153,20 @@ def verify_input(db: Session, org: UUID, connection: UUID, source: Row) -> None:
 
 def run(row: Row, start: float) -> None:
     client = Client(row, "index", budget=50)
+    progress = Progress.model_validate(row.get("checkpoint") or {})
+    windowed = client.policy.incremental or client.policy.events
+    now = datetime.now(UTC)
+    if windowed:
+        if not progress.begin(client, now):
+            with Session(engine) as db, db.begin():
+                db.execute(
+                    text("""UPDATE sn_connections SET sync_lease=NULL,
+                    next_sync=clock_timestamp()+:delay*interval '1 second',failures=0
+                    WHERE org_id=:org_id AND id=:id AND revision=:revision AND sync_lease=:sync_lease"""),
+                    {**row, "delay": progress.delay(now, True)},
+                )
+            return
+        client.row = {**row, "checkpoint": progress.model_dump(mode="json")}
     page = km.inventory(client, row["cursor_id"])
     copies: list[Copy] = []
     excluded = 0
@@ -187,7 +221,8 @@ def run(row: Row, start: float) -> None:
         )
         changed = sum(persist(db, row, rights, target, entry) for entry in copies)
         issue = "sn_partial" if excluded else None
-        if page.complete:
+        delta = bool(progress.lower)
+        if page.complete and not delta:
             # Unknown disappearances (including empty inventories) are never
             # deletions. Hide them until a fresh proof and inventory agree.
             missing = db.scalar(
@@ -197,8 +232,13 @@ def run(row: Row, start: float) -> None:
             )
             if missing:
                 issue = "sn_incomplete"
+        delay = client.policy.interval * 60 if page.complete else 1
+        if page.complete and windowed:
+            now = datetime.now(UTC)
+            progress.finish(now, client.policy.interval)
+            delay = progress.delay(now, client.policy.events)
         db.execute(
-            text("""UPDATE sn_connections SET cursor_id=:cursor,
+            text("""UPDATE sn_connections SET cursor_id=:cursor,checkpoint=CAST(:checkpoint AS jsonb),
             cycle=CASE WHEN :done THEN gen_random_uuid() ELSE cycle END,
             last_sync=CASE WHEN :done THEN clock_timestamp() ELSE last_sync END,
             next_sync=clock_timestamp()+:delay*interval '1 second',sync_lease=NULL,failures=0,sync_error=:error
@@ -208,7 +248,10 @@ def run(row: Row, start: float) -> None:
                 "cursor": page.cursor or "",
                 "done": page.complete,
                 "error": issue,
-                "delay": client.policy.interval * 60 if page.complete else 1,
+                "delay": delay,
+                "checkpoint": progress.model_dump_json() if windowed else None,
             },
         )
-        store.log(db, row, "inventory", issue or "ok", changed, start)
+        store.log(
+            db, row, "delta" if delta else "inventory", issue or "ok", changed, start
+        )
