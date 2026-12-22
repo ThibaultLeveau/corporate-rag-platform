@@ -241,6 +241,17 @@ tailscale serve --bg --https=8417 http://127.0.0.1:8417
 
 ## Vérification / Verification
 
+Pillow est temporairement construit depuis la [révision corrigée par le mainteneur](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08) pour [CVE-2026-137940](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9). Le verrou fixe l’empreinte de l’archive. Comme cette révision est absente de PyPI, après pip-audit un contrôle OSV obligatoire interroge sa version et son commit. Installer un compilateur C et les bibliothèques suivantes avant `make install`. Revenir à la distribution PyPI dès qu’une version corrigée est disponible et vérifiée.
+
+Pillow is temporarily built from the [upstream fix](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08) for [CVE-2026-137940](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9). The lock pins the archive digest. Since this revision is absent from PyPI, a mandatory OSV check queries both version and commit after pip-audit. Install a C compiler and these libraries before `make install`. Return to PyPI when a fixed release is available and verified.
+
+```sh
+# macOS
+brew install pkgconf jpeg-turbo freetype webp libtiff little-cms2 openjpeg libavif
+# Debian / Ubuntu
+sudo apt-get install -y build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype-dev libtiff-dev libwebp-dev libopenjp2-7-dev liblcms2-dev libavif-dev
+```
+
 Python 3.12 (uv), Node 24+, Docker, Chromium, cURL 7.82+, jq, tar, shasum. Sur Linux installer aussi les bibliothèques Chromium avec `cd web && npx playwright install-deps chromium` après installation. On Linux also install Chromium libraries with the same command after setup.
 
 ```sh

@@ -32,6 +32,7 @@ audit:
 	npm --prefix web audit
 	npm --prefix servicenow audit
 	.venv/bin/pip-audit --local
+	.venv/bin/python scripts/audit_pillow.py
 	docker run --rm -v "$(CURDIR):/repo:ro" zricethezav/gitleaks:v8.28.0 git /repo --redact
 test:
 	bash scripts/test.sh
