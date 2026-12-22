@@ -173,7 +173,11 @@ def run(row: Row, start: float) -> None:
         ):
             return
         org, owner = row["org_id"], row["owner_id"]
-        rights = Visibility(org, owner, directory.access(db, org, owner))
+        # Creating a local copy must never fetch unrelated sources with the
+        # owner's delegated token. Only the index client may feed this job.
+        rights = Visibility(
+            org, owner, directory.access(db, org, owner), include_external=False
+        )
         destination = client.policy.destination
         if not destination:
             raise Problem("sn_selection", 409)

@@ -129,8 +129,8 @@ CorporateBridge.prototype = {
     expired.setWorkflow(false);
     expired.deleteMultiple();
   },
-  binding: function () {
-    return new GlideDigest().getSHA256Hex(gs.getSessionID()).slice(0,32).toLowerCase();
+  binding: function (source) {
+    return new GlideDigest().getSHA256Hex(gs.getSessionID()+":"+this.user+":"+source).slice(0,32).toLowerCase();
   },
   incident: function (id) {
     if(!id) {
@@ -159,7 +159,7 @@ CorporateBridge.prototype = {
     var cfg = this.config, source = input.incident || '', summary = this.incident(source);
     this.require(cfg.queue_verified === true);
     if(input.action === 'init') return {summary:summary,version:this.version,origin:cfg.rag_origin,answers:cfg.answers === true};
-    var binding = this.binding(), gr = new GlideRecord(this.table);
+    var binding = this.binding(source), gr = new GlideRecord(this.table);
     if(input.action === 'cancel' || input.action === 'status') {
       this.require(this.valid(input.id) && gr.get(input.id) && gr.getValue('subject')===this.user &&
         gr.getValue('binding')===binding && gr.getValue('installation')===cfg.installation &&

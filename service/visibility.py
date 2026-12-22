@@ -79,6 +79,7 @@ class Visibility:
     channel: UUID | None = None
     channel_folders: tuple[UUID, ...] | None = None
     channel_native: bool = True
+    include_external: bool = True
 
     def require_contributor(self) -> None:
         grants = self.access.grants
@@ -100,6 +101,8 @@ class Visibility:
         *,
         archived: bool = False,
         common_only: bool = False,
+        proof_document: UUID | None = None,
+        proof_passage: UUID | None = None,
         audience_root_id: UUID | None = None,
     ) -> dict[str, object]:
         branches = {b.id for b in self.access.branches}
@@ -176,7 +179,15 @@ class Visibility:
             if not folders:
                 raise Problem()
             params["selected_folders"] = folders
-        params["sn_allowed"] = links.allowed(db, params, LOCAL_SELECTION, self.channel)
+        # A direct read needs only its requested document. A narrowed proof
+        # can deny further rows, never grant access beyond the local scope.
+        params["proof_document"] = proof_document if not selected else None
+        params["proof_passage"] = proof_passage
+        params["sn_allowed"] = (
+            links.allowed(db, params, LOCAL_SELECTION, self.channel)
+            if self.include_external
+            else []
+        )
         # Validate even the unranked members of the requested set. This gate
         # also covers abstentions, history previews and changes during inference.
         if selected is not None:

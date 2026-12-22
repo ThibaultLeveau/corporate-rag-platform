@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from service import embeddings, generation, identity, retrieval
+from service import embeddings, generation, identity, ingestion, library, retrieval
 from service.db import engine
 from service.errors import Problem
 from service.schemas import Search
@@ -114,6 +114,17 @@ class Pilot:
         self.sync()
 
     def action(self, name: str, **options: object) -> Row:
+        keys = []
+        if name == "purge":
+            with engine.connect() as conn:
+                keys = list(
+                    conn.scalars(
+                        text("""SELECT v.storage FROM versions v JOIN documents d
+                    ON (d.org_id,d.id)=(v.org_id,v.document_id)
+                    WHERE d.org_id=:org AND d.sn_connection=:id"""),
+                        {"org": self.tenant, "id": self.id},
+                    )
+                )
         result = self.owner.post(
             self.path + "/actions",
             json={"revision": self.item["revision"], "action": name, **options},
@@ -121,6 +132,24 @@ class Pilot:
         data: Row = result.raise_for_status().json()
         assert not data["error"], data["error"]
         self.item = data["connection"]
+        if keys:
+            # Successful removal schedules private file deletion. Verify the
+            # whole batch, including obsolete copies from earlier revisions.
+            with engine.connect() as conn:
+                pending = conn.scalar(text("SELECT count(*) FROM file_purges"))
+                assert conn.scalar(
+                    text("SELECT count(*) FROM file_purges WHERE storage=ANY(:keys)"),
+                    {"keys": keys},
+                ) == len(keys)
+            assert pending
+            for _ in range((pending + 49) // 50):
+                assert ingestion.purge()
+            with engine.connect() as conn:
+                assert not conn.scalar(
+                    text("SELECT 1 FROM file_purges WHERE storage=ANY(:keys)"),
+                    {"keys": keys},
+                )
+            assert not any((library.FILES / str(key)).exists() for key in keys)
         return data
 
     def sync(self) -> None:
@@ -305,7 +334,9 @@ def test_kb_versions_files_and_history(operator: TestClient, sn: Simulator) -> N
         == 404
     )
     sn.record["revision"] = "2.0"
+    sn.calls.clear()
     pilot.sync()
+    assert transport.ROOT + "/check" not in sn.calls
     latest = next(p for p in pilot.search(pilot.reader) if "5 minutes" in p["body"])
     assert "5 minutes" in latest["body"] and latest["servicenow"]["revision"] == "2.0"
     pilot.sync()
@@ -424,3 +455,104 @@ def test_direct_profile_cannot_supply_a_user(
         pilot.owner.post(route, json=body, auth=("outbound", secret)).status_code == 409
     )
     pilot.action("purge", confirm=str(pilot.id))
+
+
+def test_partial_inventory_and_resume(operator: TestClient, sn: Simulator) -> None:
+    pilot = Pilot(operator)
+    with Session(engine) as db:
+        initial = db.scalar(
+            text("SELECT count(*) FROM documents WHERE sn_connection=:id"),
+            {"id": pilot.id},
+        )
+    assert initial == 1
+    for status, error in (
+        (401, "sn_expired"),
+        (403, "sn_denied"),
+        (404, "sn_missing"),
+        (429, "sn_quota"),
+        (503, "sn_network"),
+    ):
+        sn.error = status
+        pilot.action("sync")
+        assert worker.process("sync")
+        row = pilot.row()
+        assert row["sync_error"] == error and not row["sync_lease"]
+        assert row["next_sync"] > datetime.now(UTC)
+        assert not pilot.search(pilot.reader)
+        sn.error = 0
+        assert pilot.search(pilot.reader)
+    # A worker whose transaction failed must not commit the first page.
+    pilot.action("sync")
+    with patch("service.servicenow.sync.persist", side_effect=RuntimeError):
+        assert worker.process("sync")
+    assert pilot.row()["cursor_id"] == ""
+    pilot.sync()
+    assert pilot.item["documents"] == initial
+    pilot.action("purge", confirm=str(pilot.id))
+
+
+def test_feedback_and_profile_are_bound_to_the_request(
+    operator: TestClient, sn: Simulator
+) -> None:
+    pilot = Pilot(operator)
+    row = pilot.row()
+    invalid = Ticket.model_validate(
+        {**sn.request(AGENT, question=QUESTION), "profile": "unapproved"}
+    )
+    with pytest.raises(Problem, match="sn_profile"):
+        channel.execute(row, invalid)
+    request = sn.request(AGENT, "answer", question=QUESTION)
+    assert pilot.send(sn, request)["code"] == "generation_missing"
+    configured(pilot.owner, pilot.org, "fixture")
+    with patch.object(generation, "complete", return_value='{"claims":[]}') as complete:
+        response = pilot.send(sn, sn.request(AGENT, "answer", question=QUESTION))
+        assert complete.called
+        token = response["reference"]
+        display = sn.request(AGENT, "display", reference=token)
+        assert pilot.send(sn, {**display, "binding": uuid4().hex})["status"] == "error"
+        assert pilot.send(sn, display)["status"] == "abstained"
+    feedback = sn.request(AGENT, "feedback", reference=token, reason="missing")
+    assert pilot.send(sn, feedback)["status"] == "ok"
+    assert pilot.send(sn, feedback)["status"] == "error"
+    pilot.action("purge", confirm=str(pilot.id))
+
+
+def test_two_instances_and_slow_worker(operator: TestClient, sn: Simulator) -> None:
+    pilot = Pilot(operator)
+    other, path = organization(operator)
+    assert other.get(pilot.org + "/integrations").status_code == 404
+    assert (
+        other.post(
+            path + "/integrations/servicenow/" + str(pilot.id) + "/actions",
+            json={"action": "simulate", "revision": pilot.item["revision"]},
+        ).status_code
+        == 404
+    )
+    second = (
+        pilot.owner.post(
+            pilot.base,
+            json={
+                **settings(mode="search"),
+                "name": "Second",
+                "origin": "https://other.service-now.com",
+                "environment": "test",
+                "credentials": {},
+            },
+        )
+        .raise_for_status()
+        .json()
+    )
+    pilot.action("sync")
+    original = knowledge.inventory
+
+    def stop_after_read(client: transport.Client, cursor: str = "") -> knowledge.Page:
+        page = original(client, cursor)
+        pilot.action("purge", confirm=str(pilot.id))
+        return page
+
+    with patch.object(knowledge, "inventory", stop_after_read):
+        assert worker.process("sync")
+    connections = pilot.owner.get(pilot.org + "/integrations").json()["connections"]
+    assert [item["id"] for item in connections] == [second["id"]]
+    assert not pilot.search(pilot.reader)
+    assert pilot.search(pilot.owner)[0]["document_id"] == pilot.internal

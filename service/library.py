@@ -121,7 +121,7 @@ def document(
     row = (
         db.execute(
             text("SELECT " + FIELDS + SOURCE + " AND d.id=:doc"),
-            {**rights.filter(db, s.Scope()), "doc": doc},
+            {**rights.filter(db, s.Scope(), proof_document=doc), "doc": doc},
         )
         .mappings()
         .one_or_none()
@@ -435,7 +435,7 @@ def passages(
     limit: int,
 ) -> list[s.Passage]:
     params = {
-        **rights.filter(db, selection),
+        **rights.filter(db, selection, proof_document=doc),
         "doc": doc,
         "offset": offset,
         "limit": limit,
@@ -461,7 +461,7 @@ def citation(db: Session, rights: Visibility, passage: UUID) -> s.Passage:
     row = (
         db.execute(
             text("SELECT " + PASSAGE + ACTIVE + " AND p.id=:id"),
-            {**rights.filter(db, s.Scope()), "id": passage},
+            {**rights.filter(db, s.Scope(), proof_passage=passage), "id": passage},
         )
         .mappings()
         .one_or_none()

@@ -192,6 +192,9 @@ def allowed(
                     + local_filter
                     + """
           AND d.sn_connection=:id AND d.sn_generation=:generation AND d.published IS NOT NULL
+          AND (CAST(:proof_document AS uuid) IS NULL OR d.id=:proof_document)
+          AND (CAST(:proof_passage AS uuid) IS NULL OR EXISTS (SELECT 1 FROM passages p
+            WHERE (p.org_id,p.document_id,p.version)=(d.org_id,d.id,d.published) AND p.id=:proof_passage))
           AND (CAST(:selected_folders AS uuid[]) IS NULL OR d.folder_id=ANY(CAST(:selected_folders AS uuid[])))
           LIMIT 25"""
                 ),
