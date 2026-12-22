@@ -11,8 +11,9 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_valid
 
 from service.errors import Problem
 from service.schemas import Name, Payload
-from service.servicenow.models import Format, ServiceNowPolicy, SysId
+from service.servicenow.models import Format, Publication, ServiceNowPolicy, SysId
 from service.servicenow.transport import KNOWLEDGE, Client, Row, object_response
+from service.servicenow.windows import Progress, stamp
 
 
 class Record(Payload):
@@ -22,6 +23,9 @@ class Record(Payload):
     revision: Annotated[str, Field(pattern=r"^[0-9]+(?:\.[0-9]+)?$")]
     base: SysId
     category: SysId | None
+    ancestors: list[SysId] = Field(default_factory=list, max_length=20)
+    publication: Publication = "knowledge"
+    source: SysId | None = None
     language: Literal["fr", "en"]
     state: Literal["published"]
     updated: datetime
@@ -37,7 +41,23 @@ class Record(Payload):
     def eligible(self, policy: ServiceNowPolicy) -> bool:
         return bool(
             self.base == policy.base
-            and (not policy.categories or self.category in policy.categories)
+            and self.publication == policy.publication
+            and (
+                (self.publication == "knowledge" and not self.source)
+                or (
+                    self.publication != "knowledge"
+                    and self.source
+                    and self.until
+                    and not policy.files
+                )
+            )
+            and (
+                not policy.categories
+                or self.category in policy.categories
+                or policy.descendants
+                and self.category
+                and set(policy.categories).intersection(self.ancestors)
+            )
             and self.language in policy.languages
             and (not self.until or self.until > datetime.now(UTC))
         )
@@ -144,8 +164,13 @@ class Text(HTMLParser):
 
 def inventory(client: Client, cursor: str = "") -> Page:
     policy = client.policy
+    window = Progress.model_validate(client.row.get("checkpoint") or {})
     result = client.call(
         "inventory",
+        publication=policy.publication,
+        descendants=policy.descendants,
+        after=stamp(window.lower),
+        through=stamp(window.upper),
         cursor=cursor,
         base=policy.base,
         categories=policy.categories,
@@ -153,6 +178,12 @@ def inventory(client: Client, cursor: str = "") -> Page:
     )
     page = Page.model_validate(result)
     page.validate_page(client, cursor)
+    if any(
+        (window.lower and r.updated < window.lower)
+        or (window.upper and r.updated > window.upper)
+        for r in page.items
+    ):
+        raise Problem("sn_incomplete", 502)
     return page
 
 
@@ -216,7 +247,12 @@ def proven(client: Client, subject: str, documents: list[Row]) -> list[object]:
     if len(documents) > 24:
         raise Problem("sn_budget", 503)
     ids = {d["source"]["record"]["sys_id"] for d in documents}
-    data = client.call("check", ids=sorted(ids))
+    data = client.call(
+        "check",
+        ids=sorted(ids),
+        publication=client.policy.publication,
+        descendants=client.policy.descendants,
+    )
     if data["context"]["subject"] != subject:
         raise Problem("sn_identity", 403)
     records = {
@@ -230,7 +266,7 @@ def proven(client: Client, subject: str, documents: list[Row]) -> list[object]:
         record = records.get(meta["record"]["sys_id"])
         if (
             not record
-            or record.model_dump(mode="json") != meta["record"]
+            or record != Record.model_validate(meta["record"])
             or not record.eligible(client.policy)
         ):
             continue

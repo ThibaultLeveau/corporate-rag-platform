@@ -35,7 +35,7 @@ def health(response: Response, db: Annotated[Session, Depends(database)]) -> Hea
     try:
         if db.scalar(
             text(
-                "SELECT EXISTS (SELECT FROM pg_extension WHERE extname='vector') AND EXISTS (SELECT FROM alembic_version WHERE version_num='0095')"
+                "SELECT EXISTS (SELECT FROM pg_extension WHERE extname='vector') AND EXISTS (SELECT FROM alembic_version WHERE version_num='0096')"
             )
         ):
             return Health(status="ok")

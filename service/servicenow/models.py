@@ -6,21 +6,34 @@ from uuid import UUID
 
 from pydantic import Field, SecretStr, StringConstraints, model_validator
 
-from service.schemas import Name, Payload, Question
+from service.schemas import AnswerMode, Name, Payload, Question
 
 SysId = Annotated[str, StringConstraints(pattern="^[0-9a-f]{32}$")]
 Origin = Annotated[
     str, StringConstraints(pattern=r"^https://[a-z0-9][a-z0-9.-]{1,240}[a-z0-9]$")
 ]
 Purpose = Literal["reader", "index", "queue", "dispatch"]
+Publication = Literal[
+    "knowledge",
+    "incident",
+    "problem",
+    "sc_cat_item",
+    "change_request",
+    "sys_template",
+    "sn_customerservice_case",
+]
 Mode = Literal["index", "search", "both"]
 Format = Literal["pdf", "png", "jpg", "jpeg", "txt", "docx", "xlsx", "pptx", "md"]
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 class ServiceNowPolicy(Payload):
     mode: Mode = "both"
     base: SysId | None = None
+    publication: Publication = "knowledge"
+    descendants: bool = False
+    incremental: bool = False
+    events: bool = False
     categories: list[SysId] = Field(default_factory=list, max_length=50)
     languages: list[Literal["fr", "en"]] = Field(
         default=["fr", "en"], min_length=1, max_length=2
@@ -33,7 +46,19 @@ class ServiceNowPolicy(Payload):
     internal: bool = False
     imported: bool = False
     generation: bool = False
+    advanced_answers: bool = False
     transport: Literal["private", "direct"] = "private"
+
+    @model_validator(mode="after")
+    def consistent(self) -> "ServiceNowPolicy":
+        if (
+            self.advanced_answers
+            and not self.generation
+            or self.publication != "knowledge"
+            and self.files
+        ):
+            raise ValueError("Invalid publication or generation policy")
+        return self
 
 
 class Credential(Payload):
@@ -71,6 +96,7 @@ class Command(Payload):
         "stop_search",
         "disable",
         "purge",
+        "purge_missing",
         "revoke",
         "cancel",
     ]
@@ -143,12 +169,28 @@ class SelectionOption(Payload):
     id: SysId
     label: Name
     parent: SysId | None = None
+    publication: Publication = "knowledge"
+
+
+class Channels(Payload):
+    classic: bool
+    workspace: bool
+    portal: bool
+    workflow: bool
+    virtual_agent: bool
+    zing: bool
+    answers: bool
+    advanced_answers: bool
 
 
 class Report(Payload):
+    missing: int = 0
+    confirmation: UUID | None = None
+    channels: Channels | None = None
     connection: ServiceNowConnection | None = None
     bases: list[SelectionOption] = Field(default_factory=list)
     categories: list[SelectionOption] = Field(default_factory=list)
+    events: bool = False
     estimate: int | None = None
     error: str | None = None
 
@@ -168,6 +210,7 @@ class Ticket(Payload):
     action: Literal["retrieve", "answer", "display", "feedback"]
     profile: Name
     question: Question | None = None
+    mode: AnswerMode = "fast"
     limit: int = Field(default=5, ge=1, le=8)
     locale: Literal["fr", "en"] = "fr"
     reference: UUID | None = None
@@ -177,12 +220,16 @@ class Ticket(Payload):
 
     @model_validator(mode="after")
     def operation(self) -> "Ticket":
-        if self.deadline.tzinfo is None or (
-            self.action in ("retrieve", "answer")
-            and (not self.question or self.reference)
-            or self.action in ("display", "feedback")
-            and (self.question or not self.reference)
-            or (self.action == "feedback") != bool(self.reason)
+        if (
+            self.deadline.tzinfo is None
+            or (self.mode != "fast" and self.action != "answer")
+            or (
+                self.action in ("retrieve", "answer")
+                and (not self.question or self.reference)
+                or self.action in ("display", "feedback")
+                and (self.question or not self.reference)
+                or (self.action == "feedback") != bool(self.reason)
+            )
         ):
             raise ValueError("Invalid request")
         return self

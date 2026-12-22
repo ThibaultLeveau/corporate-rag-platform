@@ -600,6 +600,7 @@ class VersionComparison(BaseModel):
 # The V1 Document and Conversation schemas forbid unknown properties. Emit
 # extended metadata only when it carries information, never omit a scope.
 class ServiceNowSource(Payload):
+    related_url: str | None = None
     number: str
     revision: str
     language: str
