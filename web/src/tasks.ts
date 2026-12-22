@@ -1318,8 +1318,21 @@ export const fr: Task[] = [
     caption: "Choix des usages et de l’instance de test avant tout échange",
     result:
       "Dans Vérifier et activer, simulez l’impact, testez chaque trajet et activez les usages voulus. Chaque lecteur choisit Associer mon compte. Depuis un incident, ouvrez Corporate RAG, relisez « VPN, erreur 809 », lancez la recherche et ouvrez chaque preuve. Le ticket reste intact.",
-    fix: "En cas d’échec, vérifiez le journal et l’association du lecteur. Un test de transport réussi doit encore être confirmé dans le formulaire. Désactiver la connexion coupe les deux sens. Désinstaller et purger efface les copies locales.",
+    fix: "En cas d’échec, vérifiez le journal et l’association du lecteur. Un test de transport réussi doit encore être confirmé dans le formulaire. Désactiver la connexion coupe les deux sens. Après un inventaire incomplet, vérifiez les droits puis simulez à nouveau. Purger les copies masquées retire uniquement les absences confirmées. Désinstaller et purger efface toutes les copies locales.",
     role: "owner",
+  },
+  {
+    id: "servicenow-answers",
+    role: "owner",
+    title: "Autoriser les réponses dans le panneau",
+    first:
+      "Pour la recherche depuis ServiceNow, choisissez les sources et les dossiers. Ouvrez Avancé. Cochez Autoriser les réponses Fast sur demande puis, si nécessaire, Autoriser aussi Auto et Deep Think sans recherche Web.",
+    second:
+      "Enregistrez, testez puis activez la recherche. Faites confirmer les mêmes modes par l’administrateur ServiceNow. Dans le panneau, relisez la question, choisissez le mode et sélectionnez Répondre avec les sources.",
+    caption: "Autorisation distincte des modes avancés pour ce profil",
+    result:
+      "Rechercher affiche les passages sans génération. Une réponse utilise les preuves accessibles du ticket courant. Annuler interrompt la demande.",
+    fix: "Si la commande est absente, vérifiez les deux autorisations et le modèle de l’organisation. En cas de dépassement du délai, recherchez les passages ou utilisez Fast.",
   },
   {
     id: "evaluation-access",
@@ -4196,8 +4209,21 @@ export const en: Task[] = [
     caption: "Usage and test instance selection before any exchange",
     result:
       "In Verify and activate, simulate the impact, test each route and enable the required directions. Each reader selects Link my account. From an incident, open Corporate RAG, review “VPN, error 809”, run the search and open each source. The ticket stays unchanged.",
-    fix: "If a check fails, review the activity log and the reader link. Confirm a successful transport check in the incident form. Disabling the connection stops both directions. Uninstalling and purging removes local copies.",
+    fix: "If a check fails, review the activity log and the reader link. Confirm a successful transport check in the incident form. Disabling the connection stops both directions. After an incomplete inventory, check permissions and simulate again. Purge hidden copies removes only confirmed missing copies. Uninstall and purge removes all local copies.",
     role: "owner",
+  },
+  {
+    id: "servicenow-answers",
+    role: "owner",
+    title: "Allow answers in the panel",
+    first:
+      "For search from ServiceNow, choose the sources and folders. Open Advanced. Select Allow on-demand Fast answers and, if needed, Also allow Auto and Deep Think without web search.",
+    second:
+      "Save, test and enable search. Ask the ServiceNow administrator to confirm the same modes. In the panel, review the question, select a mode and choose Answer with sources.",
+    caption: "Separate permission for advanced modes on this profile",
+    result:
+      "Search lists passages without generation. An answer uses accessible evidence for the current ticket. Cancel stops the request.",
+    fix: "If the action is missing, check both permissions and the organization’s model. On timeout, search for passages or use Fast.",
   },
   {
     id: "evaluation-access",
