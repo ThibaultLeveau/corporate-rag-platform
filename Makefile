@@ -86,3 +86,7 @@ local-model:
 .PHONY: enable-providers
 enable-providers:
 	bash scripts/enable-providers.sh
+
+.PHONY: measure-servicenow
+measure-servicenow:
+	bash scripts/test.sh measure-servicenow

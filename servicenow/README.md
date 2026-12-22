@@ -72,3 +72,5 @@ npx now-sdk install --auth crag-dev
 ## Références par version / Release-specific references
 
 [ServiceNow SDK](https://www.servicenow.com/docs/r/application-development/servicenow-sdk/build-deploy-application-now-sdk.html) · [Knowledge REST](https://www.servicenow.com/docs/r/api-reference/rest-apis/knowledge-api.html) · [OAuth Client Credentials](https://www.servicenow.com/docs/r/platform-security/authentication/client-credentials.html) · [REST ACL](https://www.servicenow.com/docs/r/api-reference/rest-api-explorer/t_WbSvcOpRqACL.html)
+
+[Recette, mesures et limites / Verification, measurements and limits](VALIDATION.md)
