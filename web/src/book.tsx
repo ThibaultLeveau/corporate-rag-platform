@@ -129,6 +129,7 @@ export function Book({ api = false, chapters, children }: Props) {
     next = chapters[index + 1];
   function role(r: string) {
     if (r === "owner_or_operator") return t.ownerOrOperator;
+    if (r === "servicenow") return "ServiceNow";
     if (r === "guide") return c.guide;
     if (r === "contributor") return t.contributor;
     return r === "public"

@@ -225,6 +225,48 @@ operations = {
         "Choose an approved model before first indexing",
         "{model:env.EMBEDDING_MODEL}",
     ),
+    "integrations": (
+        "owner",
+        "Ouvrir le catalogue et les connexions ServiceNow",
+        "Open the catalogue and ServiceNow connections",
+        "",
+    ),
+    "install_servicenow": (
+        "owner",
+        "Préparer une instance sans secret ni accès",
+        "Prepare an instance without credentials or access",
+        '{name:"Sandbox",origin:"https://sandbox.service-now.com",environment:"dev",policy:{mode:"both"}}',
+    ),
+    "update_servicenow": (
+        "owner",
+        "Modifier une connexion à révision connue. Les secrets omis sont conservés",
+        "Update a known revision. Omitted credentials are kept",
+        '{name:"Sandbox",origin:"https://sandbox.service-now.com",environment:"dev",revision:(env.SN_REVISION|tonumber),policy:{mode:"search"}}',
+    ),
+    "manage_servicenow": (
+        "owner",
+        "Simuler, tester, activer, interrompre ou purger une connexion",
+        "Simulate, test, activate, pause or purge a connection",
+        '{revision:(env.SN_REVISION|tonumber),action:(env.SN_ACTION // "simulate"),confirm:(if env.SN_ACTION=="purge" then env.CONNECTION_ID else null end)}',
+    ),
+    "servicenow_accounts": (
+        "member",
+        "Voir ses associations ServiceNow",
+        "View personal ServiceNow links",
+        "",
+    ),
+    "link_servicenow": (
+        "member",
+        "Associer ou dissocier son compte ServiceNow",
+        "Link or unlink your ServiceNow account",
+        '{action:"unlink"}',
+    ),
+    "dispatch_servicenow": (
+        "servicenow",
+        "Réclamer une demande unique via le profil REST serveur",
+        "Claim exactly one request using the server REST profile",
+        "{installation:env.CONNECTION_ID, request_id:env.SN_REQUEST}",
+    ),
     "get_import_limits": (
         "owner",
         "Consulter les quotas, le stockage et les octets réservés",
@@ -1225,9 +1267,11 @@ def generate() -> None:
                 "headers"
             ].keys()
             command += ' -D "$OUT.headers"'
-        if role != "public" or action in ("login", "accept"):
+        if role == "servicenow":
+            command += ' --netrc-file "$SN_NETRC"'
+        elif role != "public" or action in ("login", "accept"):
             command += ' -b "$JAR" -c "$JAR"'
-        if role != "public" and verb != "GET":
+        if role not in ("public", "servicenow") and verb != "GET":
             command += ' -H "X-CSRF-Token: $CSRF"'
         if action in ("create_import", "import_zip", "create_archive_import"):
             command += ' -H "Idempotency-Key: $REQUEST_ID"'

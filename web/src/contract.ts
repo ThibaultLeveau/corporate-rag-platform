@@ -39,6 +39,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/integrations/servicenow/dispatch": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Dispatch Servicenow
+     * @description Wake a single committed job. Resolve its author over the authenticated return route.
+     */
+    post: operations["dispatch_servicenow_api_v1_integrations_servicenow_dispatch_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/invitations/accept": {
     parameters: {
       query?: never;
@@ -1803,6 +1823,108 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/organizations/{org_id}/integrations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Integrations */
+    get: operations["integrations_api_v1_organizations__org_id__integrations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/integrations/servicenow": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Install Servicenow */
+    post: operations["install_servicenow_api_v1_organizations__org_id__integrations_servicenow_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/integrations/servicenow/accounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Servicenow Accounts */
+    get: operations["servicenow_accounts_api_v1_organizations__org_id__integrations_servicenow_accounts_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/integrations/servicenow/{connection_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Update Servicenow */
+    put: operations["update_servicenow_api_v1_organizations__org_id__integrations_servicenow__connection_id__put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/integrations/servicenow/{connection_id}/actions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Manage Servicenow */
+    post: operations["manage_servicenow_api_v1_organizations__org_id__integrations_servicenow__connection_id__actions_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organizations/{org_id}/integrations/servicenow/{connection_id}/identity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Link Servicenow */
+    post: operations["link_servicenow_api_v1_organizations__org_id__integrations_servicenow__connection_id__identity_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/organizations/{org_id}/invitations": {
     parameters: {
       query?: never;
@@ -2368,6 +2490,11 @@ export interface components {
       /** Teams */
       teams: components["schemas"]["NodeInfo"][];
     };
+    /** Accounts */
+    Accounts: {
+      /** Items */
+      items: components["schemas"]["MemberConnection"][];
+    };
     /** Activation */
     Activation: {
       /**
@@ -2381,6 +2508,27 @@ export interface components {
        * @description Current name of the approving contributor or submitter when still authorized in the original audience.
        */
       publisher: string | null;
+    };
+    /** Activity */
+    Activity: {
+      /** Action */
+      action: string;
+      /** Amount */
+      amount: number;
+      /**
+       * Created
+       * Format: date-time
+       */
+      created: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Milliseconds */
+      milliseconds: number;
+      /** Outcome */
+      outcome: string;
     };
     /** AddItems */
     AddItems: {
@@ -2643,6 +2791,18 @@ export interface components {
       recursive?: boolean;
       /** Team Id */
       team_id?: string | null;
+    };
+    /** Association */
+    Association: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: "start" | "complete" | "unlink";
+      /** Code */
+      code?: string | null;
+      /** State */
+      state?: string | null;
     };
     /** Attachment */
     Attachment: {
@@ -3199,6 +3359,30 @@ export interface components {
       /** Html */
       html: string;
     };
+    /** Command */
+    Command: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action:
+        | "simulate"
+        | "test_index"
+        | "test_search"
+        | "enable_index"
+        | "enable_search"
+        | "pause"
+        | "sync"
+        | "stop_search"
+        | "disable"
+        | "purge"
+        | "revoke"
+        | "cancel";
+      /** Confirm */
+      confirm?: string | null;
+      /** Revision */
+      revision: number;
+    };
     /** ComparedAttachment */
     ComparedAttachment: {
       /** Changed */
@@ -3247,6 +3431,26 @@ export interface components {
       key: string;
       /** Provider */
       provider: string;
+    };
+    /** Connector */
+    Connector: {
+      /** Callback */
+      callback: string;
+      /** Connections */
+      connections: components["schemas"]["ServiceNowConnection"][];
+      /**
+       * Id
+       * @default servicenow
+       * @constant
+       */
+      id: "servicenow";
+      /** Origins */
+      origins: string[];
+      /**
+       * Version
+       * @default 1.0.0
+       */
+      version: string;
     };
     /** Contributor */
     Contributor: {
@@ -3346,6 +3550,16 @@ export interface components {
       processed: number;
       /** Total */
       total: number | null;
+    };
+    /** Credential */
+    Credential: {
+      /** Client Id */
+      client_id: string;
+      /**
+       * Secret
+       * Format: password
+       */
+      secret: string;
     };
     /** DataAddress */
     DataAddress: {
@@ -3573,6 +3787,16 @@ export interface components {
       /** Right */
       right: number;
     };
+    /** Dispatch */
+    Dispatch: {
+      /**
+       * Installation
+       * Format: uuid
+       */
+      installation: string;
+      /** Request Id */
+      request_id: string;
+    };
     /** DitaAnchor */
     DitaAnchor: {
       /**
@@ -3633,6 +3857,7 @@ export interface components {
        * @description Only published evidence is shared. Original file and image links are disabled.
        */
       published_preview_only?: boolean;
+      servicenow?: components["schemas"]["ServiceNowSource"] | null;
       /** Tags */
       tags?: string[];
       /** Team Id */
@@ -4859,6 +5084,16 @@ export interface components {
       /** Token */
       token: string;
     };
+    /** LinkResult */
+    LinkResult: {
+      /**
+       * Linked
+       * @default false
+       */
+      linked: boolean;
+      /** Url */
+      url?: string | null;
+    };
     /** LinkedPassages */
     LinkedPassages: {
       /** Items */
@@ -5078,6 +5313,18 @@ export interface components {
       role: "owner" | "admin" | "member";
       /** Teams */
       teams: string[];
+    };
+    /** MemberConnection */
+    MemberConnection: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Linked */
+      linked: boolean;
+      /** Name */
+      name: string;
     };
     /** MemberState */
     MemberState: {
@@ -5383,6 +5630,7 @@ export interface components {
       preview_only?: boolean;
       /** Section */
       section: string | null;
+      servicenow?: components["schemas"]["ServiceNowSource"] | null;
       /** Title */
       title: string;
       /** Version */
@@ -6093,6 +6341,18 @@ export interface components {
       /** Top */
       top: number;
     };
+    /** Report */
+    Report: {
+      /** Bases */
+      bases?: components["schemas"]["SelectionOption"][];
+      /** Categories */
+      categories?: components["schemas"]["SelectionOption"][];
+      connection?: components["schemas"]["ServiceNowConnection"] | null;
+      /** Error */
+      error?: string | null;
+      /** Estimate */
+      estimate?: number | null;
+    };
     /** ReportItem */
     ReportItem: {
       /** @description Limits at entry creation or archive expansion, when recorded since 0090. */
@@ -6703,6 +6963,163 @@ export interface components {
       recursive?: boolean;
       /** Team Id */
       team_id?: string | null;
+    };
+    /** SelectionOption */
+    SelectionOption: {
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
+      /** Parent */
+      parent?: string | null;
+    };
+    /** ServiceNowConnection */
+    ServiceNowConnection: {
+      /** Activity */
+      activity: components["schemas"]["Activity"][];
+      /** Configured */
+      configured: ("reader" | "index" | "queue" | "dispatch")[];
+      /** Documents */
+      documents: number;
+      /** Environment */
+      environment: string;
+      /** Failed */
+      failed: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Importing */
+      importing: boolean;
+      /** Last Poll */
+      last_poll: string | null;
+      /** Last Sync */
+      last_sync: string | null;
+      /** Name */
+      name: string;
+      /** Next Sync */
+      next_sync: string | null;
+      /** Origin */
+      origin: string;
+      policy: components["schemas"]["ServiceNowPolicy"];
+      /** Poll Error */
+      poll_error: string | null;
+      /** Published */
+      published: number;
+      /** Read Checked */
+      read_checked: string | null;
+      /** Return Checked */
+      return_checked: string | null;
+      /** Revision */
+      revision: number;
+      /** Searching */
+      searching: boolean;
+      /** Suspended */
+      suspended: boolean;
+      /** Sync Error */
+      sync_error: string | null;
+    };
+    /** ServiceNowPolicy */
+    ServiceNowPolicy: {
+      /** Base */
+      base?: string | null;
+      /** Categories */
+      categories?: string[];
+      /** Destination */
+      destination?: string | null;
+      /**
+       * Files
+       * @default false
+       */
+      files: boolean;
+      /** Folders */
+      folders?: string[];
+      /**
+       * Generation
+       * @default false
+       */
+      generation: boolean;
+      /**
+       * Imported
+       * @default false
+       */
+      imported: boolean;
+      /**
+       * Internal
+       * @default false
+       */
+      internal: boolean;
+      /**
+       * Interval
+       * @default 15
+       */
+      interval: number;
+      /**
+       * Languages
+       * @default [
+       *       "fr",
+       *       "en"
+       *     ]
+       */
+      languages: ("fr" | "en")[];
+      /**
+       * Mode
+       * @default both
+       * @enum {string}
+       */
+      mode: "index" | "search" | "both";
+      /**
+       * Profile
+       * @default support-it
+       */
+      profile: string;
+      /**
+       * Transport
+       * @default private
+       * @enum {string}
+       */
+      transport: "private" | "direct";
+    };
+    /** ServiceNowSettings */
+    ServiceNowSettings: {
+      /** Credentials */
+      credentials?: {
+        [key: string]: components["schemas"]["Credential"];
+      };
+      /**
+       * Environment
+       * @enum {string}
+       */
+      environment: "dev" | "test" | "production";
+      /** Name */
+      name: string;
+      /** Origin */
+      origin: string;
+      policy: components["schemas"]["ServiceNowPolicy"];
+      /**
+       * Revision
+       * @default 0
+       */
+      revision: number;
+    };
+    /** ServiceNowSource */
+    ServiceNowSource: {
+      /** Filename */
+      filename?: string | null;
+      /** Language */
+      language: string;
+      /** Number */
+      number: string;
+      /** Revision */
+      revision: string;
+      /**
+       * Synced
+       * Format: date-time
+       */
+      synced: string;
+      /** Url */
+      url: string;
     };
     /** Settings */
     Settings: {
@@ -7571,6 +7988,129 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Health"];
+        };
+      };
+    };
+  };
+  dispatch_servicenow_api_v1_integrations_servicenow_dispatch_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Dispatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Done"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
         };
       };
     };
@@ -13521,6 +14061,7 @@ export interface operations {
         recursive?: boolean;
         /** @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection. */
         document_ids?: string[] | null;
+        provenance?: ("internal" | "servicenow") | null;
         title?: string;
         query?: string;
         published_only?: boolean;
@@ -23958,6 +24499,751 @@ export interface operations {
       };
     };
   };
+  integrations_api_v1_organizations__org_id__integrations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Connector"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  install_servicenow_api_v1_organizations__org_id__integrations_servicenow_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ServiceNowSettings"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServiceNowConnection"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  servicenow_accounts_api_v1_organizations__org_id__integrations_servicenow_accounts_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Accounts"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  update_servicenow_api_v1_organizations__org_id__integrations_servicenow__connection_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        connection_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ServiceNowSettings"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServiceNowConnection"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  manage_servicenow_api_v1_organizations__org_id__integrations_servicenow__connection_id__actions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        connection_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Command"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Report"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  link_servicenow_api_v1_organizations__org_id__integrations_servicenow__connection_id__identity_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        connection_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Association"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LinkResult"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Failed Dependency */
+      424: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   invite_api_v1_organizations__org_id__invitations_post: {
     parameters: {
       query?: never;
@@ -24345,6 +25631,7 @@ export interface operations {
         recursive?: boolean;
         /** @description Unique published document IDs within the selected audience. Any inaccessible entry invalidates the entire selection. */
         document_ids?: string[] | null;
+        provenance?: ("internal" | "servicenow") | null;
         title?: string;
         query?: string;
         published_only?: boolean;

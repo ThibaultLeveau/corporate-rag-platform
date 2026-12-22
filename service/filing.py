@@ -101,7 +101,7 @@ def collect(
         raise Problem("batch_limit", 409)
     files = []
     for row in rows_files:
-        if not row["live"]:
+        if not row["live"] or row["servicenow"]:
             # Never transfer a subset of a folder, or disclose expired titles.
             raise Problem()
         item = library.as_document(

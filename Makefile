@@ -9,6 +9,7 @@ up:
 install:
 	uv sync --frozen --python 3.12
 	npm --prefix web ci --ignore-scripts
+	npm --prefix servicenow ci --ignore-scripts
 	cd web && npx playwright install chromium
 contract:
 	.venv/bin/python -c 'from service.main import app; import json; print(json.dumps(app.openapi(),indent=2,sort_keys=True))' > openapi.json
@@ -22,11 +23,16 @@ lint:
 	$(MAKE) contract
 	git diff --exit-code -- openapi.json web/src/contract.ts web/src/reference.json
 	npm --prefix web run check
+	npm --prefix servicenow test
+	npm --prefix servicenow run build
+	git diff --exit-code -- servicenow/src/fluent/generated/keys.ts
 	.venv/bin/python -m tests.python_groups inventory
 	node web/check-browser-groups.js
 audit:
 	npm --prefix web audit
+	npm --prefix servicenow audit
 	.venv/bin/pip-audit --local
+	.venv/bin/python scripts/audit_pillow.py
 	docker run --rm -v "$(CURDIR):/repo:ro" zricethezav/gitleaks:v8.28.0 git /repo --redact
 test:
 	bash scripts/test.sh
@@ -80,3 +86,7 @@ local-model:
 .PHONY: enable-providers
 enable-providers:
 	bash scripts/enable-providers.sh
+
+.PHONY: measure-servicenow
+measure-servicenow:
+	bash scripts/test.sh measure-servicenow

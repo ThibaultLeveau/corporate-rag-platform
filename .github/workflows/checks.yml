@@ -29,6 +29,10 @@ jobs:
         with:
           version: "0.13.13"
           python-version: "3.12"
+      - name: Install native Pillow build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libjpeg-dev zlib1g-dev libfreetype-dev libtiff-dev libwebp-dev libopenjp2-7-dev liblcms2-dev libavif-dev
       - run: make install
       - run: cd web && npx playwright install-deps chromium
       - id: checked
@@ -55,6 +59,10 @@ jobs:
         with:
           version: "0.13.13"
           python-version: "3.12"
+      - name: Install native Pillow build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libjpeg-dev zlib1g-dev libfreetype-dev libtiff-dev libwebp-dev libopenjp2-7-dev liblcms2-dev libavif-dev
       - run: make install
       - id: reference
         run: make lint audit

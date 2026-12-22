@@ -3,7 +3,7 @@ set -euo pipefail
 suite="${1:-all}"
 if (( $# > 1 )); then echo "Expected one test suite" >&2; exit 2; fi
 case "$suite" in
-  all|core|formats|examples|browsers|incidents|reference-v1|reference-v2|example-transfer|example-article|measure-formats|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
+  all|core|formats|examples|browsers|incidents|reference-v1|reference-v2|example-transfer|example-article|measure-servicenow|measure-formats|measure-imports|measure-ocr|measure-sheets|measure-presentations) ;;
   *) echo "Unknown test suite" >&2; exit 2 ;;
 esac
 export RECOVERY_PROJECT=fr-mobile
@@ -94,6 +94,10 @@ if [[ "$suite" == reference-* ]]; then
   exit 0
 fi
 alembic upgrade head
+if [[ "$suite" == measure-servicenow ]]; then
+  pytest -q -s tests/measure_servicenow.py
+  exit 0
+fi
 if [[ "$suite" == measure-ocr ]]; then
   stack up --build --wait
   python -m tests.seed
@@ -157,6 +161,9 @@ if [[ "$suite" == all || "$suite" == examples || "$suite" == example-transfer ]]
 fi
 if [[ "$suite" == all || "$suite" == examples || "$suite" == example-article ]]; then
   EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python -m examples.article
+fi
+if [[ "$suite" == all || "$suite" == examples ]]; then
+  EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python -m examples.servicenow
 fi
 if [[ "$suite" == example-* ]]; then exit 0; fi
 python -m tests.corpus

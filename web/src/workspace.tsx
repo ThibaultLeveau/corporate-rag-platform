@@ -1,3 +1,5 @@
+import { consumeCallback, LinkCallback } from "./servicenow";
+import { Source } from "./knowledge";
 import { useState } from "react";
 import { Evaluations } from "./evaluations";
 import { Brand } from "./status";
@@ -60,6 +62,12 @@ export function Workspace({
 }) {
   const { t, lang } = useText(),
     work = useWork();
+  const [callback, finish] = useState(consumeCallback);
+  const [citation, dismiss] = useState(() =>
+    /^#citation=[0-9a-f-]{36}$/.test(location.hash)
+      ? location.hash.slice(10)
+      : "",
+  );
   const manage = org && org.role !== "member";
   const canEvaluate = profile.operator || org?.role === "owner";
   const start = org
@@ -180,8 +188,30 @@ export function Workspace({
       </div>
     </div>
   );
+  if (callback && org)
+    return (
+      <LinkCallback
+        org={org}
+        callback={callback}
+        close={() => {
+          finish(null);
+          go("account");
+        }}
+      />
+    );
   return (
     <div className="shell">
+      {citation && org && (
+        <Source
+          org={org}
+          id={citation}
+          scope={{}}
+          close={() => {
+            dismiss("");
+            history.replaceState(null, "", "/");
+          }}
+        />
+      )}
       <aside className="desktop">{menu}</aside>
       {drawer && (
         <Modal title={t.menu} close={() => open(false)} drawer>

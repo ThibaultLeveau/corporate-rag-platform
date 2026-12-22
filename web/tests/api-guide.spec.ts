@@ -183,8 +183,17 @@ test("Map interface actions to the contract and recover filters after opening an
     .press("Enter");
   await expect(count).toContainText("11–20");
   await mode.selectOption("api");
-  await expect(rows).toHaveCount(5);
-  await expect(article.locator("tbody a[href='#search']")).toBeVisible();
+  const apiOnly = [
+    "dispatch_servicenow",
+    "import_zip",
+    "list_tags",
+    "attachment_status",
+    "search",
+    "get_search_check",
+  ];
+  await expect(rows).toHaveCount(apiOnly.length);
+  for (const id of apiOnly)
+    await expect(article.locator("tbody a[href='#" + id + "']")).toBeVisible();
   await filter.fill("no_route_like_this");
   await expect(rows).toHaveCount(0);
   await article

@@ -23,6 +23,13 @@ function automatic(area: keyof Messages, ...labels: Label[]): Interaction {
 // Every operation must be accounted for, including calls made by the
 // browser itself (images) and the APIs with no corresponding control.
 export const interactions: Record<string, Interaction> = {
+  dispatch_servicenow: { mode: "api" },
+  integrations: action("settings", "integrations"),
+  install_servicenow: action("integrations", "snInstall"),
+  update_servicenow: action("integrations", "snManage", "save"),
+  manage_servicenow: action("integrations", "snCheck"),
+  servicenow_accounts: automatic("account", "account"),
+  link_servicenow: action("account", "snLink", "snUnlink"),
   health: automatic("status", "status"),
   login: action("login", "connect"),
   session: automatic("account", "account"),

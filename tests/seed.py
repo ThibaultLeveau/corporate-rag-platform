@@ -207,6 +207,8 @@ def seed() -> None:
                 "mobile.maintenance",
                 "desktop.evaluations",
                 "mobile.evaluations",
+                "desktop.servicenow",
+                "mobile.servicenow",
             ):
                 project = f"{locale}-{device}"
                 domain = f"{project}.atlas.example.com"

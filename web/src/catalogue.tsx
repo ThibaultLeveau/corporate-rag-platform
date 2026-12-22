@@ -27,6 +27,7 @@ export type Criteria = Pick<
   | "audience_root_id"
   | "author_id"
   | "steward_id"
+  | "provenance"
   | "tag"
   | "language"
   | "file_type"
@@ -259,6 +260,26 @@ function FilterPanel({
           {item("file_type", "file_type", t.catalogueType)}
           {item("language", "language", t.catalogueLang)}
         </div>
+        <label>
+          {t.snProvenance}
+          <select
+            value={draft.provenance ?? ""}
+            onChange={(event) => {
+              const value = event.target.value;
+              set({
+                ...draft,
+                provenance:
+                  value === "internal" || value === "servicenow"
+                    ? value
+                    : undefined,
+              });
+            }}
+          >
+            <option value="">{t.catalogueAny}</option>
+            <option value="internal">{t.snInternal}</option>
+            <option value="servicenow">ServiceNow</option>
+          </select>
+        </label>
         {item("tag", "tag", t.tags)}
         <div className="filterPair">
           {item("author", "author_id", t.catalogueAuthor)}

@@ -730,6 +730,20 @@ export function Documents({
                                 {d.title}
                               </button>
                             )}
+                            {d.servicenow && (
+                              <small>
+                                ServiceNow · {d.servicenow.number} · v
+                                {d.servicenow.revision} ·{" "}
+                                {d.servicenow.language.toUpperCase()} ·{" "}
+                                <a
+                                  href={d.servicenow.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  {t.snOpen}
+                                </a>
+                              </small>
+                            )}
                             <small>
                               {d.article
                                 ? t.article

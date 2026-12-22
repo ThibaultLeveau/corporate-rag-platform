@@ -1,0 +1,188 @@
+"""Typed settings, protocol and responses. No secret-bearing model is returned."""
+
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import Field, SecretStr, StringConstraints, model_validator
+
+from service.schemas import Name, Payload, Question
+
+SysId = Annotated[str, StringConstraints(pattern="^[0-9a-f]{32}$")]
+Origin = Annotated[
+    str, StringConstraints(pattern=r"^https://[a-z0-9][a-z0-9.-]{1,240}[a-z0-9]$")
+]
+Purpose = Literal["reader", "index", "queue", "dispatch"]
+Mode = Literal["index", "search", "both"]
+Format = Literal["pdf", "png", "jpg", "jpeg", "txt", "docx", "xlsx", "pptx", "md"]
+VERSION = "1.0.0"
+
+
+class ServiceNowPolicy(Payload):
+    mode: Mode = "both"
+    base: SysId | None = None
+    categories: list[SysId] = Field(default_factory=list, max_length=50)
+    languages: list[Literal["fr", "en"]] = Field(
+        default=["fr", "en"], min_length=1, max_length=2
+    )
+    destination: UUID | None = None
+    files: bool = False
+    interval: int = Field(default=15, ge=5, le=1440)
+    profile: Name = "support-it"
+    folders: list[UUID] = Field(default_factory=list, max_length=40)
+    internal: bool = False
+    imported: bool = False
+    generation: bool = False
+    transport: Literal["private", "direct"] = "private"
+
+
+class Credential(Payload):
+    client_id: Annotated[
+        str,
+        StringConstraints(min_length=1, max_length=128, pattern=r"^[a-zA-Z0-9_.-]+$"),
+    ]
+    secret: SecretStr = Field(min_length=8, max_length=512)
+
+
+class ServiceNowSettings(Payload):
+    name: Name
+    origin: Origin
+    environment: Literal["dev", "test", "production"]
+    policy: ServiceNowPolicy
+    credentials: dict[Purpose, Credential] = Field(default_factory=dict)
+    revision: int = Field(default=0, ge=0)
+
+
+class Dispatch(Payload):
+    installation: UUID
+    request_id: SysId
+
+
+class Command(Payload):
+    revision: int = Field(ge=1)
+    action: Literal[
+        "simulate",
+        "test_index",
+        "test_search",
+        "enable_index",
+        "enable_search",
+        "pause",
+        "sync",
+        "stop_search",
+        "disable",
+        "purge",
+        "revoke",
+        "cancel",
+    ]
+    confirm: UUID | None = None
+
+
+class Association(Payload):
+    action: Literal["start", "complete", "unlink"]
+    state: SecretStr | None = Field(default=None, max_length=100)
+    code: SecretStr | None = Field(default=None, max_length=1024)
+
+
+class LinkResult(Payload):
+    url: str | None = None
+    linked: bool = False
+
+
+class MemberConnection(Payload):
+    id: UUID
+    name: str
+    linked: bool
+
+
+class Accounts(Payload):
+    items: list[MemberConnection]
+
+
+class Activity(Payload):
+    id: UUID
+    created: datetime
+    action: str
+    outcome: str
+    amount: int
+    milliseconds: int
+
+
+class ServiceNowConnection(Payload):
+    id: UUID
+    name: str
+    origin: str
+    environment: str
+    revision: int
+    policy: ServiceNowPolicy
+    configured: list[Purpose]
+    importing: bool
+    searching: bool
+    suspended: bool
+    read_checked: datetime | None
+    return_checked: datetime | None
+    next_sync: datetime | None
+    last_sync: datetime | None
+    last_poll: datetime | None
+    sync_error: str | None
+    poll_error: str | None
+    documents: int
+    published: int
+    failed: int
+    activity: list[Activity]
+
+
+class Connector(Payload):
+    id: Literal["servicenow"] = "servicenow"
+    version: str = VERSION
+    callback: str
+    origins: list[str]
+    connections: list[ServiceNowConnection]
+
+
+class SelectionOption(Payload):
+    id: SysId
+    label: Name
+    parent: SysId | None = None
+
+
+class Report(Payload):
+    connection: ServiceNowConnection | None = None
+    bases: list[SelectionOption] = Field(default_factory=list)
+    categories: list[SelectionOption] = Field(default_factory=list)
+    estimate: int | None = None
+    error: str | None = None
+
+
+class Envelope(Payload):
+    installation: UUID
+    version: str
+    instance: Origin
+    environment: str
+    subject: SysId
+
+
+class Ticket(Payload):
+    id: SysId
+    subject: SysId
+    binding: SysId
+    action: Literal["retrieve", "answer", "display", "feedback"]
+    profile: Name
+    question: Question | None = None
+    limit: int = Field(default=5, ge=1, le=8)
+    locale: Literal["fr", "en"] = "fr"
+    reference: UUID | None = None
+    reason: Literal["useful", "unhelpful", "stale", "missing"] | None = None
+    lease: SysId
+    deadline: datetime
+
+    @model_validator(mode="after")
+    def operation(self) -> "Ticket":
+        if self.deadline.tzinfo is None or (
+            self.action in ("retrieve", "answer")
+            and (not self.question or self.reference)
+            or self.action in ("display", "feedback")
+            and (self.question or not self.reference)
+            or (self.action == "feedback") != bool(self.reason)
+        ):
+            raise ValueError("Invalid request")
+        return self

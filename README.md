@@ -241,6 +241,17 @@ tailscale serve --bg --https=8417 http://127.0.0.1:8417
 
 ## Vérification / Verification
 
+Pillow est temporairement construit depuis la [révision corrigée par le mainteneur](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08) pour [CVE-2026-137940](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9). Le verrou fixe l’empreinte de l’archive. Comme cette révision est absente de PyPI, après pip-audit un contrôle OSV obligatoire interroge sa version et son commit. Installer un compilateur C et les bibliothèques suivantes avant `make install`. Revenir à la distribution PyPI dès qu’une version corrigée est disponible et vérifiée.
+
+Pillow is temporarily built from the [upstream fix](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08) for [CVE-2026-137940](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9). The lock pins the archive digest. Since this revision is absent from PyPI, a mandatory OSV check queries both version and commit after pip-audit. Install a C compiler and these libraries before `make install`. Return to PyPI when a fixed release is available and verified.
+
+```sh
+# macOS
+brew install pkgconf jpeg-turbo freetype webp libtiff little-cms2 openjpeg libavif
+# Debian / Ubuntu
+sudo apt-get install -y build-essential pkg-config libjpeg-dev zlib1g-dev libfreetype-dev libtiff-dev libwebp-dev libopenjp2-7-dev liblcms2-dev libavif-dev
+```
+
 Python 3.12 (uv), Node 24+, Docker, Chromium, cURL 7.82+, jq, tar, shasum. Sur Linux installer aussi les bibliothèques Chromium avec `cd web && npx playwright install-deps chromium` après installation. On Linux also install Chromium libraries with the same command after setup.
 
 ```sh
@@ -824,3 +835,9 @@ For tagged PDFs, check the page number in the citation. Ranking may prefer conte
 Avec la migration 0019, une étiquette complète trouvée dans une question contribue au classement d’un passage par publication autorisée. Un contributeur peut étiqueter les procédures P1 avec `urgent` dans son équipe sans imposer cette correspondance ailleurs. Les étiquettes ne servent jamais de texte cité. Une modification effective relance les questions témoins de cette publication et peut entraîner des appels d’embedding. Après sauvegarde, appliquer Alembic et mettre à niveau l’API et le worker ensemble. Le retour par `alembic downgrade 0018` puis restauration des images précédentes conserve les étiquettes.
 
 With migration 0019, a complete tag in a question contributes to the rank of one passage per authorized publication. Contributors can tag their team’s P1 procedures with `urgent` without imposing this association elsewhere. Tags are never citation text. Actual changes rerun the source’s saved checks and can incur embedding calls. After backup, run Alembic and upgrade the API and worker together. Roll back with `alembic downgrade 0018` and restore both previous images. Tags remain intact.
+
+## ServiceNow
+
+Le catalogue est accessible au responsable dans **Paramètres → Intégrations**. Le [paquet ServiceNow et sa procédure d’installation](servicenow/README.md) nécessitent un administrateur de l’instance. Les deux sens sont désactivés à l’installation. Le simulateur fonctionne sans instance, secret client ni accès externe. Lancer `make install`, puis `make check`. Le SDK ServiceNow est limité à la construction et aux contrôles du paquet.
+
+Organization owners can open **Settings → Integrations**. The [ServiceNow package and setup instructions](servicenow/README.md) require an instance administrator. Both directions start disabled. The simulator runs without an instance, customer credentials or external access. Run `make install` followed by `make check`. The ServiceNow SDK is used only to build and check the package.

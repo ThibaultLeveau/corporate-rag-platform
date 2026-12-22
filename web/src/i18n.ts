@@ -1,6 +1,8 @@
+import { snFr, snEn } from "./servicenow-text";
 import { createContext, useContext } from "react";
 export type Lang = "fr" | "en";
 export const fr = {
+  ...snFr,
   evaluations: "Évaluation RAG",
   evCreate: "Nouveau jeu",
   evImport: "Importer un JSON",
@@ -1499,6 +1501,7 @@ export const fr = {
   unavailable: "Service indisponible. Réessayez dans un instant.",
 };
 export const en: typeof fr = {
+  ...snEn,
   evaluations: "RAG evaluation",
   evCreate: "New set",
   evImport: "Import JSON",

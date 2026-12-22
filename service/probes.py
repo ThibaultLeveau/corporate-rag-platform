@@ -53,6 +53,7 @@ SELECT = (
       (c.lease=:lease AND c.state='running' AND c.available>clock_timestamp()))
  AND """
     + EDITABLE
+    + " AND d.sn_connection IS NULL"
     + " AND "
     + VISIBLE
 )
