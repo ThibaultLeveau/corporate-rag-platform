@@ -1,0 +1,20 @@
+# Preserve the complete default ruleset. These four public sys_ids identify
+# packaged workflow steps. scripts.verify_servicenow checks all 12 foreign keys
+# against the matching step and variable records in the generated XML.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Published ServiceNow step references in the generated SDK registry"
+condition = "AND"
+paths = ['''^servicenow/src/fluent/generated/keys\.ts$''']
+regexTarget = "match"
+regexes = [
+    "^document_key: '6456d3d9790645d0b126962d6ecc03a9'$", # step_answer
+    "^document_key: 'e5128302c44048c194862d9cb5d04de0'$", # step_cancel
+    "^document_key: '3e598a9a179248d5ba104290cff2db3a'$", # step_retrieve
+    "^document_key: 'fb3ee89a78f44b029a2c0b39d298fa16'$", # step_status
+]

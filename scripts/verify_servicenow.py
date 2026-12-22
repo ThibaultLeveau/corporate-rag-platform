@@ -3,6 +3,8 @@
 import hashlib
 import json
 import re
+import tomllib
+from collections import Counter
 from pathlib import Path
 from xml.etree import ElementTree as xml
 from zipfile import ZipFile
@@ -17,6 +19,42 @@ ROUTES = {
     "diagnose": {"diagnose"},
     "interactive": {"panel"},
 }
+
+
+def verify_workflow_ids(actions: list[xml.Element]) -> None:
+    """The SDK calls a foreign key document_key. Prove each reference in both formats."""
+    registry = (ROOT / "src/fluent/generated/keys.ts").read_text()
+    steps = dict(
+        re.findall(
+            r"(step_\w+): \{\s+table: 'sys_hub_step_instance'\s+id: '([a-f0-9]{32})'",
+            registry,
+        )
+    )
+    assert set(steps) == {"step_retrieve", "step_answer", "step_status", "step_cancel"}
+    expected = Counter({value: 3 for value in steps.values()})
+    assert len(expected) == 4
+    refs = re.findall(r"document_key: '([^']+)'", registry)
+    assert Counter(refs) == expected
+    for action in actions:
+        name = action.findtext(".//internal_name") or ""
+        step = steps[name.replace("crag_", "step_")]
+        assert [x.text for x in action.findall(".//sys_hub_step_instance/sys_id")] == [
+            step
+        ]
+        assert [
+            x.text for x in action.findall(".//sys_variable_value/document_key")
+        ] == [step] * 3
+
+    config = tomllib.loads(Path(".gitleaks.toml").read_text())
+    assert config["extend"] == {"useDefault": True}
+    (rule,) = config["rules"]
+    assert rule["id"] == "generic-api-key"
+    (scope,) = rule["allowlists"]
+    assert scope["condition"] == "AND" and scope["regexTarget"] == "match"
+    assert scope["paths"] == [r"^servicenow/src/fluent/generated/keys\.ts$"]
+    assert sorted(scope["regexes"]) == sorted(
+        f"^document_key: '{value}'$" for value in expected
+    )
 
 
 def verify() -> None:
@@ -88,6 +126,7 @@ def verify() -> None:
             assert len(optional) == 4 and all(
                 r.findtext(".//active") == "false" for r in optional
             )
+        verify_workflow_ids(records("sys_hub_action_type_definition"))
         (bridge,) = records("sys_script_include")
         assert f"this.version = '{VERSION}'" in (bridge.findtext(".//script") or "")
     print(archive.name, hashlib.sha256(archive.read_bytes()).hexdigest())
