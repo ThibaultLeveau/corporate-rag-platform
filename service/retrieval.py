@@ -807,6 +807,8 @@ def search(
         guard()
         if embeddings.configured(db, rights.org) != model:
             raise Problem("reindex_required", 409)
+    if params["sn_allowed"]:
+        params.update(rights.filter(db, query))
     subtree = query.folder_id is not None
     if subtree:
         params.update(

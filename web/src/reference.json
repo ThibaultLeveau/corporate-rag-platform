@@ -1381,6 +1381,362 @@
     "curl": "jq -nc '{model:env.EMBEDDING_MODEL}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/embeddings\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
   },
   {
+    "id": "integrations",
+    "operationId": "integrations_api_v1_organizations__org_id__integrations_get",
+    "role": "owner",
+    "fr": "Ouvrir le catalogue et les connexions ServiceNow",
+    "en": "Open the catalogue and ServiceNow connections",
+    "route": "GET /api/v1/organizations/{org_id}/integrations",
+    "status": "200",
+    "output": "Connector · callback, connections, id, origins, version",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/integrations\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "install_servicenow",
+    "operationId": "install_servicenow_api_v1_organizations__org_id__integrations_servicenow_post",
+    "role": "owner",
+    "fr": "Préparer une instance sans secret ni accès",
+    "en": "Prepare an instance without credentials or access",
+    "route": "POST /api/v1/organizations/{org_id}/integrations/servicenow",
+    "status": "201",
+    "output": "ServiceNowConnection · activity, configured, documents, environment, failed, id, importing, last_poll, last_sync, name, next_sync, origin, policy, poll_error, published, read_checked, return_checked, revision, searching, suspended, sync_error",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "credentials",
+        "source": "body",
+        "type": "object",
+        "required": false
+      },
+      {
+        "name": "environment",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "name",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "origin",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "policy",
+        "source": "body",
+        "type": "ServiceNowPolicy",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{name:\"Sandbox\",origin:\"https://sandbox.service-now.com\",environment:\"dev\",policy:{mode:\"both\"}}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/integrations/servicenow\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "update_servicenow",
+    "operationId": "update_servicenow_api_v1_organizations__org_id__integrations_servicenow__connection_id__put",
+    "role": "owner",
+    "fr": "Modifier une connexion à révision connue. Les secrets omis sont conservés",
+    "en": "Update a known revision. Omitted credentials are kept",
+    "route": "PUT /api/v1/organizations/{org_id}/integrations/servicenow/{connection_id}",
+    "status": "200",
+    "output": "ServiceNowConnection · activity, configured, documents, environment, failed, id, importing, last_poll, last_sync, name, next_sync, origin, policy, poll_error, published, read_checked, return_checked, revision, searching, suspended, sync_error",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "connection_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "credentials",
+        "source": "body",
+        "type": "object",
+        "required": false
+      },
+      {
+        "name": "environment",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "name",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "origin",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "policy",
+        "source": "body",
+        "type": "ServiceNowPolicy",
+        "required": true
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{name:\"Sandbox\",origin:\"https://sandbox.service-now.com\",environment:\"dev\",revision:(env.SN_REVISION|tonumber),policy:{mode:\"search\"}}' | curl -sS --fail-with-body --max-time 35 -X PUT \"$BASE_URL/api/v1/organizations/$ORG_ID/integrations/servicenow/$CONNECTION_ID\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "manage_servicenow",
+    "operationId": "manage_servicenow_api_v1_organizations__org_id__integrations_servicenow__connection_id__actions_post",
+    "role": "owner",
+    "fr": "Simuler, tester, activer, interrompre ou purger une connexion",
+    "en": "Simulate, test, activate, pause or purge a connection",
+    "route": "POST /api/v1/organizations/{org_id}/integrations/servicenow/{connection_id}/actions",
+    "status": "200",
+    "output": "Report · bases, categories, connection, error, estimate",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "connection_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "action",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "confirm",
+        "source": "body",
+        "type": "uuid | null",
+        "required": false
+      },
+      {
+        "name": "revision",
+        "source": "body",
+        "type": "integer",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{revision:(env.SN_REVISION|tonumber),action:(env.SN_ACTION // \"simulate\"),confirm:(if env.SN_ACTION==\"purge\" then env.CONNECTION_ID else null end)}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/integrations/servicenow/$CONNECTION_ID/actions\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "servicenow_accounts",
+    "operationId": "servicenow_accounts_api_v1_organizations__org_id__integrations_servicenow_accounts_get",
+    "role": "member",
+    "fr": "Voir ses associations ServiceNow",
+    "en": "View personal ServiceNow links",
+    "route": "GET /api/v1/organizations/{org_id}/integrations/servicenow/accounts",
+    "status": "200",
+    "output": "Accounts · items",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "curl -sS --fail-with-body --max-time 35 -X GET \"$BASE_URL/api/v1/organizations/$ORG_ID/integrations/servicenow/accounts\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\""
+  },
+  {
+    "id": "link_servicenow",
+    "operationId": "link_servicenow_api_v1_organizations__org_id__integrations_servicenow__connection_id__identity_post",
+    "role": "member",
+    "fr": "Associer ou dissocier son compte ServiceNow",
+    "en": "Link or unlink your ServiceNow account",
+    "route": "POST /api/v1/organizations/{org_id}/integrations/servicenow/{connection_id}/identity",
+    "status": "200",
+    "output": "LinkResult · linked, url",
+    "inputs": [
+      {
+        "name": "org_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "connection_id",
+        "source": "path",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "action",
+        "source": "body",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "code",
+        "source": "body",
+        "type": "password | null",
+        "required": false
+      },
+      {
+        "name": "state",
+        "source": "body",
+        "type": "password | null",
+        "required": false
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{action:\"unlink\"}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/organizations/$ORG_ID/integrations/servicenow/$CONNECTION_ID/identity\" -o \"$OUT\" -b \"$JAR\" -c \"$JAR\" -H \"X-CSRF-Token: $CSRF\" --json @-"
+  },
+  {
+    "id": "dispatch_servicenow",
+    "operationId": "dispatch_servicenow_api_v1_integrations_servicenow_dispatch_post",
+    "role": "servicenow",
+    "fr": "Réclamer une demande unique via le profil REST serveur",
+    "en": "Claim exactly one request using the server REST profile",
+    "route": "POST /api/v1/integrations/servicenow/dispatch",
+    "status": "200",
+    "output": "Done · ok",
+    "inputs": [
+      {
+        "name": "installation",
+        "source": "body",
+        "type": "uuid",
+        "required": true
+      },
+      {
+        "name": "request_id",
+        "source": "body",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "errors": [
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "424",
+      "429",
+      "502",
+      "503"
+    ],
+    "curl": "jq -nc '{installation:env.CONNECTION_ID, request_id:env.SN_REQUEST}' | curl -sS --fail-with-body --max-time 35 -X POST \"$BASE_URL/api/v1/integrations/servicenow/dispatch\" -o \"$OUT\" --netrc-file \"$SN_NETRC\" --json @-"
+  },
+  {
     "id": "get_import_limits",
     "operationId": "get_import_limits_api_v1_organizations__org_id__import_limits_get",
     "role": "owner",
@@ -2750,7 +3106,7 @@
     "en": "Correct a passage or approve the reviewed revision",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/review",
     "status": "200",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, servicenow, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -3975,6 +4331,12 @@
         "required": false
       },
       {
+        "name": "provenance",
+        "source": "query",
+        "type": "string | null",
+        "required": false
+      },
+      {
         "name": "title",
         "source": "query",
         "type": "string",
@@ -4118,7 +4480,7 @@
     "en": "Publish a base64-encoded file to a team",
     "route": "POST /api/v1/organizations/{org_id}/documents",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, servicenow, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -4246,6 +4608,12 @@
         "name": "document_ids",
         "source": "query",
         "type": "uuid[] | null",
+        "required": false
+      },
+      {
+        "name": "provenance",
+        "source": "query",
+        "type": "string | null",
         "required": false
       },
       {
@@ -4486,7 +4854,7 @@
     "en": "Track indexing and find the published version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}",
     "status": "200",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, servicenow, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -4524,7 +4892,7 @@
     "en": "Rename the document without changing its audience",
     "route": "PUT /api/v1/organizations/{org_id}/documents/{document_id}",
     "status": "200",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, servicenow, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -5476,7 +5844,7 @@
     "en": "Restore a previous original as a new version",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions/{version}/restore",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, servicenow, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -7168,7 +7536,7 @@
     "en": "Validate and submit a draft for indexing",
     "route": "POST /api/v1/organizations/{org_id}/article-drafts/{draft_id}/publish",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, servicenow, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -7406,7 +7774,7 @@
     "en": "Index a replacement before publishing",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/versions",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, servicenow, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -7474,7 +7842,7 @@
     "en": "Retry the latest version after a recoverable failure",
     "route": "POST /api/v1/organizations/{org_id}/documents/{document_id}/retry",
     "status": "202",
-    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, tags, team_id, title",
+    "output": "Document · archived, article, branch_id, editable, folder_id, folder_name, id, latest, published, published_excluded_pages, published_logical_parts, published_preview_only, servicenow, tags, team_id, title",
     "inputs": [
       {
         "name": "org_id",
@@ -7524,7 +7892,7 @@
     "en": "Read passages in the published version",
     "route": "GET /api/v1/organizations/{org_id}/documents/{document_id}/passages",
     "status": "200",
-    "output": "Passage[] · article, body, document_id, excluded_pages, id, location, logical_parts, origin, page, position, preview_only, section, title, version",
+    "output": "Passage[] · article, body, document_id, excluded_pages, id, location, logical_parts, origin, page, position, preview_only, section, servicenow, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -7660,7 +8028,7 @@
     "en": "Find passages with hybrid search",
     "route": "POST /api/v1/organizations/{org_id}/search",
     "status": "200",
-    "output": "Passage[] · article, body, document_id, excluded_pages, id, location, logical_parts, origin, page, position, preview_only, section, title, version",
+    "output": "Passage[] · article, body, document_id, excluded_pages, id, location, logical_parts, origin, page, position, preview_only, section, servicenow, title, version",
     "inputs": [
       {
         "name": "org_id",
@@ -8802,7 +9170,7 @@
     "en": "Check the cited passage and its optional article target",
     "route": "GET /api/v1/organizations/{org_id}/citations/{passage_id}",
     "status": "200",
-    "output": "Passage · article, body, document_id, excluded_pages, id, location, logical_parts, origin, page, position, preview_only, section, title, version",
+    "output": "Passage · article, body, document_id, excluded_pages, id, location, logical_parts, origin, page, position, preview_only, section, servicenow, title, version",
     "inputs": [
       {
         "name": "org_id",

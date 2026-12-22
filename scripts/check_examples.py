@@ -234,6 +234,22 @@ def exercise(folder: Path) -> None:
     run("accept")
     run("choose")
     run("defaults")
+    assert run("integrations")["connections"] == []
+    draft = run("install_servicenow")
+    env.update(CONNECTION_ID=draft["id"], SN_REVISION=str(draft["revision"]))
+    env["SN_REVISION"] = str(run("update_servicenow")["revision"])
+    assert run("manage_servicenow")["estimate"] == 0
+    assert run("servicenow_accounts")["items"] == []
+    assert not run("link_servicenow")["linked"]
+    # This operation deliberately rejects browser sessions, even the owner.
+    netrc = folder / "synthetic.netrc"
+    netrc.write_text("default login synthetic password synthetic\n")
+    netrc.chmod(0o600)
+    env.update(SN_NETRC=str(netrc), SN_REQUEST=uuid4().hex)
+    denied("dispatch_servicenow", "wrong_service_profile", {}, 401, "unauthorized")
+    ran.add("dispatch_servicenow")
+    env["SN_ACTION"] = "purge"
+    assert run("manage_servicenow")["connection"] is None
     run("preference")
     run("access")
     env.update(KIND="branches", NAME="Engineering")

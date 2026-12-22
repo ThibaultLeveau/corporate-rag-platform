@@ -246,7 +246,7 @@ FIELDS = """d.id AS document_id,d.title,d.article,d.branch_id,d.team_id,
     v.number,v.created,v.state,v.phase,
     ((v.state='indexing' AND v.available<=clock_timestamp()) OR
      (v.state='pending' AND v.available<=clock_timestamp()-interval '3 minutes')) AS delayed"""
-ALLOWED = VISIBLE + " AND " + EDITABLE
+ALLOWED = VISIBLE + " AND " + EDITABLE + " AND d.sn_connection IS NULL"
 
 
 def queue(

@@ -97,7 +97,9 @@ def claim(*, short: bool | None = None) -> Job | None:
         return Job.model_validate(row) if row else None
 
 
-def current(db: Session, job: Job, *, publish: bool = False) -> recognition.Run | None:
+def current(
+    db: Session, job: Job, *, publish: bool = False, inference: bool = False
+) -> recognition.Run | None:
     if publish:
         db.execute(
             text("SELECT id FROM organizations WHERE id=:org FOR UPDATE"),
@@ -106,12 +108,15 @@ def current(db: Session, job: Job, *, publish: bool = False) -> recognition.Run 
     row = (
         db.execute(
             text(
-                """SELECT d.branch_id,d.team_id,v.reviewer,v.working_copy IS NOT NULL AS has_copy,"""
+                """SELECT d.branch_id,d.team_id,d.sn_connection,d.sn_source,v.reviewer,v.working_copy IS NOT NULL AS has_copy,"""
                 + CURRENT
                 + """ AS live FROM documents d JOIN versions v
        ON (v.org_id,v.document_id,v.number)=(d.org_id,d.id,d.latest)
        WHERE d.org_id=:org AND NOT d.archived AND d.id=:doc AND v.number=:number AND v.lease=:lease
        AND v.state='indexing' AND v.available>clock_timestamp() AND v.author=:author
+       AND (d.sn_connection IS NULL OR EXISTS (SELECT 1 FROM sn_connections sn
+         WHERE (sn.org_id,sn.id,sn.generation)=(d.org_id,d.sn_connection,d.sn_generation)
+           AND sn.importing AND NOT sn.suspended AND sn.owner_id=v.author))
        AND (v.review_copy_id IS NULL OR (v.copy_audience=d.audience AND v.restored_from=d.published AND v.restored_from>=d.first_visible))
        AND EXISTS(SELECT FROM folders f WHERE f.org_id=d.org_id AND f.id=d.folder_id AND f.archive_root IS NULL)"""
                 + (" FOR UPDATE" if publish else "")
@@ -123,6 +128,10 @@ def current(db: Session, job: Job, *, publish: bool = False) -> recognition.Run 
     )
     if not row:
         raise Problem()
+    if inference and row["sn_connection"]:
+        from service.servicenow.sync import verify_input
+
+        verify_input(db, job.org, row["sn_connection"], row["sn_source"])
     if not row["live"]:
         raise Problem("content_expired", 409)
     scope = Scope(branch_id=row["branch_id"], team_id=row["team_id"])
@@ -371,7 +380,7 @@ def incremental_vectors(
         if saved is not None:
             return saved
         with Session(engine) as db:
-            current(db, job)
+            current(db, job, inference=True)
             run.check_model(db)
             if job.format == "article":
                 article_assets.verify(db, job.org, job.doc, job.number)
@@ -981,7 +990,17 @@ def run(*, stop: Event | None = None, heartbeat: Path = Path("/tmp/heartbeat")) 
     small: tuple[Callable[[], bool], ...] = (
         partial(process, attachments=False, short=True),
     )
-    lanes = (normal, normal, small, (research.process,), (evaluation_worker.process,))
+    from service.servicenow import worker
+
+    lanes: tuple[tuple[Callable[[], bool], ...], ...] = (
+        normal,
+        normal,
+        small,
+        (research.process,),
+        (evaluation_worker.process,),
+        (partial(worker.process, "sync"),),
+        (partial(worker.process, "poll"),),
+    )
     progress = [time.time()] * len(lanes)
     with ThreadPoolExecutor(max_workers=len(lanes)) as workers:
         try:

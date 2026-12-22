@@ -47,7 +47,15 @@ def verify_policy(spec: dict[str, Any], entries: list[dict[str, Any]]) -> None:
         if route in PUBLIC:
             assert not operation.get("security"), route
             continue
-        assert operation.get("security") == [{"APIKeyCookie": []}], route
+        if route == "POST /api/v1/integrations/servicenow/dispatch":
+            assert row["role"] == "servicenow"
+            assert operation.get("security") == [{"ServiceNowDispatch": []}]
+            assert (
+                spec["components"]["securitySchemes"]["ServiceNowDispatch"]["scheme"]
+                == "basic"
+            )
+        else:
+            assert operation.get("security") == [{"APIKeyCookie": []}], route
         assert {"401", "403", "404"} <= operation["responses"].keys(), route
         assert {"401", "403", "404"} <= set(row["errors"]), route
 

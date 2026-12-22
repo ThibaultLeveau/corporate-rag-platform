@@ -101,7 +101,13 @@ def contributors(db: Session, org: UUID) -> Roster:
     return result
 
 
-MANAGEABLE = " FROM documents d WHERE " + AUDIENCE + " AND " + EDITABLE
+MANAGEABLE = (
+    " FROM documents d WHERE "
+    + AUDIENCE
+    + " AND "
+    + EDITABLE
+    + " AND d.sn_connection IS NULL"
+)
 SOURCE = MANAGEABLE + " AND (NOT d.archived OR NOT " + CURRENT + ")"
 
 

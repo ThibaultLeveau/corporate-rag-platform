@@ -22,6 +22,7 @@ Term = Annotated[
 
 
 class Filters(s.Selection):
+    provenance: Literal["internal", "servicenow"] | None = None
     title: str = Field(default="", max_length=96)
     query: Term = ""
     published_only: bool = False
@@ -139,6 +140,12 @@ def source(
     )
     params.update(f.model_dump())
     clauses = [BASE]
+    if f.provenance:
+        clauses.append(
+            "d.sn_connection IS NULL"
+            if f.provenance == "internal"
+            else "d.sn_connection IS NOT NULL"
+        )
     if f.published_only:
         clauses.append("d.published IS NOT NULL")
     if f.title:
@@ -165,9 +172,18 @@ def source(
     if f.recent:
         clauses.append("d.updated>=statement_timestamp()-interval '30 days'")
     if f.attention:
-        clauses.extend([EDITABLE, "v.state IN ('review','failed')"])
+        clauses.extend(
+            [EDITABLE, "d.sn_connection IS NULL", "v.state IN ('review','failed')"]
+        )
     if f.due:
-        clauses.extend([EDITABLE, "NOT d.archived", "d.review_at<=clock_timestamp()"])
+        clauses.extend(
+            [
+                EDITABLE,
+                "d.sn_connection IS NULL",
+                "NOT d.archived",
+                "d.review_at<=clock_timestamp()",
+            ]
+        )
     if f.steward_id:
         params["as_steward"] = authorized_audiences(roster, f.steward_id)
         clauses.append(

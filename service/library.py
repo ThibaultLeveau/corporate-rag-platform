@@ -17,7 +17,7 @@ from service.signatures import validate_signature
 from service.visibility import VISIBLE, Visibility, visibility
 
 FILES = Path(os.getenv("FILES_DIR", "/private-files"))
-FIELDS = """d.id,d.title,d.article,d.branch_id,d.team_id,d.published,
+FIELDS = """d.id,d.title,d.article,d.sn_source->'display' AS servicenow,d.branch_id,d.team_id,d.published,
     EXISTS(SELECT FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=(d.org_id,d.id,d.published)
            AND pub.format IN ('docx','odt','rtf','doc','pages')) AS published_logical_parts,
     coalesce((SELECT pub.preview_only FROM versions pub
@@ -52,7 +52,7 @@ PASSAGE_ORIGIN = (
         (p.org_id,p.document_id,p.version,p.block_id))"""
 )
 PASSAGE = (
-    """p.id,p.position+1 AS position,p.document_id,d.title,d.article,p.version,p.page,p.section,p.location,p.body,
+    """p.id,p.position+1 AS position,p.document_id,d.title,d.article,d.sn_source->'display' AS servicenow,p.version,p.page,p.section,p.location,p.body,
     EXISTS(SELECT FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=(p.org_id,p.document_id,p.version)
            AND pub.format IN ('docx','odt','rtf','doc','pages')) AS logical_parts,
     (SELECT pub.preview_only FROM versions pub WHERE (pub.org_id,pub.document_id,pub.number)=
@@ -70,7 +70,9 @@ ACTIVE = ACTIVE_FROM + " WHERE " + VISIBLE
 
 def as_document(row: dict[str, object], rights: Visibility) -> s.Document:
     audience = s.Scope.model_validate({k: row[k] for k in ("branch_id", "team_id")})
-    doc = s.Document.model_validate({**row, "editable": rights.can_edit(audience)})
+    doc = s.Document.model_validate(
+        {**row, "editable": not row.get("servicenow") and rights.can_edit(audience)}
+    )
     return doc.model_copy(update={"latest": version_for(doc, doc.latest)})
 
 

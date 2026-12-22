@@ -158,6 +158,9 @@ fi
 if [[ "$suite" == all || "$suite" == examples || "$suite" == example-article ]]; then
   EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python -m examples.article
 fi
+if [[ "$suite" == all || "$suite" == examples ]]; then
+  EMAIL=operator@example.com PASSWORD="$TEST_PASSWORD" python -m examples.servicenow
+fi
 if [[ "$suite" == example-* ]]; then exit 0; fi
 python -m tests.corpus
 if [[ "$suite" == all || "$suite" == examples || "$suite" == incidents ]]; then

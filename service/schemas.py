@@ -599,7 +599,19 @@ class VersionComparison(BaseModel):
 
 # The V1 Document and Conversation schemas forbid unknown properties. Emit
 # extended metadata only when it carries information, never omit a scope.
+class ServiceNowSource(Payload):
+    number: str
+    revision: str
+    language: str
+    url: str
+    synced: datetime
+    filename: str | None = None
+
+
 class Document(Destination, Title):
+    servicenow: ServiceNowSource | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     published_logical_parts: bool = Field(
         default_factory=bool,
         exclude_if=lambda v: not v,
@@ -659,6 +671,9 @@ class PassageOrigin(BaseModel):
 
 
 class Passage(BaseModel):
+    servicenow: ServiceNowSource | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     logical_parts: bool = Field(
         default_factory=bool,
         exclude_if=lambda v: not v,

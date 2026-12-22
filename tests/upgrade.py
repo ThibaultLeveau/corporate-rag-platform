@@ -130,6 +130,25 @@ def check_pending_grade_upgrade(config: Config, org: UUID, user: UUID) -> None:
             params,
         )
 
+    command.upgrade(config, "0095")
+    with engine.begin() as conn:
+        conn.execute(
+            text("""INSERT INTO sn_connections(org_id, id, owner_id, name, origin, environment, policy)
+                      VALUES(:org, :set, :user, 'Test', 'https://demo.service-now.com', 'test', '{}')"""),
+            params,
+        )
+    with pytest.raises(DBAPIError, match="purge ServiceNow"):
+        command.downgrade(config, "0094")
+    with engine.begin() as conn:
+        assert (
+            conn.execute(
+                text("DELETE FROM sn_connections WHERE org_id=:org AND id=:set"), params
+            ).rowcount
+            == 1
+        )
+    command.downgrade(config, "0094")
+    command.upgrade(config, "0095")
+
 
 def check_symbol_upgrade(config: Config, org: UUID, user: UUID) -> None:
     with TestClient(app) as client:

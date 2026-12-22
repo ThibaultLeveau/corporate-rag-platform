@@ -9,8 +9,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from service import http, knowledge_api
+from service import http
 from service.db import database
+from service.servicenow import api as servicenow_api
 
 app = FastAPI(
     title="Corporate RAG",
@@ -21,7 +22,7 @@ app = FastAPI(
 )
 web = Path("web/dist")
 http.install(app)
-app.include_router(knowledge_api.router)
+app.include_router(servicenow_api.router)
 
 
 class Health(BaseModel):
@@ -34,7 +35,7 @@ def health(response: Response, db: Annotated[Session, Depends(database)]) -> Hea
     try:
         if db.scalar(
             text(
-                "SELECT EXISTS (SELECT FROM pg_extension WHERE extname='vector') AND EXISTS (SELECT FROM alembic_version WHERE version_num='0094')"
+                "SELECT EXISTS (SELECT FROM pg_extension WHERE extname='vector') AND EXISTS (SELECT FROM alembic_version WHERE version_num='0095')"
             )
         ):
             return Health(status="ok")
@@ -44,6 +45,7 @@ def health(response: Response, db: Annotated[Session, Depends(database)]) -> Hea
     return Health(status="unavailable")
 
 
+@app.get("/servicenow/callback", include_in_schema=False)
 @app.get("/", include_in_schema=False)
 @app.get("/invitation", include_in_schema=False)
 @app.get("/status", include_in_schema=False)

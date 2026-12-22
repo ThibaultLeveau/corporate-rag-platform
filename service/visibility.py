@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from service import directory, identity
 from service.errors import Problem
 from service.schemas import Access, Scope, Selection
+from service.servicenow import links
 
 # Both NULL means an organization publication, selectable only in Global.
 AUDIENCE = """d.org_id=:org AND (
@@ -24,15 +25,30 @@ EDITABLE = """COALESCE(((d.team_id IS NULL AND d.branch_id IS NULL AND :edit_com
 # PostgreSQL now() would freeze it at the start of the transaction.
 CURRENT = "(d.expires_at IS NULL OR d.expires_at>clock_timestamp())"
 
-AUDIENCE_AND_DOCUMENTS = (
+LOCAL_SELECTION = (
     AUDIENCE
     + " AND "
     + CURRENT
     + """
+    AND (CAST(:channel_folders AS uuid[]) IS NULL OR d.folder_id=ANY(CAST(:channel_folders AS uuid[])))
     AND d.archived=:archived AND (NOT :archived OR (d.archive_root IS NULL AND """
     + EDITABLE
     + """))
     AND (CAST(:selected_docs AS uuid[]) IS NULL OR d.id=ANY(CAST(:selected_docs AS uuid[])))"""
+)
+
+# A verified key belongs to a single immutable rendering. Never let a change
+# of policy, link or generation revive the previous reader's decision.
+AUDIENCE_AND_DOCUMENTS = (
+    LOCAL_SELECTION
+    + """
+    AND ((d.sn_connection IS NULL AND :channel_native)
+      OR (d.sn_connection IS NOT NULL AND d.id=ANY(CAST(:sn_allowed AS uuid[]))
+          AND EXISTS(SELECT FROM sn_connections sc JOIN sn_links sl
+            ON (sl.org_id,sl.connection_id)=(sc.org_id,sc.id)
+            WHERE (sc.org_id,sc.id)=(d.org_id,d.sn_connection)
+            AND sc.importing AND sc.generation=d.sn_generation AND sl.user_id=:user
+            AND sl.expires>clock_timestamp())))"""
 )
 
 VISIBLE = (
@@ -60,6 +76,9 @@ class Visibility:
     org: UUID
     user: UUID
     access: Access
+    channel: UUID | None = None
+    channel_folders: tuple[UUID, ...] | None = None
+    channel_native: bool = True
 
     def require_contributor(self) -> None:
         grants = self.access.grants
@@ -109,6 +128,10 @@ class Visibility:
         params: dict[str, object] = {
             "org": self.org,
             "user": self.user,
+            "channel_folders": list(self.channel_folders)
+            if self.channel_folders is not None
+            else None,
+            "channel_native": self.channel_native,
             "common": not (scope.branch_id or scope.team_id),
             "teams": list(teams),
             "branches": list(branches),
@@ -153,6 +176,7 @@ class Visibility:
             if not folders:
                 raise Problem()
             params["selected_folders"] = folders
+        params["sn_allowed"] = links.allowed(db, params, LOCAL_SELECTION, self.channel)
         # Validate even the unranked members of the requested set. This gate
         # also covers abstentions, history previews and changes during inference.
         if selected is not None:
