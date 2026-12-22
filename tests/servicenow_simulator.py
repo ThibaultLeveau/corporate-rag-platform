@@ -40,10 +40,14 @@ class Simulator:
             "until": None,
             "updated": "2026-01-01T00:00:00Z",
         }
+        self.signal: Row | None = None
+        self.windows: list[Row] = []
+        self.translated = False
         self.minutes = 15
         self.file = pdf("VPN erreur 809. Fichier supplementaire.")
         self.error = 0
         self.cloned = False
+        self.cancelled = False
         self.direct = False
         self.items = True
         self.ticket: Row | None = None
@@ -92,8 +96,10 @@ class Simulator:
                     "sys_id": KB,
                     "number": "KB0012345",
                     "short_description": QUESTION,
-                    "language": "fr",
-                    "content": f'<script>doNotExecute()</script><h2>VPN erreur 809</h2><p>Attendre {self.minutes} minutes.</p><img src="https://invalid.invalid/track">',
+                    "language": "en" if self.translated else "fr",
+                    "content": "<p>VPN 809. Wait 15 minutes.</p>"
+                    if self.translated
+                    else f'<script>doNotExecute()</script><h2>VPN erreur 809</h2><p>Attendre {self.minutes} minutes.</p><img src="https://invalid.invalid/track">',
                     "attachments": [
                         {
                             "sys_id": FILE,
@@ -113,7 +119,7 @@ class Simulator:
             "context": {
                 "installation": str(uuid4()) if self.cloned else data["installation"],
                 "instance": INSTANCE,
-                "version": "1.0.0",
+                "version": "1.1.0",
                 "environment": "dev",
                 "subject": subject
                 if subject in (AGENT, EMPLOYEE)
@@ -124,18 +130,50 @@ class Simulator:
             response.update(
                 challenge=data["challenge"],
                 ready=True,
+                profile="support-it",
+                channels={
+                    "classic": True,
+                    "workspace": False,
+                    "portal": False,
+                    "workflow": False,
+                    "virtual_agent": False,
+                    "zing": False,
+                    "answers": True,
+                    "advanced_answers": True,
+                },
                 transport="direct" if self.direct else "private",
-                bases=[{"label": "IT", "id": BASE}],
+                bases=[
+                    {
+                        "label": "IT",
+                        "id": BASE,
+                        "publication": self.record.get("publication", "knowledge"),
+                    }
+                ],
+                events=True,
                 categories=[],
             )
-        elif operation in ("check", "inventory"):
+        elif operation == "window":
+            response.update(
+                now=datetime.now(UTC).replace(microsecond=0).isoformat(),
+                signal=self.signal,
+            )
+        elif operation in ("check", "inventory", "verify"):
+            if operation == "inventory":
+                self.windows.append(data)
+            within = not data.get("after") or datetime.fromisoformat(
+                self.record["updated"]
+            ) >= datetime.fromisoformat(data["after"]).replace(tzinfo=UTC)
             response.update(
                 items=[self.record]
-                if self.items and (subject == "index" or subject in self.authorized)
+                if self.items
+                and within
+                and (subject == "index" or subject in self.authorized)
                 else [],
                 cursor=None,
                 complete=True,
             )
+        elif operation == "progress":
+            response["active"] = not self.cancelled
         elif operation == "claim":
             response["ticket"] = self.ticket
             self.ticket = None
